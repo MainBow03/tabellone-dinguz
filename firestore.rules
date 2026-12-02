@@ -1,0 +1,55 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /partyRooms/{code} {
+      function signed() { return request.auth != null; }
+      function old() { return resource.data; }
+      function next() { return request.resource.data; }
+      function member() { return signed() && request.auth.uid in old().players; }
+      function shape() {
+        return next().keys().hasAll(['version','code','host','phase','min','max','rounds','round','turn','players','order','star','log','last','mini','updated','rev'])
+          && next().code == code && next().version == 1
+          && next().min is int && next().max is int && next().rounds is int
+          && next().min >= 2 && next().max <= 8 && next().min <= next().max
+          && next().rounds >= 5 && next().rounds <= 20
+          && next().players is map && next().order is list
+          && next().order.size() == next().players.size()
+          && next().order.size() >= 1 && next().order.size() <= next().max
+          && next().host in next().players
+          && next().phase in ['lobby','roll','land','mini','results','finished'];
+      }
+      function join() {
+        return signed() && !(request.auth.uid in old().players)
+          && old().phase == 'lobby' && next().phase == 'lobby'
+          && next().players.diff(old().players).affectedKeys().hasOnly([request.auth.uid])
+          && request.auth.uid in next().players
+          && next().players[request.auth.uid].id == request.auth.uid
+          && next().players[request.auth.uid].cpu == false
+          && next().players[request.auth.uid].ready == false
+          && next().order == old().order.concat([request.auth.uid])
+          && next().diff(old()).affectedKeys().hasOnly(['players','order','rev','updated']);
+      }
+      // Prototipo per gruppi fidati; non costituisce un anti-cheat.
+      function play() {
+        return member() && (old().phase == 'lobby' && request.auth.uid == old().host
+          || old().phase == 'lobby' && next().phase == 'lobby'
+             && next().players.diff(old().players).affectedKeys().hasOnly([request.auth.uid])
+             && next().diff(old()).affectedKeys().hasOnly(['players','rev','updated'])
+          || old().phase != 'lobby' && next().phase != 'lobby'
+             && next().players.keys().hasOnly(old().players.keys())
+             && next().players.keys().hasAll(old().players.keys())
+             && next().order == old().order
+             && next().min == old().min && next().max == old().max && next().rounds == old().rounds);
+      }
+      allow get: if signed();
+      allow list: if false;
+      allow create: if signed() && shape() && code.matches('^[A-Z0-9]{6}$')
+        && next().host == request.auth.uid && next().phase == 'lobby'
+        && next().order == [request.auth.uid] && next().players.size() == 1
+        && next().players[request.auth.uid].cpu == false && next().rev == 0;
+      allow update: if shape() && next().host == old().host
+        && next().rev == old().rev + 1 && (join() || play());
+      allow delete: if false;
+    }
+  }
+}
