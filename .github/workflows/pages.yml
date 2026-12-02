@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 concurrency:
@@ -30,8 +31,6 @@ jobs:
           PY
           node --check /tmp/starparty.mjs
       - uses: actions/configure-pages@v5
-        with:
-          enablement: true
       - name: Prepare site
         run: |
           mkdir -p _site
@@ -40,6 +39,7 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+          name: github-pages
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
