@@ -50,6 +50,34 @@ service cloud.firestore {
       allow update: if shape() && next().host == old().host
         && next().rev == old().rev + 1 && (join() || play());
       allow delete: if false;
+
+      // Separate document per player: no contention on the parent room for Memory flips.
+      match /memoryProgress/{playerId} {
+        function parent() {
+          return get(/databases/$(database)/documents/partyRooms/$(code)).data;
+        }
+        function inRoom() {
+          return request.auth != null && request.auth.uid in parent().players;
+        }
+        function currentMemory() {
+          return parent().phase == 'mini'
+            && parent().mini.type == 'memory'
+            && parent().mini.stage == 'play'
+            && parent().mini.memoryParallel == true;
+        }
+        allow read: if inRoom();
+        allow create, update: if inRoom() && currentMemory()
+          && request.auth.uid == playerId
+          && parent().players[playerId].cpu == false
+          && request.resource.data.keys().hasOnly(['uid','round','seed','startsAt','seq','entry'])
+          && request.resource.data.uid == playerId
+          && request.resource.data.round == parent().round
+          && request.resource.data.seed == parent().mini.seed
+          && request.resource.data.startsAt == parent().mini.startsAt
+          && request.resource.data.seq is int && request.resource.data.seq >= 1
+          && request.resource.data.entry is map;
+        allow delete: if false;
+      }
     }
   }
 }
