@@ -566,7 +566,19 @@ main{max-width:1640px}.flat-scene{min-width:880px}.flat-map .tile{width:5.2%;hei
 @media(max-width:600px){.party-emote-grid{grid-template-columns:repeat(5,minmax(0,1fr))}.party-emote-grid button{min-height:56px}.party-emote-menu .party-sticker{transform:scale(.88)}}
 @media(prefers-reduced-motion:reduce){.party-emote-bubble{animation:none}}
 
-</style></head><body><div class="ambient"></div><header><a class="brand" href="./"><span class="brandmark">✦</span><span>STAR<span class="gold">PARTY</span><small>BOARD RUSH</small></span></a><span id="status" class="pill">Modalità locale</span><div class="sp-sfx-controls" aria-label="Effetti sonori"><button id="spSfxToggle" type="button" title="Disattiva effetti sonori" aria-label="Attiva o disattiva effetti sonori">🔊</button><input id="spSfxVolume" type="range" min="0" max="100" value="55" aria-label="Volume effetti sonori"></div><button id="practiceStop" class="practice-header hidden">PROVA · Termina allenamento</button><button id="exit" class="ghost hidden">Esci</button></header><main id="app" aria-live="polite"></main><div id="toast" role="status"></div><script src="./realtime-config.js"></script><script type="module">
+
+/* Original illustrated reactions, transparent WebP assets. */
+.party-emote-menu{width:min(410px,calc(100vw - 56px))}
+.party-emote-grid{gap:7px}
+.party-emote-grid button{min-width:0;min-height:0;aspect-ratio:1;padding:3px;background:linear-gradient(145deg,#ffffff19,#00000022);border:1px solid #ffffff3d;border-radius:13px;overflow:hidden}
+.party-reaction-art{display:block;width:100%;height:auto;max-height:100%;object-fit:contain;pointer-events:none;user-select:none;filter:drop-shadow(0 2px 2px #160c3b66)}
+.party-emote-grid button:hover:not(:disabled) .party-reaction-art{transform:scale(1.09)}
+.party-reaction-fallback{font-weight:950;color:#ffd65a;text-shadow:1px 2px #40204a;font-size:12px}
+.party-emote-bubble{width:128px;height:128px;bottom:72%;left:77%;padding:5px;border-radius:28px;background:#fff9edee;box-sizing:border-box}
+.party-emote-bubble .party-reaction-art{width:100%;height:100%;position:relative;z-index:1}
+@media(max-width:600px){.party-emote-menu{width:min(350px,calc(100vw - 56px))}.party-emote-grid{gap:4px}.party-emote-grid button{padding:1px;min-height:0}.party-emote-bubble{width:118px;height:118px}}
+
+</style></head><body><div class="ambient"></div><header><a class="brand" href="./"><span class="brandmark">✦</span><span>STAR<span class="gold">PARTY</span><small>BOARD RUSH</small></span></a><span id="status" class="pill">Modalità locale</span><div class="sp-sfx-controls" aria-label="Effetti sonori"><button id="spSfxToggle" type="button" title="Disattiva effetti sonori" aria-label="Attiva o disattiva effetti sonori">🔊</button><input id="spSfxVolume" type="range" min="0" max="100" value="55" aria-label="Volume effetti sonori"></div><button id="practiceStop" class="practice-header hidden">PROVA · Termina allenamento</button><button id="exit" class="ghost hidden">Esci</button></header><main id="app" aria-live="polite"></main><div id="toast" role="status"></div><script src="./realtime-config.js"></script><script src="./party-reaction-art.js"></script><script type="module">
 let gameClockOffset=0;const realNow=()=>Date.now();const gameNow=()=>Math.round(realNow()+gameClockOffset);const ROSTER = [
  {"name":"SpongeBob","icon":"🧽","color":"#f9d24e","img":"https://www.freeiconspng.com/uploads/spongebob-png-0.png","idle":"sponge","marbleImg":"https://i.pinimg.com/736x/81/a4/54/81a4540d87e82eeec67a7afab530b73f.jpg"},
  {"name":"Zatch Bell","icon":"⚡","color":"#f8a45c","img":"https://static.wikia.nocookie.net/deathbattlefanon/images/0/0b/Zatch-bell-png.png/revision/latest?cb=20190318223724","idle":"zatch","marbleImg":"https://i.pinimg.com/1200x/c2/78/e7/c278e7fd69784b5d8fe3ede225509185.jpg"},
@@ -1737,24 +1749,54 @@ function boardArt(b){return b.id==='dinguz'?dinguzArt():b.id==='sleepy'?sleepyAr
 function mapPreview(b){let palette={start:'#f7f0af',blue:'#3c9cdd',red:'#e66e68',bonus:'#63ba91',event:'#f5c96b',bank:'#90d9c4',portal:'#b4a1dd',fork:'#2b8a88',fountain:'#78cddf',gift:'#f0a3b6',toll:'#dd8b7b',tornado:'#a693db',swap:'#83c7df',shop:'#f7b76b',taxi:'#efd16c',balloon:'#d999d2',limo:'#a393d8',unlucky:'#9b527f',lucky:'#6ec88c',tide:'#6ecddf',shell:'#ffc59f',crab:'#e58c7b',fairyMushroom:'#d49bb9',mist:'#b6abd1',root:'#9fb67a',forestPortal:'#9776d0',vine:'#69c98e',businessWheel:'#d5b05c',jackpot:'#b64bba',boardDuel:'#ed8e67',clone:'#5ce4c5'};let art=boardArt(b);let symbols=b.tiles.map((t,i)=>{let [x,y]=b.coords[i].map((v,j)=>v*(j?9:18)),special=['shop','start','fork','tide','shell','crab','fairyMushroom','mist','root','forestPortal','vine','businessWheel','jackpot','lucky','unlucky','boardDuel','clone'].includes(t);return `<g><circle cx="${x}" cy="${y}" r="${special?23:17}" fill="${palette[t]||'#5e9fbe'}" stroke="#fff" stroke-width="3"/><text x="${x}" y="${y+6}" fill="${special?'#233b42':'#fff'}" font-size="${special?24:15}" font-weight="900" text-anchor="middle">${special?TILE_INFO[t][0]:i+1}</text></g>`}).join('');return `<div class="map-preview">${art.replace('</svg>',symbols+'</svg>')}</div>`}
 function mapPicker(r,host){let b=boardMap(r);return `<section class="panel map-picker"><div class="section-kicker">TABELLONE DEL PARTY</div><h2>Scegli dove giocare</h2><div class="map-picker-options">${Object.values(BOARD_MAPS).map(v=>`<button data-action="mapSelect" data-map="${v.id}" class="map-choice ${v.id===b.id?'selected':''}" ${host?'':'disabled'}><span>${v.icon}</span><strong>${esc(v.name)}</strong><small>${v.tiles.length} caselle · ${v.id==='city'?0:10} monete iniziali</small></button>`).join('')}</div>${mapPreview(b)}<div class="map-preview-meta"><strong>${esc(b.name)}</strong><span>${b.tiles.length} caselle · ${Object.keys(b.forks).length} bivi · 2 shop</span></div><p class="muted small">${esc(b.description)} ${host?'La mappa selezionata sarà usata da tutti.':'La scelta spetta all’host.'}</p><div class="map-preview-key"><span>⚑ Partenza</span><span>↗ Bivio</span><span>🛍 Negozio</span>${b.id==='tropical'?'<span>🌊 Corrente</span><span>🐚 Conchiglia</span><span>🦀 Granchio</span>':['forest','sleepy'].includes(b.id)?'<span>🍄 Fungo</span><span>🌫️ Nebbia</span><span>🌿 Radice</span><span>🌀 Portale casuale</span>'+(b.id==='sleepy'?'<span>🌿 Liane 5 ↔ 21</span>':''):b.id==='dinguz'?'<span>💎 Jackpot</span><span>🍀 Super Fortunato</span><span>☠ Super Sfortunato</span><span>👑 Ruota</span>':''}</div></section>`}
 const PARTY_EMOTES=[
- {id:'gg',name:'GG!',icon:'★',color:'#ffca44',accent:'#fff2a1',effect:'✦',shape:'star'},
- {id:'nooo',name:'NOOO!',icon:'😤',color:'#ff797b',accent:'#ffd1ad',effect:'☁',shape:'burst'},
- {id:'haha',name:'AHAHA!',icon:'😂',color:'#ffd461',accent:'#adf4ff',effect:'✧',shape:'round'},
- {id:'rich',name:'RICCO!',icon:'💰',color:'#80e4aa',accent:'#ffe17a',effect:'◉',shape:'burst'},
- {id:'mine',name:'MIA!',icon:'👑',color:'#ffbf65',accent:'#f7a4ff',effect:'✦',shape:'star'},
- {id:'banana',name:'OPS!',icon:'🍌',color:'#f9ed71',accent:'#ffb56a',effect:'!',shape:'round'},
- {id:'roll',name:'CHE DADO!',icon:'🎲',color:'#a7a4ff',accent:'#baffed',effect:'✧',shape:'burst'},
- {id:'sleep',name:'Zzz…',icon:'☁',color:'#9fa9ff',accent:'#e5d6ff',effect:'zZ',shape:'round'},
- {id:'help',name:'AIUTOO!',icon:'😱',color:'#89d9ff',accent:'#ffb7d5',effect:'!',shape:'burst'},
- {id:'heart',name:'LOVE!',icon:'♥',color:'#ff80bc',accent:'#ffe4f2',effect:'♡',shape:'heart'}
+ {
+  "id": "gg",
+  "name": "GG!"
+ },
+ {
+  "id": "nooo",
+  "name": "NOOO!"
+ },
+ {
+  "id": "haha",
+  "name": "AHAHA!"
+ },
+ {
+  "id": "rich",
+  "name": "RICCO!"
+ },
+ {
+  "id": "mine",
+  "name": "MIA!"
+ },
+ {
+  "id": "banana",
+  "name": "OPS!"
+ },
+ {
+  "id": "roll",
+  "name": "CHE DADO!"
+ },
+ {
+  "id": "sleep",
+  "name": "Zzz…"
+ },
+ {
+  "id": "help",
+  "name": "AIUTOO!"
+ },
+ {
+  "id": "heart",
+  "name": "LOVE!"
+ }
 ];
 const PARTY_EMOTE_COOLDOWN=10000,PARTY_EMOTE_DURATION=2800;
 function partyEmoteInfo(id){return PARTY_EMOTES.find(e=>e.id===id)}
 function partyEmoteAvailable(r){return !!r&&r.mode==='party'&&['roll','land'].includes(r.phase)}
-function partySticker(e){return '<span class="party-sticker sticker-'+e.shape+'" style="--sticker:'+e.color+';--accent:'+e.accent+'"><span class="sticker-spark">'+e.effect+'</span><span class="sticker-face">'+e.icon+'</span><span class="sticker-word">'+e.name+'</span></span>'}
-function partyEmotePanel(){return partyEmoteAvailable(room)?'<div id="partyEmoteBox" class="party-emote-box"><button type="button" class="party-emote-toggle" id="partyEmoteToggle" data-action="partyEmoteToggle" aria-expanded="false">✦ Emote</button><div class="party-emote-menu hidden" id="partyEmoteMenu"><div class="party-emote-title">REAZIONI STELLARI <small id="partyEmoteClock">Pronta!</small></div><div class="party-emote-grid">'+PARTY_EMOTES.map(e=>'<button type="button" data-action="partyEmote" data-emote="'+e.id+'" aria-label="'+e.name+'">'+partySticker(e)+'</button>').join('')+'</div><small>Una reazione ogni 10 secondi</small></div></div>':''}
+function partySticker(e){let src=window.STAR_PARTY_REACTION_ART?.[e.id];return src?'<img class="party-reaction-art" src="'+src+'" alt="'+esc(e.name)+'" width="192" height="192" draggable="false" decoding="async">':'<span class="party-reaction-fallback">'+esc(e.name)+'</span>'}
+function partyEmotePanel(){return partyEmoteAvailable(room)?'<div id="partyEmoteBox" class="party-emote-box"><button type="button" class="party-emote-toggle" id="partyEmoteToggle" data-action="partyEmoteToggle" aria-expanded="false">✦ Reazioni</button><div class="party-emote-menu hidden" id="partyEmoteMenu"><div class="party-emote-title">REAZIONI STELLARI <small id="partyEmoteClock">Pronta!</small></div><div class="party-emote-grid">'+PARTY_EMOTES.map(e=>'<button type="button" data-action="partyEmote" data-emote="'+e.id+'" aria-label="'+e.name+'">'+partySticker(e)+'</button>').join('')+'</div><small>Una reazione ogni 10 secondi</small></div></div>':''}
 let partyEmotePending=false,partyEmoteFrameAt=0;
-function updatePartyEmotes(){let box=$('#partyEmoteBox');if(!box||!partyEmoteAvailable(room))return;let now=gameNow(),p=me(),remaining=Math.max(0,Math.ceil(((p?.emote?.at||0)+PARTY_EMOTE_COOLDOWN-now)/1000)),btn=$('#partyEmoteToggle'),clock=$('#partyEmoteClock'),menu=$('#partyEmoteMenu');if(!btn||!menu)return;btn.textContent=remaining?'✦ Emote · '+remaining+'s':'✦ Emote';btn.disabled=!!p?.cpu||partyEmotePending;clock.textContent=remaining?'Attendi '+remaining+'s':'Pronta!';for(let b of menu.querySelectorAll('button'))b.disabled=!!p?.cpu||remaining>0||partyEmotePending;for(let el of $('#pawns')?.children||[]){let v=room.players[el.dataset.id]?.emote,e=partyEmoteInfo(v?.id),old=el.querySelector('.party-emote-bubble'),age=now-(v?.at||0);if(!e||age>=PARTY_EMOTE_DURATION||age< -1000){old?.remove();continue}let key=v.id+':'+v.at;if(old?.dataset.key===key)continue;old?.remove();let bubble=document.createElement('span');bubble.className='party-emote-bubble';bubble.dataset.key=key;bubble.style.animationDelay='-'+Math.max(0,age)+'ms';bubble.innerHTML=partySticker(e);el.append(bubble)}}
+function updatePartyEmotes(){let box=$('#partyEmoteBox');if(!box||!partyEmoteAvailable(room))return;let now=gameNow(),p=me(),remaining=Math.max(0,Math.ceil(((p?.emote?.at||0)+PARTY_EMOTE_COOLDOWN-now)/1000)),btn=$('#partyEmoteToggle'),clock=$('#partyEmoteClock'),menu=$('#partyEmoteMenu');if(!btn||!menu)return;btn.textContent=remaining?'✦ Reazioni · '+remaining+'s':'✦ Reazioni';btn.disabled=!!p?.cpu||partyEmotePending;clock.textContent=remaining?'Attendi '+remaining+'s':'Pronta!';for(let b of menu.querySelectorAll('button'))b.disabled=!!p?.cpu||remaining>0||partyEmotePending;for(let el of $('#pawns')?.children||[]){let v=room.players[el.dataset.id]?.emote,e=partyEmoteInfo(v?.id),old=el.querySelector('.party-emote-bubble'),age=now-(v?.at||0);if(!e||age>=PARTY_EMOTE_DURATION||age< -1000){old?.remove();continue}let key=v.id+':'+v.at;if(old?.dataset.key===key)continue;old?.remove();let bubble=document.createElement('span');bubble.className='party-emote-bubble';bubble.dataset.key=key;bubble.style.animationDelay='-'+Math.max(0,age)+'ms';bubble.innerHTML=partySticker(e);el.append(bubble)}}
 function togglePartyEmotes(){let menu=$('#partyEmoteMenu'),btn=$('#partyEmoteToggle');if(!menu||!btn)return;let closed=menu.classList.toggle('hidden');btn.setAttribute('aria-expanded',String(!closed));updatePartyEmotes()}
 async function sendPartyEmote(id){if(partyEmotePending||!partyEmoteAvailable(room)||me()?.cpu||!partyEmoteInfo(id)||gameNow()<(me()?.emote?.at||0)+PARTY_EMOTE_COOLDOWN)return;partyEmotePending=true;updatePartyEmotes();try{let result=await send({type:'partyEmote',emote:id});if(result&&$('#partyEmoteMenu')&&!$('#partyEmoteMenu').classList.contains('hidden'))togglePartyEmotes()}finally{partyEmotePending=false;updatePartyEmotes()}}
 
