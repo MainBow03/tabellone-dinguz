@@ -109,7 +109,8 @@ service cloud.firestore {
             && ((parent().mini.type == 'paint' && parent().mini.stage == 'paintPlay' && request.resource.data.key == parent().mini.paintKey)
               || (parent().mini.type == 'ice' && parent().mini.stage == 'icePlay' && request.resource.data.key == parent().mini.iceKey)
               || (parent().mini.type == 'crown' && parent().mini.stage == 'crownPlay' && request.resource.data.key == parent().mini.crownKey)
-              || (parent().mini.type == 'kart' && parent().mini.stage == 'kartRace' && request.resource.data.key == parent().mini.kartKey));
+              || (parent().mini.type == 'kart' && parent().mini.stage == 'kartRace' && request.resource.data.key == parent().mini.kartKey)
+              || (parent().mini.type == 'pole' && parent().mini.stage == 'polePlay' && request.resource.data.key == parent().mini.poleKey));
         }
         allow read: if inRoom();
         allow create, update: if inRoom() && activeGame()
