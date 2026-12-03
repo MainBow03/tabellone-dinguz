@@ -1,6 +1,16 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Private server-clock calibration, no public listing or cross-user writes.
+    match /partyClock/{playerId} {
+      allow get: if request.auth != null && request.auth.uid == playerId;
+      allow list: if false;
+      allow create, update: if request.auth != null
+        && request.auth.uid == playerId
+        && request.resource.data.keys().hasOnly(['at'])
+        && request.resource.data.at == request.time;
+      allow delete: if false;
+    }
     match /partyRooms/{code} {
       function signed() { return request.auth != null; }
       function old() { return resource.data; }
