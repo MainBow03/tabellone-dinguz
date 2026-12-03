@@ -701,7 +701,7 @@ const POGO_DT=50,POGO_MS=115000,POGO_GRACE=4000,POGO_TOUR=7000,POGO_LENGTH=820,P
 
 const POGO_ITEMS={banana:{name:'Banana',icon:'🍌'},fire:{name:'Palla di fuoco',icon:'🔥'},shield:{name:'Scudo',icon:'🛡️'},mushroom:{name:'Fungo',icon:'🍄'},double:{name:'Doppio fungo',icon:'🍄×2'},star:{name:'Stella',icon:'⭐'}};
 const POGO_ODDS=[
-{banana:100},{banana:50,shield:40,mushroom:10},{shield:30,mushroom:20,double:25,star:10,fire:15},{mushroom:20,double:30,star:30,fire:20},{shield:5,mushroom:15,double:30,star:35,fire:15},{mushroom:10,double:35,star:40,fire:15},{mushroom:5,double:35,star:45,fire:15},{double:35,star:50,fire:15}];
+{banana:95,shield:5},{banana:50,shield:40,mushroom:10},{shield:30,mushroom:20,double:25,star:10,fire:15},{mushroom:20,double:30,star:30,fire:20},{shield:5,mushroom:15,double:30,star:35,fire:15},{mushroom:10,double:35,star:40,fire:15},{mushroom:5,double:35,star:45,fire:15},{double:35,star:50,fire:15}];
 const POGO_BOXES=Array.from({length:7},(_,i)=>({id:i,s:44+i*114}));
 function pogoItemRoll(rank,u){let a=POGO_ODDS[pogoClamp(rank-1,0,7)],v=u*100;for(let [id,w] of Object.entries(a)){v-=w;if(v<0)return id}return Object.keys(a).at(-1)}
 function pogoItemHit(s,p,t,spin){if(p.finish||p.starUntil>t||p.shieldUntil>t||p.spinUntil>t)return false;p.hitAt=t;p.energy=Math.max(0,p.energy-(spin?5:3));p.v=Math.max(4,p.v*(spin?.42:.65));p.combo=0;if(spin)p.spinUntil=t+20;else p.fireUntil=t+32;return true}
