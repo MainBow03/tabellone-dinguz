@@ -62,6 +62,25 @@ service cloud.firestore {
       allow delete: if false;
 
       // Separate document per player: no contention on the parent room for Memory flips.
+      match /liveInputs/{playerId} {
+        function parent() { return get(/databases/$(database)/documents/partyRooms/$(code)).data; }
+        function inRoom() { return request.auth != null && request.auth.uid in parent().players; }
+        function activeGame() {
+          return parent().phase == 'mini' && parent().mini.parallelInputs == true
+            && ((parent().mini.type == 'paint' && parent().mini.stage == 'paintPlay' && request.resource.data.key == parent().mini.paintKey)
+              || (parent().mini.type == 'ice' && parent().mini.stage == 'icePlay' && request.resource.data.key == parent().mini.iceKey)
+              || (parent().mini.type == 'crown' && parent().mini.stage == 'crownPlay' && request.resource.data.key == parent().mini.crownKey)
+              || (parent().mini.type == 'kart' && parent().mini.stage == 'kartRace' && request.resource.data.key == parent().mini.kartKey));
+        }
+        allow read: if inRoom();
+        allow create, update: if inRoom() && activeGame()
+          && request.auth.uid == playerId && parent().players[playerId].cpu == false
+          && request.resource.data.keys().hasOnly(['uid','game','key','inputs'])
+          && request.resource.data.uid == playerId
+          && request.resource.data.game == parent().mini.type
+          && request.resource.data.inputs is list && request.resource.data.inputs.size() <= 4000;
+        allow delete: if false;
+      }
       match /memoryProgress/{playerId} {
         function parent() {
           return get(/databases/$(database)/documents/partyRooms/$(code)).data;
