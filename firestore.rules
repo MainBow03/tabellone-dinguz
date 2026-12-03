@@ -57,6 +57,12 @@ service cloud.firestore {
         && next().host == request.auth.uid && next().phase == 'lobby'
         && next().order == [request.auth.uid] && next().players.size() == 1
         && next().players[request.auth.uid].cpu == false && next().rev == 0;
+      function expiredPresence(id) {
+        let path = /databases/$(database)/documents/partyRooms/$(code)/presence/$(id);
+        let missing = /databases/$(database)/documents/partyRooms/$(code)/presenceMissing/$(id);
+        return (exists(path) && get(path).data.seenAt <= request.time - duration.value(60, 's'))
+          || (!exists(path) && exists(missing) && get(missing).data.since <= request.time - duration.value(60, 's'));
+      }
       function hostTransfer() {
         return member() && old().phase != 'lobby' && old().phase != 'finished'
           && next().host == request.auth.uid && old().host != next().host
@@ -64,8 +70,7 @@ service cloud.firestore {
           && next().players[request.auth.uid].cpu == false
           && old().players[old().host].cpu == false
           && next().players[old().host].cpu == true
-          && get(/databases/$(database)/documents/partyRooms/$(code)/presence/$(old().host)).data.seenAt
-            <= request.time - duration.value(60, 's')
+          && expiredPresence(old().host)
           && get(/databases/$(database)/documents/partyRooms/$(code)/presence/$(request.auth.uid)).data.seenAt
             > request.time - duration.value(60, 's');
       }
@@ -83,6 +88,18 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['uid','seenAt'])
           && request.resource.data.uid == playerId && request.resource.data.seenAt == request.time;
         allow delete: if false;
+      }
+      // Immutable server timestamp for a member who has never sent a heartbeat.
+      match /presenceMissing/{playerId} {
+        function parent() { return get(/databases/$(database)/documents/partyRooms/$(code)).data; }
+        allow read: if request.auth != null && request.auth.uid in parent().players;
+        allow create: if request.auth != null && request.auth.uid in parent().players
+          && parent().players[request.auth.uid].cpu == false
+          && playerId in parent().players && parent().players[playerId].cpu == false
+          && !exists(/databases/$(database)/documents/partyRooms/$(code)/presence/$(playerId))
+          && request.resource.data.keys().hasOnly(['uid','since'])
+          && request.resource.data.uid == playerId && request.resource.data.since == request.time;
+        allow update, delete: if false;
       }
       match /liveInputs/{playerId} {
         function parent() { return get(/databases/$(database)/documents/partyRooms/$(code)).data; }
