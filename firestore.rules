@@ -57,11 +57,33 @@ service cloud.firestore {
         && next().host == request.auth.uid && next().phase == 'lobby'
         && next().order == [request.auth.uid] && next().players.size() == 1
         && next().players[request.auth.uid].cpu == false && next().rev == 0;
-      allow update: if shape() && next().host == old().host
+      function hostTransfer() {
+        return member() && old().phase != 'lobby' && old().phase != 'finished'
+          && next().host == request.auth.uid && old().host != next().host
+          && old().players[request.auth.uid].cpu == false
+          && next().players[request.auth.uid].cpu == false
+          && old().players[old().host].cpu == false
+          && next().players[old().host].cpu == true
+          && get(/databases/$(database)/documents/partyRooms/$(code)/presence/$(old().host)).data.seenAt
+            <= request.time - duration.value(60, 's')
+          && get(/databases/$(database)/documents/partyRooms/$(code)/presence/$(request.auth.uid)).data.seenAt
+            > request.time - duration.value(60, 's');
+      }
+      allow update: if shape() && (next().host == old().host || hostTransfer())
         && next().rev == old().rev + 1 && (join() || play());
       allow delete: if false;
 
       // Separate document per player: no contention on the parent room for Memory flips.
+      // Server-stamped heartbeat; only the corresponding signed-in room member can write.
+      match /presence/{playerId} {
+        function parent() { return get(/databases/$(database)/documents/partyRooms/$(code)).data; }
+        allow read: if request.auth != null && request.auth.uid in parent().players;
+        allow create, update: if request.auth != null && request.auth.uid == playerId
+          && request.auth.uid in parent().players && parent().players[playerId].cpu == false
+          && request.resource.data.keys().hasOnly(['uid','seenAt'])
+          && request.resource.data.uid == playerId && request.resource.data.seenAt == request.time;
+        allow delete: if false;
+      }
       match /liveInputs/{playerId} {
         function parent() { return get(/databases/$(database)/documents/partyRooms/$(code)).data; }
         function inRoom() { return request.auth != null && request.auth.uid in parent().players; }
