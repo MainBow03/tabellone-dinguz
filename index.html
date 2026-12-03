@@ -809,9 +809,10 @@ function rememberRoom(r,isLocal){if(isLocal){saveLocalRoom(r);if(r.phase!=='fini
 
 function miniIdentity(r){let m=r?.mini;return m?JSON.stringify([r.round,m.type,m.seed,m.startsAt??null,m.revealAt??null,!!m.practice,m.crownKey??null,m.iceKey??null,m.paintKey??null,m.kartKey??null,m.clockKey??null]):null}
 const individualMiniFields={memory:'entries',luck:'entries',paintInput:'paintInputs',iceInput:'iceInputs',kartInput:'kartInputs',crownInput:'crownInputs',clockJump:'clockInputs'};
-function individualMiniPatch(before,after,actor,action){let field=individualMiniFields[action.type];if(!field||before.phase!=='mini'||after.phase!=='mini'||miniIdentity(before)!==miniIdentity(after)||after.mini[field]?.[actor]===undefined)return null;
-// A field-level write is used only if it represents the complete reducer result.
-let check=copy(before);check.rev=after.rev;check.updated=after.updated;check.mini[field]=check.mini[field]||{};check.mini[field][actor]=after.mini[field][actor];return JSON.stringify(check)===JSON.stringify(after)?{field,value:after.mini[field][actor]}:null}
+function sameRoomValue(a,b){if(a===b)return true;if(a===null||b===null||typeof a!=='object'||typeof b!=='object')return false;if(Array.isArray(a)||Array.isArray(b))return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((v,i)=>sameRoomValue(v,b[i]));let keys=Object.keys(a);return keys.length===Object.keys(b).length&&keys.every(k=>Object.hasOwn(b,k)&&sameRoomValue(a[k],b[k]))}
+function roomActionPatch(before,after,actor,action){if(action.type==='ready'||action.type==='char'){if(before.phase!=='lobby'||after.phase!=='lobby')return null;let check=copy(before);check.rev=after.rev;check.updated=after.updated;check.players[actor]=after.players[actor];if(sameRoomValue(check,after))return {path:['players',actor],value:after.players[actor]};return null}
+let field=individualMiniFields[action.type];if(action.type==='miniReady'&&before.mini?.stage==='ready'&&after.mini?.stage==='ready')field='ready';if(!field||before.phase!=='mini'||after.phase!=='mini'||miniIdentity(before)!==miniIdentity(after)||after.mini[field]?.[actor]===undefined)return null;
+let check=copy(before);check.rev=after.rev;check.updated=after.updated;check.mini[field]=check.mini[field]||{};check.mini[field][actor]=after.mini[field][actor];return sameRoomValue(check,after)?{path:['mini',field,actor],value:after.mini[field][actor]}:null}
 function actionRoomGuard(r,expected,action){if(!expected)return;require(r.code===expected.code,'La stanza è cambiata.');if(expected.mini&&action.type!=='miniPractice'){require(r.phase==='mini'&&miniIdentity(r)===expected.mini,'Il minigioco è cambiato.');}else if(expected.phase==='results'&&action.type==='freeReplay'){require(r.phase==='results'&&r.round===expected.round&&miniIdentity(r)===expected.resultMini,'Il minigioco è già cambiato.');}else if(['roll','land'].includes(expected.phase)){require(r.round===expected.round&&r.turn===expected.turn&&r.phase===expected.phase,'Il turno è già cambiato.');}}
 function firestoreErrorCode(e){return String(e?.code||'').split('/').pop()}
 async function commitRoomAction(api,db,docRef,actor,action,clickedAt,expected,wait=(ms)=>new Promise(resolve=>setTimeout(resolve,ms))){
@@ -819,10 +820,12 @@ async function commitRoomAction(api,db,docRef,actor,action,clickedAt,expected,wa
  for(let attempt=0;attempt<4;attempt++){
   try{return await api.runTransaction(db,async tx=>{
    let d=await tx.get(docRef);if(!d.exists())throw Error('Stanza non trovata.');let current=d.data();seenRev=current.rev;
-   require(current.players?.[actor],'Non sei nella stanza.');actionRoomGuard(current,expected,action);
-   let updated=apply(current,actor,action,clickedAt),patch=individualMiniPatch(current,updated,actor,action);
-   if(patch){tx.update(docRef,new api.FieldPath('mini',patch.field,actor),patch.value,'rev',api.increment(1),'updated',Math.max(current.updated||0,updated.updated));}
-   else tx.set(docRef,{...updated,rev:api.increment(1),updated:Math.max(current.updated||0,updated.updated)});
+   require(current.players?.[actor],'Non sei nella stanza.');require(Number.isSafeInteger(current.rev),'Revisione della stanza non valida.');actionRoomGuard(current,expected,action);
+   let updated=apply(current,actor,action,clickedAt);updated.updated=Math.max(current.updated||0,updated.updated);let patch=roomActionPatch(current,updated,actor,action);
+   // The published rules require an exact integer revision of old.rev + 1.
+   // Use the revision from the transaction's fresh read, never a field transform.
+   if(patch){tx.update(docRef,new api.FieldPath(...patch.path),patch.value,'rev',updated.rev,'updated',updated.updated);}
+   else tx.set(docRef,updated);
    return updated;
   },{maxAttempts:8})}
   catch(e){let code=firestoreErrorCode(e);if(!['permission-denied','aborted','failed-precondition'].includes(code)||attempt===3)throw e;
