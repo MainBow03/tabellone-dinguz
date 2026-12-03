@@ -1,3 +1,2 @@
-// Activate after creating Realtime Database and publishing database.rules.json.
-// Paste the exact database URL from Firebase Console; keep blank until configured.
-window.STAR_PARTY_REALTIME_URL = '';
+// Realtime Database (Belgium, europe-west1). Publish database.rules.json in Firebase Console before starting a new online minigame.
+window.STAR_PARTY_REALTIME_URL = "https://tabellone-dinguz-default-rtdb.europe-west1.firebasedatabase.app";
