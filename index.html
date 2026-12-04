@@ -870,7 +870,7 @@ function vegComplete(r,now){let m=r.mini;if(now>=m.deadline+VEG_GRACE)return tru
 
 /* Balloon festival */
 const BDIS_TOUR=6500,BDIS_ROUND=16000,BDIS_GRACE=1800,BDIS_RECAP=4200,BDIS_MS=76100;
-function balloonLimit(r,id,n=r.mini.balloon.round){return 15+Math.floor(seeded(r.mini.seed^Math.imul(n+1,0x66cc831)^Math.imul(r.order.indexOf(id)+1,0x9e3779b1))()*17)}
+function balloonLimit(r,id,n=r.mini.balloon.round){return 15+Math.floor(cpuUnit(r.mini.seed^Math.imul(n+1,0x66cc831)^Math.imul(r.order.indexOf(id)+1,0x9e3779b1))*17)}
 function balloonRound(r,n,now){let m=r.mini;m.stage='balloonPlay';m.startsAt=now+3000;m.deadline=m.startsAt+BDIS_ROUND;m.balloon.round=n;m.balloon.entries=Object.fromEntries(r.order.map(id=>[id,{count:0,done:false,popped:false}]))}
 function startBalloon(r,now){let m=r.mini;m.stage='balloonIntro';m.startsAt=now+BDIS_TOUR;m.deadline=m.startsAt;m.balloon={key:r.code+':'+r.round+':'+m.seed+':'+now,round:0,tourAt:now,tourEnd:m.startsAt,entries:{},history:Object.fromEntries(r.order.map(id=>[id,[]]))}}
 function balloonApply(r,id,total,stop){let e=r.mini.balloon.entries[id],limit=balloonLimit(r,id);if(!e||e.done)return;e.count=Math.max(e.count,Math.min(30,total,limit));e.popped=e.count>=limit;e.done=e.popped||stop||e.count===30}
