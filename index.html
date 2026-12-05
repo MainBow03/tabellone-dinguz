@@ -3076,22 +3076,35 @@ function liquidView(){let m=room.mini;if(liquidUI?.key===m.puzzleKey&&$('#liquid
 $('#liquidBench').addEventListener('click',e=>{let tile=e.target.closest('[data-liquid-bottle]');if(u.pour||!tile||tile.disabled)return;let a=+tile.dataset.liquidBottle,p=liquidLocal(u);if(u.selected===a){u.selected=-1}else if(u.selected<0){if(p.b[a].length)u.selected=a}else if(liquidAmount(p.b,u.selected,a)){liquidTry(u.selected,a)}else{u.message='Non puoi versare qui: controlla colore e spazio.';u.messageAt=gameNow();spSfxPlay('wrong');if(p.b[a].length)u.selected=a}liquidPaint(u,liquidLocal(u),gameNow(),true)});
 $('#liquidReset').onclick=()=>{if(u.pour)return;liquidTry(-1,-1);u.selected=-1;liquidPaint(u,liquidLocal(u),gameNow(),true)};liquidFrame(performance.now(),true)}
 function liquidTry(a,b){let u=liquidUI,m=room?.mini,now=gameNow();if(!u||u.pour||m?.puzzleKey!==u.key||now<m.startsAt||now>=m.deadline||room.players[net.uid].cpu||u.pending.length>=96)return false;let p=liquidLocal(u),ms=Math.floor(now-m.startsAt),stage=p.stage,seq=p.moves+1,n=liquidAmount(p.b,a,b),before=n?JSON.parse(JSON.stringify(p)):null;if(!liquidMove(p,m.seed,a,b,ms))return false;u.pending.push({a,b,ms,seq,stage});u.selected=-1;u.message=stage!==p.stage?'Livello completato!':a===-1?'Livello ricominciato.':'Versamento riuscito!';u.messageAt=now;spSfxUnlock();let animated=!!n&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;if(n)liquidPourSound(animated,stage!==p.stage);else spSfxPlay('swap');if(animated){u.pour={a,b,n,before};liquidPaint(u,p,now);liquidAnimatePour(u)}return true}
+// Original procedural liquid foley: irregular water turbulence and damped bubble impulses.
+const liquidWaterClips=new WeakMap();
+function liquidWaterBuffer(a){
+ let clips=liquidWaterClips.get(a);
+ if(!clips){clips=Array.from({length:5},()=>{let sr=a.sampleRate,duration=.29,len=Math.ceil(sr*duration),buffer=a.createBuffer(1,len,sr),out=buffer.getChannelData(0),fast=0,slow=0,drift=0,body=0;
+  let pole=f=>1-Math.exp(-2*Math.PI*f/sr),k1=pole(5700),k2=pole(360),k3=pole(31),k4=pole(1050);
+  for(let i=0;i<len;i++){let t=i/sr,n=Math.random()*2-1;fast+=k1*(n-fast);slow+=k2*(n-slow);drift+=k3*(n-drift);body+=k4*(n-body);let swell=Math.min(1,t/.038)*Math.min(1,(duration-t)/.065);out[i]=swell*(.28*(fast-slow)+.48*(body-slow))*(.78+Math.max(-.25,Math.min(.4,drift*4)))}
+  // Uneven, brief air-bubble resonances mixed into the flowing water, not regularly spaced tones.
+  for(let i=0;i<58;i++){let t=.008+Math.pow(Math.random(),.86)*.245,at=Math.floor(t*sr),f=360+Math.random()**1.7*2100,life=.005+Math.random()*.018,amp=.012+Math.random()*.067,phase=Math.random()*Math.PI*2;
+   for(let j=0;j<Math.ceil(life*sr)&&at+j<len;j++){let x=j/sr,p=x/life,env=Math.min(1,x/.0015)*Math.exp(-5*p);out[at+j]+=amp*env*Math.sin(phase+2*Math.PI*f*x*(1+.19*p))}
+  }
+  for(let i=0;i<4;i++){let at=Math.floor((.215+Math.random()*.052)*sr),f=570+Math.random()*800;for(let j=0;j<Math.floor(.019*sr)&&at+j<len;j++){let x=j/sr;out[at+j]+=.035*Math.exp(-x/.004)*Math.min(1,x/.001)*Math.sin(2*Math.PI*f*x*(1+.4*x/.019))}}
+  let peak=0;for(let i=0;i<len;i++){let t=i/sr;out[i]*=Math.min(1,t/.008,Math.max(0,(duration-t)/.018));peak=Math.max(peak,Math.abs(out[i]))}if(peak>0)for(let i=0;i<len;i++)out[i]*=.70/peak;
+  return buffer});liquidWaterClips.set(a,clips)}
+ return clips[Math.floor(Math.random()*clips.length)];
+}
 function liquidPourSound(animated,completed){
+ let key=room?.mini?.puzzleKey;
  try{
   let a=spSfxContext;
-  if(!a||!spSfxVolume||document.hidden)return;
-  const play=()=>{
-   if(a.state!=='running'||!spSfxVolume||document.hidden)return;
-   let duration=.21,t=a.currentTime+.012+(animated?.10:0);
-   // Filtered turbulent water, with a soft onset and a little bubbly splash at the end.
-   let buffer=a.createBuffer(1,Math.ceil(a.sampleRate*duration),a.sampleRate),data=buffer.getChannelData(0),smooth=0,slow=0;
-   for(let i=0;i<data.length;i++){let x=i/a.sampleRate,w=Math.random()*2-1;smooth+=.17*(w-smooth);slow+=.018*(w-slow);let envelope=Math.min(1,x/.022)*Math.min(1,(duration-x)/.035);data[i]=(smooth-slow)*envelope*(.72+.16*Math.sin(x*2*Math.PI*29)+.12*Math.sin(x*2*Math.PI*53))}
-   let src=a.createBufferSource(),filter=a.createBiquadFilter(),gain=a.createGain();src.buffer=buffer;filter.type='bandpass';filter.Q.value=.65;filter.frequency.setValueAtTime(1150,t);filter.frequency.linearRampToValueAtTime(1750,t+.09);filter.frequency.linearRampToValueAtTime(900,t+duration);gain.gain.value=.65;src.connect(filter);filter.connect(gain);gain.connect(spSfxMaster);src.start(t);src.stop(t+duration);src.onended=()=>{src.disconnect();filter.disconnect();gain.disconnect()};
-   for(let i=0;i<5;i++){let at=t+.025+i*.039,o=a.createOscillator(),g=a.createGain(),f=460+Math.random()*390;o.type='sine';o.frequency.setValueAtTime(f,at);o.frequency.exponentialRampToValueAtTime(f*1.55,at+.035);g.gain.setValueAtTime(.0001,at);g.gain.linearRampToValueAtTime(.032,at+.006);g.gain.exponentialRampToValueAtTime(.0001,at+.035);o.connect(g);g.connect(spSfxMaster);o.start(at);o.stop(at+.04);o.onended=()=>{o.disconnect();g.disconnect()}}
-  };
-  if(a.state==='running')play();else if(a.state==='suspended')a.resume().then(play).catch(()=>{});
+  if(a&&spSfxVolume&&!document.hidden){
+   const play=()=>{if(a.state!=='running'||!spSfxVolume||document.hidden||room?.mini?.puzzleKey!==key)return;
+    let src=a.createBufferSource(),g=a.createGain(),t=a.currentTime+.012+(animated?.10:0);
+    src.buffer=liquidWaterBuffer(a);g.gain.value=.60;src.connect(g);g.connect(spSfxMaster);src.start(t);src.onended=()=>{src.disconnect();g.disconnect()};
+   };
+   if(a.state==='running')play();else if(a.state==='suspended')a.resume().then(play).catch(()=>{});
+  }
  }catch{}
- if(completed)setTimeout(()=>{if(room?.mini?.stage==='liquidPlay')spSfxPlay('perfect')},animated?420:240);
+ if(completed)setTimeout(()=>{if(room?.mini?.stage==='liquidPlay'&&room.mini.puzzleKey===key)spSfxPlay('perfect')},animated?420:320);
 }
 function liquidAnimatePour(u){
  let q=u.pour,bench=$('#liquidBench'),src=bench?.querySelector('[data-liquid-bottle="'+q.a+'"]'),dst=bench?.querySelector('[data-liquid-bottle="'+q.b+'"]');
