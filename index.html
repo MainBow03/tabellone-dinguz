@@ -596,6 +596,62 @@ main{max-width:1640px}.flat-scene{min-width:880px}.flat-map .tile{width:5.2%;hei
 .bdis{max-width:1250px;margin:auto}.bdis-head{display:flex;align-items:center;justify-content:space-between;gap:12px}#balloonRound{padding:10px;background:#423271;border-radius:12px;color:#ffe7a7}.bdis-arena{position:relative;height:clamp(320px,47vh,490px);background:linear-gradient(#6595eb,#b3e8fa 65%,#f8eab4);border:3px solid #e8ca9a;border-radius:22px;overflow:hidden;isolation:isolate}.bdis-sun{position:absolute;top:7%;right:10%;width:75px;aspect-ratio:1;border-radius:50%;background:#fff2b0;box-shadow:0 0 42px #fff3a7}.bdis-hills{position:absolute;bottom:-12%;left:-10%;width:120%;height:39%;background:radial-gradient(ellipse at 12% 100%,#53ad7d 0 45%,transparent 46%),radial-gradient(ellipse at 65% 100%,#79c99d 0 54%,transparent 55%),#97d3a9}.bdis-cloud{position:absolute;left:var(--x);top:var(--y);height:22px;width:78px;background:#ffffffd8;border-radius:50px;box-shadow:15px -10px 0 #ffffffe8,-15px -3px 0 #ffffffd0;animation:bdisDrift 13s ease-in-out infinite alternate;animation-delay:var(--delay)}@keyframes bdisDrift{to{transform:translateX(65px)}}.bdis-flags{display:flex;position:absolute;inset:0 0 auto;justify-content:space-around;z-index:2}.bdis-flags i{width:3.3%;height:25px;clip-path:polygon(0 0,100% 0,50% 100%)}#balloonMessage{position:absolute;top:34px;left:50%;transform:translateX(-50%);white-space:nowrap;max-width:95%;font-weight:950;color:#fff4d5;background:#3d296bdc;border:2px solid #ffe4a8;border-radius:14px;padding:8px 14px;z-index:4;font-size:clamp(.85rem,2.4vw,1.55rem)}.bdis-fleet{position:absolute;inset:85px 8px 10px;display:grid;grid-template-columns:repeat(var(--fleet),minmax(0,1fr));align-items:end;gap:4px}.bdis-lane{text-align:center;min-width:0;color:#272044;position:relative}.bdis-craft{position:relative;height:clamp(140px,30vh,270px);display:flex;flex-direction:column;justify-content:flex-end;align-items:center;transition:transform .4s}.bdis-envelope{position:absolute;bottom:57px;width:min(100%,170px);aspect-ratio:.86;background:radial-gradient(ellipse at 35% 20%,#fff9,transparent 35%),repeating-linear-gradient(90deg,transparent 0 23%,#ffffff22 24% 26%),var(--ink);border-radius:49% 49% 40% 40% / 44% 44% 58% 58%;border:2px solid #fff9;box-shadow:inset -12px -10px 20px #0002,0 6px 15px #3d41642c;transform:scale(var(--inflate,.3));transform-origin:50% 100%;transition:transform .16s;display:grid;place-items:center;font-size:clamp(20px,4vw,48px);color:#fff3c8}.bdis-ropes{height:20px;width:30%;border-left:2px solid #745646;border-right:2px solid #745646}.bdis-basket{height:43px;width:min(75%,78px);background:repeating-linear-gradient(0deg,#a16a38 0 5px,#d39a55 6px 9px);border:2px solid #7d4d2a;border-radius:5px 5px 14px 14px;position:relative;display:grid;place-items:center}.bdis-basket .living-avatar{--sz:45px;position:absolute;bottom:10px}.bdis-name{font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#fffa;border-radius:7px;padding:3px}.bdis-points{font-size:clamp(.9rem,2.4vw,1.5rem);font-weight:950;background:#382b60;color:white;border-radius:9px;margin:4px 0;padding:4px}.bdis-state{display:block;font-weight:800;font-size:.62rem;height:22px}.bdis-pop{display:none;color:#fff3b7;font-weight:950;font-size:clamp(13px,3vw,34px);position:absolute;bottom:90px;text-shadow:0 2px #b43c55}.bdis-lane.popped .bdis-envelope{transform:scale(.05);opacity:0}.bdis-lane.popped .bdis-pop{display:block;animation:bdisPop .35s ease-out}.bdis-lane.popped .bdis-points{background:#a33d59}.bdis-lane.saved .bdis-points{background:#2b896e}.bdis-lane.saved .bdis-craft{transform:translateY(-18px)}@keyframes bdisPop{from{transform:scale(.3)}to{transform:scale(1)}}.bdis-intro .bdis-craft{animation:bdisEnter 1.6s ease-out both}@keyframes bdisEnter{from{transform:translateY(140px);opacity:0}to{transform:translateY(0);opacity:1}}.bdis-console{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:12px 0}.bdis-console>div{background:#2b244a;border-radius:12px;padding:8px}.bdis-console strong{display:block;font-size:1.6rem}.bdis-console button{min-height:70px;font-size:clamp(.95rem,2vw,1.5rem);touch-action:manipulation;user-select:none}.bdis-console button small{display:block;font-size:.7rem}.bdis-meter{height:9px;background:#15102e;border-radius:9px;overflow:hidden}.bdis-meter i{display:block;height:100%;background:linear-gradient(90deg,#7ce8a7,#ffcb66,#ff6988);transition:width .15s}#balloonStatus{font-weight:750;text-align:center;padding:8px;color:#ffe2ae}.bdis-score{display:grid;grid-template-columns:28px 42px minmax(0,1fr) repeat(3,30px) 57px;align-items:center;gap:5px;padding:6px;border-bottom:1px solid #ffffff20}.bdis-score span{text-align:center}.bdis-score strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@media(max-width:600px){.bdis-fleet{grid-template-columns:repeat(4,minmax(0,1fr));inset:70px 5px 5px}.bdis-craft{height:100px}.bdis-arena{height:410px}.bdis-envelope{max-width:100px;bottom:42px}.bdis-basket{height:30px}.bdis-ropes{height:12px}.bdis-basket .living-avatar{--sz:30px}.bdis-console{gap:5px}.bdis-console button small{font-size:.6rem}.bdis-score{grid-template-columns:24px 30px minmax(0,1fr) repeat(3,25px) 48px}}
 
 .tile.marikaPortal,.legend-icon.marikaPortal{background:#8349bb!important;color:#fff4db;border-color:#ffd78d!important;box-shadow:0 0 18px #e6a1ff}.marika-world .flat-map{background:#7c3867}.marika-world .tile.boardDuel i{font-size:0}.marika-world .tile.boardDuel i:after{content:'VS';font-size:16px;font-weight:950}
+
+/* Unified in-arena controls and viewport lock for joystick minigames. */
+html.pad-game,html.pad-game body{height:100%;overflow:hidden!important;overscroll-behavior:none}
+html.pad-game body{position:fixed;inset:0;width:100%;height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column}
+html.pad-game body>header{flex:0 0 auto;width:100%;padding:5px 12px;gap:8px;min-height:0}
+html.pad-game body>header .brandmark{width:30px;height:30px;font-size:1.35rem}
+html.pad-game body>header .brand small{display:none}
+html.pad-game body>header button{padding:5px 9px}
+html.pad-game #app{flex:1 1 0;min-height:0;min-width:0;width:100%;max-width:1640px;display:flex;flex-direction:column;overflow:hidden;padding:5px 8px max(5px,env(safe-area-inset-bottom));margin:0 auto}
+.pad-game #app>.pad-screen{display:flex;flex-direction:column;flex:1 1 0;min-height:0;width:100%;max-width:100%;margin:0;gap:5px;overflow:hidden}
+.pad-screen :is(.paint-heading,.tower-head,.museum-head,.kart-head,.pogo-head){flex:none;margin:0;padding:2px 6px;min-height:0;gap:8px}
+.pad-screen :is(.paint-heading,.tower-head,.museum-head,.kart-head,.pogo-head) h1{font-size:clamp(1.15rem,3vw,2rem);margin:0;line-height:1.05}
+.pad-screen :is(.paint-heading,.tower-head,.museum-head,.kart-head,.pogo-head) p{margin:0;font-size:.75rem}
+.pad-screen :is(.paint-heading,.tower-head,.museum-head,.kart-head,.pogo-head) .eyebrow{font-size:.64rem}
+.pad-screen :is(.paint-layout,.crown-layout,.kart-layout,.tower-layout,.museum-layout,.pogo-layout){flex:1 1 0;min-height:0;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(145px,20%);grid-template-rows:minmax(0,1fr);gap:8px;align-items:stretch}
+.pad-screen .kart-layout{grid-template-columns:minmax(145px,20%) minmax(0,1fr)}
+.pad-screen :is(.paint-layout,.crown-layout,.tower-layout,.museum-layout)>div:first-child,.pad-screen .kart-main,.pad-screen .pogo-layout>main{display:flex;flex-direction:column;min-width:0;min-height:0;gap:4px;padding:0;margin:0;max-width:none;overflow:hidden}
+.pad-screen :is(.paint-layout,.crown-layout,.kart-layout,.tower-layout,.museum-layout,.pogo-layout)>aside{min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:8px}
+.pad-screen .pad-arena{position:relative;flex:1 1 0;width:100%;min-height:0!important;max-height:none!important;height:auto!important;aspect-ratio:auto!important;overflow:hidden;touch-action:none}
+.pad-screen .pad-arena:not(.tower-world):not(.kart-arena){display:grid;place-items:center}
+.pad-screen .pad-arena:not(.tower-world):not(.kart-arena)>canvas{display:block;width:auto!important;height:auto!important;max-width:100%!important;max-height:100%!important;min-height:0;object-fit:contain;aspect-ratio:auto!important}
+.pad-screen .pad-arena.duel-field{padding:0;max-width:none;margin:0}
+.pad-screen .pad-overlay{position:absolute!important;inset:auto max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))!important;z-index:350;display:flex;align-items:flex-end!important;justify-content:space-between!important;gap:8px;margin:0!important;padding:0!important;max-width:none!important;min-height:0!important;background:none!important;border:0!important;pointer-events:none}
+.pad-screen .pad-overlay>*{pointer-events:none}
+.pad-screen .pad-overlay :is(button,.crown-stick,.duel-stick){pointer-events:auto;touch-action:none}
+.pad-screen .pad-overlay :is(.crown-stick,.duel-stick){flex:none;width:clamp(76px,15vmin,128px)!important;height:clamp(76px,15vmin,128px)!important;max-width:none!important;min-width:0!important}
+.pad-screen .pad-overlay :is(.hotel-pad,.duel-stick-wrap){pointer-events:none}
+.pad-screen .pad-overlay .crown-stick{margin:0}
+.pad-screen .pad-overlay.pogo-touch{width:max-content;right:auto!important;display:flex}
+.pad-screen .pad-overlay.pogo-touch.hidden,.pad-screen .pad-overlay.hidden{display:none!important}
+.pad-screen .pad-overlay .pogo-touch-note{display:none}
+.pad-screen .pad-overlay.duel-controls .duel-stick-wrap{display:flex;flex-direction:column;align-items:center}
+.pad-screen .pad-overlay.duel-controls .duel-buttons{min-width:0}
+.pad-screen .pad-overlay.duel-controls .duel-buttons button{font-size:.72rem;padding:6px}
+.pad-screen .pad-overlay :is(.tower-jump,.hotel-sabotage,.ice-shove,.crown-dash){min-height:46px;padding:6px 10px}
+.pad-screen .pogo-deck{flex:none;grid-template-columns:minmax(0,1fr) auto!important;margin:2px 0;padding:4px;gap:5px}
+.pad-screen .pogo-timing{padding:4px}
+.pad-screen .pogo-status,.pad-screen .museum-legend,.pad-screen .paint-layout>div:first-child>p,.pad-screen .duel-wrap>p{font-size:.7rem;line-height:1.2}
+.pad-screen .museum-legend{margin:0;gap:4px}
+.pad-screen .floor-cue{flex:none;margin:0;padding:3px 8px;font-size:clamp(.95rem,2.4vw,1.4rem)}
+.pad-screen .hotel-clue{flex:none;margin:0;padding:3px 6px}
+.pad-screen .museum-hud{flex:none;margin:0;gap:4px}
+.pad-screen.duel-wrap{padding:5px}
+.pad-screen.duel-wrap>.duel-health,.pad-screen.duel-wrap>.duel-match-label{flex:none;margin:0}
+@media (max-width:760px) and (orientation:portrait){
+.pad-screen :is(.paint-layout,.crown-layout,.kart-layout,.tower-layout,.museum-layout,.pogo-layout){grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,22%);gap:5px}
+.pad-screen .kart-layout>.kart-main{grid-row:1}.pad-screen .kart-layout>aside{grid-row:2}
+.pad-screen :is(.paint-layout,.crown-layout,.kart-layout,.tower-layout,.museum-layout,.pogo-layout)>aside{padding:5px}
+.pad-screen .pad-overlay :is(.crown-stick,.duel-stick){width:clamp(76px,19vw,115px)!important;height:clamp(76px,19vw,115px)!important}
+}
+@media (max-height:650px){
+.pad-screen :is(.paint-heading,.tower-head,.museum-head,.kart-head,.pogo-head) p,.pad-screen .museum-legend,.pad-screen .pogo-status,.pad-screen .paint-layout>div:first-child>p,.pad-screen.duel-wrap>p{display:none}
+.pad-screen .pad-overlay :is(.crown-stick,.duel-stick){width:clamp(68px,17vh,108px)!important;height:clamp(68px,17vh,108px)!important}
+}
+@media(max-width:600px){html.pad-game body>header .brand{font-size:.9rem}html.pad-game body>header #status{display:none}html.pad-game body>header .sp-sfx-controls input{display:none}}
+
 </style></head><body><div class="ambient"></div><header><a class="brand" href="./"><span class="brandmark">✦</span><span>STAR<span class="gold">PARTY</span><small>BOARD RUSH</small></span></a><span id="status" class="pill">Modalità locale</span><div class="sp-sfx-controls" aria-label="Effetti sonori"><button id="spSfxToggle" type="button" title="Disattiva effetti sonori" aria-label="Attiva o disattiva effetti sonori">🔊</button><input id="spSfxVolume" type="range" min="0" max="100" value="55" aria-label="Volume effetti sonori"></div><button id="practiceStop" class="practice-header hidden">PROVA · Termina allenamento</button><button id="exit" class="ghost hidden">Esci</button></header><main id="app" aria-live="polite"></main><div id="toast" role="status"></div><script src="./realtime-config.js"></script><script src="./party-reaction-art.js"></script><script type="module">
 let gameClockOffset=0;const realNow=()=>Date.now();const gameNow=()=>Math.round(realNow()+gameClockOffset);const ROSTER = [
  {"name":"SpongeBob","icon":"🧽","color":"#f9d24e","img":"https://www.freeiconspng.com/uploads/spongebob-png-0.png","idle":"sponge","marbleImg":"https://i.pinimg.com/736x/81/a4/54/81a4540d87e82eeec67a7afab530b73f.jpg"},
@@ -1704,6 +1760,35 @@ if(a.type==='towerFinish'||a.type==='resolve'&&a.pinDirect){let result=await tow
 
 return {configured,get uid(){return uid},connect,createRoom,joinRoom,resumeOnline,resumeLocal,watch,stop,act,checkPresence,presenceStatus};})();
 const $=s=>document.querySelector(s), app=$('#app');
+
+/* Keep controls attached to the arena, including views whose old pad was below it. */
+function syncPadScreen(){
+ const entries=[
+ ['#kartStick','.kart-arena','#kartTouch'],
+ ['#paintStick','.paint-arena','.paint-touch'],
+ ['#iceStick','.ice-arena','.ice-touch'],
+ ['#crownStick','.crown-arena','.crown-controls'],
+ ['#towerStick','.tower-world','.tower-controls'],
+ ['#floorStick','.floor-world','.floor-controls'],
+ ['#pogoStick','.pogo-arena','#pogoTouch'],
+ ['#museumStick','.museum-arena','.museum-touch'],
+ ['#hotelStick','.museum-arena','.hotel-controls'],
+ ['#duelMove','.duel-field','.duel-controls']
+ ];
+ let active=false;
+ for(const [stickSel,arenaSel,controlSel] of entries){
+  const stick=app.querySelector(stickSel);if(!stick)continue;
+  const section=stick.closest('section'),arena=section?.querySelector(arenaSel),controls=stick.closest(controlSel);
+  if(!section||!arena||!controls)continue;
+  active=true;section.classList.add('pad-screen');arena.classList.add('pad-arena');controls.classList.add('pad-overlay');
+  if(controls.parentElement!==arena)arena.appendChild(controls);
+ }
+ const root=document.documentElement;
+ if(active&&!root.classList.contains('pad-game')){window.scrollTo(0,0);root.classList.add('pad-game')}
+ else if(!active)root.classList.remove('pad-game');
+}
+new MutationObserver(syncPadScreen).observe(app,{childList:true});
+
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let setupMode='party';let room=null,local=true,busy=false,autoBusy=false,screen='home',lastAnimation=0,toastTimer,viewAngle=0,boardKey='',visualPositions={};
 let name=localStorage.getItem('sp-name')||'',pending=false;
