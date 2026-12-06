@@ -1,0 +1,36 @@
+
+export const EXILE_GOAL=13;
+export const EXILE_CENTER={x:-164,z:-158};
+const coords=[[-23,13],[-29,3],[-25,-9],[-15,-19],[-3,-24],[10,-20],[21,-12],[25,1],[19,12],[7,17],[-5,13],[-10,3],[2,-3]];
+export function exilePoint(i){let n=Math.max(1,Math.min(13,Number(i)||1))-1,a=coords[Math.floor(n)],b=coords[Math.min(12,Math.ceil(n))],t=n-Math.floor(n);return {x:EXILE_CENTER.x+a[0]+(b[0]-a[0])*t,z:EXILE_CENTER.z+a[1]+(b[1]-a[1])*t,y:2.1+n*.18}}
+export function exileTile(i){let d=i===2?3:i===5?2:i===12?-2:0;return {type:i===6||i===13?'exit':d>0?'blue':d<0?'red':'normal',delta:d,label:i===6?'↗':i===13?'★':d>0?'+'+d:d<0?String(d):String(i),color:i===6||i===13?'#86f9ce':d>0?'#50d5ff':d<0?'#ff7189':'#c3b4cf'}}
+export function wizardDialogue(name,variant=0){let a=[['Ah! Un altro aspirante campione.','Sto facendo del mio meglio per raggiungere la vetta!','Non meriti ancora di vincere. Va’ sull’isola in rovina!'],['Credi che la fortuna basti a conquistare il santuario?','Ho superato ogni prova finora!','Non mi hai convinto. Ti esilio sull’isola in rovina!'],['Fermati, giovane esploratore. Hai dimenticato la mia prova.','Quale prova? Non ne sapevo niente!','Non meriti la vittoria! Che l’isola in rovina ti accolga.']][Math.abs(variant)%3];return [{who:'Mago delle Rovine',text:a[0]},{who:name,text:a[1]},{who:'Mago delle Rovine',text:a[2]}]}
+export function buildExileScenery(T,scene,point){
+ const group=new T.Group();scene.add(group);let mats=new Map(),mat=(c,e=0)=>{let k=c+e;if(!mats.has(k))mats.set(k,new T.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:e,roughness:.88}));return mats.get(k)};
+ const mesh=(g,c,x,y,z,parent=group,e=0)=>{let o=new T.Mesh(g,typeof c==='string'?mat(c,e):c);o.position.set(x,y,z);parent.add(o);return o};
+ const box=(w,h,d,c,x,y,z,p=group)=>mesh(new T.BoxGeometry(w,h,d),c,x,y,z,p);
+ const cyl=(a,b,h,c,x,y,z,p=group,n=12,e=0)=>mesh(new T.CylinderGeometry(a,b,h,n),c,x,y,z,p,e);
+ const rock=(x,y,z,sx,sy,sz,c,p=group)=>{let o=mesh(new T.DodecahedronGeometry(1),c,x,y,z,p);o.scale.set(sx,sy,sz);o.rotation.set(x*.13,z*.17,.3);return o};
+ const ring=(r,c,x,y,z,p=group)=>{let o=mesh(new T.TorusGeometry(r,.12,8,40),c,x,y,z,p,1);o.rotation.x=-Math.PI/2;return o};
+ // Low fractured island, large enough for a route with open clearings.
+ const cx=EXILE_CENTER.x,cz=EXILE_CENTER.z,seg=96,verts=[],cols=[],idx=[];
+ let levels=[[-4,44],[-.8,43],[.6,41],[1.3,36],[1.1,22],[.9,0]];
+ for(let j=0;j<levels.length;j++){let [y,r]=levels[j];for(let i=0;i<=seg;i++){let a=i/seg*Math.PI*2,rr=r*(1+.07*Math.sin(a*5)+.055*Math.cos(a*3));let x=cx+Math.cos(a)*rr,z=cz+Math.sin(a)*rr*.92;verts.push(x,y+(j===3?.24*Math.sin(a*8):0),z);let c=new T.Color(j<3?'#60566a':'#82778b');c.multiplyScalar(.9+.13*Math.cos(a*5+j));cols.push(c.r,c.g,c.b);if(j&&i){let k=j*(seg+1)+i;idx.push(k-seg-2,k-1,k,k-seg-2,k,k-seg-1)}}}
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setAttribute('color',new T.Float32BufferAttribute(cols,3));geo.setIndex(idx);geo.computeVertexNormals();mesh(geo,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.96}),0,0,0);
+ for(let i=1;i<13;i++){let a=exilePoint(i),b=exilePoint(i+1),dx=b.x-a.x,dz=b.z-a.z,dy=b.y-a.y,len=Math.hypot(dx,dy,dz);let o=box(7.5,.65,len+.4,'#aaa0ad',(a.x+b.x)/2,(a.y+b.y)/2-.6,(a.z+b.z)/2);o.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),new T.Vector3(dx,dy,dz).normalize())}
+ let tiles=[];for(let i=1;i<=13;i++){let p=exilePoint(i),t=exileTile(i);cyl(2.9,3.15,.42,'#51465e',p.x,p.y-.32,p.z,group,32);let tile=cyl(2.55,2.7,.45,t.color,p.x,p.y,p.z,group,32);tile.userData.exileIndex=i;tiles.push(tile);ring(2.43,t.type==='exit'?'#adffe6':'#b7a0d4',p.x,p.y+.24,p.z);
+ let cv=document.createElement('canvas');cv.width=cv.height=128;let c=cv.getContext('2d');c.font='900 57px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#24253b';c.fillText(t.label,64,52);c.font='bold 21px sans-serif';c.fillText(i===13?'USCITA':i===6?'PORTALE':String(i),64,99);let tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;let o=mesh(new T.PlaneGeometry(4.6,4.6),new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false}),p.x,p.y+.235,p.z);o.rotation.x=-Math.PI/2}
+ // Collapsed temple fragments and dead trees along the edge; keep the path clear.
+ for(let i=0;i<17;i++){let a=i*2.399963,r=34+Math.sin(i)*2,x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r*.9;if(coords.some(([dx,dz])=>Math.hypot(x-cx-dx,z-cz-dz)<6))continue;rock(x,1.3,z,3.1,2.1,3.0,'#645a70');if(i%3===0){let h=3.0+i%5;let o=cyl(.38,.62,h,'#aaa1ad',x,h*.5+.9,z);o.rotation.z=.16*Math.sin(i);box(1.7,.45,1.7,'#c4b8bf',x,1.0,z)}else if(i%3===1){let g=new T.Group();group.add(g);g.position.set(x,.8,z);cyl(.14,.37,4.1,'#655368',0,2,0,g);for(let side of [-1,1]){let twig=cyl(.07,.14,2,'#655368',side*.65,3,0,g);twig.rotation.z=-side*.6}}}
+ let portals=[];for(let i of [6,13]){let p=exilePoint(i),g=new T.Group();g.position.set(p.x,p.y+.2,p.z);group.add(g);for(let side of [-1,1]){cyl(.46,.67,4.7,'#75677f',side*3.35,2.2,0,g);box(1.2,.35,1.3,'#b3a5b7',side*3.35,4.55,0,g)}let o=mesh(new T.TorusGeometry(3.1,.20,10,48),'#8affd5',0,3.1,0,g,1.5);portals.push(o);let c=mesh(new T.OctahedronGeometry(.6),'#b6ffe6',0,6.6,0,g,1);portals.push(c)}
+ // Original 3D wizard, beside tile 27.
+ let p=point(27),a=point(26.8),b=point(27.2),dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz)||1;
+ const wizard=new T.Group();wizard.position.set(p.x+dz/len*7.4,p.y-.5,p.z-dx/len*7.4);wizard.rotation.y=Math.atan2(p.x-wizard.position.x,p.z-wizard.position.z);scene.add(wizard);
+ cyl(.55,1.42,3.45,'#65468e',0,1.85,0,wizard,24);cyl(.72,.88,.25,'#e1bd75',0,2.25,0,wizard,24);
+ let head=mesh(new T.SphereGeometry(.70,18,12),'#eac99b',0,3.72,0,wizard);let beard=mesh(new T.ConeGeometry(.52,1.18,12),'#e1d7ed',0,3.02,.37,wizard);beard.rotation.z=Math.PI;
+ cyl(1.45,1.45,.16,'#3f2d65',0,4.27,0,wizard,28);let hat=mesh(new T.ConeGeometry(.98,2.15,20),'#614388',0,5.25,0,wizard);hat.rotation.z=-.16;cyl(.88,.96,.20,'#d7b573',0,4.52,0,wizard,24);
+ for(let x of [-.23,.23])mesh(new T.SphereGeometry(.09,10,8),'#3a2852',x,3.82,.64,wizard);
+ let arm=new T.Group();arm.position.set(1.0,2.75,.1);wizard.add(arm);cyl(.20,.32,1.4,'#70549b',0,-.4,0,arm);cyl(.08,.14,4.6,'#73533e',.43,1.1,.42,arm,10);let orb=mesh(new T.OctahedronGeometry(.48),'#dca0ff',.43,3.48,.42,arm,1.5);
+ let aura=new T.Group();scene.add(aura);aura.visible=false;let rings=[ring(1,'#dba3ff',0,0,0,aura),ring(1,'#a4ffe2',0,.12,0,aura)];let motes=Array.from({length:18},()=>mesh(new T.OctahedronGeometry(.20),'#d4adff',0,0,0,aura,1.3));
+ return {tiles,wizard,update(ts,last,age,pawn){let t=ts*.001;orb.rotation.y=t;portals.forEach((o,i)=>{o.rotation.z=t*.4*(i%2?1:-1);o.material.emissiveIntensity=1.2+Math.sin(t*2+i)*.45});let cast=last?.fx==='wizard'&&age>=0&&age<6500,back=last?.fx==='exileReturn'&&age>=0&&age<3000;arm.rotation.z=cast?-.7-.35*Math.sin(t*5):-.2+Math.sin(t)*.04;wizard.position.y=p.y-.5+Math.sin(t*1.6)*.07;aura.visible=cast&&age>4200||back;if(aura.visible){let q=pawn||p;aura.position.set(q.x,q.y+.3,q.z);rings.forEach((o,i)=>o.scale.setScalar(1+((t*1.7+i*.5)%1)*4));motes.forEach((o,i)=>{let f=(t*1.4+i/18)%1,a=i*2.399963+t*3;o.position.set(Math.cos(a)*(1+f*2),f*5,Math.sin(a)*(1+f*2));o.rotation.y=t+i})}}};
+}
