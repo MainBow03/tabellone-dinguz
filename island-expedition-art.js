@@ -76,12 +76,31 @@ export function expeditionScenery(T,scene,point,opts={}){
  // Wide pale-blue cloud banks near the high plateau, never over the path.
  let summitClouds=[];for(let i=0;i<5;i++){let p=sideAt(104+i*3,27+i%2*4,i%2?1:-1),g=new T.Group();g.position.set(p.x,Math.max(39,p.y-4),p.z);scene.add(g);for(let j=0;j<5;j++)ball((j-2)*2.5,Math.sin(j)*.7,Math.cos(j)*1.5,3.8,1.2,2.6,'#e1f4ef',g);summitClouds.push(g)}
 
- // Wide crystal grotto, with an unobstructed central passage and glowing mineral deposits.
- const cave=new T.Group();scene.add(cave);
- for(let i=61;i<=66;i+=.5){let p=point(i),a=point(i-.25),b=point(i+.25),dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,nx=-dz/l,nz=dx/l;
-  for(let side of [-1,1]){let x=p.x+nx*side*9.5,z=p.z+nz*side*9.5,y=land(x,z);rock(x,y+3.5,z,4.0,6.6,4.6,'#53677e',cave);rock(x,p.y+9,z,4.4,4.1,4.5,'#667b8c',cave);if(i%1===0){let c=mesh(new T.OctahedronGeometry(1.05),mat(side===1?'#5cdbef':'#b09cf7',.65),p.x+nx*side*6.4,p.y+1.6,p.z+nz*side*6.4,cave);c.scale.y=2.1;c.rotation.z=side*.18}}
-  for(let j=-1;j<=1;j++){let x=p.x+nx*j*4.8,z=p.z+nz*j*4.8;rock(x,p.y+15+Math.cos(j)*.8,z,4.9,3.8,4.7,'#53677b',cave);if(i%1===0&&j!==0){let st=mesh(new T.ConeGeometry(.65,3.4,6),mat('#93b9c9'),x,p.y+12.0,z,cave);st.rotation.z=Math.PI}}
-  reserve(p.x,p.z,10);
+ // Crystal grotto: real open passage, with a reversible camera-facing cutaway.
+ const cave=new T.Group(),caveRoof=new T.Group(),caveWalls={[-1]:new T.Group(),[1]:new T.Group()};scene.add(cave);cave.add(caveRoof,caveWalls[-1],caveWalls[1]);
+ const caveFrame=i=>{let p=point(i),a=point(i-.25),b=point(i+.25),dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1;return {p,nx:-dz/l,nz:dx/l}};
+ for(let i=61;i<=66;i+=.5){let {p,nx,nz}=caveFrame(i);
+  for(let side of [-1,1]){
+   let x=p.x+nx*side*10.0,z=p.z+nz*side*10.0,y=land(x,z),wall=caveWalls[side];
+   rock(x,Math.max(y,p.y-2)+3.5,z,4.0,6.6,4.6,'#53677e',wall);
+   rock(x,p.y+9,z,4.4,4.1,4.5,'#667b8c',wall);
+   // Low mineral ledges remain visible even when the near wall is cut away.
+   rock(p.x+nx*side*7.7,p.y-.35,p.z+nz*side*7.7,1.9,1.15,2.1,'#7896a8',cave);
+   if(i%1===0){let c=mesh(new T.OctahedronGeometry(.85),mat(side===1?'#5cdbef':'#b09cf7',.65),p.x+nx*side*7.2,p.y+1.35,p.z+nz*side*7.2,cave);c.scale.y=1.9;c.rotation.z=side*.18}
+  }
+  for(let j=-1;j<=1;j++){let x=p.x+nx*j*4.8,z=p.z+nz*j*4.8;rock(x,p.y+15+Math.cos(j)*.8,z,4.9,3.8,4.7,'#53677b',caveRoof);if(i%1===0&&j!==0){let st=mesh(new T.ConeGeometry(.65,3.4,6),mat('#93b9c9'),x,p.y+12.0,z,caveRoof);st.rotation.z=Math.PI}}
+  reserve(p.x,p.z,13);
+ }
+ // Continuous luminous rails frame the interior floor, below the tile surfaces.
+ for(let side of [-1,1]){let pts=[];for(let i=60.65;i<=66.35;i+=.20){let {p,nx,nz}=caveFrame(i);pts.push([p.x+nx*side*4.15,p.y+.02,p.z+nz*side*4.15])}tube(pts,.12,side===1?'#90e9f4':'#c4b8ff',.6,cave)}
+ const caveMid=caveFrame(63.5);let caveSide=1;
+ function updateCaveView(camera,cutaway=false){
+  if(!camera)return;
+  let d=(camera.position.x-caveMid.p.x)*caveMid.nx+(camera.position.z-caveMid.p.z)*caveMid.nz;
+  if(Math.abs(d)>2)caveSide=d>0?1:-1;
+  caveRoof.visible=!cutaway;
+  caveWalls[-1].visible=!cutaway||caveSide!==-1;
+  caveWalls[1].visible=!cutaway||caveSide!==1;
  }
  for(let i of [61.5,64,65.5]){let p=point(i),light=new T.PointLight(i===64?'#b8a5ff':'#76eaff',18,20,1.6);light.position.set(p.x,p.y+5,p.z);if(!mobile||i===64)scene.add(light)}
  const archipelago=buildOffshoreArchipelago(T,scene,opts);
@@ -125,5 +144,5 @@ export function expeditionScenery(T,scene,point,opts={}){
  function collect(o){if(!o.isMesh||o.isInstancedMesh||keep.has(o)||o.material.isShaderMaterial||o.material.transparent||o.geometry.type==='BufferGeometry')return;let k=o.material.uuid+'|'+o.geometry.type+'|'+JSON.stringify(o.geometry.parameters),a=groups.get(k)||[];a.push(o);groups.set(k,a)}
  for(let o of [...scene.children]){if(keep.has(o))continue;if(o.isMesh)collect(o);else if(o.isGroup){o.updateMatrixWorld(true);o.traverse(collect)}}
  for(let a of groups.values()){if(a.length<3)continue;let first=a[0],inst=new T.InstancedMesh(first.geometry,first.material,a.length);a.forEach((o,i)=>{o.updateWorldMatrix(true,false);inst.setMatrixAt(i,o.matrixWorld);o.removeFromParent();if(o!==first)o.geometry.dispose()});inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere();scene.add(inst)}
- return {end,volcanoPeak:{x:volcano.position.x,y:volcano.position.y+10.7,z:volcano.position.z},groundHeight:land,update(ts,hot,celebrate,last=null,age=99999,pending=null,stage='move'){challenges.update(ts,last,age,pending,stage);archipelago.update(ts);let t=ts*.001;water.uniforms.time.value=t;lavaMat.emissiveIntensity=(hot?2.8:1.15)+Math.sin(t*3)*.2;smoke.forEach((o,i)=>{let f=(t*(hot?.23:.12)+i/10)%1;o.position.set(Math.sin(i+t*.5)*f*3,11+f*10,Math.cos(i)*f*2);o.scale.setScalar(.7+f*(hot?2.5:1.3))});foam.forEach((o,i)=>o.scale.y=.25+.12*Math.sin(t*3+i));clouds.forEach((g,i)=>g.position.x+=Math.sin(t*.1+i)*.012);summitClouds.forEach((g,i)=>g.position.x+=Math.sin(t*.13+i)*.009);birds.forEach((g,i)=>{let a=t*.14+i*1.26;g.position.set(Math.cos(a)*170,17+i*3+Math.sin(t+i),Math.sin(a)*170);g.rotation.y=-a;g.children.forEach((o,j)=>o.rotation.z=Math.sin(t*5+i)*(j?1:-1)*.45)});fish.forEach(({g,tail},i)=>{let school=Math.floor(i/6),a=t*.045+school*1.65+(i%6)*.025,r=169+school*6+(i%3)*2.1+Math.sin(t*.6+i)*.9;let jump=Math.max(0,Math.sin(t*.8+i*1.7)-.93)*13;g.position.set(Math.cos(a)*r,-.37+jump,Math.sin(a)*r);g.rotation.y=-a-Math.PI/2;tail.rotation.y=Math.sin(t*12+i)*.5});crown.rotation.y=t*.7;halo.material.emissiveIntensity=celebrate?2.5:.9+.2*Math.sin(t*2)}};
+ return {end,volcanoPeak:{x:volcano.position.x,y:volcano.position.y+10.7,z:volcano.position.z},groundHeight:land,updateCaveView,update(ts,hot,celebrate,last=null,age=99999,pending=null,stage='move'){challenges.update(ts,last,age,pending,stage);archipelago.update(ts);let t=ts*.001;water.uniforms.time.value=t;lavaMat.emissiveIntensity=(hot?2.8:1.15)+Math.sin(t*3)*.2;smoke.forEach((o,i)=>{let f=(t*(hot?.23:.12)+i/10)%1;o.position.set(Math.sin(i+t*.5)*f*3,11+f*10,Math.cos(i)*f*2);o.scale.setScalar(.7+f*(hot?2.5:1.3))});foam.forEach((o,i)=>o.scale.y=.25+.12*Math.sin(t*3+i));clouds.forEach((g,i)=>g.position.x+=Math.sin(t*.1+i)*.012);summitClouds.forEach((g,i)=>g.position.x+=Math.sin(t*.13+i)*.009);birds.forEach((g,i)=>{let a=t*.14+i*1.26;g.position.set(Math.cos(a)*170,17+i*3+Math.sin(t+i),Math.sin(a)*170);g.rotation.y=-a;g.children.forEach((o,j)=>o.rotation.z=Math.sin(t*5+i)*(j?1:-1)*.45)});fish.forEach(({g,tail},i)=>{let school=Math.floor(i/6),a=t*.045+school*1.65+(i%6)*.025,r=169+school*6+(i%3)*2.1+Math.sin(t*.6+i)*.9;let jump=Math.max(0,Math.sin(t*.8+i*1.7)-.93)*13;g.position.set(Math.cos(a)*r,-.37+jump,Math.sin(a)*r);g.rotation.y=-a-Math.PI/2;tail.rotation.y=Math.sin(t*12+i)*.5});crown.rotation.y=t*.7;halo.material.emissiveIntensity=celebrate?2.5:.9+.2*Math.sin(t*2)}};
 }
