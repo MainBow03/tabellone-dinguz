@@ -221,7 +221,17 @@ function build(v,T){
   if(v.stage==='intro'&&!v.manualCamera){let age=Math.max(0,now-r.mini.transitionAt),t=age/22000;if(age<4200){let a=-1.05+t*2.7,dist=340*fit;desired=new T.Vector3(Math.cos(a)*dist,300*fit,Math.sin(a)*dist);focus=new T.Vector3(0,29,0)}else{let stops=[0,34,64,86,120,0],idx=Math.min(5,Math.floor((age-4200)/2800)),p=point(stops[idx]),ang=Math.atan2(p.z,p.x),dist=48*Math.max(1,.8/aspect);desired=new T.Vector3(p.x+Math.cos(ang)*dist,p.y+dist*.86,p.z+Math.sin(ang)*dist);focus=new T.Vector3(p.x,p.y+1,p.z)}}
   else if(v.cameraMode==='overview'){let dist=365*fit/zoom;desired=new T.Vector3(-25+Math.cos(a)*dist,330*fit/zoom,-25+Math.sin(a)*dist);focus=new T.Vector3(-25,28,-25)}
   else if(v.cameraMode==='top'){let height=570*Math.max(1,1/aspect)/zoom;desired=new T.Vector3(-24.99,height,-24.99);focus=new T.Vector3(-25,0,-25)}
-  else if(v.cameraMode==='follow'&&pawn){let fit=Math.max(1,.84/aspect),h=42*fit/zoom,offset=8*fit/zoom;desired=new T.Vector3(target.x+Math.cos(a)*offset,target.y+h,target.z+Math.sin(a)*offset);focus=new T.Vector3(target.x,target.y+.6,target.z)}
+  else if(v.cameraMode==='follow'&&pawn){
+   // High, trailing three-quarter view: keep the pawn below center and reveal the route ahead.
+   let state=visual.get(active(r)),fn=state?.ex?exilePoint:point,f=state?.f??0;
+   let before=fn(f-.75),after=fn(f+1.25),dx=after.x-before.x,dz=after.z-before.z;
+   let heading=Math.atan2(dz,dx),key=active(r)+'|'+!!state?.ex;
+   if(v.followHeadingKey!==key||!Number.isFinite(v.followHeading)){v.followHeadingKey=key;v.followHeading=heading}
+   else{let delta=Math.atan2(Math.sin(heading-v.followHeading),Math.cos(heading-v.followHeading));v.followHeading+=delta*(1-Math.exp(-frameDt/200))}
+   let ang=v.followHeading+(a-1.15),fit=Math.max(1,.84/aspect),back=19*fit/zoom,h=30*fit/zoom,lead=9.5/Math.sqrt(zoom);
+   desired=new T.Vector3(target.x-Math.cos(ang)*back,target.y+h,target.z-Math.sin(ang)*back);
+   focus=new T.Vector3(target.x+Math.cos(ang)*lead,target.y+1.3,target.z+Math.sin(ang)*lead)
+  }
   else{let outward=Math.atan2(target.z,target.x)+a*.30,dist=51*Math.max(1,.78/aspect)/zoom;desired=new T.Vector3(target.x+Math.cos(outward)*dist,target.y+dist*.91,target.z+Math.sin(outward)*dist);focus=new T.Vector3(target.x,target.y+1.1,target.z)}
   // Cinematic angles keep the obstacle itself visible, not just the player's feet.
   if(v.stage==='move'&&v.cameraMode==='follow'&&!v.manualCamera&&last&&!last.exile){
