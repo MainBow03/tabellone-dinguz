@@ -29,7 +29,10 @@ export function buildIslandChallenges(T,scene,point,ground,opts={}){
   for(let i of [lo,hi]){let g=groupAt(i);for(let s of [-1,1]){box(.85,2.4,.85,wood?'#8a6347':'#50404d',s*4.7,1.05,0,g);box(1.05,.24,1.05,wood?'#c29763':'#b4a1a6',s*4.7,2.31,0,g)}}
  }
  // 22–26: actual wooden suspension bridge over a wide, carved turquoise ravine.
- surface(21.75,26.25,18,point(22).y-4.1);bridge(21.75,26.25,true);
+ surface(21.45,26.55,20,point(22).y-4.1);bridge(21.75,26.25,true);
+ // Tall timber trestles make the crossing read as a real bridge rather than floating tiles.
+ for(let i of [22.1,24.0,25.9]){let p=point(i);for(let side of [-1,1]){let q=offset(i,side*3.9),base=ground(q.x,q.z),h=Math.max(1,p.y-base-.22);cyl(.32,.44,h,'#77513c',q.x,p.y-.22-h/2,q.z,root,10);let cap=box(.85,.34,.85,'#a6754d',q.x,p.y-.40,q.z);}}
+ for(let i of [21.72,26.28]){let g=groupAt(i);box(9.8,.60,1.4,'#9b7955',0,-.39,0,g);for(let side of [-1,1]){box(.55,3.8,.60,'#71503a',side*4.85,1.6,0,g);box(.78,.28,.83,'#d7ad77',side*4.85,3.45,0,g)}}
  for(let i of [21.4,26.6]){let g=groupAt(i);sign('PONTE INSTABILE',g,-5.7,2.6,0,5.6);for(let s of [-1,1]){let q=offset(i,s*8);rock(q.x,ground(q.x,q.z)+1,q.z,3,2,2.8,'#827e68')}}
  // 48: giant engraved two-leaf stone wall with two sliding leaves.
  {let g=groupAt(48.40),doors=[];for(let s of [-1,1]){let leaf=new T.Group();g.add(leaf);leaf.position.x=s*2.35;box(4.65,7.5,1.15,'#8e9280',0,3.55,0,leaf);for(let row=0;row<5;row++){for(let j=0;j<2;j++)box(2.12,1.29,.19,row%2?'#b0ab93':'#a19f8b',(j-.5)*2.22, .59+row*1.43,-.65,leaf)}let sig=mesh(new T.OctahedronGeometry(.66),mat('#e7c96f',.75),0,4.4,-.79,leaf);sig.scale.y=1.6;doors.push({leaf,s});box(1.45,8.35,2.2,'#777e73',s*5.7,3.85,0,g);box(2.05,.5,2.7,'#c7bd98',s*5.7,8,0,g)}box(13.2,.9,2.2,'#aaa68d',0,8.25,0,g);sign('MURO DEGLI ANTICHI',g,0,8.3,-1.16,7);gateParts[48]={g,doors}}
@@ -52,7 +55,7 @@ export function buildIslandChallenges(T,scene,point,ground,opts={}){
   let t=ts*.001,trial=stage==='move'&&last?.trial&&!last.exile&&[24,48,72,94,111].includes(last.from)&&age>=0&&age<8500,lastGate=trial?last.from:0,waiting=stage==='move'&&pending?.type==='gate'?pending.at:0;
   let active=lastGate||waiting,progress=trial?ease(age/1050):0,win=trial&&last.success;const passing=i=>stage==='move'&&last&&!last.exile&&last.from===i&&!last.trial&&last.path?.some(n=>n>i)&&age<8500;
   waterSurfaces.forEach(m=>m.uniforms.time.value=t);
-  for(let d of planks){let f=active===24?(trial&&!win?1:.45):.10;d.o.position.y=d.y+Math.sin(t*7+d.i*2.2)*.10*f;d.o.rotation.z=d.angle+Math.sin(t*6+d.i)*.075*f}
+  for(let d of planks){let f=active===24?(trial&&!win?1:.40):.07;let impact=lastGate===24&&!win?Math.sin(progress*Math.PI):0;d.o.position.y=d.y+Math.sin(t*7+d.i*2.2)*.12*f-impact*.16*Math.exp(-Math.pow((d.i-24)/1.1,2));d.o.rotation.z=d.angle+Math.sin(t*6+d.i)*.09*f}
   for(let {leaf,s} of gateParts[48].doors)leaf.position.x=s*(2.35+(lastGate===48&&win?progress*4.9:passing(48)?4.9:0));
   let falls=gateParts[72];falls.water.scale.x=lastGate===72&&win?1-progress*.98:passing(72)?.02:1;falls.wm.opacity=lastGate===72&&win?.12+.25*(1-progress):passing(72)?.12:.58;falls.drops.slice(12).forEach((o,j)=>{o.position.y=(t*4+j*.83)%8;o.position.x=Math.sin(j*2.4)*3.6});
   let trap=gateParts[94];trap.blocks.forEach(({b,s})=>b.position.x=s*(5.6+(lastGate===94?(win?progress*1.4:-Math.sin(progress*Math.PI)*2.0):0)));trap.orb.position.y=lastGate===94&&!win?7-Math.sin(progress*Math.PI)*5:7;trap.orb.rotation.x=t;
