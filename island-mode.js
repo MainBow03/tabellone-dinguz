@@ -1,4 +1,6 @@
 import {expeditionPoint,expeditionScenery} from "./island-expedition-art.js";
+import {exilePoint,exileTile,wizardDialogue,buildExileScenery} from "./island-exile.js";
+import {islandFxTiming,islandFxKind,islandFxInfo,createIslandFx} from "./island-event-fx.js";
 // Star Party — L'Isola dei Dadi. Shared deterministic rules + Three.js presentation.
 export const ISLAND_GOAL=120;
 export const ISLAND_BONUS=[10,8,6,4,2,0];
@@ -16,6 +18,7 @@ function check(ok,msg){if(!ok)throw Error(msg)}
 export function islandTile(i,hot=false){
  if(i===0)return {type:'start',label:'Partenza',color:'#f9cd70'};
  if(i===ISLAND_GOAL)return {type:'goal',label:'Vetta',color:'#ffe875'};
+ if(i===27)return {type:'wizard',label:'✦',color:'#b88cf1'};
  if(GATES[i])return {type:'gate',label:'!',color:'#c6a9ff'};
  if(STATUES[i])return {type:'statue',label:STATUES[i]>0?'+'+STATUES[i]:String(STATUES[i]),color:STATUES[i]>0?'#29c8ff':'#fa516b'};
  if(VOLCANO.includes(i))return {type:'volcano',label:'♨',color:'#ff9d42'};
@@ -27,7 +30,7 @@ export function islandTile(i,hot=false){
 function note(r,msg){r.log=[msg,...(r.log||[])].slice(0,12)}
 export function islandStart(r,now,seed,startMini){
  r.round=1;r.turn=0;r.miniUsed=[];r.lastMiniType=null;r.last=null;
- r.island={positions:Object.fromEntries(r.order.map(id=>[id,0])),bonus:{},wins:Object.fromEntries(r.order.map(id=>[id,0])),order:r.order.slice(),hotUntil:0,serial:0,last:null,pending:null,winner:null};
+ r.island={positions:Object.fromEntries(r.order.map(id=>[id,0])),bonus:{},wins:Object.fromEntries(r.order.map(id=>[id,0])),order:r.order.slice(),hotUntil:0,serial:0,last:null,pending:null,winner:null,exile:{}};
  startMini(r,now,seed);r.mini.transitionEnd=now+22000;
 }
 export function islandAward(r,rows){rows.forEach((v,i)=>{v.reward=r.mini.practice?0:ISLAND_BONUS[i]??0})}
@@ -36,9 +39,10 @@ export function islandBeginMoves(r,now){
 }
 export function islandRanking(r){let v=r.island;return r.order.slice().sort((a,b)=>Number(b===v.winner)-Number(a===v.winner)||v.positions[b]-v.positions[a]||v.wins[b]-v.wins[a]||r.order.indexOf(a)-r.order.indexOf(b))}
 function active(r){return r.island.order[r.turn]}
+function motionTiming(last){if(last?.fx==='wizard')return {lead:0,move:0,tail:6500,total:6500};if(last?.fx==='exileReturn')return {lead:0,move:0,tail:3000,total:3000};return islandFxTiming(last)}
 function animate(r,id,from,path,now,msg,extra={}){
  let v=r.island;v.serial++;v.last={id,from,path,at:now,serial:v.serial,msg,...extra};
- r.phase='land';r.nextAt=now+(extra.dice?1250:550)+Math.min(4200,path.length*140)+650;note(r,msg);
+ r.phase='land';r.nextAt=now+motionTiming(v.last).total;note(r,msg);
 }
 function pathBetween(a,b){return Array.from({length:Math.abs(b-a)},(_,i)=>a+(i+1)*Math.sign(b-a))}
 function travel(r,id,amount,now,extra={}){
@@ -48,13 +52,18 @@ function travel(r,id,amount,now,extra={}){
  else v.pending={type:'landing',at:end,remaining:0};
  v.positions[id]=end;animate(r,id,from,pathBetween(from,end),now,extra.msg||'Avanza di '+(end-from)+' caselle.',extra);
 }
+function banish(r,id,now){let v=r.island;v.exile=v.exile||{};v.exile[id]=1;v.pending=null;animate(r,id,27,[],now,'Il Mago delle Rovine ti esilia!',{fx:'wizard',variant:(r.round+r.turn)%3})}
+function escapeExile(r,id,now,from){let v=r.island;delete v.exile[id];v.positions[id]=27;v.pending=null;animate(r,id,from,[],now,'Il portale ti riporta alla casella 27. Il mago ti ignora.',{fx:'exileReturn',exile:true})}
+function exileRoll(r,id,now,rnd){let v=r.island,from=v.exile[id],a=die(rnd,6),end=Math.min(13,from+a);v.exile[id]=end;v.pending={type:'exileLanding',at:end};animate(r,id,from,pathBetween(from,end),now,r.players[id].name+' avanza sull’isola in rovina.',{exile:true,dice:{a,b:0,faces:0,extras:[]}})}
+function settleExile(r,id,now,seed,startMini){let v=r.island,p=v.exile[id],t=exileTile(p);if(t.type==='exit'){escapeExile(r,id,now,p);return}if(t.delta){let end=clamp(p+t.delta,1,13);v.exile[id]=end;v.pending=exileTile(end).type==='exit'?{type:'exileLanding',at:end}:null;animate(r,id,p,pathBetween(p,end),now,'Isola in rovina · '+(t.delta>0?'+':'')+t.delta+' caselle',{exile:true,effect:true,fx:t.delta>0?'blue':'red'});return}advanceTurn(r,now,seed,startMini)}
 function settle(r,id,now){
  let v=r.island,p=v.positions[id],delta=BLUE[p]||RED[p]||STATUES[p]||SHORTCUT[p]||0,hot=r.round<=v.hotUntil;
+ if(p===27){banish(r,id,now);return}
  if(VOLCANO.includes(p)){v.hotUntil=Math.max(v.hotUntil,r.round+2);v.pending=null;animate(r,id,p,[],now,'🌋 ERUZIONE! Le caselle blu della caldera diventano rosse per il resto del round e i prossimi due.');return}
  if(BLUE[p]&&hot&&p>=74)delta=-delta;
  v.pending=null;
  if(delta){let end=clamp(p+delta,0,ISLAND_GOAL),gate=delta>0?Object.keys(GATES).map(Number).find(n=>n>p&&n<=end):null;
- if(gate){v.pending={type:'gate',at:gate,remaining:Math.max(0,end-gate)};end=gate}else if(end===ISLAND_GOAL)v.pending={type:'summit',at:end,remaining:0};
+ if(gate){v.pending={type:'gate',at:gate,remaining:Math.max(0,end-gate)};end=gate}else if(end===ISLAND_GOAL)v.pending={type:'summit',at:end,remaining:0};else if(end===27)v.pending={type:'landing',at:27,remaining:0};
  v.positions[id]=end;animate(r,id,p,pathBetween(p,end),now,(STATUES[p]?'Statua '+(delta>0?'blu':'rossa'):SHORTCUT[p]?'Scorciatoia':delta>0?'Casella blu':'Casella rossa')+' · '+(delta>0?'+':'')+delta+' spazi',{effect:true});
  }else throw Error('Casella evento non valida.');
 }
@@ -69,6 +78,7 @@ export function islandAction(r,actor,action,now,seed,startMini){
  let canAct=actor===id&&!q.cpu||actor===r.host&&q.cpu;
  if(action.type==='islandRoll'){
   check(r.phase==='roll'&&now>=r.nextAt&&canAct,'Non è il tuo turno.');
+  if(v.exile?.[id]){exileRoll(r,id,now,rnd);return}
   if(v.positions[id]===ISLAND_GOAL){v.pending={type:'summit',at:ISLAND_GOAL,remaining:0};animate(r,id,ISLAND_GOAL,[],now,'Il santuario attende l’ultimo lancio.');return}
   let a=die(rnd,6),b=v.bonus[id]?die(rnd,v.bonus[id]):0,extras=[],total=a+b;
   if(b&&a===b){let prev=a;for(let i=0;i<4;i++){let x=die(rnd,6);extras.push(x);total+=x;if(x!==prev)break;prev=x}}
@@ -85,10 +95,11 @@ export function islandAction(r,actor,action,now,seed,startMini){
   }
   let g=GATES[pending.at];v.pending=null;
   if(x>=g.need){if(pending.remaining>0)travel(r,id,pending.remaining,now,{trial:x,success:true,msg:g.name+' superato!'});else animate(r,id,p,[],now,g.name+' superato!',{trial:x,success:true});}
-  else {let end=Math.max(0,p-g.back);v.positions[id]=end;animate(r,id,p,pathBetween(p,end),now,g.name+' fallito! −'+g.back+' caselle.',{trial:x,success:false});}return;
+  else {let end=Math.max(0,p-g.back);v.positions[id]=end;if(end===27)v.pending={type:'landing',at:27,remaining:0};animate(r,id,p,pathBetween(p,end),now,g.name+' fallito! −'+g.back+' caselle.',{trial:x,success:false});}return;
  }
  check(action.type==='islandAdvance'&&!['gate','summit'].includes(v.pending?.type),'Prova ancora in corso.');
  if(v.winner){r.phase='finished';r.finishedAt=now;return}
+ if(v.pending?.type==='exileLanding'){settleExile(r,id,now,seed,startMini);return}
  if(v.pending?.type==='landing'){
   let p=v.positions[id],t=islandTile(p,r.round<=v.hotUntil);
   if(t.type==='normal'||t.type==='start'){advanceTurn(r,now,seed,startMini);return}
@@ -120,7 +131,7 @@ export function islandPreview(i,{hot=false,success=true}={}){
  let trial=!!info.gate||info.type==='goal',seed=0;
  if(trial){const need=info.gate?.need||5;while((die(rng(seed),6)>=need)!==success)seed++;}
  islandAction(r,id,{type:trial?'islandTrial':'islandAdvance',serial:0},0,seed,()=>{});
- return {...r.island.last,end:r.island.positions[id],hotUntil:r.island.hotUntil,pending:r.island.pending,winner:!!r.island.winner};
+ return {...r.island.last,end:r.island.positions[id],exileDestination:r.island.exile?.[id]||null,hotUntil:r.island.hotUntil,pending:r.island.pending,winner:!!r.island.winner};
 }
 
 // Renderer: one local scene, no network writes per frame.
