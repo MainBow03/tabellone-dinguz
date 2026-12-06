@@ -11,7 +11,7 @@ export function islandFxKind(last){
 }
 export function islandFxTiming(last){
  let kind=islandFxKind(last),lead={dice:1250,double:1800,blue:1100,red:1100,statueBlue:1800,statueRed:1800,shortcut:1450,volcano:0,gateWin:2100,gateFail:2100,summitWin:0,summitFail:0}[kind]??550;
- let move=Math.min(4800,(last?.path?.length||0)*(kind==='gateWin'||kind==='gateFail'?210:kind==='shortcut'?160:140)),tail={volcano:4400,summitWin:4800,summitFail:3200,gateWin:950,gateFail:850,statueBlue:1000,statueRed:1000,blue:850,red:850,shortcut:1000}[kind]??650;
+ let move=Math.min(8400,(last?.path?.length||0)*(kind==='gateWin'||kind==='gateFail'?285:kind==='shortcut'?240:220)),tail={volcano:4400,summitWin:4800,summitFail:3200,gateWin:950,gateFail:850,statueBlue:1000,statueRed:1000,blue:850,red:850,shortcut:1000}[kind]??650;
  return {kind,lead,move,tail,total:lead+move+tail}
 }
 const specs={blue:['FORTUNA!','#46d8ff','+'],red:['SFORTUNA!','#ff526e','−'],statueBlue:['BENEDIZIONE DELLA STATUA','#55e8ff','◆'],statueRed:['MALEDIZIONE DELLA STATUA','#f96e8c','◆'],shortcut:['SCORCIATOIA SEGRETA','#56ffc5','↗'],volcano:['ERUZIONE VULCANICA','#ff8539','♨'],gateWin:['PROVA SUPERATA','#7bffc1','✓'],gateFail:['PROVA FALLITA','#ff7585','✕'],summitWin:['VETTA CONQUISTATA','#ffe07a','★'],summitFail:['IL SANTUARIO RESTA CHIUSO','#b9a2ff','✦'],double:['DOPPIO!','#f9dc79','🎲'],dice:['LANCIO DEI DADI','#e9d8a1','🎲']};
