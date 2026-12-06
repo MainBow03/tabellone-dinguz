@@ -6,7 +6,7 @@ export const ISLAND_GOAL=120;
 export const ISLAND_BONUS=[10,8,6,4,2,0];
 const ZONES=['Baia dei Viaggiatori','Giungla delle Statue','Cascate di Cristallo','Caldera del Vulcano','Santuario delle Nuvole'];
 const GATES={24:{name:'Ponte instabile',need:3,back:4},48:{name:'Muro degli antichi',need:4,back:5},72:{name:'Cascata di cristallo',need:4,back:6},94:{name:'Trappola di pietra',need:5,back:7},111:{name:'Passaggio della lava',need:5,back:8}};
-const EASING_GATES=new Set([48,72]);
+const EASING_GATES=new Set([24,48,72,94,111]);
 function islandGateNeed(v,id,at){let g=GATES[at];return g?Math.max(1,g.need-(EASING_GATES.has(at)?(v.gateFailures?.[id]?.[at]||0):0)):5}
 function islandGateFail(v,id,at){if(!EASING_GATES.has(at))return;v.gateFailures=v.gateFailures||{};let p=v.gateFailures[id]||(v.gateFailures[id]={});p[at]=Math.min(GATES[at].need-1,(p[at]||0)+1)}
 const BLUE={5:4,11:5,19:6,28:4,35:5,44:6,52:4,58:5,67:6,76:5,83:6,91:4,100:5,108:6,116:4};
