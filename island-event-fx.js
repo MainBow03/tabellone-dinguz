@@ -22,6 +22,7 @@ export function createIslandFx(T,scene,point,scenery){
  const solid=new T.MeshStandardMaterial({color:'#ffd47e',emissive:'#ffbc63',emissiveIntensity:.3,roughness:.65});
  const mesh=(g,m=material,parent=group)=>{let o=new T.Mesh(g,m);parent.add(o);return o};
  const rings=Array.from({length:3},()=>{let m=mesh(new T.TorusGeometry(1,.065,6,40));m.rotation.x=-Math.PI/2;return m});
+ const diceGroup=new T.Group();group.add(diceGroup);let diceBodies=[];for(let i=0;i<2;i++){let g=new T.Group();diceGroup.add(g);let body=mesh(new T.BoxGeometry(1.7,1.7,1.7),new T.MeshStandardMaterial({color:i?'#8ce9ff':'#fff0c1',roughness:.5}),g);for(let face=0;face<6;face++){let faceGroup=new T.Group();g.add(faceGroup);let pos=[[0,0,.86],[0,0,-.86],[.86,0,0],[-.86,0,0],[0,.86,0],[0,-.86,0]][face];faceGroup.position.set(...pos);if(face===1)faceGroup.rotation.y=Math.PI;if(face===2)faceGroup.rotation.y=Math.PI/2;if(face===3)faceGroup.rotation.y=-Math.PI/2;if(face===4)faceGroup.rotation.x=-Math.PI/2;if(face===5)faceGroup.rotation.x=Math.PI/2;let pts=[[],[[0,0]],[[-.42,-.42],[.42,.42]],[[-.42,-.42],[0,0],[.42,.42]],[[-.42,-.42],[.42,.42],[-.42,.42],[.42,-.42]],[[-.42,-.42],[.42,.42],[-.42,.42],[.42,-.42],[0,0]],[[-.42,-.48],[.42,-.48],[-.42,0],[.42,0],[-.42,.48],[.42,.48]]][face+1];for(let [x,y] of pts){let dot=mesh(new T.SphereGeometry(.105,8,6),new T.MeshBasicMaterial({color:'#23333d'}),faceGroup);dot.position.set(x,y,0)}}diceBodies.push(g)}
  const portal=mesh(new T.TorusGeometry(2.6,.15,8,48));portal.position.y=2.8;
  const beam=mesh(new T.CylinderGeometry(.8,2.4,1,16,1,true));beam.position.y=3;
  const gems=Array.from({length:38},()=>mesh(new T.OctahedronGeometry(.25)));
@@ -38,16 +39,16 @@ export function createIslandFx(T,scene,point,scenery){
   const statue=statues[last.from],gate=gates[last.from],origin=statue&&k.startsWith('statue')&&age<timing.lead?statue.g.position:travelling&&pawn?pawn.position:p;
   group.position.set(origin.x,origin.y+.35,origin.z);group.visible=true;
   material.color.set(info.color);material.opacity=Math.min(1,(1-progress)*2+.15);solid.color.set(info.color);solid.emissive.set(info.color);
-  let u=age*.001;let strong=k.startsWith('statue')||k.startsWith('summit'),negative=k==='red'||k==='statueRed'||k.endsWith('Fail');
+  let u=age*.001;diceGroup.visible=!!(last.dice||last.trial)&&age<Math.max(timing.lead,1300);diceGroup.position.y=4.5+Math.sin(u*8)*.35;diceBodies.forEach((g,i)=>{g.visible=i===0||!!last.dice?.b;g.position.x=last.dice?.b?(i?1.3:-1.3):0;g.rotation.set(u*8+i,u*11+i,u*4)});let strong=k.startsWith('statue')||k.startsWith('summit'),negative=k==='red'||k==='statueRed'||k.endsWith('Fail');
   rings.forEach((o,i)=>{let f=(u*(negative?1.8:1.15)+i/3)%1;o.scale.setScalar(1+f*(strong?7:4));o.position.y=.12+i*.07;o.visible=k!=='dice'});
   portal.visible=k==='shortcut'||k.startsWith('gate')||k.startsWith('summit');portal.rotation.z=u*.45;portal.scale.setScalar(.85+.16*Math.sin(u*5));portal.position.y=2.5;
   beam.visible=strong||k==='blue'||k==='volcano';beam.scale.set(1+.15*Math.sin(u*6),strong?10:5,1+.15*Math.sin(u*6));beam.position.y=strong?5:2.5;
   gems.forEach((o,i)=>{let a=i*2.399963+u*(negative?-3:2),f=(u*.8+i/gems.length)%1,r=(negative?1-f:f)*(strong?7:4)+.8;o.position.set(Math.cos(a)*r,negative?5*(1-f):.5+f*(strong?9:5),Math.sin(a)*r);o.rotation.set(u+i,u*2+i,0);o.scale.setScalar(.6+(1-f)*.8);o.visible=k!=='dice'||i<8});
   stars.forEach((o,i)=>{let f=(u*.52+i/stars.length)%1,a=i*2.399963; o.visible=k==='summitWin'||k==='double'||k==='gateWin';o.position.set(Math.cos(a)*f*8,1+Math.sin(f*Math.PI)*9,Math.sin(a)*f*8);o.rotation.set(u*4+i,u*3,0)});
-  if(last.serial!==current){current=last.serial;let pts=[last.from,...last.path].map(i=>{let q=point(i);return new T.Vector3(q.x,q.y+.48,q.z)});path.setFromPoints(pts);path.computeBoundingSphere()}
+  if(last.serial!==current){current=last.serial;let pts=[last.from,...last.path].map(i=>{let q=point(i);return new T.Vector3(q.x,q.y+.48,q.z)});path.setAttribute('position',new T.Float32BufferAttribute(pts.flatMap(q=>[q.x,q.y,q.z]),3));path.computeBoundingSphere()}
   line.visible=last.path.length>0&&k!=='dice';lineMat.color.set(info.color);lineMat.opacity=travelling?.95:.45;
   volcano.visible=k==='volcano';if(volcano.visible){let pos=scenery.volcanoPeak||point(86);volcano.position.set(pos.x,pos.y,pos.z);lavaMat.opacity=Math.max(.15,1-progress);shock.scale.setScalar(2+progress*24);shock.position.y=-.3;sparks.forEach((o,i)=>{let f=(u*.72+i/36)%1,a=i*2.399963,r=f*18;o.position.set(Math.cos(a)*r,Math.sin(f*Math.PI)*18+1,Math.sin(a)*r);o.scale.setScalar(1-f*.5)})}
-  if(gate&&k.startsWith('gate'))gate.rotation.z=negative?Math.sin(u*17)*.055:0;
+  if(gate&&k.startsWith('gate'))gate.rotation.z=negative?Math.sin(u*17)*.055*(1-progress):0;
  }
  return {tick,hide};
 }
