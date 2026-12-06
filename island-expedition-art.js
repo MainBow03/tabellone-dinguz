@@ -1,9 +1,12 @@
 
 /* Expedition landscape: irregular terraced mountain, hand-authored landmarks, animated ocean. */
+const profiles=[[-3,66],[-1.2,64],[.1,62],[1.3,59],[2,56],[8,49],[11,47],[15,45],[20,42],[25,39],[30,35],[35,31],[40,28],[45,24],[48.5,20],[49,11],[49,0]];
+function radiusAt(y){for(let j=1;j<profiles.length;j++){let [b,rb]=profiles[j], [a,ra]=profiles[j-1];if(y<=b)return ra+(rb-ra)*(b===a?0:(y-a)/(b-a))}return 0}
+function radial(a,r,y){return r*(1+.045*Math.sin(a*3+y*.055)+.032*Math.cos(a*5-y*.08)+.022*Math.sin(a*9+y*.05))}
 export function expeditionPoint(i){
- const t=Math.max(0,Math.min(1,i/120)),a=-1.24+t*Math.PI*4.85;
- const r=51-31*t+2.8*Math.sin(a*2.1)+1.2*Math.sin(a*4.3);
- return {x:Math.cos(a)*r,y:2.6+46*t+1.05*Math.sin(t*Math.PI*6),z:Math.sin(a)*r*.88};
+ const t=Math.max(0,Math.min(1,i/120)),a=-1.24+t*Math.PI*4.85,y=2.6+46*t+1.05*Math.sin(t*Math.PI*6);
+ const r=radial(a,radiusAt(y-.75),y-.75)+2.05;
+ return {x:Math.cos(a)*r,y,z:Math.sin(a)*r*.88};
 }
 export function expeditionScenery(T,scene,point,opts={}){
  const mobile=opts.mobile,random=(()=>{let s=419825;return()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296)})();
@@ -16,9 +19,6 @@ export function expeditionScenery(T,scene,point,opts={}){
  const tube=(pts,r,c,p=scene,e=0)=>add(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(q=>new T.Vector3(...q))),Math.max(12,pts.length*5),r,6,false),material(c,e),0,0,0,p);
  const ring=(r,t,c,x,y,z,p=scene,e=0)=>{let o=add(new T.TorusGeometry(r,t,6,40),material(c,e),x,y,z,p);o.rotation.x=-Math.PI/2;return o};
  // Continuous irregular terrain. Radial cross-sections include the beach, five slopes and summit plateau.
- const profiles=[[-3,66],[-1.2,64],[.1,62],[1.3,59],[2,56],[8,49],[11,47],[15,45],[20,42],[25,39],[30,35],[35,31],[40,28],[45,24],[48.5,20],[49,11],[49,0]];
- function radiusAt(y){for(let j=1;j<profiles.length;j++){let [b,rb]=profiles[j], [a,ra]=profiles[j-1];if(y<=b)return ra+(rb-ra)*(b===a?0:(y-a)/(b-a))}return 0}
- function radial(a,r,y){return r*(1+.045*Math.sin(a*3+y*.055)+.032*Math.cos(a*5-y*.08)+.022*Math.sin(a*9+y*.05))}
  const seg=mobile?96:144,positions=[],colors=[],indices=[];
  const stops=[[-3,'#ba9b75'],[.1,'#eed298'],[2.2,'#b4d57d'],[10,'#7eb852'],[18,'#488b53'],[24,'#77ad8b'],[30,'#92b9aa'],[34,'#655b66'],[42,'#514754'],[46,'#b9c9b8'],[49,'#eee1b5']].map(([y,c])=>[y,new T.Color(c)]);
  function shade(y,a){let col=stops[0][1].clone();for(let j=1;j<stops.length;j++){let [hi,c]=stops[j],[lo,p]=stops[j-1];if(y<=hi){col=p.clone().lerp(c,Math.max(0,(y-lo)/(hi-lo)));break}col=c.clone()}return col.multiplyScalar(.94+.08*Math.sin(a*7+y*.34)+.05*Math.cos(a*13-y*.18))}
@@ -68,7 +68,7 @@ export function expeditionScenery(T,scene,point,opts={}){
  let birds=[];for(let i=0;i<6;i++){let g=new T.Group();scene.add(g);for(let s of [-1,1]){let wing=box(.95,.055,.23,'#fff7dd',s*.47,0,0,g);wing.rotation.y=s*.25}birds.push(g)}
  // Batch static geometry by material and shape; no per-frame network writes.
  let groups=new Map(),keep=new Set([sea,...surf,...falls,...foam,...lava,...smoke,...clouds,...birds,volcano,temple]);
- for(let o of [...scene.children]){if(!o.isMesh||keep.has(o)||o.material.isShaderMaterial||o.material.transparent)continue;let key=o.material.uuid+'|'+o.geometry.type+'|'+JSON.stringify(o.geometry.parameters);let a=groups.get(key)||[];a.push(o);groups.set(key,a)}
+ for(let o of [...scene.children]){if(!o.isMesh||o.isInstancedMesh||keep.has(o)||o.material.isShaderMaterial||o.material.transparent)continue;let key=o.material.uuid+'|'+o.geometry.type+'|'+JSON.stringify(o.geometry.parameters);let a=groups.get(key)||[];a.push(o);groups.set(key,a)}
  // Flatten static trees to instance their matching primitive parts, leaving dynamic landmarks alone.
  for(let g of [...scene.children]){if(!g.isGroup||keep.has(g)||g===dock)continue;g.updateMatrixWorld(true);g.traverse(o=>{if(!o.isMesh)return;let key=o.material.uuid+'|'+o.geometry.type+'|'+JSON.stringify(o.geometry.parameters);let a=groups.get(key)||[];a.push(o);groups.set(key,a)})}
  for(let a of groups.values()){if(a.length<3)continue;let first=a[0],inst=new T.InstancedMesh(first.geometry,first.material,a.length);a.forEach((o,i)=>{o.updateWorldMatrix(true,false);inst.setMatrixAt(i,o.matrixWorld);o.removeFromParent();if(o!==first)o.geometry.dispose()});inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere();scene.add(inst)}
