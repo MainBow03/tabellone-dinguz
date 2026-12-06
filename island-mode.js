@@ -104,6 +104,25 @@ export function islandAuto(r,now,host){
  return {type:'islandAdvance',serial};
 }
 
+
+/** Read-only metadata for the standalone island explorer; shares the live rules. */
+export function islandInspect(i,hot=false){
+ i=clamp(Math.trunc(Number(i)||0),0,ISLAND_GOAL);
+ const tile=islandTile(i,hot),gate=GATES[i]||null;
+ let delta=STATUES[i]||SHORTCUT[i]||RED[i]||BLUE[i]||0;
+ if(BLUE[i]&&hot&&i>=74)delta=-delta;
+ return {...tile,index:i,zone:ZONES[Math.min(4,Math.floor(i/25))],gate,delta,statue:STATUES[i]||0,shortcut:SHORTCUT[i]||0,volcano:VOLCANO.includes(i),affectedByHeat:!!BLUE[i]&&i>=74};
+}
+export function islandPreview(i,{hot=false,success=true}={}){
+ const info=islandInspect(i,hot);i=info.index;
+ if(info.type==='normal'||info.type==='start')return {from:i,path:[],end:i,msg:info.type==='start'?'Partenza della spedizione.':'Nessun effetto speciale.'};
+ const id='demo',r={order:[id],players:{[id]:{name:'Esploratore',cpu:false}},host:id,round:1,turn:0,phase:'land',nextAt:0,log:[],island:{order:[id],positions:{[id]:i},bonus:{},wins:{[id]:0},serial:0,last:null,pending:{type:info.gate?'gate':info.type==='goal'?'summit':'landing',at:i,remaining:info.gate?4:0},hotUntil:hot?3:0,winner:null}};
+ let trial=!!info.gate||info.type==='goal',seed=0;
+ if(trial){const need=info.gate?.need||5;while((die(rng(seed),6)>=need)!==success)seed++;}
+ islandAction(r,id,{type:trial?'islandTrial':'islandAdvance',serial:0},0,seed,()=>{});
+ return {...r.island.last,end:r.island.positions[id],hotUntil:r.island.hotUntil,pending:r.island.pending,winner:!!r.island.winner};
+}
+
 // Renderer: one local scene, no network writes per frame.
 let view=null,threePromise=null;
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
