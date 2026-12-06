@@ -13,7 +13,7 @@ export const offshoreIslands=[
  {name:'Atollo delle Conchiglie',a:1.13,r:208,w:25,d:20,h:6,kind:'lagoon',rot:1.1},
  {name:'Scogli di Giada',a:3.32,r:220,w:25,d:18,h:30,kind:'green',rot:.3},
  {name:'Isola dell’Arco',a:5.22,r:213,w:24,d:18,h:15,kind:'arch',rot:.4},
- ...Array.from({length:7},(_,i)=>({name:'Catena lontana '+i,a:i*Math.PI*2/7+.24,r:510+i%3*42,w:92+i%2*14,d:55+i%3*9,h:88+i%4*22,kind:i%2?'snow':'ridge',rot:i*.61}))
+ ...Array.from({length:7},(_,i)=>({name:'Catena lontana '+i,a:i*Math.PI*2/7+.24,r:510+i%3*42+(i===3?38:0),w:92+i%2*14,d:55+i%3*9,h:88+i%4*22,kind:i%2?'snow':'ridge',rot:i*.61}))
 ];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 export function buildOffshoreArchipelago(T,scene,opts={}){
@@ -27,6 +27,7 @@ export function buildOffshoreArchipelago(T,scene,opts={}){
  const foam=[],falls=[],beacons=[],distantSmoke=[];
  const palette={ridge:['#507780','#718b87','#9da8a1'],green:['#327b62','#6ca674','#a6b89a'],cliff:['#687d88','#9a9e8d','#b3b6a8'],lagoon:['#73b97a','#8fc98e','#c5ce8b'],falls:['#42877d','#79ac88','#b4c9bc'],crystal:['#6c729a','#9395bd','#b3d4e4'],volcanic:['#514957','#79626a','#9a7a78'],snow:['#6c8790','#a4b7bc','#eff4ed'],arch:['#687d81','#93ab92','#c6d0b5']};
  for(let [index,s] of offshoreIslands.entries()){
+  seed=(87359+index*7919)>>>0;
   let g=new T.Group(),cx=Math.cos(s.a)*s.r,cz=Math.sin(s.a)*s.r;g.position.set(cx,0,cz);g.rotation.y=s.rot;root.add(g);let far=s.r>400;
   let peaks= s.kind==='volcanic'?[[0,0,1,.48,.48]]:s.kind==='lagoon'?[[.42,-.22,.65,.25,.3],[-.44,.36,.9,.28,.26]]:Array.from({length:s.kind==='ridge'||s.kind==='snow'?5:4},(_,j)=>[(j-1.6)*.22,Math.sin(j*2.1+index)*.30,.63+rand()*.45,.19+rand()*.18,.22+rand()*.24]);
   function boundary(a){return 1+.115*Math.sin(a*3+index)+.065*Math.cos(a*5-index*.7)+.035*Math.sin(a*9)}
