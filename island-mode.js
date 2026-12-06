@@ -228,9 +228,10 @@ function build(v,T){
    let heading=Math.atan2(dz,dx),key=active(r)+'|'+!!state?.ex;
    if(v.followHeadingKey!==key||!Number.isFinite(v.followHeading)){v.followHeadingKey=key;v.followHeading=heading}
    else{let delta=Math.atan2(Math.sin(heading-v.followHeading),Math.cos(heading-v.followHeading));v.followHeading+=delta*(1-Math.exp(-frameDt/200))}
-   let ang=v.followHeading+(a-1.15),fit=Math.max(1,.84/aspect),back=19*fit/zoom,h=30*fit/zoom,lead=9.5/Math.sqrt(zoom);
-   desired=new T.Vector3(target.x-Math.cos(ang)*back,target.y+h,target.z-Math.sin(ang)*back);
-   focus=new T.Vector3(target.x+Math.cos(ang)*lead,target.y+1.3,target.z+Math.sin(ang)*lead)
+   let ang=v.followHeading+(a-1.15),fit=Math.max(1,.84/aspect),back=22*fit/zoom,side=15*fit/zoom,h=23*fit/zoom,lead=10/Math.sqrt(zoom);
+   // Oblique rear-side view, with the look-ahead kept on the actual route.
+   desired=new T.Vector3(target.x-Math.cos(ang)*back-Math.sin(ang)*side,target.y+h,target.z-Math.sin(ang)*back+Math.cos(ang)*side);
+   focus=new T.Vector3(target.x+Math.cos(v.followHeading)*lead,target.y+1.3,target.z+Math.sin(v.followHeading)*lead)
   }
   else{let outward=Math.atan2(target.z,target.x)+a*.30,dist=51*Math.max(1,.78/aspect)/zoom;desired=new T.Vector3(target.x+Math.cos(outward)*dist,target.y+dist*.91,target.z+Math.sin(outward)*dist);focus=new T.Vector3(target.x,target.y+1.1,target.z)}
   // Cinematic angles keep the obstacle itself visible, not just the player's feet.
