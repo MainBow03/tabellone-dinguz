@@ -27,6 +27,10 @@ export function expeditionScenery(T,scene,point,opts={}){
  // Sculpted trail foundation keeps all 121 spaces above the slope; wide sandstone paving.
  const path=Array.from({length:121},(_,i)=>point(i));
  for(let i=0;i<120;i++){let p=path[i],q=path[i+1],dx=q.x-p.x,dz=q.z-p.z,dy=q.y-p.y,len=Math.hypot(dx,dy,dz);let o=box(3.35,.72,len+.45,i<25?'#caa877':i<50?'#8a9b70':i<75?'#9aaeb0':i<100?'#6c5960':'#c6b995',(p.x+q.x)/2,(p.y+q.y)/2-.62,(p.z+q.z)/2);o.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),new T.Vector3(dx,dy,dz).normalize());let edge=box(3.0,.10,len+.32,i<100?'#dbc498':'#f1dca2',o.position.x,o.position.y+.39,o.position.z);edge.quaternion.copy(o.quaternion)}
+ // Rock shelves and carved supports anchor the entire board to the cliff face.
+ for(let i=0;i<120;i+=2){let p=path[i],a=Math.atan2(p.z/.88,p.x),r=Math.hypot(p.x,p.z/.88),inner=radial(a,radiusAt(p.y-1.6),p.y-1.6)-.9,mid=(r+inner)*.5,depth=Math.max(2.4,r-inner+1.6),c=i<25?'#b7a481':i<50?'#728d65':i<75?'#8aa29a':i<100?'#63525a':'#bcb8a4';let shelf=box(3.2,1.30,depth,c,Math.cos(a)*mid,p.y-1.24,Math.sin(a)*mid*.88);shelf.rotation.y=Math.PI/2-a;if(i%6===0){let q=rock(Math.cos(a)*(r-1.5),p.y-2.0,Math.sin(a)*(r-1.5)*.88,2.1,2.5,1.75,c);q.rotation.y=a}}
+ // The rugged peak has rock spurs and a carved plateau rather than a smooth bare cone.
+ for(let i=0;i<40;i++){let a=i*2.399963,y=7+random()*38,r=radial(a,radiusAt(y),y)-2.4,x=Math.cos(a)*r,z=Math.sin(a)*r*.88;if(path.some(p=>Math.hypot(p.x-x,p.z-z)<4.0&&Math.abs(p.y-y)<5))continue;rock(x,y-.8,z,2.4+random()*2,2.0+random()*3,2.0+random()*1.7,y<19?'#7b956d':y<30?'#90aaa0':y<43?'#665762':'#c3c4b1')}
  // Animated shallow-water gradient, white surf and ripple rings.
  let seaMat=new T.ShaderMaterial({uniforms:{time:{value:0}},vertexShader:'varying vec3 vP; void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'uniform float time; varying vec3 vP; void main(){float r=length(vec2(vP.x,vP.y/0.88));float w=sin(vP.x*.19+vP.y*.15+time*.55)+sin(vP.y*.28-vP.x*.11-time*.39);float shore=1.0-smoothstep(56.0,94.0,r);vec3 c=mix(vec3(.035,.37,.57),vec3(.17,.79,.72),shore);float foam=pow(max(0.0,sin(r*.39-time*.8+w*.4)),12.0)*(1.0-smoothstep(62.0,84.0,r))*smoothstep(57.0,61.0,r);c+=vec3(.54,.65,.58)*foam*.52+vec3(.04,.08,.08)*w;gl_FragColor=vec4(c,1.0);}'});
  const sea=add(new T.PlaneGeometry(1100,1100),seaMat,0,-.52,0);sea.rotation.x=-Math.PI/2;
@@ -58,7 +62,7 @@ export function expeditionScenery(T,scene,point,opts={}){
  let smoke=[];for(let i=0;i<12;i++){let b=ball(vx,vy+8,vz,1,1,1,'#8b7b85');smoke.push(b)}
  // Summit: broad marble sanctuary, gold roof, stairs, obelisk, radiant crown.
  const end=point(120),temple=new T.Group();temple.position.set(end.x,end.y-.45,end.z);let ea=Math.atan2(end.z,end.x);temple.rotation.y=Math.PI/2-ea;scene.add(temple);
- for(let j=0;j<4;j++)box(8.9-j*.7,.34,7.1-j*.5,j%2?'#e4d7b6':'#bfae89',0,j*.32,-2.5,temple);
+ box(9.8,1.3,9.3,'#b3a78e',0,-.8,-2.5,temple);for(let j=0;j<4;j++)box(8.9-j*.7,.34,7.1-j*.5,j%2?'#e4d7b6':'#bfae89',0,j*.32,-2.5,temple);
  for(let side of [-1,1])for(let j=0;j<3;j++){let x=side*2.45,z=-.6-j*1.75;cyl(.32,.43,.27,'#c7a86c',x,1.43,z,temple);cyl(.27,.34,3.3,'#fff0cc',x,3.2,z,temple,12);cyl(.45,.32,.28,'#dfba6b',x,4.85,z,temple)}
  box(6.65,.45,5.75,'#dfbc6f',0,5.10,-2.35,temple);let roof=add(new T.CylinderGeometry(0,4.55,1.85,4),material('#e9b64b',.18),0,6.17,-2.35,temple);roof.rotation.y=Math.PI/4;roof.scale.z=.82;box(4.2,3.2,.35,'#ded1ae',0,3.0,-4.95,temple);
  let crown=add(new T.OctahedronGeometry(.74),material('#ffdf73',.7),0,7.65,-2.35,temple);crown.scale.y=1.5;let halo=ring(1.5,.075,'#fff0a0',0,7.65,-2.35,temple,.9);
