@@ -50,11 +50,11 @@ export function buildIslandChallenges(T,scene,point,ground,opts={}){
  const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
  function update(ts,last,age,pending,stage='move'){
   let t=ts*.001,trial=stage==='move'&&last?.trial&&!last.exile&&[24,48,72,94,111].includes(last.from)&&age>=0&&age<8500,lastGate=trial?last.from:0,waiting=stage==='move'&&pending?.type==='gate'?pending.at:0;
-  let active=lastGate||waiting,progress=trial?ease(age/1050):0,win=trial&&last.success;
+  let active=lastGate||waiting,progress=trial?ease(age/1050):0,win=trial&&last.success;const passing=i=>stage==='move'&&last&&!last.exile&&last.from===i&&!last.trial&&last.path?.some(n=>n>i)&&age<8500;
   waterSurfaces.forEach(m=>m.uniforms.time.value=t);
   for(let d of planks){let f=active===24?(trial&&!win?1:.45):.10;d.o.position.y=d.y+Math.sin(t*7+d.i*2.2)*.10*f;d.o.rotation.z=d.angle+Math.sin(t*6+d.i)*.075*f}
-  for(let {leaf,s} of gateParts[48].doors)leaf.position.x=s*(2.35+(lastGate===48&&win?progress*4.9:0));
-  let falls=gateParts[72];falls.water.scale.x=lastGate===72&&win?1-progress*.98:1;falls.wm.opacity=lastGate===72&&win?.12+.25*(1-progress):.58;falls.drops.slice(12).forEach((o,j)=>{o.position.y=(t*4+j*.83)%8;o.position.x=Math.sin(j*2.4)*3.6});
+  for(let {leaf,s} of gateParts[48].doors)leaf.position.x=s*(2.35+(lastGate===48&&win?progress*4.9:passing(48)?4.9:0));
+  let falls=gateParts[72];falls.water.scale.x=lastGate===72&&win?1-progress*.98:passing(72)?.02:1;falls.wm.opacity=lastGate===72&&win?.12+.25*(1-progress):passing(72)?.12:.58;falls.drops.slice(12).forEach((o,j)=>{o.position.y=(t*4+j*.83)%8;o.position.x=Math.sin(j*2.4)*3.6});
   let trap=gateParts[94];trap.blocks.forEach(({b,s})=>b.position.x=s*(5.6+(lastGate===94?(win?progress*1.4:-Math.sin(progress*Math.PI)*2.0):0)));trap.orb.position.y=lastGate===94&&!win?7-Math.sin(progress*Math.PI)*5:7;trap.orb.rotation.x=t;
   flames.forEach(({flame,y,i},k)=>{let f=active===111?(trial&&win?.22:1.5):.5;flame.scale.y=.35+f*(.65+.25*Math.sin(t*8+k));flame.position.y=y+.4*Math.sin(t*5+k)});
   for(let [i,o] of Object.entries(shortcuts)){o.o.rotation.z=t*.4;o.o.scale.setScalar(last?.from===+i&&last?.effect&&age<2200?1+.23*Math.sin(t*9):1)}
