@@ -75,7 +75,13 @@ function travel(r,id,amount,now,extra={}){
 }
 function banish(r,id,now){let v=r.island;v.exile=v.exile||{};v.exile[id]=1;v.pending=null;animate(r,id,27,[],now,'Il Mago delle Rovine ti esilia!',{fx:'wizard',variant:(r.round+r.turn)%3})}
 function escapeExile(r,id,now,from){let v=r.island;delete v.exile[id];v.positions[id]=27;v.pending=null;animate(r,id,from,[],now,'Il portale ti riporta alla casella 27. Il mago ti ignora.',{fx:'exileReturn',exile:true})}
-function exileRoll(r,id,now,rnd){let v=r.island,from=v.exile[id],a=die(rnd,6),end=Math.min(13,from+a);v.exile[id]=end;v.pending={type:'exileLanding',at:end};animate(r,id,from,pathBetween(from,end),now,r.players[id].name+' avanza sull’isola in rovina.',{exile:true,moveBudget:a,dice:{a,b:0,faces:0,extras:[]}})}
+// Both the expedition and exile use the same earned dice, including doubles.
+function islandRollDice(v,id,rnd){
+ let faces=v.bonus[id]||0,a=die(rnd,6),b=faces?die(rnd,faces):0,extras=[],total=a+b;
+ if(b&&a===b){let prev=a;for(let i=0;i<4;i++){let x=die(rnd,6);extras.push(x);total+=x;if(x!==prev)break;prev=x}}
+ return {total,dice:{a,b,faces,extras}};
+}
+function exileRoll(r,id,now,rnd){let v=r.island,from=v.exile[id],{total,dice}=islandRollDice(v,id,rnd),end=Math.min(13,from+total);v.exile[id]=end;v.pending={type:'exileLanding',at:end};animate(r,id,from,pathBetween(from,end),now,r.players[id].name+' tira '+total+' sull’isola in rovina'+(dice.extras.length?' · DOPPIO!':''),{exile:true,moveBudget:total,dice})}
 function settleExile(r,id,now,seed,startMini){let v=r.island,p=v.exile[id],t=exileTile(p);if(t.type==='exit'){escapeExile(r,id,now,p);return}if(t.delta){statCount(r,id,t.delta>0?'exilePositive':'exileNegative');let end=clamp(p+t.delta,1,13);v.exile[id]=end;v.pending=exileTile(end).type==='exit'?{type:'exileLanding',at:end}:null;animate(r,id,p,pathBetween(p,end),now,'Isola in rovina · '+(t.delta>0?'+':'')+t.delta+' caselle',{exile:true,effect:true,fx:t.delta>0?'blue':'red'});return}advanceTurn(r,now,seed,startMini)}
 function settle(r,id,now){
  let v=r.island,p=v.positions[id],delta=BLUE[p]||RED[p]||STATUES[p]||SHORTCUT[p]||0,hot=r.round<=v.hotUntil;
@@ -102,9 +108,8 @@ export function islandAction(r,actor,action,now,seed,startMini){
   check(r.phase==='roll'&&now>=r.nextAt&&canAct,'Non è il tuo turno.');
   if(v.exile?.[id]){exileRoll(r,id,now,rnd);return}
   if(v.positions[id]===ISLAND_GOAL){v.pending={type:'summit',at:ISLAND_GOAL,remaining:0};animate(r,id,ISLAND_GOAL,[],now,'Il santuario attende l’ultimo lancio.');return}
-  let a=die(rnd,6),b=v.bonus[id]?die(rnd,v.bonus[id]):0,extras=[],total=a+b;
-  if(b&&a===b){let prev=a;for(let i=0;i<4;i++){let x=die(rnd,6);extras.push(x);total+=x;if(x!==prev)break;prev=x}}
-  travel(r,id,total,now,{dice:{a,b,faces:v.bonus[id]||0,extras},msg:r.players[id].name+' tira '+total+(extras.length?' · DOPPIO!':'')});return;
+  let {total,dice}=islandRollDice(v,id,rnd);
+  travel(r,id,total,now,{dice,msg:r.players[id].name+' tira '+total+(dice.extras.length?' · DOPPIO!':'')});return;
  }
  check(r.phase==='land'&&now>=r.nextAt,'Attendi il movimento.');
  if(action.type==='islandTrial'){
@@ -284,8 +289,8 @@ export function islandView(r,stage,ctx){
  if(stage==='intro')html='<span class="eyebrow">BENVENUTI A BORDO</span><h2>La grande spedizione</h2><p>Vinci i minigiochi per ricevere dadi bonus. Somma i dadi, supera le prove e raggiungi il santuario. Un 5 o 6 apre il traguardo!</p><p>Un doppio concede un dado extra; se esce ancora lo stesso numero, la serie continua.</p>';
  else if(stage==='results')html='<span class="eyebrow">PREMI DEL MINIGIOCO</span><h2>'+escape(ctx.miniName)+'</h2><p>Si parte dal primo classificato. Il dado normale da 6 è garantito a tutti.</p>';
  else if(stage==='finished')html='<span class="eyebrow">CAMPIONE DELL’ISOLA</span><h2>🏆 '+escape(r.players[s.winner].name)+'</h2>'+ctx.avatar(r.players[s.winner])+'<p class="di-final">La vetta è tua! Tra poco le statistiche della spedizione.</p>';
- else{html='<span class="eyebrow">'+(mine?'È IL TUO TURNO':'TURNO DI')+'</span><div class="di-row">'+ctx.avatar(q)+'<div><h2>'+escape(q.name)+'</h2><small>'+(s.exile?.[id]?'Isola in rovina · '+s.exile[id]+'/13 · D6':'Casella '+s.positions[id]+' / 120 · '+(s.bonus[id]?'d6 + d'+s.bonus[id]:'d6'))+'</small></div></div>';
- if(r.phase==='roll')html+='<p>'+(s.exile?.[id]?'Raggiungi la 13 o fermati sulla 6 per tornare alla casella 27.':'Pronto a lanciare i dadi?')+'</p>'+button('islandRoll','🎲 Lancia i dadi');
+ else{html='<span class="eyebrow">'+(mine?'È IL TUO TURNO':'TURNO DI')+'</span><div class="di-row">'+ctx.avatar(q)+'<div><h2>'+escape(q.name)+'</h2><small>'+(s.exile?.[id]?'Isola in rovina · '+s.exile[id]+'/13 · '+(s.bonus[id]?'D6 + D'+s.bonus[id]:'D6'):'Casella '+s.positions[id]+' / 120 · '+(s.bonus[id]?'d6 + d'+s.bonus[id]:'d6'))+'</small></div></div>';
+ if(r.phase==='roll')html+='<p>'+(s.exile?.[id]?'Usa il D6 e il dado bonus guadagnato nel minigioco. Raggiungi la 13 o fermati sulla 6 per tornare alla casella 27.':'Pronto a lanciare i dadi?')+'</p>'+button('islandRoll','🎲 Lancia i dadi');
  else {if(last?.dice){let d=last.dice;html+='<div class="di-dice"><div class="di-die">'+d.a+'<small>D6</small></div>'+(d.b?'<div class="di-die bonus">'+d.b+'<small>D'+d.faces+'</small></div>':'')+d.extras.map(x=>'<div class="di-die">'+x+'<small>EXTRA</small></div>').join('')+'</div>'}
  if(last?.dice)html+='<p class="di-total">Totale: '+(last.dice.a+last.dice.b+last.dice.extras.reduce((a,b)=>a+b,0))+' '+(last.dice.extras.length?' · DOPPIO!':'')+'</p>';if(last?.trial)html+='<div class="di-dice"><div class="di-die">'+last.trial+'</div></div>';html+='<p>'+escape(last?.msg||'')+'</p>';
  if(trial==='gate'||trial==='summit'){let g=GATES[s.pending.at];html+='<h3>'+(trial==='summit'?'🔱 Ultimo lancio':escape(g.name))+'</h3><p>Serve '+(trial==='summit'?'5 o 6':g.need+' o più')+' sul d6.</p>'+(trial==='gate'?'<p class="muted small">Se non superi la prova, arretri di '+g.back+' caselle.</p>':'')+''+button('islandTrial','🎲 Affronta la prova')}
