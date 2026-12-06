@@ -6,6 +6,9 @@ export const ISLAND_GOAL=120;
 export const ISLAND_BONUS=[10,8,6,4,2,0];
 const ZONES=['Baia dei Viaggiatori','Giungla delle Statue','Cascate di Cristallo','Caldera del Vulcano','Santuario delle Nuvole'];
 const GATES={24:{name:'Ponte instabile',need:3,back:4},48:{name:'Muro degli antichi',need:4,back:5},72:{name:'Cascata di cristallo',need:4,back:6},94:{name:'Trappola di pietra',need:5,back:7},111:{name:'Passaggio della lava',need:5,back:8}};
+const EASING_GATES=new Set([48,72]);
+function islandGateNeed(v,id,at){let g=GATES[at];return g?Math.max(1,g.need-(EASING_GATES.has(at)?(v.gateFailures?.[id]?.[at]||0):0)):5}
+function islandGateFail(v,id,at){if(!EASING_GATES.has(at))return;v.gateFailures=v.gateFailures||{};let p=v.gateFailures[id]||(v.gateFailures[id]={});p[at]=Math.min(GATES[at].need-1,(p[at]||0)+1)}
 const BLUE={5:4,11:5,19:6,28:4,35:5,44:6,52:4,58:5,67:6,76:5,83:6,91:4,100:5,108:6,116:4};
 const RED={9:-4,16:-5,26:-4,33:-5,41:-6,55:-4,63:-5,70:-6,79:-5,87:-6,97:-6,104:-5,114:-6,118:-6};
 const STATUES={14:14,39:-12,46:16,61:-16,81:19,89:-19,102:16,115:-20};
@@ -41,7 +44,7 @@ function recordRound(r,final=false){
 function note(r,msg){r.log=[msg,...(r.log||[])].slice(0,12)}
 export function islandStart(r,now,seed,startMini){
  r.round=1;r.turn=0;r.miniUsed=[];r.lastMiniType=null;r.last=null;
- r.island={positions:Object.fromEntries(r.order.map(id=>[id,0])),bonus:{},wins:Object.fromEntries(r.order.map(id=>[id,0])),order:r.order.slice(),hotUntil:0,serial:0,last:null,pending:null,winner:null,exile:{}};
+ r.island={positions:Object.fromEntries(r.order.map(id=>[id,0])),bonus:{},wins:Object.fromEntries(r.order.map(id=>[id,0])),order:r.order.slice(),hotUntil:0,serial:0,last:null,pending:null,winner:null,exile:{},gateFailures:{}};
  r.island.stats={fromRound:1,complete:true,rounds:{},players:{}};statsFor(r);startMini(r,now,seed);r.mini.transitionEnd=now+22000;
 }
 export function islandAward(r,rows){rows.forEach((v,i)=>{v.reward=r.mini.practice?0:ISLAND_BONUS[i]??0})}
@@ -120,9 +123,9 @@ export function islandAction(r,actor,action,now,seed,startMini){
    else{v.pending=null;animate(r,id,p,[],now,'Il santuario resta chiuso! Riprova al prossimo turno.',{trial:x,success:false});}
    return;
   }
-  let g=GATES[pending.at];v.pending=null;statCount(r,id,'events');statCount(r,id,x>=g.need?'passed':'failed');
-  if(x>=g.need){if(pending.remaining>0)travel(r,id,pending.remaining,now,{trial:x,success:true,msg:g.name+' superato!'});else animate(r,id,p,[],now,g.name+' superato!',{trial:x,success:true});}
-  else {let end=Math.max(0,p-g.back);v.positions[id]=end;if(end===27)v.pending={type:'landing',at:27,remaining:0};animate(r,id,p,pathBetween(p,end),now,g.name+' fallito! −'+g.back+' caselle.',{trial:x,success:false});}return;
+  let g=GATES[pending.at],need=islandGateNeed(v,id,pending.at);v.pending=null;statCount(r,id,'events');statCount(r,id,x>=need?'passed':'failed');
+  if(x>=need){if(pending.remaining>0)travel(r,id,pending.remaining,now,{trial:x,success:true,msg:g.name+' superato!'});else animate(r,id,p,[],now,g.name+' superato!',{trial:x,success:true});}
+  else {islandGateFail(v,id,pending.at);let nextNeed=islandGateNeed(v,id,pending.at),end=Math.max(0,p-g.back);v.positions[id]=end;if(end===27)v.pending={type:'landing',at:27,remaining:0};animate(r,id,p,pathBetween(p,end),now,g.name+' fallito! −'+g.back+' caselle.'+(nextNeed<need?' Prossimo tentativo: '+nextNeed+' o più.':''),{trial:x,success:false});}return;
  }
  check(action.type==='islandAdvance'&&!['gate','summit'].includes(v.pending?.type),'Prova ancora in corso.');
  if(v.winner){recordRound(r,true);r.phase='finished';r.finishedAt=now;return}
@@ -149,7 +152,7 @@ export function islandInspect(i,hot=false){
  const tile=islandTile(i,hot),gate=GATES[i]||null;
  let delta=STATUES[i]||SHORTCUT[i]||RED[i]||BLUE[i]||0;
  if(BLUE[i]&&hot&&i>=74)delta=-delta;
- return {...tile,index:i,zone:ZONES[Math.min(4,Math.floor(i/25))],gate,delta,statue:STATUES[i]||0,shortcut:SHORTCUT[i]||0,volcano:VOLCANO.includes(i),affectedByHeat:!!BLUE[i]&&i>=74};
+ return {...tile,index:i,zone:ZONES[Math.min(4,Math.floor(i/25))],gate:gate?{...gate,easesOnFailure:EASING_GATES.has(i)}:null,delta,statue:STATUES[i]||0,shortcut:SHORTCUT[i]||0,volcano:VOLCANO.includes(i),affectedByHeat:!!BLUE[i]&&i>=74};
 }
 export function islandPreview(i,{hot=false,success=true}={}){
  const info=islandInspect(i,hot);i=info.index;
@@ -226,7 +229,7 @@ function build(v,T){
  for(let root of obstacleRoots)root.traverse(collectBlocker);
  for(let d of Object.values(v.statues))d.g.traverse(collectBlocker);
  const sight=new T.Raycaster(),sightTarget=new T.Vector3(),sightDir=new T.Vector3(),hits=[];
- function visibleInScene(o){for(let p=o;p;p=p.parent)if(!p.visible)return false;return true}
+ function visibleInScene(o){for(let p=o;p;p=p.parent){if(!p.visible)return false;if(p===scene)return true}return false}
  function pawnBlocked(g){
   sightTarget.copy(g.position);sightTarget.y+=1.35;
   sightDir.subVectors(sightTarget,camera.position);let dist=sightDir.length();
@@ -270,7 +273,7 @@ function build(v,T){
   for(let i=0;i<v.tiles.length;i++){let tile=v.tiles[i],separate=localView&&(activeState?.ex||Math.abs(i-(activeState?.f??0))>12&&Math.abs(tile.position.y-target.y)>12);let size=separate?.65:1;tile.scale.set(size,1,size);for(let base of v.tileBases[i])base.scale.set(size,1,size);v.tileRims[i].scale.set(size,size,1);v.labels[i].plane.scale.set(size,size,1);v.labels[i].plane.visible=!separate;}
   for(let id of r.order){let g=v.pawns[id],dist=pawn?g.position.distanceTo(pawn.position):0;g.visible=!localView||id===active(r)||localIslandVisibility(activeState,visual.get(id),g.position.y-target.y,dist);}
   scenery.update(ts,hot,v.stage==='finished',last,age,s.pending,v.stage);for(let [i,d] of Object.entries(v.statues)){d.gem.rotation.y=ts*.0015;let live=last?.from===+i&&last?.effect&&eventAge<2200;d.g.position.y=d.baseY+(live?Math.sin(Math.min(1,eventAge/2200)*Math.PI)*.65:0);d.gem.material.emissiveIntensity=live?2.5+Math.sin(ts*.016)*.8:1.2}for(let [i,g] of Object.entries(v.gates)){g.scale.y=last?.from===+i&&last?.trial&&eventAge<1500?1+Math.sin(ts*.018)*.035:1}fx.tick(last,age,last?v.pawns[last.id]:null,v.statues,v.gates,v.stage);exileArt.update(ts,last,age,last?v.pawns[last.id]?.position:null);renderer.render(scene,camera);
-  for(let id of r.order){let g=v.pawns[id],el=v.pawnLabels[id];if(!el)continue;let p=g.position.clone();p.y+=.46;p.project(camera);el.style.left=(p.x*.5+.5)*100+'%';el.style.top=(-p.y*.5+.5)*100+'%';let overview=v.cameraMode==='overview'||v.cameraMode==='top',depth=g.position.clone().applyMatrix4(camera.matrixWorldInverse).z,activeDepth=pawn?Math.abs(pawn.position.clone().applyMatrix4(camera.matrixWorldInverse).z):30;let scale=overview?clamp(380/Math.max(1,-depth),.38,1):clamp(activeDepth/Math.max(1,-depth),.35,1.10);let occluded=false;if(g.visible&&!overview&&v.stage!=='intro'){occluded=pawnBlocked(g);if(!occluded){let head=g.position.clone();head.y+=1.35;for(let f of [.28,.48,.68,.85]){let ray=camera.position.clone().lerp(head,f);if(scenery.groundHeight(ray.x,ray.z)>ray.y+.35){occluded=true;break}}}}el.style.visibility=!g.visible||occluded||p.z>1||p.z< -1||v.stage==='intro'?'hidden':'visible';el.style.transform='translate(-50%,-100%) scale('+scale.toFixed(3)+')';el.style.transformOrigin='center bottom';el.classList.toggle('far',overview);let counter=el.querySelector('.di-step-count'),show=!!steps&&last?.id===id;if(counter){counter.hidden=!show;el.classList.toggle('has-step-count',show);if(show){let n=String(steps.remaining),label=steps.paused?'IN ATTESA':'PASSI';if(counter.firstElementChild.textContent!==n)counter.firstElementChild.textContent=n;if(counter.lastElementChild.textContent!==label)counter.lastElementChild.textContent=label;counter.dataset.paused=String(steps.paused)}}}
+  for(let id of r.order){let g=v.pawns[id],el=v.pawnLabels[id];if(!el)continue;let p=g.position.clone();p.y+=.46;p.project(camera);el.style.left=(p.x*.5+.5)*100+'%';el.style.top=(-p.y*.5+.5)*100+'%';let overview=v.cameraMode==='overview'||v.cameraMode==='top',depth=g.position.clone().applyMatrix4(camera.matrixWorldInverse).z,activeDepth=pawn?Math.abs(pawn.position.clone().applyMatrix4(camera.matrixWorldInverse).z):30;let scale=overview?clamp(380/Math.max(1,-depth),.38,1):clamp(activeDepth/Math.max(1,-depth),.35,1.10);let occluded=false;if(g.visible&&p.z>=-1&&p.z<=1&&Math.abs(p.x)<1.2&&Math.abs(p.y)<1.2&&v.stage!=='intro'){occluded=pawnBlocked(g);if(!occluded){let head=g.position.clone();head.y+=1.35;for(let f of [.28,.48,.68,.85]){let ray=camera.position.clone().lerp(head,f);if(scenery.groundHeight(ray.x,ray.z)>ray.y+.35){occluded=true;break}}}}el.style.visibility=!g.visible||occluded||p.z>1||p.z< -1||v.stage==='intro'?'hidden':'visible';el.style.transform='translate(-50%,-100%) scale('+scale.toFixed(3)+')';el.style.transformOrigin='center bottom';el.classList.toggle('far',overview);let counter=el.querySelector('.di-step-count'),show=!!steps&&last?.id===id;if(counter){counter.hidden=!show;el.classList.toggle('has-step-count',show);if(show){let n=String(steps.remaining),label=steps.paused?'IN ATTESA':'PASSI';if(counter.firstElementChild.textContent!==n)counter.firstElementChild.textContent=n;if(counter.lastElementChild.textContent!==label)counter.lastElementChild.textContent=label;counter.dataset.paused=String(steps.paused)}}}
  }v.raf=requestAnimationFrame(tick);
 }
 
@@ -316,7 +319,7 @@ export function islandView(r,stage,ctx){
  if(r.phase==='roll')html+='<p>'+(s.exile?.[id]?'Usa il D6 e il dado bonus guadagnato nel minigioco. Raggiungi la 13 o fermati sulla 6 per tornare alla casella 27.':'Pronto a lanciare i dadi?')+'</p>'+button('islandRoll','🎲 Lancia i dadi');
  else {if(last?.dice){let d=last.dice;html+='<div class="di-dice"><div class="di-die">'+d.a+'<small>D6</small></div>'+(d.b?'<div class="di-die bonus">'+d.b+'<small>D'+d.faces+'</small></div>':'')+d.extras.map(x=>'<div class="di-die">'+x+'<small>EXTRA</small></div>').join('')+'</div>'}
  if(last?.dice)html+='<p class="di-total">Totale: '+(last.dice.a+last.dice.b+last.dice.extras.reduce((a,b)=>a+b,0))+' '+(last.dice.extras.length?' · DOPPIO!':'')+'</p>';if(last?.trial)html+='<div class="di-dice"><div class="di-die">'+last.trial+'</div></div>';html+='<p>'+escape(last?.msg||'')+'</p>';
- if(trial==='gate'||trial==='summit'){let g=GATES[s.pending.at];html+='<h3>'+(trial==='summit'?'🔱 Ultimo lancio':escape(g.name))+'</h3><p>Serve '+(trial==='summit'?'5 o 6':g.need+' o più')+' sul d6.</p>'+(trial==='gate'?'<p class="muted small">Se non superi la prova, arretri di '+g.back+' caselle.</p>':'')+''+button('islandTrial','🎲 Affronta la prova')}
+ if(trial==='gate'||trial==='summit'){let g=GATES[s.pending.at];html+='<h3>'+(trial==='summit'?'🔱 Ultimo lancio':escape(g.name))+'</h3><p>Serve '+(trial==='summit'?'5 o 6':islandGateNeed(s,id,s.pending.at)+' o più')+' sul d6.</p>'+(trial==='gate'?'<p class="muted small">Se non superi la prova, arretri di '+g.back+' caselle.'+(EASING_GATES.has(s.pending.at)?' Al prossimo tentativo la tua soglia scende di 1 (minimo 1).':'')+'</p>':'')+''+button('islandTrial','🎲 Affronta la prova')}
  }}
  get('diControl').innerHTML=html;get('diRanks').innerHTML='<span class="eyebrow">CLASSIFICA GENERALE</span>'+islandRanking(r).map((id,i)=>'<div class="di-row" style="--ink:'+ctx.color(id)+'">'+ctx.avatar(r.players[id])+'<div><strong>'+(i+1)+'° '+escape(r.players[id].name)+'</strong><small>'+(s.exile?.[id]?'Esilio '+s.exile[id]+'/13 · ':'')+s.positions[id]+'/120 · '+s.wins[id]+' vittorie · '+(s.bonus[id]?'D'+s.bonus[id]:'—')+'</small><div class="di-meter"><i style="width:'+s.positions[id]/1.2+'%"></i></div></div></div>').join('');
  get('diRecap').innerHTML=stage==='finished'?'<h2 class="di-podium-title">🏆 Il podio della spedizione</h2><div class="di-podium-final">'+islandRanking(r).slice(0,3).map((id,i)=>'<article class="di-podium-place place-'+(i+1)+'" style="--ink:'+ctx.color(id)+'">'+ctx.avatar(r.players[id])+'<strong>'+escape(r.players[id].name)+'</strong><div><b>'+(i+1)+'</b><small>'+s.positions[id]+'/120</small></div></article>').join('')+'</div><h2 class="di-podium-title">Classifica completa</h2><div class="di-recap">'+islandRanking(r).map((id,i)=>'<div class="di-prize" style="border-color:'+ctx.color(id)+'">'+ctx.avatar(r.players[id])+'<strong>'+(i===0?'🏆':i===1?'🥈':i===2?'🥉':i+1+'°')+' '+escape(r.players[id].name)+'</strong><p>'+s.positions[id]+'/120 · '+s.wins[id]+' minigiochi vinti</p></div>').join('')+'</div>':stage==='results'?'<div class="di-recap">'+r.mini.results.map((row,i)=>'<div class="di-prize">'+ctx.avatar(r.players[row.id])+'<strong>'+(i+1)+'° '+escape(r.players[row.id].name)+'</strong><p>'+(ISLAND_BONUS[i]?'🎲 D'+ISLAND_BONUS[i]:'Nessun bonus')+'</p></div>').join('')+'</div>':'';
