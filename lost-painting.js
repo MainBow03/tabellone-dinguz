@@ -10,7 +10,8 @@ const names={sun:'Sole',cloud:'Nuvola',bird:'Uccellino',kite:'Aquilone',balloon:
 const choice=(type,color)=>({type,color,label:names[type]+' · '+cn[color]});
 const C=(...pairs)=>pairs.map(([t,c])=>choice(t,c));
 const S=(x,y,size,label,...pairs)=>({x,y,size,label,choices:C(...pairs)});
-const rng=seed=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+const mixSeed=seed=>{let x=seed>>>0;x=Math.imul(x^(x>>>16),0x7feb352d);x=Math.imul(x^(x>>>15),0x846ca68b);return (x^(x>>>16))>>>0};
+const rng=seed=>{seed=mixSeed(seed);return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}};
 function shuffled(a,seed){a=a.slice();let f=rng(seed>>>0);for(let i=a.length-1;i>0;i--){let j=Math.floor(f()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const scenes=[
  {title:'Picnic nel parco',subtitle:'Una tranquilla domenica tra alberi e aquiloni',kind:'park',slots:[
@@ -239,12 +240,12 @@ export function paintingCreateUI(ctx){
  function ensure(){
   let r=getRoom(),m=r?.mini;if(!m||m.stage!=='paintingPlay')return false;
   if(state?.key===m.paintingKey&&root?.isConnected)return true;
-  state={key:m.paintingKey,drafts:{},pending:{},sending:false,lastSend:0,phase:'',dirty:true,selected:0,error:false,roundData:Array.from({length:5},(_,i)=>paintingRound(m.seed,i))};
+  state={key:m.paintingKey,drafts:{},pending:{},sent:{},sending:false,lastSend:0,phase:'',dirty:true,selected:0,error:false,roundData:Array.from({length:5},(_,i)=>paintingRound(m.seed,i))};
   try{let stored=JSON.parse(sessionStorage.getItem('qp:'+uid+':'+state.key)||'{}');for(let i=0;i<5;i++)if(paintingValid(m.seed,i,stored[i]))state.drafts[i]=stored[i]}catch{}
   app.innerHTML='<section id="paintingArena" class="qp-wrap" style="--qp-ink:'+escape(color(uid))+'"><header class="qp-head"><div><span class="eyebrow">STAR PARTY · GALLERIA DELLA MEMORIA</span><h1>🖼️ Il quadro scomparso</h1></div><b class="qp-clock" id="qpClock"></b></header><div class="qp-steps" id="qpSteps"></div><div class="qp-stage" id="qpStage"></div><div class="qp-timer-line"><i id="qpBar"></i></div><p id="qpSync" class="qp-sync"></p></section>';
   root=app.querySelector('#paintingArena');
   root.onclick=e=>{
-   let m=getRoom()?.mini,u=state,ph=paintingPhase(m,now());if(ph.kind!=='build'||u.pending[ph.i]||m.paintingBoards?.[uid]?.[ph.i])return;
+   let m=getRoom()?.mini,u=state,ph=paintingPhase(m,now());if(ph.kind!=='build'||u.pending[ph.i]||u.sent[ph.i]||m.paintingBoards?.[uid]?.[ph.i])return;
    let a=draft(m,ph.i),slot=e.target.closest('[data-qp-slot],[data-picture-slot]'),pick=e.target.closest('[data-qp-choice]'),clear=e.target.closest('[data-qp-clear]'),submit=e.target.closest('[data-qp-submit]');
    if(slot){let j=Number(slot.dataset.qpSlot??slot.dataset.pictureSlot);if(j>=0&&j<a.length){u.selected=j;u.dirty=true}}
    if(pick){a[u.selected]=Number(pick.dataset.qpChoice);saveDraft();let next=a.findIndex((v,j)=>v<0&&j>u.selected);if(next<0)next=a.findIndex(v=>v<0);if(next>=0)u.selected=next;u.dirty=true;sound?.('swap')}
@@ -256,17 +257,17 @@ export function paintingCreateUI(ctx){
  }
  function draft(m,i){return state.drafts[i]||(state.drafts[i]=m.paintingBoards?.[uid]?.[i]?.answers?.slice()||paintingBlank(m.seed,i))}
  function saveDraft(){try{sessionStorage.setItem('qp:'+uid+':'+state.key,JSON.stringify(state.drafts))}catch{}}
- function queue(i){let m=getRoom()?.mini;if(!m||m.paintingBoards?.[uid]?.[i]||state.pending[i]||getRoom().players[uid]?.cpu)return;state.pending[i]={round:i,answers:draft(m,i).slice()};state.dirty=true;sound?.('select')}
+ function queue(i){let m=getRoom()?.mini;if(!m||m.paintingBoards?.[uid]?.[i]||state.pending[i]||state.sent[i]||getRoom().players[uid]?.cpu)return;state.pending[i]={round:i,answers:draft(m,i).slice()};state.dirty=true;sound?.('select')}
  async function flush(){
   let u=state,r=getRoom(),m=r?.mini;if(!u||m?.paintingKey!==u.key||m.stage!=='paintingPlay'||u.sending||now()-u.lastSend<300)return;
   for(let key of Object.keys(u.pending))if(m.paintingBoards?.[uid]?.[key]||now()>paintingTimeline(m,+key).end+PAINTING_GRACE)delete u.pending[key];
   let e=Object.values(u.pending)[0];if(!e)return;u.sending=true;u.lastSend=now();
-  try{await send({type:'paintingSubmit',key:u.key,round:e.round,answers:e.answers});delete u.pending[e.round];u.error=false;u.dirty=true}catch(err){u.error=true;console.warn('Painting sync',err)}finally{u.sending=false}
+  try{await send({type:'paintingSubmit',key:u.key,round:e.round,answers:e.answers});u.sent[e.round]=e;delete u.pending[e.round];u.error=false;u.dirty=true}catch(err){u.error=true;console.warn('Painting sync',err)}finally{u.sending=false}
  }
  function frame(force=false){
   if(!ensure())return;
-  let r=getRoom(),m=r.mini,u=state,t=now(),ph=paintingPhase(m,t),i=ph.i,rd=u.roundData[i],stage=root.querySelector('#qpStage'),time=paintingTimeline(m,i),committed=m.paintingBoards?.[uid]?.[i],pending=u.pending[i],key=ph.kind+':'+i+':'+(ph.which??0)+':'+!!committed+':'+!!pending;
-  for(let j=0;j<5;j++){let end=paintingTimeline(m,j).end;if(t>=end&&t<=end+PAINTING_GRACE&&u.drafts[j]&&!m.paintingBoards?.[uid]?.[j]&&!u.pending[j])queue(j)}
+  let r=getRoom(),m=r.mini,u=state,t=now(),ph=paintingPhase(m,t),i=ph.i,rd=u.roundData[i],stage=root.querySelector('#qpStage'),time=paintingTimeline(m,i),committed=m.paintingBoards?.[uid]?.[i],pending=u.pending[i]||u.sent[i],key=ph.kind+':'+i+':'+(ph.which??0)+':'+!!committed+':'+!!pending;
+  for(let j=0;j<5;j++){let end=paintingTimeline(m,j).end;if(t>=end&&t<=end+PAINTING_GRACE&&u.drafts[j]&&!m.paintingBoards?.[uid]?.[j]&&!u.pending[j]&&!u.sent[j])queue(j)}
   if(ph.kind==='build'&&!u.drafts[i])draft(m,i);
   root.querySelector('#qpClock').textContent=ph.kind==='done'?'CLASSIFICA':Math.max(0,Math.ceil(ph.left/1000))+' s';
   let total=ph.kind==='look'?PAINTING_LOOK[i]:ph.kind==='build'?PAINTING_BUILD[i]:ph.kind==='review'?PAINTING_REVIEW:PAINTING_INTRO;
