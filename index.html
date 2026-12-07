@@ -739,7 +739,7 @@ html.pad-game #app{flex:1 1 0;min-height:0;min-width:0;width:100%;max-width:1640
 </style></head><body><div class="ambient"></div><header><a class="brand" href="./"><span class="brandmark">✦</span><span>STAR<span class="gold">PARTY</span><small>BOARD RUSH</small></span></a><span id="status" class="pill">Modalità locale</span><div class="sp-sfx-controls" aria-label="Effetti sonori"><button id="spSfxToggle" type="button" title="Disattiva effetti sonori" aria-label="Attiva o disattiva effetti sonori">🔊</button><input id="spSfxVolume" type="range" min="0" max="100" value="55" aria-label="Volume effetti sonori"></div><button id="practiceStop" class="practice-header hidden">PROVA · Termina allenamento</button><button id="exit" class="ghost hidden">Esci</button></header><main id="app" aria-live="polite"></main><div id="toast" role="status"></div><script src="./realtime-config.js"></script><script src="./party-reaction-art.js"></script><script type="module">
 import {STAIR_MS,stairStart,stairPick,stairDue,stairAdvance,stairView,stairDispose} from "./stairs-minigame.js";
 import {PAINTING_MS,paintingStart,paintingSubmit,paintingRows,paintingCreateUI} from "./lost-painting.js";
-import {BEDROOM_BOARD,bedroomArt} from "./bedroom-board.js?v=vulcano-events-2";
+import {BEDROOM_BOARD,bedroomArt} from "./bedroom-board.js?v=vulcano-shop32";
 import {showEnergyAwards,disposeEnergyAwards} from "./energy-awards.js";
 import {islandStart,islandAward,islandBeginMoves,islandAction,islandAuto,islandRanking,islandView,islandTick,islandDispose} from "./island-mode.js";
 let gameClockOffset=0;const realNow=()=>Date.now();const gameNow=()=>Math.round(realNow()+gameClockOffset);const ROSTER = [
