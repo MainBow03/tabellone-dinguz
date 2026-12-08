@@ -13,7 +13,7 @@ export const alive=r=>r.players.filter(p=>p.alive);
 export const voters=r=>alive(r).filter(p=>r.merged||p.team===r.loser);
 export const targets=(r,id)=>voters(r).filter(p=>p.id!==id&&!p.immune&&(!r.tie.length||r.tie.includes(p.id)));
 export const player=(r,id)=>r.players.find(p=>p.id===id);
-export function create(cfg){let teams=clamp(+cfg.teams||2,2,3),max=clamp(+cfg.max||12,teams*2,21),finalists=clamp(+cfg.finalists||2,2,3),r={seed:Math.floor(Math.random()*4294967295),episode:0,phase:'casting',deadline:0,teams,max,merge:clamp(+cfg.merge||7,finalists+1,max-1),social:clamp(+cfg.social||60,30,120),finalists,jury:!!cfg.jury,merged:false,players:[],events:[],history:[],eliminated:[],tie:[],votes:{},winner:null};
+export function create(cfg){let teams=clamp(Math.trunc(+cfg.teams||2),2,3),max=clamp(Math.trunc(+cfg.max||12),teams*2,21),finalists=clamp(Math.trunc(+cfg.finalists||2),2,3),r={seed:Math.floor(Math.random()*4294967295),episode:0,phase:'casting',deadline:0,teams,max,merge:clamp(Math.trunc(+cfg.merge||7),finalists+1,max-1),social:clamp(+cfg.social||60,30,120),finalists,jury:!!cfg.jury,manual:!!cfg.manual,merged:false,players:[],events:[],history:[],eliminated:[],tie:[],votes:{},winner:null};
 let names=shuffle(CAST.filter(n=>n!==cfg.char),roll(r,'cast'));r.players=Array.from({length:max},(_,i)=>({id:i,name:i?names[i-1]:cfg.name||cfg.char,char:i?names[i-1]:cfg.char,team:i%teams,cpu:i!==0,alive:true,immune:false,friend:{},allies:{},personality:PERSONALITIES[i%8],wins:0}));let assigned=shuffle(r.players,roll(r,'teams'));assigned.forEach((p,i)=>{p.team=i%teams;for(let q of r.players)if(q!==p)p.friend[q.id]=0});return r}
 function phase(r,p,now,s){r.phase=p;r.deadline=now+s*1000}
 function note(r,s){r.events=[s,...r.events].slice(0,20)}
