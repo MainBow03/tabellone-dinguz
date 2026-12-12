@@ -37,3 +37,10 @@
 - Ripristinata la versione precedente e stabile del modulo Tronchi Rotanti dopo una regressione comparsa con la modifica alla visuale in terza persona.
 - Mantenuti il pad analogico e il pulsante SALTA; ripristinata temporaneamente la visuale precedente.
 - Aggiornato il riferimento del modulo per evitare che il browser riutilizzi una copia in cache.
+
+
+## Tronchi Rotanti – visuale in terza persona
+- Aggiunto un personaggio 3D visibile per intero, con animazioni di corsa, salto e caduta.
+- Telecamera rialzata dietro al concorrente, con inseguimento fluido.
+- Pad analogico e pulsante verde SALTA mantenuti.
+- Gara a tempo e progressi individuali invariati: ogni giocatore vede il proprio percorso.
