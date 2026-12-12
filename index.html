@@ -767,7 +767,7 @@ html.pad-game #app{flex:1 1 0;min-height:0;min-width:0;width:100%;max-width:1640
 import {MAJORITY_QUESTIONS as MAJORITY_V2_QUESTIONS,MAJORITY_LEGACY_QUESTIONS} from "./majority-questions-v2.js?v=2";
 import {MAJORITY_QUESTIONS} from "./majority-questions-v3.js?v=3";
 import {STAIR_MS,stairStart,stairPick,stairDue,stairAdvance,stairView,stairDispose} from "./stairs-minigame.js";
-import {LOG_RACE_MS,logRaceStart,logRaceProgress,logRaceFinish,logRaceView,logRaceDispose} from "./log-race-minigame.js";
+import {LOG_RACE_MS,logRaceStart,logRaceProgress,logRaceFinish,logRaceView,logRaceDispose} from "./log-race-minigame.js?v=1";
 import {PAINTING_MS,paintingStart,paintingSubmit,paintingRows,paintingCreateUI} from "./lost-painting.js";
 import {BEDROOM_BOARD,bedroomArt} from "./bedroom-board.js?v=vulcano-shop32";
 import {showEnergyAwards,disposeEnergyAwards} from "./energy-awards.js";
@@ -825,7 +825,7 @@ const TIE_ROLL_MS=12000,TIE_SHOW_MS=1900;
 function tieMetric(type,v){
  const k=(...keys)=>keys.map(x=>v[x]??null);
  switch(type){
- case 'majority':case 'painting':case 'stairs':case 'park':case 'rocket':case 'luck':return k('score');
+ case 'majority':case 'painting':case 'stairs':case 'park':case 'rocket':case 'luck':return k('score');case 'logs':return k('score','time');
  case 'orbit':return k('score','time');case 'ceramic':return k('score','time');
  case 'balloon':return k('score','pops','best');
  case 'cups':return k('score','correct');
