@@ -1,5 +1,25 @@
 # Registro aggiornamenti — Star Party
 
+## 12 dicembre 2026 — Stellar FX: nuova grafica per tutti i minigiochi 3D
+
+### Grafica 3D (nuovo modulo `three-fx.js`)
+- Pipeline grafica condivisa per Star Kart, Star Pogo Rush, Tronchi Rotanti, Pavimento traditore, Nascondino al parco, Dente del destino, Scalinata del Destino, Salto orbitale e Torre.
+- Rendering HDR con bloom morbido, tone mapping neutro, saturazione e contrasto calibrati, vignettatura, grana leggera e anti-aliasing multisample.
+- Contorni cartoon automatici attorno a personaggi e oggetti e rim light sui bordi dei modelli.
+- Ombre morbide anche nei minigiochi che non le avevano, con area d'ombra che segue la telecamera.
+- Illuminazione ambientale (riflessi) per i materiali e cielo sfumato al posto della tinta unita; gli scenari spaziali mantengono il cielo nero.
+- Particelle luminose che fluttuano nella scena.
+- Qualità adattiva: se il dispositivo rallenta, gli effetti si riducono da soli. Disattivabile con `?fx=off` nell'indirizzo.
+
+### Interfaccia (nuovo foglio `minigame-ui.css`)
+- HUD in vetro con numeri dorati, titoli in rilievo e badge "live" animati.
+- Finestra di gioco con cornice luminosa animata.
+- Classifiche con colori oro, argento e bronzo e riga del giocatore evidenziata.
+- Pulsanti touch in rilievo con colori dedicati (accelera, freno, derapata, oggetto, salta) ed effetto di pressione.
+- Joystick virtuali, banner, conti alla rovescia e barre di avanzamento ridisegnati.
+- Rispetto dell'opzione di sistema "riduci movimento".
+
+
 ## 12 dicembre 2026
 
 ### Nuovo minigioco: Tronchi Rotanti
