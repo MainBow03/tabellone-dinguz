@@ -51,6 +51,7 @@ function build(v,T){
  for(let i=0;i<45;i++){let side=i%2?1:-1,z=8-(i*29%285),x=side*(7.5+(i*11%3));ball(x,.1,z,.45+(i%3)*.3,['#8b887c','#9e9b8c','#6f806f'][i%3])}
  
 // Personaggio 3D del concorrente: orientato verso il traguardo (-Z).
+v.gaps=gaps;
 const avatar=new T.Group();v.avatar=avatar;scene.add(avatar);
 const avatarMat=c=>new T.MeshStandardMaterial({color:c,roughness:.72});
 const skin=avatarMat('#e7b995'),shirt=avatarMat('#f5c84b'),pants=avatarMat('#276c83'),shoes=avatarMat('#26364b'),hair=avatarMat('#49352b'),white=avatarMat('#fff4df');
