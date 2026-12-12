@@ -42,10 +42,10 @@ function build(v,T){
  const skin=avatarMat('#e9b88e'),shirt=avatarMat('#27b9a5'),shorts=avatarMat('#344b70'),shoe=avatarMat('#f5d36f'),dark=avatarMat('#49352c');
  const part=(g,m,x,y,z,parent=avatar)=>{let o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o};
  part(new T.CylinderGeometry(.34,.42,.78,12),shirt,0,1.13,0);
- part(new T.SphereGeometry(.29,16,12),skin,0,1.77,-.015);
- part(new T.SphereGeometry(.3,12,8),dark,0,1.91,.015).scale.set(1,.55,1);
- part(new T.SphereGeometry(.045,8,8),dark,-.105,1.8,-.275);
- part(new T.SphereGeometry(.045,8,8),dark,.105,1.8,-.275);
+ part(new T.SphereGeometry(.29,16,12),skin,0,1.77,.015);
+ part(new T.SphereGeometry(.3,12,8),dark,0,1.91,-.015).scale.set(1,.55,1);
+ part(new T.SphereGeometry(.045,8,8),dark,-.105,1.8,.275);
+ part(new T.SphereGeometry(.045,8,8),dark,.105,1.8,.275);
  const armL=new T.Group();armL.position.set(-.39,1.39,0);avatar.add(armL);v.avatarArmL=armL;part(new T.CylinderGeometry(.105,.12,.58,9),shirt,0,-.24,0,armL);part(new T.SphereGeometry(.115,9,8),skin,0,-.55,-.015,armL);
  const armR=new T.Group();armR.position.set(.39,1.39,0);avatar.add(armR);v.avatarArmR=armR;part(new T.CylinderGeometry(.105,.12,.58,9),shirt,0,-.24,0,armR);part(new T.SphereGeometry(.115,9,8),skin,0,-.55,-.015,armR);
  const legL=new T.Group();legL.position.set(-.17,.78,0);avatar.add(legL);v.avatarLegL=legL;part(new T.CylinderGeometry(.13,.14,.53,9),shorts,0,-.26,0,legL);part(new T.BoxGeometry(.25,.15,.4),shoe,0,-.55,-.1,legL);
