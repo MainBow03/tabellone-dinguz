@@ -31,3 +31,9 @@
 - Mantenuti il pad analogico mobile e il pulsante verde per saltare.
 
 - Corretto l'orientamento del volto del personaggio per renderlo rivolto verso la telecamera in terza persona.
+
+
+### Ripristino avvio Star Party
+- Ripristinata la versione precedente e stabile del modulo Tronchi Rotanti dopo una regressione comparsa con la modifica alla visuale in terza persona.
+- Mantenuti il pad analogico e il pulsante SALTA; ripristinata temporaneamente la visuale precedente.
+- Aggiornato il riferimento del modulo per evitare che il browser riutilizzi una copia in cache.
