@@ -17,3 +17,9 @@
 - Aggiunto un avviso visivo che segnala i tronchi in arrivo e indica quando saltare.
 - Spostati gli alberi rocciosi e le montagne ai lati del canyon, lasciando libero il tracciato.
 - Aggiunto un pad touch sovrapposto all'angolo inferiore del minigioco, con direzioni e pulsante Salta; input touch immediato e gestione del rilascio del dito.
+
+
+### Tronchi Rotanti — controlli mobile
+- Sostituito il vecchio gruppo di frecce con un pad analogico virtuale trascinabile nell'angolo inferiore sinistro.
+- Aggiunto nell'angolo inferiore destro un pulsante verde SALTA con etichetta "SCHIACCIA PER SALTARE".
+- Il pad rileva direzione e intensità del trascinamento e azzera il movimento quando si solleva il dito.
