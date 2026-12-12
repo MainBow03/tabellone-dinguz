@@ -10,3 +10,8 @@ URL atteso: https://mainbow03.github.io/tabellone-dinguz/
 
 ## Limiti alpha
 La build usa un singolo index.html autonomo, con motore, rete e stile organizzati in sezioni. Motore client-side e regole Firestore per gruppi fidati, senza anti-cheat completo. Il multiplayer reale richiede configurazione e verifica Firebase. Timer client, host connesso per CPU, nessun trasferimento host. Le immagini sono riferimenti esterni forniti dall'utente, con fallback a icona. Progetto non ufficiale: verificare i diritti d'uso delle immagini e dei personaggi prima di una distribuzione pubblica estesa. Solo monete di gioco, senza acquisti o puntate.
+
+
+## Minigioco aggiunto — Tronchi Rotanti
+
+Corsa a ostacoli 3D in prima persona: ogni concorrente vede il proprio percorso nel canyon, con tronchi rotanti, martelli oscillanti, massi, spazzate meccaniche e tratti di passerella interrotti. Comandi WASD/frecce e salto con Spazio; su touchscreen sono presenti i pulsanti dedicati. La classifica live mostra la percentuale di percorso rimanente e registra i tempi d'arrivo. Implementazione separata in `log-race-minigame.js`.
