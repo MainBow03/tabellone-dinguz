@@ -29,3 +29,5 @@
 - Sostituita la visuale in prima persona con una telecamera ravvicinata alle spalle del concorrente, leggermente rialzata e con inseguimento fluido.
 - Aggiunto un personaggio 3D visibile con animazioni di corsa e movimento degli arti durante la gara.
 - Mantenuti il pad analogico mobile e il pulsante verde per saltare.
+
+- Corretto l'orientamento del volto del personaggio per renderlo rivolto verso la telecamera in terza persona.
