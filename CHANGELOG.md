@@ -23,3 +23,9 @@
 - Sostituito il vecchio gruppo di frecce con un pad analogico virtuale trascinabile nell'angolo inferiore sinistro.
 - Aggiunto nell'angolo inferiore destro un pulsante verde SALTA con etichetta "SCHIACCIA PER SALTARE".
 - Il pad rileva direzione e intensità del trascinamento e azzera il movimento quando si solleva il dito.
+
+
+### Tronchi Rotanti — visuale in terza persona
+- Sostituita la visuale in prima persona con una telecamera ravvicinata alle spalle del concorrente, leggermente rialzata e con inseguimento fluido.
+- Aggiunto un personaggio 3D visibile con animazioni di corsa e movimento degli arti durante la gara.
+- Mantenuti il pad analogico mobile e il pulsante verde per saltare.
