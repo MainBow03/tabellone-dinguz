@@ -62,9 +62,9 @@ part(new T.BoxGeometry(.52,.12,.25),hair,avatar,0,1.67,.17);
 for(let x of [-.105,.105]){part(new T.SphereGeometry(.035,8,8),white,avatar,x,1.83,-.27)}
 const leftArm=new T.Group(),rightArm=new T.Group();leftArm.position.set(-.39,1.4,0);rightArm.position.set(.39,1.4,0);avatar.add(leftArm,rightArm);v.arms=[leftArm,rightArm];
 for(let arm of v.arms){part(new T.CapsuleGeometry(.105,.43,3,7),shirt,arm,0,-.27,0);part(new T.SphereGeometry(.11,10,8),skin,arm,0,-.53,-.01)}
-const leftLeg=new T.Group(),rightLeg=new T.Group();leftLeg.position.set(-.17,.82,0);rightLeg.position.set(.17,.82,0);avatar.add(leftLeg,rightLeg);v.legs=[leftLeg,rightLeg];
+const leftLeg=new T.Group(),rightLeg=new T.Group();leftLeg.position.set(-.17,.68,0);rightLeg.position.set(.17,.68,0);avatar.add(leftLeg,rightLeg);v.legs=[leftLeg,rightLeg];
 for(let leg of v.legs){part(new T.CapsuleGeometry(.13,.43,3,7),pants,leg,0,-.29,0);part(new T.BoxGeometry(.25,.14,.38),shoes,leg,0,-.57,-.09)}
-let resize=()=>{let w=v.world.clientWidth,h=v.world.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};v.ro=new ResizeObserver(resize);v.ro.observe(v.world);resize();v.startOverlay=v.world.querySelector('#lr-start');v.banner=v.world.querySelector('#lr-banner');v.ready3d=true;
+let resize=()=>{let w=v.world.clientWidth,h=v.world.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};v.ro=new ResizeObserver(resize);v.ro.observe(v.world);resize();camera.position.set(v.x,4.75,v.z+8.6);camera.lookAt(v.x,1.25,v.z-5.6);v.startOverlay=v.world.querySelector('#lr-start');v.banner=v.world.querySelector('#lr-banner');v.ready3d=true;
 }
 function frame(v,dt){
  let r=v.r,ctx=v.ctx,d=r.mini.logRace,now=ctx.now(),active=now>=r.mini.startsAt&&!v.done;
