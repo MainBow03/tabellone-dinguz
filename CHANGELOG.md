@@ -1,5 +1,14 @@
 # Registro aggiornamenti — Star Party
 
+## 13 dicembre 2026 — Flipper fortunato rifatto da zero 🎱
+
+- Nuova corsa di biglie giù per un flipper gigante visto di lato, con grafica nuova: zone colorate, pareti cromate, bumper luminosi, flipper rossi, ruote a pale, corsie turbo con frecce, coriandoli al traguardo.
+- Fisica vera delle biglie: gravità, rimbalzi, attrito e rotolamento di una sfera piena. Le biglie si urtano tra loro in base a velocità e direzione e si passano la rotazione.
+- Ogni biglia contiene il PNG del suo personaggio, che gira insieme alla biglia (il riflesso del vetro resta fermo, come una biglia vera).
+- Il percorso cambia ogni partita: sette zone (Pioggia di chiodi, Scivoli a zig-zag, Circo dei bumper, Fabbrica dei flipper, Ruote rotanti, Scivolo turbo, Buche fortunate) in ordine casuale e a volte specchiate, poi il Gran finale.
+- Prima si sceglie la corsia di partenza (12 secondi), poi conto alla rovescia. Unico comando: la SCOSSA a sinistra o a destra (A/D o frecce, pulsanti su mobile, ricarica 2 s). Le biglie ferme per più di un secondo si liberano da sole.
+- La corsa finisce quando arriva il penultimo, con schermata CONCLUSIONE. Online tutti vedono la stessa identica corsa.
+
 ## 13 dicembre 2026 — Una musica per ogni minigioco 🎵
 
 - Tutti i minigiochi ora hanno la loro musica di sottofondo, ognuna diversa e nel tono del gioco: quiz da studio TV per La maggioranza, giallo misterioso per Il quadro scomparso, canzone marinara per Tempesta in porto, organo spettrale per Hotel Fantasmagorico, rock da corsa per Star Kart, chiptune per Flipper e Pogo, bossa nova per Pasticceria, western per Duelli fortunati e così via (35 brani).
