@@ -35,6 +35,32 @@ export function detailTerrain(mat){
  mat.needsUpdate=true;return mat;
 }
 
+/** Flowing magma: dark crust plates with glowing cracks and molten pools (HDR, caught by the bloom). */
+export function lavaRock(mat){
+ mat.roughness=.55;mat.customProgramCacheKey=()=>'isle-lava';
+ mat.onBeforeCompile=shader=>{withWorld(shader);shader.uniforms.iWind=islandWind;
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float iWind;').replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+  {float tt=iWind,ei=max(emissive.r,.01);vec2 p=vIW.xz*.42+vec2(vIW.y*.21,vIW.y*.33);
+   vec2 q=vec2(iFbm(p+vec2(0.,tt*.22)),iFbm(p+vec2(5.2,1.3)-vec2(tt*.17,0.)));
+   float f=iFbm(p*1.3+q*2.3+vec2(tt*.09,tt*.35));
+   float r=abs(iFbm(p*2.2+q*1.6-vec2(0.,tt*.5))-.5);
+   float crack=smoothstep(.075,0.,r),pool=smoothstep(.52,.74,f);
+   float heat=clamp(max(crack,pool)*(.78+.22*sin(tt*2.4+f*13.)),0.,1.);
+   vec3 hot=mix(vec3(1.,.16,.015),vec3(1.,.72,.22),clamp(pool*.8+crack*pool,0.,1.));
+   diffuseColor.rgb=mix(vec3(.055,.03,.03)*(.7+.6*iNoise(p*6.)),vec3(.4,.09,.02),heat);
+   totalEmissiveRadiance=hot*heat*ei*2.4+vec3(.32,.05,0.)*ei*.22*(1.-heat);}`);
+ };
+ mat.needsUpdate=true;return mat;
+}
+
+/** Soft, lumpy smoke puff texture shared by the volcano plume and the eruption. */
+let puffTex=null;
+export function puffTexture(T){
+ if(puffTex)return puffTex;let cv=document.createElement('canvas');cv.width=cv.height=128;let c=cv.getContext('2d');
+ for(let k=0;k<9;k++){let a=k*2.4,r=k?22+(k%3)*6:40,x=64+(k?Math.cos(a)*24:0),y=64+(k?Math.sin(a)*20:0),g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(255,255,255,.55)');g.addColorStop(.6,'rgba(255,255,255,.22)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()}
+ puffTex=new T.CanvasTexture(cv);puffTex.colorSpace=T.SRGBColorSpace;return puffTex;
+}
+
 /** Cobblestone pattern for the walkable trail ribbon. */
 export function cobblePath(mat){
  mat.customProgramCacheKey=()=>'isle-cobble';
