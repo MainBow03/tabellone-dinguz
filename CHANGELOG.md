@@ -7,6 +7,15 @@
 - Due nuove file di cubi oggetto 🎁: all'uscita del ponte e a metà del Canyon dei massi (ora sono sei).
 - Le CPU attraversano il ponte: si spostano sul lato opposto al pistone, aspettano quando sta per uscire e saltano i buchi.
 
+## 13 dicembre 2026 — Tabellone Party in 3D 🗺️
+
+- Tutte e sette le mappe della modalità Party sono ora in 3D, nello stile dell'Isola dei Dadi: terreno con rilievi, acqua animata con schiuma sulle rive, ombre, luci e bagliori.
+- **Star City XL**: strade con strisce, palazzi colorati, grattacieli al neon, hotel, fontana con stella d'oro, fiume e lungomare. **Spiaggia Tropicale**: due isole con palme, angurie e meloni giganti, ombrelloni e ponti di legno sulla laguna. **Foresta Incantata**: bosco fitto, casette, funghi, anello delle fate e lucciole. **Alberi Zzzz**: notte con passerelle di legno illuminate dalle lanterne, alberi giganti, case sugli alberi, luna e liana. **Dinguz Imprenditori**: salone di marmo con tappeto rubino, colonne d'oro, tende e la grande ruota al centro. **Bazar di Marika**: tende del mercato, tappeti, lanterne, fontana e le tre porte magiche. **Vulcano**: isola di basalto in un mare di lava, vulcani fumanti, pozze di lava e cristalli.
+- Caselle 3D con icona e numero, che si abbassano e si illuminano quando qualcuno ci arriva; frecce del senso di marcia sui sentieri.
+- Negozi 3D con tettoia a strisce, merce e insegna. Stella 3D d'oro che ruota sul piedistallo con fascio di luce (anche le stelle extra degli eventi stellari).
+- Regole, percorsi, pedine, telecamera (Segui, Panoramica, Stella) e pannelli non cambiano. Se il 3D non è disponibile resta il tabellone di prima.
+- Su telefono il disegno è più leggero (30 fotogrammi al secondo, ombre calcolate una volta sola, oggetti raggruppati).
+
 ## 13 dicembre 2026 — Flipper fortunato rifatto da zero 🎱
 
 - Nuova corsa di biglie giù per un flipper gigante visto di lato, con grafica nuova: zone colorate, pareti cromate, bumper luminosi, flipper rossi, ruote a pale, corsie turbo con frecce, coriandoli al traguardo.
@@ -187,7 +196,6 @@
 
 ⚠️ Per il multiplayer online di Tronchi Rotanti vanno pubblicate le regole aggiornate (`database.rules.json` e `firestore.rules`) nella console Firebase.
 
-
 ## 13 dicembre 2026 — Nuovo minigioco: Tempesta in porto ⛵
 
 - Regata di barche a vela in 3D nella baia al tramonto, per 2–8 giocatori con CPU.
@@ -201,7 +209,6 @@
 - Classifica live, minimappa con boe e vento, barche "fantasma" degli avversari, fuochi d'artificio all'arrivo.
 - Comandi: frecce o A/D per il timone, SPAZIO per la raffica; su mobile timone virtuale e pulsante RAFFICA.
 - Implementazione separata in `sail-race-minigame.js`.
-
 
 ## 12 dicembre 2026 — Stellar FX: nuova grafica per tutti i minigiochi 3D
 
@@ -222,7 +229,6 @@
 - Joystick virtuali, banner, conti alla rovescia e barre di avanzamento ridisegnati.
 - Rispetto dell'opzione di sistema "riduci movimento".
 
-
 ## 12 dicembre 2026
 
 ### Nuovo minigioco: Tronchi Rotanti
@@ -233,7 +239,6 @@
 - Aggiunti comandi da tastiera e pulsanti touch.
 - Integrato il minigioco nel sorteggio, nella risoluzione dei risultati e nei criteri di spareggio.
 
-
 ## 12 dicembre 2026 — Migliorie a Tronchi Rotanti
 - Abbassata la velocità di corsa e resa più permissiva la fisica del salto.
 - Ridotte le penalità e semplificata la disposizione degli ostacoli per una difficoltà più accessibile.
@@ -241,12 +246,10 @@
 - Spostati gli alberi rocciosi e le montagne ai lati del canyon, lasciando libero il tracciato.
 - Aggiunto un pad touch sovrapposto all'angolo inferiore del minigioco, con direzioni e pulsante Salta; input touch immediato e gestione del rilascio del dito.
 
-
 ### Tronchi Rotanti — controlli mobile
 - Sostituito il vecchio gruppo di frecce con un pad analogico virtuale trascinabile nell'angolo inferiore sinistro.
 - Aggiunto nell'angolo inferiore destro un pulsante verde SALTA con etichetta "SCHIACCIA PER SALTARE".
 - Il pad rileva direzione e intensità del trascinamento e azzera il movimento quando si solleva il dito.
-
 
 ### Tronchi Rotanti — visuale in terza persona
 - Sostituita la visuale in prima persona con una telecamera ravvicinata alle spalle del concorrente, leggermente rialzata e con inseguimento fluido.
@@ -255,12 +258,10 @@
 
 - Corretto l'orientamento del volto del personaggio per renderlo rivolto verso la telecamera in terza persona.
 
-
 ### Ripristino avvio Star Party
 - Ripristinata la versione precedente e stabile del modulo Tronchi Rotanti dopo una regressione comparsa con la modifica alla visuale in terza persona.
 - Mantenuti il pad analogico e il pulsante SALTA; ripristinata temporaneamente la visuale precedente.
 - Aggiornato il riferimento del modulo per evitare che il browser riutilizzi una copia in cache.
-
 
 ## Tronchi Rotanti – visuale in terza persona
 - Aggiunto un personaggio 3D visibile per intero, con animazioni di corsa, salto e caduta.
