@@ -713,9 +713,9 @@ html.pad-game #app{flex:1 1 0;min-height:0;min-width:0;width:100%;max-width:1640
 @media(max-height:420px) and (orientation:landscape){.pad-screen .pad-overlay :is(.crown-stick,.duel-stick){width:clamp(88px,25vmin,126px)!important;height:clamp(88px,25vmin,126px)!important}}
 </style><link rel="stylesheet" href="./minigame-ui.css?v=3"><link rel="stylesheet" href="./lobby-ui.css?v=1"><link rel="stylesheet" href="./career-ui.css?v=1"></head><body><div class="ambient"></div><header><a class="brand" href="./"><span class="brandmark">✦</span><span>STAR<span class="gold">PARTY</span><small>BOARD RUSH</small></span></a><span id="status" class="pill">Modalità locale</span><div class="sp-sfx-controls" aria-label="Effetti sonori"><button id="spSfxToggle" type="button" title="Disattiva effetti sonori" aria-label="Attiva o disattiva effetti sonori">🔊</button><input id="spSfxVolume" type="range" min="0" max="100" value="55" aria-label="Volume effetti sonori"></div><button id="practiceStop" class="practice-header hidden">PROVA · Termina allenamento</button><button id="exit" class="ghost hidden">Esci</button></header><main id="app" aria-live="polite"></main><div id="toast" role="status"></div><script src="./realtime-config.js"></script><script src="./party-reaction-art.js"></script><script type="module">
 import {MAJORITY_QUESTIONS as MAJORITY_V2_QUESTIONS,MAJORITY_LEGACY_QUESTIONS} from "./majority-questions-v2.js?v=2";
-import {MAJORITY_QUESTIONS} from "./majority-questions-v3.js?v=3";
+import {MAJORITY_QUESTIONS} from "./majority-questions-v3.js?v=4";
 import {duelView as duelModuleView,duelDispose as duelModuleDispose} from "./duel-minigame.js?v=2";
-import {clockView,clockDispose as clockViewDispose} from "./clock-minigame.js?v=1";
+import {clockView,clockDispose as clockViewDispose} from "./clock-minigame.js?v=2";
 import {STAIR_MS,stairStart,stairPick,stairDue,stairAdvance,stairView,stairDispose} from "./stairs-minigame.js";
 import {LOG_RACE_MS,logRaceStart,logsInput,logRaceComplete,logRaceEnd,logRaceRecapDone,logRaceView,logRaceDispose} from "./log-race-minigame.js?v=11";
 import {KART_MS,KART_GRACE,kartStart,kartInput,kartComplete,kartFinish,kartRecapDone,kartRows,kartView,kartDispose,kartCircuitName} from "./star-kart.js?v=4";
@@ -917,7 +917,7 @@ function iceRows(r,s){return [...s.players].sort((a,b)=>Number(b.alive)-Number(a
 function iceComplete(r,now){let s=iceSim(r,now);return !!s.end&&now>=r.mini.startsAt+s.end*ICE_DT+ICE_GRACE}
 
 
-const CLOCK_DT=50,CLOCK_MS=60000,CLOCK_GRACE=3000,CLOCK_JUMP=15,CLOCK_COOLDOWN=23,CLOCK_HIT=.105;
+const CLOCK_DT=50,CLOCK_MS=60000,CLOCK_GRACE=3000,CLOCK_JUMP=15,CLOCK_COOLDOWN=16,CLOCK_HIT=.105;
 function startClock(r,now){let m=r.mini;m.stage='clockPlay';m.clockKey=r.code+':'+r.round+':'+m.seed+':'+now;m.startsAt=now+3000;m.deadline=m.startsAt+CLOCK_MS;m.clockInputs=Object.fromEntries(r.order.filter(id=>!r.players[id].cpu).map(id=>[id,[]]))}
 function clockAngleDelta(a,b){return Math.atan2(Math.sin(a-b),Math.cos(a-b))}
 function clockInitial(r){let f=seeded(r.mini.seed^0x5bcf9171);return {tick:0,end:0,hands:[{angle:f()*Math.PI*2,dir:1,base:.040,turn:155+Math.floor(f()*70)},{angle:f()*Math.PI*2,dir:-1,base:.027,turn:105+Math.floor(f()*80)}],players:r.order.map((id,i)=>({id,i,angle:i*Math.PI*2/r.order.length-Math.PI/2,lives:3,jumpAt:-100,hitAt:-100,outAt:0,dodges:0,contact:[false,false],cpu:simCpuAt(r,id,0),skill:cpuProfile(r,id).skill}))}}
