@@ -1,5 +1,10 @@
 # Registro aggiornamenti — Star Party
 
+## 13 dicembre 2026 — Star Kart: bomba e stella sistemate 💣⭐
+- **Bomba**: ora vola più lontano (atterra circa 18 m davanti al kart invece che addosso) e non colpisce mai chi la lancia. Mentre la tieni vedi la traiettoria tratteggiata, il cerchio rosso e una freccia sul punto in cui esploderà; il cerchio resta visibile a tutti mentre la bomba è in volo.
+- **Stella**: oltre a renderti più veloce ti rende invulnerabile a banane, gusci, razzi, bombe e fulmini.
+- Le CPU lanciano la bomba quando l'avversario è alla distanza giusta.
+
 ## 13 dicembre 2026 — Duelli fortunati: grafica rifatta da zero 🎲🍀
 
 - Regole e svolgimento invariati: sorteggio con le palline, coppie, gironi del titolo e dei piazzamenti, 10 cuori, 45 secondi, sfere magiche e spada di luce. Anche il duello della casella sul tabellone funziona come prima.

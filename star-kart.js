@@ -9,6 +9,8 @@ export const KART_GRACE = 4000;
 const DT = KART_DT, TICKS = KART_MS / DT, SUB = 2, SDT = DT / 1000 / SUB;
 const LAPS = 3, RECAP = 6500, TOUR = 6500;
 const ROAD = 7.4, WALL = 11.2, VMAX = 27, VBOOST = 36, VOFF = 13.5, ACC = 12, TURN = 2.05, HMAX = 1.1;
+// Bomba: vola a velocità costante per BOMB_FUSE tick e scoppia dove atterra (lontano da chi la lancia).
+const BOMB_ADD = 18, BOMB_FUSE = 20, BOMB_R = 7;
 const check = (v, m) => { if (!v) throw Error(m) };
 
 // ---------------------------------------------------------------------------------------------
@@ -99,8 +101,8 @@ export const KART_ITEMS = {
   rocket: { icon: '🚀', name: 'Razzo', tip: 'Insegue il kart davanti a te e lo ribalta' },
   shield: { icon: '🛡️', name: 'Scudo', tip: 'Invulnerabile per 8 secondi' },
   bolt: { icon: '⚡', name: 'Fulmine', tip: 'Rimpicciolisce tutti quelli davanti a te' },
-  bomb: { icon: '💣', name: 'Bomba', tip: 'Lanciala in avanti: esplode e colpisce chi è vicino' },
-  star: { icon: '⭐', name: 'Stella', tip: 'Più veloce per 7 secondi: chi tocchi va in testacoda' },
+  bomb: { icon: '💣', name: 'Bomba', tip: 'Lanciala lontano: il cerchio mostra dove esplode' },
+  star: { icon: '⭐', name: 'Stella', tip: 'Più veloce e invulnerabile per 7 secondi: chi tocchi va in testacoda' },
   shells: { icon: '🟢', name: 'Triplo guscio verde', tip: 'Tre gusci dritti in avanti che rimbalzano sui muri' },
   bullet: { icon: '☄️', name: 'Velocità della luce', tip: 'Pilota automatico supersonico: travolgi chi incontri' }
 };
@@ -155,7 +157,7 @@ function initial(r) {
 function progress(k) { return k.finish ? 1e9 - k.finish : k.s }
 function order(s) { return [...s.karts].sort((a, b) => progress(b) - progress(a) || a.i - b.i) }
 function hitKart(s, k, kind, by) {
-  if (k.finish || k.bullet > 0) return false;
+  if (k.finish || k.bullet > 0 || k.star > 0) return false;
   if (k.shield > 0) { k.hitT = s.tick; k.hitKind = 'block'; k.hitBy = by; return false }
   let big = kind === 'rocket' || kind === 'bomb';
   k.spin = big ? 30 : kind === 'bolt' ? 14 : 22; k.spinKind = kind; k.v *= big ? .3 : .45; k.drift = 0; k.charge = 0; k.boost = 0;
@@ -176,10 +178,10 @@ function useItem(r, s, T, k) {
   if (it === 'shield') k.shield = 160;
   if (it === 'bolt') {
     let mine = progress(k);
-    for (let q of s.karts) { if (q === k || q.finish || progress(q) <= mine) continue; if (q.shield > 0) { q.shield = 0; q.hitT = s.tick; q.hitKind = 'block'; q.hitBy = k.id; continue } hitKart(s, q, 'bolt', k.id); q.shrink = 56 }
+    for (let q of s.karts) { if (q === k || q.finish || progress(q) <= mine) continue; if (q.shield > 0) { q.shield = 0; q.hitT = s.tick; q.hitKind = 'block'; q.hitBy = k.id; continue } if (hitKart(s, q, 'bolt', k.id)) q.shrink = 56 }
     s.bolt = { tick: s.tick, by: k.id };
   }
-  if (it === 'bomb') add({ t: 'bomb', s: k.s + 3, lane: k.lane, v: k.v + 16, fuse: 20, life: 60 });
+  if (it === 'bomb') add({ t: 'bomb', s: k.s + 3, lane: k.lane, v: Math.max(k.v, 10) + BOMB_ADD, fuse: BOMB_FUSE, life: 60 });
   if (it === 'star') { k.star = 140; k.v = Math.max(k.v, 29) }
   if (it === 'bullet') { k.bullet = 90; k.spin = 0; k.drift = 0; k.charge = 0; k.shrink = 0 }
   if (it === 'shells') add({ t: 'shell', s: k.s + 2.4, lane: k.lane, v: Math.max(k.v + 20, 46), a: clampN(k.h + steerOf(k.mask) * .18, -.55, .55), bounces: 0, life: 110 });
@@ -298,7 +300,7 @@ function step(r, s, T, maps) {
       if (dead.has(o.id)) continue;
       for (let b of s.objs) { if (b.t !== 'banana' || dead.has(b.id)) continue; let d = b.s - o.s, dl = b.lane - o.lane; if (d < 2 && d > -2 && dl < 1.4 && dl > -1.4) { dead.add(b.id); dead.add(o.id); boom(s, o, null); break } }
     } else if (o.t === 'bomb') {
-      if (o.fuse > 0) { o.s += o.v * DT / 1000; o.v *= .96; if (--o.fuse === 0) { boom(s, o, dead); dead.add(o.id) } }
+      if (o.fuse > 0) { o.s += o.v * DT / 1000; if (--o.fuse === 0) { boom(s, o, dead); dead.add(o.id) } }
     } else if (o.t === 'shell') {
       o.ps = o.s; o.s += o.v * dcos(o.a) * DT / 1000; o.lane += o.v * dsin(o.a) * DT / 1000;
       if (o.lane > WALL - .4 || o.lane < -WALL + .4) { o.lane = o.lane > 0 ? WALL - .4 : -WALL + .4; o.a = -o.a; if (++o.bounces > 5) { dead.add(o.id); continue } }
@@ -324,7 +326,7 @@ function step(r, s, T, maps) {
 function boom(s, o, dead) {
   s.booms.push({ tick: s.tick, s: o.s, lane: o.lane, big: o.t === 'bomb' }); if (s.booms.length > 10) s.booms.shift();
   if (o.t !== 'bomb') return;
-  for (let q of s.karts) { let d = q.s - o.s, dl = q.lane - o.lane; if (d < 7 && d > -7 && dl < 6 && dl > -6) hitKart(s, q, 'bomb', o.owner) }
+  for (let q of s.karts) { if (q.id === o.owner) continue; let d = q.s - o.s, dl = q.lane - o.lane; if (d < BOMB_R && d > -BOMB_R && dl < BOMB_R && dl > -BOMB_R && d * d + dl * dl < BOMB_R * BOMB_R) hitKart(s, q, 'bomb', o.owner) }
   if (dead) for (let b of s.objs) { if (b.t === 'banana') { let d = b.s - o.s, dl = b.lane - o.lane; if (d < 6 && d > -6 && dl < 6 && dl > -6) dead.add(b.id) } }
 }
 // Pilota automatico (CPU, chi è arrivato e il bot di prova).
@@ -361,7 +363,7 @@ function cpuMask(r, s, T, k, botMul = 0) {
     if (it === 'star' && (dA < 25 || dB < 15 || held > 70)) item = 1;
     if (it === 'bullet') item = 1;
     if (it === 'shells' && ((dA > 4 && dA < 45 && Math.abs(ahead.lane - k.lane) < 2.5) || held > 140)) item = 1;
-    if (it === 'bomb' && ((dA > 6 && dA < 40 && Math.abs(ahead.lane - k.lane) < 5) || held > 200)) item = 1;
+    if (it === 'bomb' && ((dA > 12 && dA < 32 && Math.abs(ahead.lane - k.lane) < 5) || held > 200)) item = 1;
     if (item && (k.prev & 64)) item = 0;
   }
   return kartMaskFor(steer, false, false, item);
@@ -1343,9 +1345,10 @@ function frame(v, dt) {
     if (o.t === 'banana') { ob.g.rotation.y += o.id; ob.g.position.y = .3 }
     if (o.t === 'shell') { ob.g.position.y = .65; ob.spin.rotation.y = wt * 18 }
     if (o.t === 'rocket') { ob.g.position.y = .95 + Math.sin(wt * 20 + o.id) * .05; ob.flame.scale.y = .8 + Math.random() * .6; if (Math.abs(os - (focus?.s ?? 0)) < 80 && Math.random() < dt * 40) burst(v, w.x - w.tx * .9, .95, w.z - w.tz * .9, 1, '#d0d0d0', .6, 1.2, .6, 2.2, -1) }
-    if (o.t === 'bomb') { let e = o.fuse > 0 ? clamp((20 - o.fuse + alpha) / 20, 0, 1) : 1; ob.g.position.y = .55 + Math.sin(e * Math.PI) * 3.2; ob.g.rotation.x = e * 6; ob.spark.visible = Math.floor(wt * 12) % 2 === 0 }
+    if (o.t === 'bomb') { let e = o.fuse > 0 ? clamp((BOMB_FUSE - o.fuse + alpha) / BOMB_FUSE, 0, 1) : 1; ob.g.position.y = .55 + Math.sin(e * Math.PI) * 5; if (ob.ring) { let lw = kartWorld(TR, o.s + o.v * o.fuse * DT / 1000, clamp(o.lane, -WALL + .4, WALL - .4)); ob.ring.position.set(lw.x, .14, lw.z); ob.ring.visible = o.fuse > 0; ob.ring.scale.setScalar(1 + Math.sin(wt * 10) * .04); ob.ring.userData.arrow.position.y = 6.5 + Math.sin(wt * 6) * .6 } ob.g.rotation.x = e * 6; ob.spark.visible = Math.floor(wt * 12) % 2 === 0 }
   }
-  for (let [id, ob] of v.objs) if (!alive.has(id)) { v.scene.remove(ob.g); v.objs.delete(id) }
+  for (let [id, ob] of v.objs) if (!alive.has(id)) { v.scene.remove(ob.g); if (ob.ring) v.scene.remove(ob.ring); v.objs.delete(id) }
+  aimBomb(v, me, TR, wt);
   // Esplosioni e fulmini
   for (let b of s.booms) {
     if (b.tick <= (v.boomSeen ?? -1)) continue;
@@ -1394,13 +1397,41 @@ function frame(v, dt) {
   let au = v.audio; if (au?.engine && au.ctx.state === 'running') { let e = au.engine, t = au.ctx.currentTime, on = !!me && playing(v) && !recap && !me.finish && now > m.startsAt - 3500, sp = me ? me.v : 0, vol = on ? sfxVolume() * .07 : 0; e.gain.gain.setTargetAtTime(vol, t, .1); e.o1.frequency.setTargetAtTime(48 + sp * 5.2 + (me?.boost > 0 ? 40 : 0), t, .06); e.o2.frequency.setTargetAtTime(24 + sp * 2.6, t, .06); e.lp.frequency.setTargetAtTime(380 + sp * 38, t, .1) }
   v.renderer.render(v.scene, cam);
 }
+// Cerchio rosso dove atterra la bomba
+function bombRing(v) {
+  let T = v.T, g = new T.Group();
+  let ring = new T.Mesh(new T.RingGeometry(BOMB_R - .7, BOMB_R, 48), new T.MeshBasicMaterial({ color: '#ff3b2f', transparent: true, opacity: .85, depthWrite: false, toneMapped: false, side: T.DoubleSide }));
+  let fill = new T.Mesh(new T.CircleGeometry(BOMB_R - .7, 48), new T.MeshBasicMaterial({ color: '#ff6a3d', transparent: true, opacity: .18, depthWrite: false, toneMapped: false, side: T.DoubleSide }));
+  let dot = new T.Mesh(new T.RingGeometry(.6, 1.1, 24), ring.material);
+  for (let m of [ring, fill, dot]) { m.rotation.x = -Math.PI / 2; m.renderOrder = 3; g.add(m) }
+  // Colonna di luce e freccia sopra il punto d'arrivo, visibili anche da lontano
+  let beam = new T.Mesh(new T.CylinderGeometry(.35, .35, 9, 12, 1, true), new T.MeshBasicMaterial({ color: '#ff5a3d', transparent: true, opacity: .35, depthWrite: false, toneMapped: false, side: T.DoubleSide })); beam.position.y = 4.5; g.add(beam);
+  let arrow = new T.Mesh(new T.ConeGeometry(1.1, 1.8, 4), new T.MeshBasicMaterial({ color: '#ff3b2f', toneMapped: false })); arrow.rotation.x = Math.PI; arrow.position.y = 6.5; g.add(arrow); g.userData.arrow = arrow;
+  return g;
+}
+// Mira della bomba: traiettoria tratteggiata e cerchio d'arrivo mentre la tieni in mano
+function aimBomb(v, me, TR, wt) {
+  let T = v.T, show = !!(me && me.item === 'bomb' && me.roll <= 0 && !me.finish && me.spin <= 0 && playing(v));
+  if (!v.aim) {
+    if (!show) return;
+    let g = new T.Group(), mat = new T.MeshBasicMaterial({ color: '#fff4d6', transparent: true, opacity: .95, depthWrite: false, toneMapped: false }), geo = new T.BoxGeometry(.34, .34, 1);
+    let dashes = []; for (let i = 0; i < 18; i++) { let d = new T.Mesh(geo, mat); d.renderOrder = 3; g.add(d); dashes.push(d) }
+    let ring = bombRing(v); g.add(ring);
+    v.aim = { g, dashes, ring, a: new T.Vector3(), b: new T.Vector3() }; v.scene.add(g);
+  }
+  let A = v.aim; A.g.visible = show; if (!show) return;
+  let kv = v.karts.get(me.id), s0 = (kv?.s ?? me.s) + 3, lane = clamp(kv?.lane ?? me.lane, -WALL + .4, WALL - .4), dist = (Math.max(me.v, 10) + BOMB_ADD) * BOMB_FUSE * DT / 1000, n = A.dashes.length, flow = (wt * 1.6) % 1;
+  const pt = (u, out) => { let w = kartWorld(TR, s0 + dist * u, lane); return out.set(w.x, .55 + Math.sin(u * Math.PI) * 5, w.z) };
+  A.dashes.forEach((d, i) => { let u0 = (i + flow) / n, u1 = Math.min(1, u0 + .45 / n); if (u0 >= 1) { d.visible = false; return } d.visible = true; pt(u0, A.a); pt(u1, A.b); d.position.copy(A.a).add(A.b).multiplyScalar(.5); d.scale.z = A.a.distanceTo(A.b); d.lookAt(A.b) });
+  let lw = kartWorld(TR, s0 + dist, lane); A.ring.position.set(lw.x, .14, lw.z); A.ring.scale.setScalar(1 + Math.sin(wt * 8) * .05); A.ring.userData.arrow.position.y = 6.5 + Math.sin(wt * 6) * .6; A.ring.userData.arrow.rotation.y = wt * 2;
+}
 function makeObj(v, o) {
   let T = v.T, G = v.geo, Mt = v.mat, g = new T.Group(), ob = { g };
   const p = (geo, mat, x, y, z) => { let m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m };
   if (o.t === 'banana') { let b = p(G.banana, Mt.banana, 0, 0, 0); b.rotation.x = -Math.PI / 2; b.scale.setScalar(1.35); p(G.stem, Mt.stem, .45, .05, 0).rotation.z = 1.2 }
   if (o.t === 'rocket') { let b = p(G.rocket, Mt.rocket, 0, 0, 0); b.rotation.x = Math.PI / 2; let n = p(G.nose, Mt.white, 0, 0, -.95); n.rotation.x = -Math.PI / 2; for (let i = 0; i < 3; i++) { let f = p(G.fin, Mt.white, Math.cos(i * 2.1) * .26, Math.sin(i * 2.1) * .26, .55); f.rotation.z = i * 2.1 } ob.flame = p(G.flame, Mt.flame, 0, 0, 1.15); ob.flame.rotation.x = -Math.PI / 2; g.scale.setScalar(1.25) }
   if (o.t === 'shell') { let sh = p(G.shell, Mt.shell, 0, 0, 0); sh.scale.set(1, .75, 1); let band = p(G.band, Mt.white, 0, 0, 0); band.rotation.x = Math.PI / 2; ob.spin = sh }
-  if (o.t === 'bomb') { p(G.bomb, Mt.bomb, 0, 0, 0); p(G.fuse, Mt.stem, 0, .6, 0); ob.spark = p(G.spark, Mt.spark, 0, .78, 0); g.scale.setScalar(1.15) }
+  if (o.t === 'bomb') { p(G.bomb, Mt.bomb, 0, 0, 0); p(G.fuse, Mt.stem, 0, .6, 0); ob.spark = p(G.spark, Mt.spark, 0, .78, 0); g.scale.setScalar(1.15); ob.ring = bombRing(v); v.scene.add(ob.ring) }
   v.scene.add(g); return ob;
 }
 
