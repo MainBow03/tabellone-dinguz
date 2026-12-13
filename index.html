@@ -710,6 +710,7 @@ html.pad-game #app{flex:1 1 0;min-height:0;min-width:0;width:100%;max-width:1640
 </style><link rel="stylesheet" href="./minigame-ui.css?v=3"><link rel="stylesheet" href="./lobby-ui.css?v=1"><link rel="stylesheet" href="./career-ui.css?v=1"></head><body><div class="ambient"></div><header><a class="brand" href="./"><span class="brandmark">✦</span><span>STAR<span class="gold">PARTY</span><small>BOARD RUSH</small></span></a><span id="status" class="pill">Modalità locale</span><div class="sp-sfx-controls" aria-label="Effetti sonori"><button id="spSfxToggle" type="button" title="Disattiva effetti sonori" aria-label="Attiva o disattiva effetti sonori">🔊</button><input id="spSfxVolume" type="range" min="0" max="100" value="55" aria-label="Volume effetti sonori"></div><button id="practiceStop" class="practice-header hidden">PROVA · Termina allenamento</button><button id="exit" class="ghost hidden">Esci</button></header><main id="app" aria-live="polite"></main><div id="toast" role="status"></div><script src="./realtime-config.js"></script><script src="./party-reaction-art.js"></script><script type="module">
 import {MAJORITY_QUESTIONS as MAJORITY_V2_QUESTIONS,MAJORITY_LEGACY_QUESTIONS} from "./majority-questions-v2.js?v=2";
 import {MAJORITY_QUESTIONS} from "./majority-questions-v3.js?v=4";
+import {initGamepad} from "./gamepad.js?v=1";
 import {createMinigameMusic} from "./minigame-music.js?v=1";
 import {duelView as duelModuleView,duelDispose as duelModuleDispose} from "./duel-minigame.js?v=2";
 import {clockView,clockDispose as clockViewDispose} from "./clock-minigame.js?v=2";
@@ -2029,6 +2030,7 @@ new MutationObserver(()=>{syncPadScreen();for(const release of [...activeStickRe
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let setupMode='party';let room=null,local=true,busy=false,autoBusy=false,screen='home',lastAnimation=0,toastTimer,viewAngle=0,boardKey='',visualPositions={};
+initGamepad({getState:()=>({room,screen})});
 let name=localStorage.getItem('sp-name')||'',pending=false;
 const toast=t=>{let e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.classList.remove('show'),3500)};
 function characterBodyScale(p){return ROSTER[p?.char]?.bodyScale||1}
