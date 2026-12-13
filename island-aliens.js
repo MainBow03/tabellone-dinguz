@@ -22,7 +22,7 @@ function beamMaterial(T,color){
  return new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,
   uniforms:{time:{value:0},color:{value:new T.Color(color)},power:{value:1}},
   vertexShader:'varying vec2 vUv;varying vec3 vN;varying vec3 vV;void main(){vUv=uv;vec4 w=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-w.xyz);gl_Position=projectionMatrix*w;}',
-  fragmentShader:'uniform float time;uniform vec3 color;uniform float power;varying vec2 vUv;varying vec3 vN;varying vec3 vV;void main(){float rim=pow(1.-abs(dot(vN,vV)),1.6);float bands=.55+.45*sin(vUv.y*34.+time*9.);float fade=smoothstep(0.,.25,vUv.y)*smoothstep(1.,.82,vUv.y);float a=(.16+rim*.7)*bands*fade*power;gl_FragColor=vec4(color*(1.6+rim*2.4),a);}'});
+  fragmentShader:'uniform float time;uniform vec3 color;uniform float power;varying vec2 vUv;varying vec3 vN;varying vec3 vV;void main(){float rim=pow(clamp(1.-abs(dot(vN,vV)),0.,1.),1.6);float bands=.55+.45*sin(vUv.y*34.+time*9.);float fade=smoothstep(0.,.25,vUv.y)*smoothstep(1.,.82,vUv.y);float a=(.16+rim*.7)*bands*fade*power;gl_FragColor=vec4(color*(1.6+rim*2.4),a);}'});
 }
 
 export function createAliens(T,scene,point,ground,{ufoTile=69,psychicTile=53,mobile=false}={}){
