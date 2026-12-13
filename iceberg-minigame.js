@@ -1,16 +1,17 @@
 // Star Party · L'ultimo iceberg — arena 3D sui pilastri di ghiaccio, in un bioma sempre innevato.
 // Le regole restano in index.html (startIce, iceStep, iceSim, iceRows, iceWind, iceRadius): qui c'è solo la vista,
 // con i comandi (tastiera e pad touch condiviso) e la grafica nello stile di Tronchi Rotanti.
-// Niente spinta e niente oggetti: si scivola, si resiste al vento e si resta al centro.
+// Niente oggetti: si scivola, si spingono gli avversari giù dai pilastri e si resiste al vento.
 import { bindPad } from './touch-pad.js?v=1';
 
 const MOBILE = typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches;
 const BREAK = 200, WARN = 60;              // tick tra un crollo e l'altro, tick di preavviso (crepe)
-const PH = 11, WATER_Y = -10.5, CS = .9;   // altezza dei pilastri, quota del mare, scala dei personaggi
+const PH = 11, WATER_Y = -10.5, CS = MOBILE ? 1.08 : .9;   // altezza dei pilastri, quota del mare, scala dei personaggi
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k;
 const angDiff = (a, b) => { let d = (a - b) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return d };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const KEYS = { ArrowUp: 1, KeyW: 1, ArrowDown: 2, KeyS: 2, ArrowLeft: 4, KeyA: 4, ArrowRight: 8, KeyD: 8 };
+const KEYS = { ArrowUp: 1, KeyW: 1, ArrowDown: 2, KeyS: 2, ArrowLeft: 4, KeyA: 4, ArrowRight: 8, KeyD: 8, Space: 16 };
+const SHOVE_CD = 42;                         // ricarica della spinta in tick (come in iceStep)
 
 const css = `
 .ib-wrap{max-width:1500px;margin:auto;color:#f3f9ff}
@@ -62,8 +63,22 @@ const css = `
 .ib-tour{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:5;padding:9px 18px;border-radius:14px;background:rgba(10,30,52,.78);font-weight:900;font-size:.9rem;pointer-events:none;display:none;white-space:normal;text-align:center;max-width:calc(100% - 30px);border:1px solid rgba(210,242,255,.35)}
 .ib-pad{position:absolute;z-index:7;left:16px;bottom:16px;width:132px;height:132px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.22) 0 30%,rgba(16,40,64,.55) 70%);border:2px solid rgba(235,250,255,.6);box-shadow:0 6px 18px rgba(0,0,0,.4);touch-action:none}
 .ib-stick{position:absolute;left:50%;top:50%;width:54px;height:54px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#cdeeff 45%,#4f93c4);box-shadow:0 4px 12px rgba(0,0,0,.45);pointer-events:none}
-.ib-help{position:absolute;z-index:4;right:12px;bottom:12px;margin:0;padding:5px 12px;border-radius:10px;background:rgba(10,30,52,.66);font-size:.72rem;white-space:nowrap;pointer-events:none}
-.ib-world.watching .ib-pad{display:none}
+.ib-help{position:absolute;z-index:4;left:12px;bottom:12px;margin:0;padding:5px 12px;border-radius:10px;background:rgba(10,30,52,.66);font-size:.72rem;white-space:nowrap;pointer-events:none}
+.ib-world.watching .ib-pad,.ib-world.watching .ib-shove{display:none}
+button.ib-shove{position:absolute;z-index:7;right:16px;bottom:22px;width:96px;height:96px;border-radius:50%!important;padding:0;display:grid;place-items:center;font-weight:1000;line-height:1.05;touch-action:none;color:#fff;cursor:pointer;text-shadow:0 2px 2px rgba(0,0,0,.45);font-size:.82rem;background:radial-gradient(circle at 35% 30%,#ffd2b0,#ff7a3d 58%,#c63d12);border:3px solid #ffeadb;box-shadow:0 6px 0 #8f2a0a,0 10px 22px rgba(0,0,0,.45)}
+button.ib-shove small{display:block;font-size:.55rem;opacity:.85;letter-spacing:.08em}
+button.ib-shove b{position:relative;z-index:1}
+button.ib-shove.held,button.ib-shove:active{transform:translateY(3px) scale(.96);filter:brightness(1.12)}
+button.ib-shove.cool{filter:saturate(.45) brightness(.85)}
+button.ib-shove.ready{animation:ib-glow 1.1s ease-in-out infinite}
+@keyframes ib-glow{0%,100%{box-shadow:0 6px 0 #8f2a0a,0 0 0 0 rgba(255,150,80,.7),0 10px 22px rgba(0,0,0,.45)}50%{box-shadow:0 6px 0 #8f2a0a,0 0 0 12px rgba(255,150,80,0),0 10px 22px rgba(0,0,0,.45)}}
+.ib-cd{position:absolute;inset:-3px;border-radius:50%;background:conic-gradient(rgba(10,14,30,.72) var(--cd,0%),transparent 0);pointer-events:none}
+.ib-pow{position:absolute;z-index:6;transform:translate(-50%,-50%);font-weight:1000;font-size:1.5rem;white-space:nowrap;pointer-events:none;color:#fff2a8;-webkit-text-stroke:2px #8a2a00;text-shadow:0 3px 0 #8a2a00,0 0 16px #ff8a3d;animation:ib-powa .9s ease-out forwards}
+@keyframes ib-powa{0%{opacity:0;scale:.4;rotate:-12deg}15%{opacity:1;scale:1.35}35%{scale:1;rotate:4deg}100%{opacity:0;margin-top:-60px}}
+.ib-flash{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(255,170,90,0) 45%,rgba(255,120,60,.55));transition:opacity .25s}
+.ib-flash.on{opacity:1;transition:none}
+@media(pointer:fine){button.ib-shove{width:84px;height:84px}}
+@media(pointer:coarse){button.ib-shove small{display:none}}
 .ib-fallback{position:absolute;inset:0;z-index:9;display:none;place-items:center;text-align:center;background:rgba(10,20,34,.88)}
 .ib-side{padding:14px;border-radius:20px;background:linear-gradient(160deg,rgba(24,52,84,.96),rgba(10,24,44,.96));border:1px solid rgba(210,242,255,.32)}
 .ib-side h2{margin:0 0 4px;color:#e2f7ff;font-size:1.2rem}.ib-side>p{font-size:.74rem;opacity:.82;margin:0 0 10px;line-height:1.4}
@@ -76,14 +91,14 @@ const css = `
 @media(pointer:fine){.ib-pad{display:none}}
 @media(pointer:coarse){.ib-help{display:none}}
 @media(max-width:900px){.ib-layout{grid-template-columns:1fr}.ib-side{order:2}#ib-ranks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}}
-@media(max-width:700px){.ib-head{display:none}.ib-world{height:calc(100vh - 12px);height:calc(100svh - 12px);min-height:420px;border-radius:18px}
+@media(max-width:700px){button.ib-shove{width:92px;height:92px;right:14px;bottom:24px}.ib-head{display:none}.ib-world{height:calc(100vh - 12px);height:calc(100svh - 12px);min-height:420px;border-radius:18px}
 .ib-top{top:8px;left:8px;right:8px;gap:5px}.ib-chip{min-width:54px;padding:5px 8px;border-radius:12px}.ib-chip b{font-size:1.05rem}.ib-chip small{font-size:.5rem}.ib-chip.layer span{font-size:1.1rem}.ib-chip.layer b{font-size:.74rem}
 .ib-info{top:62px;font-size:.8rem;padding:6px 13px}.ib-pad{width:120px;height:120px;left:12px;bottom:14px}.ib-stick{width:50px;height:50px}
 .ib-pic{width:32px;height:32px;border-width:2px;font-size:1rem}.ib-tag.me .ib-pic{width:38px;height:38px}.ib-label{font-size:.6rem;padding:1px 7px 2px;max-width:7em}}
 @media(max-height:560px) and (orientation:landscape){.ib-head{display:none}.ib-layout{grid-template-columns:1fr;gap:8px}.ib-side{order:2}.ib-world{height:calc(100vh - 10px);height:calc(100svh - 10px);min-height:260px;border-radius:16px}
 .ib-top{top:8px;left:8px;right:8px;gap:5px}.ib-chip{min-width:52px;padding:4px 8px;border-radius:12px}.ib-chip b{font-size:1rem}.ib-chip small{font-size:.5rem}.ib-chip.layer{max-width:260px}.ib-chip.layer b{font-size:.72rem}
 .ib-info{top:54px;font-size:.74rem;padding:5px 12px}.ib-info.warn{animation:none}
-.ib-pad{width:112px;height:112px;left:10px;bottom:10px}.ib-stick{width:46px;height:46px}.ib-overlay{padding:12px 18px;gap:5px}.ib-tour{bottom:12px}
+.ib-pad{width:112px;height:112px;left:10px;bottom:10px}.ib-stick{width:46px;height:46px}button.ib-shove{width:84px;height:84px;right:12px;bottom:14px}.ib-overlay{padding:12px 18px;gap:5px}.ib-tour{bottom:12px}
 .ib-pic{width:30px;height:30px;border-width:2px;font-size:.95rem}.ib-tag.me .ib-pic{width:36px;height:36px}.ib-label{font-size:.58rem;padding:1px 7px 2px;max-width:7em}}
 @media(prefers-reduced-motion:reduce){.ib-info.warn,.ib-count span{animation:none}}
 `;
@@ -115,23 +130,28 @@ export function iceView(r, ctx) {
 <div class="ib-info" id="ib-info"></div>
 <div class="ib-banner" id="ib-banner"></div>
 <div class="ib-count" id="ib-count"></div>
+<div class="ib-flash" id="ib-flash"></div>
 <div class="ib-overlay" id="ib-overlay"></div>
 <div class="ib-tour" id="ib-tour"></div>
 <div class="ib-pad" id="ib-pad" role="application" aria-label="Joystick"><div class="ib-stick" id="ib-stick"></div></div>
-<p class="ib-help">WASD / frecce per scivolare · resta lontano dal bordo che crolla</p>
+<button class="ib-shove" id="ib-shove" type="button" aria-label="Spinta"><span class="ib-cd" id="ib-cd"></span><b>💥 SPINTA<small>SPAZIO</small></b></button>
+<p class="ib-help">WASD / frecce per scivolare · SPAZIO per spingere</p>
 <div class="ib-fallback" id="ib-fallback"><div><h2>Grafica 3D non disponibile</h2><p>Il dispositivo non supporta WebGL.</p></div></div>
-</div><aside class="ib-side"><h2>Concorrenti</h2><p>Tutti sugli stessi pilastri. Niente spinte e niente oggetti: vince chi resta in piedi per ultimo.</p><div id="ib-ranks"></div>
-<div class="ib-keys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> o frecce · scivola (su mobile il joystick)</span><span>🧊 Ogni 10 s l’anello esterno di pilastri trema, si crepa e precipita</span><span>💨 Raffiche laterali: muoviti controvento</span></div></aside></div></section>`;
+</div><aside class="ib-side"><h2>Concorrenti</h2><p>Tutti sugli stessi pilastri: spingi gli avversari giù e resta in piedi per ultimo.</p><div id="ib-ranks"></div>
+<div class="ib-keys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> o frecce · scivola (su mobile il joystick)</span><span><kbd>SPAZIO</kbd> spinta: uno slancio che fa volare via chi colpisci (ricarica 2 s)</span><span>🧊 Ogni 10 s l’anello esterno di pilastri trema, si crepa e precipita</span><span>💨 Raffiche laterali: muoviti controvento</span></div></aside></div></section>`;
   let world = ctx.app.querySelector('#ib-world');
   let v = view = { key, r, ctx, world, listeners: [], raf: 0, iv: 0, keys: new Set(), padX: 0, padY: 0, pending: [], lastTick: 0, lastMask: 0, gameKey: null, sending: false, lastSend: 0, runners: new Map(), seen: new Map(), lastFrame: 0, hudAt: 0, rankAt: 0, shake: 0, prev: null, prevTick: -1, bot: /icebot/.test(location.hash) };
   const on = (el, type, fn, opt) => { el.addEventListener(type, fn, opt); v.listeners.push([el, type, fn]) };
   bindPad({ pad: world.querySelector('#ib-pad'), stick: world.querySelector('#ib-stick'), on, tuning: { curve: 1.25 }, set: (x, y) => { v.padX = x; v.padY = y; capture(v) }, onDown: () => ctx.unlock?.() });
   on(window, 'keydown', e => {
     if (view !== v || !KEYS[e.code] || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) return;
-    e.preventDefault(); v.keys.add(e.code); capture(v);
+    e.preventDefault(); if (e.code === 'Space') { if (!e.repeat) pressShove(v); return } v.keys.add(e.code); capture(v);
   });
   on(window, 'keyup', e => { if (KEYS[e.code]) { v.keys.delete(e.code); capture(v) } });
   on(window, 'blur', () => { v.keys.clear(); capture(v) });
+  let sb = world.querySelector('#ib-shove');
+  on(sb, 'pointerdown', e => { if (e.pointerType === 'mouse' && e.button !== 0) return; e.preventDefault(); e.stopPropagation(); ctx.unlock?.(); sb.classList.add('held'); pressShove(v) }, { passive: false });
+  const sUp = () => sb.classList.remove('held'); on(sb, 'pointerup', sUp); on(sb, 'pointercancel', sUp); on(sb, 'pointerleave', sUp);
   if (MOBILE) {
     const fit = () => requestAnimationFrame(() => { if (view !== v) return; let b = world.getBoundingClientRect(); if (Math.abs(b.top) > 4) window.scrollTo({ top: Math.max(0, scrollY + b.top - 5), behavior: 'instant' }) });
     fit(); on(window, 'orientationchange', () => setTimeout(fit, 350));
@@ -157,10 +177,23 @@ function racing(v) {
   return m.stage === 'icePlay' && now >= m.startsAt && now < m.deadline && r.order.includes(v.ctx.uid) && !r.players[v.ctx.uid]?.cpu;
 }
 function maskNow(v) {
-  if (v.bot && v.sim) { let me = v.sim.players.find(p => p.id === v.ctx.uid); if (me?.alive) { let ring = v.ctx.radius(v.sim.tick + 70), lim = Math.max(.2, ring * v.ctx.C.SIZE * 1.2), d = Math.hypot(me.x, me.y), w = v.ctx.wind(v.r.mini, v.sim.tick); let gx = -w.dir * (w.active ? 1.2 : .5), gy = 0; if (d > lim * .5 || w.dir) return v.ctx.stickMask(gx - me.x, gy - me.y, false); return 0 } }
+  if (v.bot && v.sim) { let me = v.sim.players.find(p => p.id === v.ctx.uid); if (me?.alive) { let ring = v.ctx.radius(v.sim.tick + 70), lim = Math.max(.2, ring * v.ctx.C.SIZE * 1.2), d = Math.hypot(me.x, me.y), w = v.ctx.wind(v.r.mini, v.sim.tick); let gx = -w.dir * (w.active ? 1.2 : .5), gy = 0; let riv = v.sim.players.find(q => q.alive && q !== me && Math.hypot(q.x - me.x, q.y - me.y) < 1.5); if (riv && !me.cooldown && !w.dir) return v.ctx.stickMask(riv.x - me.x, riv.y - me.y, true); if (d > lim * .5 || w.dir) return v.ctx.stickMask(gx - me.x, gy - me.y, false); return 0 } }
   let mask = 0; for (let k of v.keys) mask |= KEYS[k] || 0;
-  if (mask) return mask;
-  return v.ctx.stickMask(v.padX, v.padY, false);
+  let dash = v.ctx.now() < (v.shoveUntil || 0), Y = v.baseYaw || 0;
+  let sx = mask ? (mask & 8 ? 1 : 0) - (mask & 4 ? 1 : 0) : v.padX, sy = mask ? (mask & 2 ? 1 : 0) - (mask & 1 ? 1 : 0) : v.padY;
+  if (mask && !Y) return mask | (dash ? 16 : 0);
+  if (mask) { let l = Math.hypot(sx, sy) || 1; sx /= l; sy /= l }
+  // Con la visuale ruotata (telefono in verticale) il joystick segue lo schermo, non la mappa.
+  let wx = sx * Math.cos(Y) + sy * Math.sin(Y), wz = -sx * Math.sin(Y) + sy * Math.cos(Y);
+  return v.ctx.stickMask(wx, wz, dash);
+}
+// La spinta tiene premuto il bit per qualche tick, così parte anche con un tocco brevissimo.
+function pressShove(v) {
+  if (!racing(v)) return;
+  let me = v.sim?.players.find(p => p.id === v.ctx.uid);
+  if (me && !me.alive) return;
+  if (me && me.cooldown > 0) { showBanner(v, '⏳ Spinta in ricarica · ' + (me.cooldown * v.ctx.C.DT / 1000).toFixed(1).replace('.', ',') + ' s', 800, 'bad'); return }
+  v.shoveUntil = v.ctx.now() + 170; capture(v);
 }
 function capture(v) {
   let m = v.r.mini, C = v.ctx.C, now = v.ctx.now();
@@ -378,6 +411,11 @@ function makeRunner(v, id) {
   const limb = (x, y, len, mat, end, endMat) => { let piv = new T.Group(); piv.position.set(x, y, 0); rig.add(piv); part(new T.CapsuleGeometry(.1, len, 4, 8), mat, 0, -len / 2 - .05, 0, piv); part(end, endMat, 0, -len - .14, end.parameters?.depth ? -.06 : 0, piv); return piv };
   let armL = limb(-.45, 1.3, .34, cm, new T.SphereGeometry(.12, 10, 8), dmat), armR = limb(.45, 1.3, .34, cm, new T.SphereGeometry(.12, 10, 8), dmat);
   let legL = limb(-.17, .72, .32, dmat, new T.BoxGeometry(.22, .14, .34), lm), legR = limb(.17, .72, .32, dmat, new T.BoxGeometry(.22, .14, .34), lm);
+  let stars = new T.Group(); stars.position.y = 2.25; rig.add(stars);
+  for (let i = 0; i < 3; i++) { let st = new T.Mesh(new T.OctahedronGeometry(.12, 0), new T.MeshBasicMaterial({ color: '#ffe14a', toneMapped: false })); st.position.set(Math.cos(i * 2.1) * .45, 0, Math.sin(i * 2.1) * .45); stars.add(st) }
+  stars.visible = false;
+  let gust = new T.Mesh(new T.ConeGeometry(.55, 1.8, 16, 1, true), new T.MeshBasicMaterial({ color: '#ffd9a8', transparent: true, opacity: 0, depthWrite: false, toneMapped: false, side: T.DoubleSide, blending: T.AdditiveBlending }));
+  gust.rotation.x = -Math.PI / 2; gust.position.set(0, 1, .95); g.add(gust);
   let ring = new T.Mesh(new T.RingGeometry(.5, .64, 32), new T.MeshBasicMaterial({ color, transparent: true, opacity: .8, depthWrite: false, toneMapped: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = .03; g.add(ring);
   v.scene.add(g);
   let tagEl = document.createElement('div'), mine = id === v.ctx.uid, ch = v.ctx.roster?.[v.r.players[id]?.char];
@@ -386,7 +424,7 @@ function makeRunner(v, id) {
   if (ch?.img) { let im = document.createElement('img'); im.alt = ch.name || ''; im.decoding = 'async'; im.referrerPolicy = 'no-referrer'; im.onerror = () => { if (ch.marbleImg && im.src !== ch.marbleImg) im.src = ch.marbleImg; else im.remove() }; im.src = ch.img; pic.append(im) }
   let label = document.createElement('div'); label.className = 'ib-label'; label.textContent = v.r.players[id]?.name || 'Concorrente';
   tagEl.append(pic, label); v.world.querySelector('#ib-labels').append(tagEl);
-  return { g, rig, head, armL, armR, legL, legR, ring, tagEl, yaw: 0, phase: Math.random() * 6, x: 0, y: 0, z: 0, init: false, pop: 0, cls: '' };
+  return { g, rig, head, armL, armR, legL, legR, ring, stars, gust, tagEl, yaw: 0, phase: Math.random() * 6, x: 0, y: 0, z: 0, init: false, pop: 0, cls: '' };
 }
 
 function burst(v, x, y, z, n, color, speed, up, life = .9, size = 1) {
@@ -407,13 +445,16 @@ function updateParticles(v, dt) {
 function fitCamera(v, w, h, R) {
   let T = v.T, cam = v.camera, aspect = w / h, portrait = aspect < .85, landscapePhone = h < 560 && aspect > 1.2, S = v.ctx.C.SIZE;
   cam.aspect = aspect; cam.fov = portrait ? 46 : 38;
-  let elev = v.camElev = portrait ? 1.08 : landscapePhone ? .95 : .98;
+  let elev = v.camElev = portrait ? 1.08 : landscapePhone ? .8 : .98;
   let wb = v.world.getBoundingClientRect(), top = v.world.querySelector('.ib-top').getBoundingClientRect(), pad = v.world.querySelector('#ib-pad'), pb = pad.offsetParent ? pad.getBoundingClientRect() : null;
-  let topPx = top.bottom - wb.top + (landscapePhone ? 34 : 40), botPx = 12, leftPx = 12, rightPx = 12;
-  if (pb) { if (landscapePhone) { leftPx = pb.right - wb.left + 6; rightPx = Math.max(12, leftPx * .35) } else botPx = wb.bottom - pb.top + 6 }
+  let sbEl = v.world.querySelector('#ib-shove'), sbb = sbEl.offsetParent ? sbEl.getBoundingClientRect() : null;
+  let topPx = top.bottom - wb.top + (landscapePhone ? 8 : portrait ? 30 : 40), botPx = 12, leftPx = portrait ? 4 : 12, rightPx = portrait ? 4 : 12;
+  if (pb) { if (landscapePhone) { leftPx = pb.right - wb.left + 6; rightPx = sbb ? wb.right - sbb.left + 6 : leftPx } else botPx = Math.max(wb.bottom - pb.top, sbb ? wb.bottom - sbb.top : 0) + 6 }
+  // In verticale l'isola si guarda ruotata di 30°: così l'esagono è più stretto e appare più grande.
+  v.baseYaw = portrait ? Math.PI / 6 : 0;
   let region = { x0: -1 + 2 * leftPx / w, x1: 1 - 2 * rightPx / w, y0: -1 + 2 * botPx / h, y1: 1 - 2 * topPx / h };
   let rad = Math.sqrt(3) * S * R + S * 1.35, pts = [];
-  for (let k = 0; k < 6; k++) { let a = k * Math.PI / 3; pts.push([Math.cos(a) * rad, 0, Math.sin(a) * rad], [Math.cos(a) * rad * .92, 2.4, Math.sin(a) * rad * .92]) }
+  for (let k = 0; k < 6; k++) { let a = k * Math.PI / 3 + v.baseYaw; pts.push([Math.cos(a) * rad, 0, Math.sin(a) * rad], [Math.cos(a) * rad * .92, 2.4, Math.sin(a) * rad * .92]) }
   let dir = v.tmp2.set(0, Math.sin(elev), Math.cos(elev)), look = v.look.set(0, .4, 0), p = v.tmp;
   const box = d => { cam.position.copy(look).addScaledVector(dir, d); cam.lookAt(look); cam.updateMatrixWorld(); cam.updateProjectionMatrix(); let b = [9, 9, -9, -9]; for (let q of pts) { p.set(q[0], q[1], q[2]).project(cam); b[0] = Math.min(b[0], p.x); b[1] = Math.min(b[1], p.y); b[2] = Math.max(b[2], p.x); b[3] = Math.max(b[3], p.y) } return b };
   let lo = 4, hi = 260;
@@ -480,6 +521,23 @@ function frame(v, dt) {
   if (v.lastRing !== undefined && ring < v.lastRing && !ready) { v.shake = .35; for (let ti of v.tileInfo) if (ti.t.ring === v.lastRing) burst(v, ti.t.x, .3, ti.t.y, 2, '#dff6ff', 2.8, 2.4, .8, 1.3) }
   v.lastRing = ring;
 
+  // Spinte: scia allo scatto, impatto con stelline, scritta e scossa quando qualcuno viene colpito.
+  if (!ready) for (let p of s.players) {
+    let sn = v.seen.get(p.id), k = v.runners.get(p.id); if (!sn || !k) continue;
+    if (p.alive && p.dash > (sn.dash || 0) + 2) { burst(v, k.x, .4, k.z, 8, '#eafcff', 2.2, 1.6, .5); if (p.id === ctx.uid) ctx.sfx?.('dash', 120) }
+    if (p.pushes > (sn.pushes || 0)) {
+      let victim = s.players.filter(q => q !== p && q.stun > (v.seen.get(q.id)?.stun || 0)).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0], kv = victim && v.runners.get(victim.id);
+      let ix = kv ? (k.x + kv.x) / 2 : k.x, iz = kv ? (k.z + kv.z) / 2 : k.z;
+      burst(v, ix, 1.1, iz, 16, '#fff3a0', 4.5, 3.2, .7, 1.2); burst(v, ix, 1.1, iz, 10, '#ff9a4a', 3.5, 2.6, .6, 1); burst(v, ix, .3, iz, 8, '#ffffff', 3, 1.5, .5);
+      let pv = v.tmp.set(ix, 1.6, iz).project(v.camera), el = document.createElement('div'); el.className = 'ib-pow'; el.textContent = ['💥 PAF!', '💥 BAM!', '💥 SBAM!', '💥 PUF!'][(p.pushes + p.i) % 4];
+      el.style.left = (pv.x * .5 + .5) * w + 'px'; el.style.top = (-pv.y * .5 + .5) * h + 'px'; v.world.append(el); setTimeout(() => el.remove(), 950);
+      let an = r.players[p.id]?.name || 'Qualcuno', vn = victim ? r.players[victim.id]?.name || 'qualcuno' : 'qualcuno';
+      if (p.id === ctx.uid) { v.shake = Math.max(v.shake, .25); showBanner(v, '💥 Hai spinto ' + vn + '!', 1100, 'good'); ctx.sfx?.('bump', 100) }
+      else if (victim?.id === ctx.uid) { v.shake = .6; showBanner(v, '😵 ' + an + ' ti ha spinto!', 1300, 'bad'); ctx.sfx?.('bump', 100); let fl = v.world.querySelector('#ib-flash'); fl.classList.add('on'); setTimeout(() => fl.classList.remove('on'), 120) }
+      else ctx.sfx?.('bump', 160);
+    }
+  }
+
   // Concorrenti.
   let S = C.SIZE;
   for (let p of s.players) {
@@ -493,7 +551,7 @@ function frame(v, dt) {
     let seen = v.seen.get(p.id);
     if (seen && seen.alive && !p.alive && !ready) { burst(v, k.x, .3, k.z, 10, '#ffffff', 2.4, 2.5, .6); if (p.id === ctx.uid) { v.shake = .5; showBanner(v, '💦 Sei caduto in mare!', 2200, 'bad') } else showBanner(v, '💦 ' + (r.players[p.id]?.name || 'Qualcuno') + ' è caduto!', 1300, '') }
     if (gone && seen && !seen.splashed) burst(v, k.x, WATER_Y + .2, k.z, 26, '#e9fbff', 4, 6, 1, 1.3);
-    v.seen.set(p.id, { alive: p.alive, splashed: !p.alive && (gone || !!seen?.splashed) });
+    v.seen.set(p.id, { alive: p.alive, splashed: !p.alive && (gone || !!seen?.splashed), pushes: p.pushes, dash: p.dash, stun: p.stun });
     // Animazione: scivolata sul ghiaccio, braccia in equilibrio, controvento.
     let hv = Math.hypot(p.vx, p.vy), input = p.alive && (p.mask || p.cpu) && hv > .3;
     if (hv > .25) k.yaw += angDiff(Math.atan2(-p.faceX, -p.faceY), k.yaw) * (1 - Math.exp(-dt * 10));
@@ -503,6 +561,11 @@ function frame(v, dt) {
     if (hv > 1.2) { azL = -.9 - Math.sin(wt * 7 + p.i) * .15; azR = .9 + Math.sin(wt * 7 + p.i) * .15; k.rig.rotation.x = -Math.min(.28, hv * .05) }
     if (!input && hv > .8) { lL = -.15; lR = .15; aL = aR = -.4; azL = -1.2; azR = 1.2 }
     if (wind.active && p.alive) { k.rig.rotation.z = -wind.dir * .18 * (wind.strength || 1); azL -= .3; azR += .3 }
+    let dashing = p.alive && p.dash > 0, dazed = p.alive && p.stun > 0;
+    if (dashing) { k.rig.rotation.x = -.5; aL = aR = -1.7; azL = -.25; azR = .25; lL = .7; lR = -.5; if (Math.random() < .8) burst(v, k.x + (Math.random() - .5) * .5, .25 + Math.random() * .8, k.z + (Math.random() - .5) * .5, 1, Math.random() < .5 ? '#ffffff' : '#ffd2a0', .6, .6, .35, .9) }
+    k.gust.material.opacity += ((dashing ? .5 : 0) - k.gust.material.opacity) * Math.min(1, dt * 14); k.gust.visible = k.gust.material.opacity > .02;
+    if (dazed) { k.rig.rotation.z = Math.sin(wt * 14) * .3; k.rig.rotation.y = Math.sin(wt * 9) * .5; aL = -1; aR = -1.4 }
+    k.stars.visible = dazed; k.stars.rotation.y = wt * 7;
     if (!p.alive) { aL = -2.6 + Math.sin(wt * 20) * .5; aR = -2.6 - Math.sin(wt * 20) * .5; lL = Math.sin(wt * 18) * .8; lR = -lL; k.rig.rotation.set(fallAge * 2.2, fallAge * 3, Math.sin(wt * 9) * .3) }
     if (recap && p.alive && s.winner === p.id) { k.rig.position.y = Math.abs(Math.sin(wt * 5)) * .5; aL = aR = -2.9 + Math.sin(wt * 10) * .2; azL = -.3; azR = .3; if (Math.random() < .15) burst(v, k.x, 2.6, k.z, 2, ['#ffd34a', '#ff6fa8', '#6fe3ff', '#9dff7a'][Math.floor(Math.random() * 4)], 2.5, 4, 1.2) }
     k.armL.rotation.set(aL, 0, azL); k.armR.rotation.set(aR, 0, azR); k.legL.rotation.x = lL; k.legR.rotation.x = lR;
@@ -529,7 +592,7 @@ function frame(v, dt) {
   let yaw = 0, extra = 1, lift = 0;
   if (ready) { let el = now - (m.iceTourAt || 0), k = clamp((el - 600) / (C.TOUR - 2400), 0, 1), e = k * k * (3 - 2 * k); yaw = (1 - e) * Math.PI * 1.25; extra = 1 + (1 - e) * .5; lift = (1 - e) * .2 }
   v.shake = Math.max(0, v.shake - dt);
-  placeCamera(v, yaw, extra, lift);
+  placeCamera(v, yaw + v.baseYaw, extra, lift);
   v.sun.target.position.set(0, 0, 0);
 
   // Etichette con ritratto e nome.
@@ -569,6 +632,8 @@ function hud(v, s, now, st) {
     q('#ib-layer-t').textContent = ready ? 'Isola di ' + ctx.tiles.length + ' pilastri' : s.end ? 'Sfida conclusa' : ring ? 'Strato ' + layer + ' di ' + (C.RING + 1) + ' · ' + ctx.tiles.filter(t => t.ring <= ring).length + ' pilastri' : 'Ultimo pilastro · spareggio';
     q('#ib-meter').style.width = (ready ? 100 : s.end ? 0 : ring ? until / BREAK * 100 : (1 - (s.tick % BREAK) / BREAK) * 100) + '%';
     q('#ib-layer').classList.toggle('warn', warning);
+    let sb = q('#ib-shove'), cd = me?.alive ? clamp(me.cooldown / SHOVE_CD, 0, 1) : 0;
+    sb.style.setProperty('--cd', cd * 100 + '%'); sb.classList.toggle('cool', cd > 0); sb.classList.toggle('ready', cd <= 0 && playing && now >= m.startsAt && !s.end);
     v.world.classList.toggle('watching', !isRacer || !me?.alive || !playing);
     // Messaggio informativo sotto i contatori.
     let info = q('#ib-info'), text = '', kind = '';
@@ -592,14 +657,14 @@ function hud(v, s, now, st) {
       else if (stage === 'ready') { let humans = r.order.filter(id => !r.players[id].cpu), n = humans.filter(id => m.ready?.[id]).length, done = !!m.ready?.[ctx.uid]; html = '<small>PREPARATI A SCIVOLARE</small><strong>Resta l’ultimo in piedi!</strong><div class="mini-ready-actions"><button class="primary ready-button" data-action="miniReady" ' + (done || !r.order.includes(ctx.uid) ? 'disabled' : '') + '>' + (done ? '✓ Sei pronto!' : '✓ Sono pronto!') + '</button>' + (ctx.practiceButton?.() || '') + '</div><small class="practice-note">Allenamento senza premi</small><span>' + n + '/' + humans.length + ' giocatori pronti</span>' }
       else if (stage === 'recap') { let win = m.revealRows?.[0]; html = '<small>👑 ULTIMO RIMASTO</small><strong>' + esc(r.players[win?.id]?.name || '') + '</strong><span>Ha conquistato l’ultimo iceberg!</span>' }
       ov.innerHTML = html; ov.style.display = html ? 'flex' : 'none';
-      let tt = stage === 'tour' ? '🧊 Ogni 10 secondi l’anello esterno di pilastri trema, si crepa e crolla!' : stage === 'cast' ? '💨 Niente spinte: scivola, resisti alle raffiche e resta al centro!' : '';
+      let tt = stage === 'tour' ? '🧊 Ogni 10 secondi l’anello esterno di pilastri trema, si crepa e crolla!' : stage === 'cast' ? '💥 Spingi gli avversari giù dai pilastri con SPAZIO o SPINTA, e attento alle raffiche!' : '';
       tour.textContent = tt; tour.style.display = tt ? 'block' : 'none';
     }
   }
   if (now - v.rankAt > 250) {
     v.rankAt = now;
     let rows = st.ready ? r.order.map(id => ({ id, arrived: true, time: 0 })) : ctx.rows(r, s);
-    let html = rows.map((x, i) => `<div class="ib-rank ${x.id === ctx.uid ? 'me' : ''} ${!x.arrived ? 'out' : ''}">${avatarHTML(v, x.id)}<div><b>${esc(r.players[x.id]?.name || '')}</b><small>${x.arrived ? (s.end ? '👑 Ultimo in piedi' : 'Sui pilastri') : 'Caduto dopo ' + (x.time / 1000).toFixed(1).replace('.', ',') + ' s'}</small></div><strong>${x.arrived ? '❄️' : '💦'}</strong></div>`).join('');
+    let html = rows.map((x, i) => `<div class="ib-rank ${x.id === ctx.uid ? 'me' : ''} ${!x.arrived ? 'out' : ''}">${avatarHTML(v, x.id)}<div><b>${esc(r.players[x.id]?.name || '')}</b><small>${x.arrived ? (s.end ? '👑 Ultimo in piedi' : 'Sui pilastri') : 'Caduto dopo ' + (x.time / 1000).toFixed(1).replace('.', ',') + ' s'} · ${x.pushes || 0} spinte</small></div><strong>${x.arrived ? '❄️' : '💦'}</strong></div>`).join('');
     let el = v.world.closest('.ib-wrap')?.querySelector('#ib-ranks'); if (el && el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html }
   }
 }
