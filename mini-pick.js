@@ -114,6 +114,7 @@ const CSS=`
 .ip-card strong{font-size:clamp(1rem,1.9vw,1.35rem);font-weight:900;line-height:1.1}
 .ip-card small{font-size:.68rem;font-weight:800;letter-spacing:.06em;color:#6c4fb0}
 .ip-card.chosen{transform:scale(1.07);box-shadow:0 0 0 6px #ffe15a,0 0 50px #ffe15acc;animation:ipWin .9s ease-out both}
+.island-pick.is-chosen .ip-card:not(.chosen){animation:none}
 .ip-card.dropped{opacity:.35;filter:grayscale(.8);transform:scale(.92)}
 @keyframes ipWin{0%{transform:scale(1)}40%{transform:scale(1.14) rotate(1.5deg)}100%{transform:scale(1.07)}}
 .ip-timer{width:min(560px,90%);height:10px;border-radius:99px;background:#0d0b2b99;overflow:hidden;border:1px solid #ffffff55}
