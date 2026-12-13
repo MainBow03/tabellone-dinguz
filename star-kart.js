@@ -2,6 +2,7 @@
 // Ogni dispositivo riceve i comandi di tutti (tick + maschera di input) e simula la stessa
 // identica gara in modo deterministico: posizioni, oggetti, colpi e CPU sono uguali per tutti.
 // Il circuito viene estratto a caso (dal seme del minigioco) tra tre piste diverse.
+import { bindPad } from './touch-pad.js?v=1';
 export const KART_MS = 240000;
 export const KART_DT = 50;
 export const KART_GRACE = 4000;
@@ -592,17 +593,7 @@ export function kartView(r, ctx) {
     let mine = (m.kartInputs?.[ctx.uid] || []).at(-1); if (mine) { v.lastTick = mine.tick; v.lastMask = mine.mask }
     if (!playing(v)) world.classList.add('sk-spect');
     const on = (el, type, fn, opt) => { el.addEventListener(type, fn, opt); v.listeners.push([el, type, fn]) };
-    const pad = world.querySelector('#sk-pad'), stick = world.querySelector('#sk-stick'); let pid = null;
-    const padMove = e => {
-      if (pid !== e.pointerId) return; e.preventDefault();
-      let b = pad.getBoundingClientRect(), dx = e.clientX - (b.left + b.width / 2), dy = e.clientY - (b.top + b.height / 2), max = b.width * .36, len = Math.sqrt(dx * dx + dy * dy);
-      if (len > max) { dx = dx / len * max; dy = dy / len * max }
-      stick.style.left = 50 + dx / b.width * 100 + '%'; stick.style.top = 50 + dy / b.height * 100 + '%';
-      v.padX = dx / max;
-    };
-    const padUp = e => { if (pid !== e.pointerId) return; pid = null; v.padX = 0; stick.style.left = '50%'; stick.style.top = '50%' };
-    on(pad, 'pointerdown', e => { e.preventDefault(); pid = e.pointerId; pad.setPointerCapture?.(e.pointerId); padMove(e); unlockAudio(v) }, { passive: false });
-    on(pad, 'pointermove', padMove, { passive: false }); on(pad, 'pointerup', padUp); on(pad, 'pointercancel', padUp); on(pad, 'lostpointercapture', padUp);
+    bindPad({ pad: world.querySelector('#sk-pad'), stick: world.querySelector('#sk-stick'), on, axis: 'x', set: x => { v.padX = x }, onDown: () => unlockAudio(v) });
     const holdBtn = (el, key) => {
       on(el, 'pointerdown', e => { e.preventDefault(); el.setPointerCapture?.(e.pointerId); el.classList.add('held'); v[key] = true; unlockAudio(v) }, { passive: false });
       const up = () => { el.classList.remove('held'); v[key] = false };
@@ -653,7 +644,7 @@ function sampleInput(v) {
   // Sterzo da tastiera progressivo, così si può curvare con precisione.
   let t = performance.now(), dts = Math.min(.1, (t - (v.steerAt || t)) / 1000); v.steerAt = t;
   if (kx) v.kSteer = clamp(v.kSteer + kx * dts * (Math.sign(v.kSteer) === -kx ? 14 : 6.5), -1, 1); else v.kSteer = 0;
-  let steer = kx ? v.kSteer : (Math.abs(v.padX) > .12 ? clamp((Math.abs(v.padX) - .12) / .8, 0, 1) * Math.sign(v.padX) : 0);
+  let steer = kx ? v.kSteer : v.padX;
   let brake = v.brakeHeld || k.has('KeyS') || k.has('ArrowDown'), drift = v.driftHeld || k.has('Space') || k.has('ShiftLeft') || k.has('ShiftRight');
   let mask = kartMaskFor(steer, brake, drift, cur + 1 <= v.itemUntil);
   // Pilota automatico solo per i test (#kartbot nell'indirizzo).

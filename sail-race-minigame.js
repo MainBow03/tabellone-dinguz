@@ -1,6 +1,7 @@
 // Star Party · Tempesta in porto — regata di barche a vela in 3D.
 // Ogni giocatore guida la propria barca nella baia al tramonto: passa tra le boe nell'ordine giusto
 // sfruttando il vento. A metà gara arriva il temporale: cielo nero, pioggia, fulmini e onde alte.
+import { bindPad } from './touch-pad.js?v=1';
 export const SAIL_MS = 150000;
 const check = (v, m) => { if (!v) throw Error(m) };
 const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++)h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0 };
@@ -303,17 +304,7 @@ export function sailView(r, ctx) {
     };
     const on = (el, type, fn, opt) => { el.addEventListener(type, fn, opt); v.listeners.push([el, type, fn]) };
     // Timone virtuale
-    const pad = world.querySelector('#sr-pad'), stick = world.querySelector('#sr-stick'); let pid = null;
-    const padMove = e => {
-      if (pid !== e.pointerId) return; e.preventDefault();
-      let b = pad.getBoundingClientRect(), dx = e.clientX - (b.left + b.width / 2), dy = e.clientY - (b.top + b.height / 2), max = b.width * .34, len = Math.hypot(dx, dy);
-      if (len > max) { dx = dx / len * max; dy = dy / len * max }
-      stick.style.left = 50 + dx / b.width * 100 + '%'; stick.style.top = 50 + dy / b.height * 100 + '%';
-      v.padX = clamp(dx / max, -1, 1);
-    };
-    const padUp = e => { if (pid !== e.pointerId) return; pid = null; v.padX = 0; stick.style.left = '50%'; stick.style.top = '50%' };
-    on(pad, 'pointerdown', e => { e.preventDefault(); pid = e.pointerId; pad.setPointerCapture(e.pointerId); padMove(e); unlockAudio(v) }, { passive: false });
-    on(pad, 'pointermove', padMove, { passive: false }); on(pad, 'pointerup', padUp); on(pad, 'pointercancel', padUp); on(pad, 'lostpointercapture', padUp);
+    bindPad({ pad: world.querySelector('#sr-pad'), stick: world.querySelector('#sr-stick'), on, axis: 'x', set: x => { v.padX = x }, onDown: () => unlockAudio(v) });
     const boostBtn = world.querySelector('#sr-boost');
     on(boostBtn, 'pointerdown', e => { e.preventDefault(); unlockAudio(v); useBoost(v) }, { passive: false });
     on(window, 'keydown', e => {

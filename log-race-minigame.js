@@ -2,6 +2,7 @@
 // Tutti i concorrenti corrono nello stesso percorso. Ogni dispositivo riceve i comandi di tutti
 // (tick + maschera di input) e simula la stessa identica gara in modo deterministico: posizioni,
 // ostacoli, cadute, spintoni e CPU sono uguali per tutti.
+import { bindPad } from './touch-pad.js?v=1';
 export const LOG_RACE_MS = 180000;
 export const LOGS_DT = 50;
 const DT = LOGS_DT, TICKS = LOG_RACE_MS / DT, SUB = 2, SDT = DT / 1000 / SUB;
@@ -660,17 +661,7 @@ export function logRaceView(r, ctx) {
     let v = view = { bot: /lrbot/.test(location.hash), key: m.logsKey, r, ctx, world, keys: new Set(), listeners: [], raf: 0, lastFrame: 0, pending: [], lastTick: 0, lastMask: 0, sending: false, lastSend: 0, shoveUntil: 0, useUntil: 0, jumpHeld: false, padX: 0, padY: 0, runners: new Map(), seen: new Map(), fx: [], camInit: false, rankAt: 0, hudAt: 0 };
     let mine = (m.logsInputs?.[ctx.uid] || []).at(-1); if (mine) { v.lastTick = mine.tick; v.lastMask = mine.mask }
     const on = (el, type, fn, opt) => { el.addEventListener(type, fn, opt); v.listeners.push([el, type, fn]) };
-    const pad = world.querySelector('#lr2-pad'), stick = world.querySelector('#lr2-stick'); let pid = null;
-    const padMove = e => {
-      if (pid !== e.pointerId) return; e.preventDefault();
-      let b = pad.getBoundingClientRect(), dx = e.clientX - (b.left + b.width / 2), dy = e.clientY - (b.top + b.height / 2), max = b.width * .36, len = Math.hypot(dx, dy);
-      if (len > max) { dx = dx / len * max; dy = dy / len * max }
-      stick.style.left = 50 + dx / b.width * 100 + '%'; stick.style.top = 50 + dy / b.height * 100 + '%';
-      v.padX = dx / max; v.padY = dy / max;
-    };
-    const padUp = e => { if (pid !== e.pointerId) return; pid = null; v.padX = v.padY = 0; stick.style.left = '50%'; stick.style.top = '50%' };
-    on(pad, 'pointerdown', e => { e.preventDefault(); pid = e.pointerId; pad.setPointerCapture?.(e.pointerId); padMove(e); unlockAudio(v) }, { passive: false });
-    on(pad, 'pointermove', padMove, { passive: false }); on(pad, 'pointerup', padUp); on(pad, 'pointercancel', padUp); on(pad, 'lostpointercapture', padUp);
+    bindPad({ pad: world.querySelector('#lr2-pad'), stick: world.querySelector('#lr2-stick'), on, tuning: { curve: 1.25 }, set: (x, y) => { v.padX = x; v.padY = y }, onDown: () => unlockAudio(v) });
     const jb = world.querySelector('#lr2-jump'), sb = world.querySelector('#lr2-shove');
     on(jb, 'pointerdown', e => { e.preventDefault(); jb.setPointerCapture?.(e.pointerId); jb.classList.add('held'); v.jumpHeld = true; unlockAudio(v) }, { passive: false });
     const jUp = () => { jb.classList.remove('held'); v.jumpHeld = false };
@@ -729,7 +720,7 @@ function sampleInput(v) {
   if (!racing(v)) return;
   let k = v.keys, ix = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0), iz = (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) - (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0);
   let vx, vz;
-  if (ix || iz) { let l = Math.hypot(ix, iz); vx = ix / l * RUN; vz = iz / l * RUN } else { let l = Math.hypot(v.padX, v.padY); vx = l > .22 ? v.padX * RUN : 0; vz = l > .22 ? v.padY * RUN : 0 }
+  if (ix || iz) { let l = Math.hypot(ix, iz); vx = ix / l * RUN; vz = iz / l * RUN } else { vx = v.padX * RUN; vz = v.padY * RUN }
   let mask = maskFor(vx, vz, v.jumpHeld || k.has('Space'), cur + 1 <= v.shoveUntil, cur + 1 <= v.useUntil);
   // Pilota automatico solo per i test (#lrbot nell'indirizzo).
   if (v.bot && v.sim) { let me = v.sim.players.find(p => p.id === v.ctx.uid); if (me && !me.finish) mask = cpuMask(v.r, v.sim, { ...me, mul: 1 }, v.sim.tick * DT / 1000) & ~128 }
