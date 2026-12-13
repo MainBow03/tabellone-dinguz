@@ -5,6 +5,11 @@
 - **Parco Giochi 🛝** (nuovo, al posto del Vulcano): prato con alberi, siepi, aiuole e panchine; lungo la pista scivoli, altalene e dondoli che si muovono, giostre che girano, cavallini a molla, sabbiere, cupole per arrampicarsi, fontane e palloncini. Due archi arcobaleno scavalcano la pista.
 - **Picco di Cristallo 🏔️** (nuovo, al posto della Vetta Ghiacciata): montagna di notte con l'aurora boreale e il cielo stellato, tracciato diverso con un grande tornante, una galleria illuminata scavata nella roccia, pareti innevate, pini, cristalli luminosi, baite con le finestre accese, lampioni e una seggiovia in movimento.
 
+## 13 dicembre 2026 — Tronchi Rotanti: modalità spettatore 👁️
+- Quando tagli il traguardo compare in basso la barra **SPETTATORE**: toccandola scegli quale concorrente guardare e vedi la gara con la sua stessa visuale (solo guardando).
+- Posizione, zona e percentuale in alto diventano quelle del concorrente osservato; joystick e pulsanti spariscono.
+- Se chi stai guardando arriva al traguardo, si passa da solo al primo ancora in gara (a meno che l'abbia scelto tu).
+
 ## 13 dicembre 2026 — Pesca della fortuna: ritmo più calmo
 
 - Ritmo un po' più lento: lancio, pesci che nuotano e inseguono l'esca, gabbiani (6,8 s per attraversare), bolle e bottiglie sono più calmi.

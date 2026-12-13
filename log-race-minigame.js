@@ -2,6 +2,7 @@
 // Tutti i concorrenti corrono nello stesso percorso. Ogni dispositivo riceve i comandi di tutti
 // (tick + maschera di input) e simula la stessa identica gara in modo deterministico: posizioni,
 // ostacoli, cadute, spintoni e CPU sono uguali per tutti.
+import { bindPad } from './touch-pad.js?v=1';
 export const LOG_RACE_MS = 180000;
 export const LOGS_DT = 50;
 const DT = LOGS_DT, TICKS = LOG_RACE_MS / DT, SUB = 2, SDT = DT / 1000 / SUB;
@@ -615,6 +616,21 @@ button.lr2-item:active{transform:translateY(3px) scale(.96)}
 .lr2-ri{font-style:normal;margin-left:4px}
 @media(max-width:560px),(max-height:520px){button.lr2-item{width:64px;height:64px;right:100px;bottom:16px;border-radius:18px!important}button.lr2-item span{font-size:1.9rem}.lr2-track{top:58px;bottom:auto;width:58%}}
 @media(pointer:coarse){button.lr2-item small{display:none}}
+.lr2-spec{position:absolute;z-index:8;left:50%;bottom:14px;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:8px;max-width:calc(100% - 20px)}
+.lr2-world.spectating .lr2-spec{display:flex}
+.lr2-world.spectating .lr2-pad,.lr2-world.spectating .lr2-btns,.lr2-world.spectating .lr2-item,.lr2-world.spectating .lr2-help,.lr2-world.spectating .lr2-hint{display:none!important}
+.lr2-spec-bar{display:flex;align-items:center;gap:10px;padding:9px 16px 9px 12px;border-radius:999px;border:2px solid rgba(255,255,255,.75);background:linear-gradient(180deg,rgba(40,30,80,.92),rgba(16,12,40,.94));color:#fff;font:inherit;font-weight:900;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.45);white-space:nowrap;max-width:100%}
+.lr2-spec-bar .eye{font-size:1.2rem}
+.lr2-spec-bar small{display:block;font-size:.58rem;letter-spacing:.16em;color:#c9b8ff;text-align:left}
+.lr2-spec-bar b{display:block;font-size:.95rem;overflow:hidden;text-overflow:ellipsis;color:var(--ink,#fff)}
+.lr2-spec-bar .arr{opacity:.8;font-size:.8rem}
+.lr2-spec-list{display:none;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;width:min(520px,calc(100vw - 40px));max-height:min(46vh,300px);overflow:auto;padding:10px;border-radius:18px;background:rgba(14,12,34,.94);border:1px solid rgba(255,255,255,.3);box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.lr2-spec.open .lr2-spec-list{display:grid}
+.lr2-spec-list button{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;border:2px solid transparent;background:rgba(255,255,255,.08);color:#fff;font:inherit;font-weight:800;font-size:.8rem;cursor:pointer;text-align:left}
+.lr2-spec-list button.on{border-color:var(--ink,#fff);background:rgba(255,255,255,.16)}
+.lr2-spec-list button i{width:12px;height:12px;border-radius:50%;background:var(--ink,#fff);flex:none}
+.lr2-spec-list button span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lr2-spec-list button em{font-style:normal;opacity:.75;font-size:.72rem}
 @media(pointer:coarse){.lr2-help{display:none}.lr2-btns button small{display:none}}
 @media(pointer:fine){.lr2-pad{opacity:.55}}
 `;
@@ -652,6 +668,7 @@ export function logRaceView(r, ctx) {
 <div class="lr2-pad" id="lr2-pad" role="application" aria-label="Joystick"><div class="lr2-stick" id="lr2-stick"></div></div>
 <div class="lr2-btns"><button class="lr2-shove" id="lr2-shove" aria-label="Spintona"><span class="lr2-cd" id="lr2-cd"></span><b>SPINTONA<small>E</small></b></button><button class="lr2-jump" id="lr2-jump" aria-label="Salta"><b>SALTA<small>SPAZIO</small></b></button></div>
 <button class="lr2-item empty" id="lr2-item" aria-label="Usa oggetto"><span id="lr2-item-ic">🎁</span><em id="lr2-item-n"></em><small>OGGETTO · Q</small></button>
+<div class="lr2-spec" id="lr2-spec"><div class="lr2-spec-list" id="lr2-spec-list"></div><button class="lr2-spec-bar" id="lr2-spec-bar" aria-label="Scegli chi guardare"><span class="eye">👁️</span><span><small>SPETTATORE · TOCCA PER CAMBIARE</small><b id="lr2-spec-name">—</b></span><span class="arr">▲</span></button></div>
 <p class="lr2-help">WASD / frecce per correre · SPAZIO salta · E spintona · Q usa l'oggetto dei cubi 🎁</p>
 <div class="lr2-fallback" id="lr2-fallback"><div><h2>Grafica 3D non disponibile</h2><p>Il dispositivo non supporta WebGL.</p></div></div>
 </div><aside class="lr2-side"><h2>Classifica live</h2><p>Tutti corrono nella stessa mappa. Sette zone, un solo traguardo.</p><div id="lr2-ranks"></div>
@@ -660,22 +677,16 @@ export function logRaceView(r, ctx) {
     let v = view = { bot: /lrbot/.test(location.hash), key: m.logsKey, r, ctx, world, keys: new Set(), listeners: [], raf: 0, lastFrame: 0, pending: [], lastTick: 0, lastMask: 0, sending: false, lastSend: 0, shoveUntil: 0, useUntil: 0, jumpHeld: false, padX: 0, padY: 0, runners: new Map(), seen: new Map(), fx: [], camInit: false, rankAt: 0, hudAt: 0 };
     let mine = (m.logsInputs?.[ctx.uid] || []).at(-1); if (mine) { v.lastTick = mine.tick; v.lastMask = mine.mask }
     const on = (el, type, fn, opt) => { el.addEventListener(type, fn, opt); v.listeners.push([el, type, fn]) };
-    const pad = world.querySelector('#lr2-pad'), stick = world.querySelector('#lr2-stick'); let pid = null;
-    const padMove = e => {
-      if (pid !== e.pointerId) return; e.preventDefault();
-      let b = pad.getBoundingClientRect(), dx = e.clientX - (b.left + b.width / 2), dy = e.clientY - (b.top + b.height / 2), max = b.width * .36, len = Math.hypot(dx, dy);
-      if (len > max) { dx = dx / len * max; dy = dy / len * max }
-      stick.style.left = 50 + dx / b.width * 100 + '%'; stick.style.top = 50 + dy / b.height * 100 + '%';
-      v.padX = dx / max; v.padY = dy / max;
-    };
-    const padUp = e => { if (pid !== e.pointerId) return; pid = null; v.padX = v.padY = 0; stick.style.left = '50%'; stick.style.top = '50%' };
-    on(pad, 'pointerdown', e => { e.preventDefault(); pid = e.pointerId; pad.setPointerCapture?.(e.pointerId); padMove(e); unlockAudio(v) }, { passive: false });
-    on(pad, 'pointermove', padMove, { passive: false }); on(pad, 'pointerup', padUp); on(pad, 'pointercancel', padUp); on(pad, 'lostpointercapture', padUp);
+    bindPad({ pad: world.querySelector('#lr2-pad'), stick: world.querySelector('#lr2-stick'), on, tuning: { curve: 1.25 }, set: (x, y) => { v.padX = x; v.padY = y }, onDown: () => unlockAudio(v) });
     const jb = world.querySelector('#lr2-jump'), sb = world.querySelector('#lr2-shove');
     on(jb, 'pointerdown', e => { e.preventDefault(); jb.setPointerCapture?.(e.pointerId); jb.classList.add('held'); v.jumpHeld = true; unlockAudio(v) }, { passive: false });
     const jUp = () => { jb.classList.remove('held'); v.jumpHeld = false };
     on(jb, 'pointerup', jUp); on(jb, 'pointercancel', jUp); on(jb, 'lostpointercapture', jUp);
     on(sb, 'pointerdown', e => { e.preventDefault(); unlockAudio(v); pressShove(v) }, { passive: false });
+    // Spettatore: la barra apre l'elenco dei concorrenti da seguire.
+    const spec = world.querySelector('#lr2-spec');
+    on(world.querySelector('#lr2-spec-bar'), 'click', e => { e.preventDefault(); spec.classList.toggle('open'); v.specListKey = '' });
+    on(world.querySelector('#lr2-spec-list'), 'click', e => { let b = e.target.closest('button[data-id]'); if (!b) return; v.watch = b.dataset.id; v.watchAuto = false; spec.classList.remove('open'); v.specListKey = '' });
     const ib = world.querySelector('#lr2-item');
     on(ib, 'pointerdown', e => { e.preventDefault(); unlockAudio(v); pressItem(v) }, { passive: false });
     on(window, 'keydown', e => {
@@ -729,7 +740,7 @@ function sampleInput(v) {
   if (!racing(v)) return;
   let k = v.keys, ix = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0), iz = (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) - (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0);
   let vx, vz;
-  if (ix || iz) { let l = Math.hypot(ix, iz); vx = ix / l * RUN; vz = iz / l * RUN } else { let l = Math.hypot(v.padX, v.padY); vx = l > .22 ? v.padX * RUN : 0; vz = l > .22 ? v.padY * RUN : 0 }
+  if (ix || iz) { let l = Math.hypot(ix, iz); vx = ix / l * RUN; vz = iz / l * RUN } else { vx = v.padX * RUN; vz = v.padY * RUN }
   let mask = maskFor(vx, vz, v.jumpHeld || k.has('Space'), cur + 1 <= v.shoveUntil, cur + 1 <= v.useUntil);
   // Pilota automatico solo per i test (#lrbot nell'indirizzo).
   if (v.bot && v.sim) { let me = v.sim.players.find(p => p.id === v.ctx.uid); if (me && !me.finish) mask = cpuMask(v.r, v.sim, { ...me, mul: 1 }, v.sim.tick * DT / 1000) & ~128 }
@@ -1129,7 +1140,7 @@ function frame(v, dt) {
   PLATS.forEach((p, k) => v.plats[k].forEach((g, j) => g.position.x = platX(p, j ? 1 : -1, tsv)));
   v.water.material.uniforms.time.value = wt; v.mist?.forEach((o, i) => { o.material.map.offset.x = wt * (.006 + i * .004) }); v.sky.material.uniforms.time.value = wt; v.fall.offset.y = -wt * 1.6; if (v.wheel) v.wheel.rotation.x = -wt * .8;
   // Concorrenti
-  let me = s.players.find(p => p.id === ctx.uid), focus = me && !r.players[ctx.uid]?.cpu ? me : [...s.players].sort((a, b) => (b.finish ? 1e9 - b.finish : 0) - (a.finish ? 1e9 - a.finish : 0) || a.z - b.z)[0];
+  let me = s.players.find(p => p.id === ctx.uid), focus = spectating(v, s) ? spectTarget(v, s) : me && !r.players[ctx.uid]?.cpu ? me : [...s.players].sort((a, b) => (b.finish ? 1e9 - b.finish : 0) - (a.finish ? 1e9 - a.finish : 0) || a.z - b.z)[0];
   let W = v.world.clientWidth, Hh = v.world.clientHeight, cam = v.camera, vec = v.tmp || (v.tmp = new T.Vector3());
   for (let p of s.players) {
     let k = v.runners.get(p.id); if (!k) { k = makeRunner(v, p.id); v.runners.set(p.id, k) }
@@ -1223,6 +1234,8 @@ function frame(v, dt) {
   let fz = q => v.world.querySelector(q); let frozenMe = me && me.frozen > 0, fe = fz('#lr2-freeze'); if (fe) fe.classList.toggle('on', !!frozenMe);
   updateParticles(v, dt);
   // Telecamera
+  // Cambio di concorrente osservato: la telecamera salta subito sulla sua visuale.
+  if (focus && v.lastFocus !== focus.id) { if (v.lastFocus !== undefined && now >= m.startsAt) v.camInit = false; v.lastFocus = focus.id }
   let pre = now < m.startsAt, tourEnd = m.startsAt - 2600, f = focus ? v.runners.get(focus.id) : null;
   let tx = f ? f.x : 0, ty = f ? f.y : 0, tz = f ? f.z : START_Z;
   let want = new T.Vector3(tx * .55, ty + 4.6, tz + 7.6), look = new T.Vector3(tx * .75, ty + 1.3, tz - 6.5);
@@ -1239,6 +1252,33 @@ function frame(v, dt) {
   v.renderer.render(v.scene, cam);
 }
 
+// Chi è arrivato (o non corre) guarda la gara con la visuale di un altro concorrente.
+function spectating(v, s) {
+  let m = v.r.mini, me = s.players.find(p => p.id === v.ctx.uid);
+  return m.stage === 'logRacePlay' && s.players.some(p => !p.finish) && (!me || !!me.finish || !!v.r.players[v.ctx.uid]?.cpu);
+}
+function spectTarget(v, s) {
+  let me = s.players.find(p => p.id === v.ctx.uid), others = s.players.filter(p => p !== me), w = others.find(p => p.id === v.watch);
+  // Se chi guardavo arriva, dopo un attimo passo al primo ancora in gara (a meno che l'abbia scelto io).
+  if (!w || (w.finish && v.watchAuto && s.tick * DT - w.finish > 2500)) {
+    let racing = others.filter(p => !p.finish).sort((a, b) => a.z - b.z);
+    w = racing[0] || others[0]; if (w) { v.watch = w.id; v.watchAuto = true }
+  }
+  return w || me;
+}
+function specHud(v, s, on) {
+  v.world.classList.toggle('spectating', on);
+  if (!on) { v.world.querySelector('#lr2-spec')?.classList.remove('open'); return }
+  let r = v.r, w = spectTarget(v, s), nm = v.world.querySelector('#lr2-spec-name');
+  if (w && nm) { let t = (r.players[w.id]?.name || 'Concorrente') + (w.finish ? ' 🏁' : ''); if (nm.textContent !== t) nm.textContent = t; v.world.querySelector('#lr2-spec-bar').style.setProperty('--ink', v.ctx.color(w.id)) }
+  let spec = v.world.querySelector('#lr2-spec'), list = v.world.querySelector('#lr2-spec-list');
+  if (!spec.classList.contains('open') || !list) return;
+  let rows = s.players.filter(p => p.id !== v.ctx.uid).map(p => ({ p, prog: p.finish ? 1 : clamp((START_Z - p.z) / (START_Z - FIN_Z), 0, .999) })).sort((a, b) => b.prog - a.prog);
+  // L'elenco si ricostruisce solo quando cambia l'ordine, così i tocchi non vanno persi.
+  let key = rows.map(x => x.p.id).join('|');
+  if (v.specListKey !== key) { v.specListKey = key; list.innerHTML = rows.map(x => `<button data-id="${esc(x.p.id)}" style="--ink:${v.ctx.color(x.p.id)}"><i></i><span>${esc(r.players[x.p.id]?.name || 'Concorrente')}</span><em></em></button>`).join('') }
+  for (let b of list.children) { let x = rows.find(y => y.p.id === b.dataset.id); if (!x) continue; b.classList.toggle('on', x.p.id === v.watch); let t = x.p.finish ? '🏁' : Math.round(x.prog * 100) + '%', em = b.querySelector('em'); if (em.textContent !== t) em.textContent = t }
+}
 function showBanner(v, text, ms, kind) {
   let b = v.world.querySelector('#lr2-banner'); if (!b) return;
   b.textContent = text; b.className = 'lr2-banner' + (kind ? ' ' + kind : ''); b.style.display = 'block';
@@ -1257,7 +1297,10 @@ function showConclusion(v, rows) {
 function hud(v, s, now) {
   let r = v.r, ctx = v.ctx, m = r.mini, q = sel => v.world.closest('.lr2-wrap')?.querySelector(sel) || v.world.querySelector(sel);
   let set = (sel, val) => { let el = q(sel); if (el && el.textContent !== String(val)) el.textContent = val };
-  let me = s.players.find(p => p.id === ctx.uid), started = now >= m.startsAt;
+  let me = s.players.find(p => p.id === ctx.uid), started = now >= m.startsAt, spect = started && spectating(v, s);
+  specHud(v, s, spect);
+  // Da spettatore posizione, zona e percorso sono quelli del concorrente osservato.
+  let who = spect ? spectTarget(v, s) : me;
   set('#lr2-clock', me?.finish ? fmt(me.finish) : fmt(started ? Math.min(LOG_RACE_MS, now - m.startsAt) : 0));
   set('#lr2-note', m.stage === 'logRaceRecap' ? 'GARA CONCLUSA' : me?.finish ? 'ARRIVATO!' : started ? 'IN GARA' : 'PARTENZA TRA ' + Math.max(0, Math.ceil((m.startsAt - now) / 1000)) + ' s');
   // Conto alla rovescia e tour del percorso
@@ -1265,7 +1308,8 @@ function hud(v, s, now) {
   if (cnt) { let show = left > -.8 && left <= 3.2; cnt.style.display = show ? 'grid' : 'none'; let txt = left > 0 ? String(Math.ceil(left)) : 'VIA!'; let sp = cnt.querySelector('span'); if (sp.textContent !== txt) { sp.textContent = txt; if (show) sfx(v, left > 0 ? 'count' : 'go') } }
   let tour = q('#lr2-tour'); if (tour) tour.style.display = left > 3.2 ? 'block' : 'none';
   let rows = s.players.map(p => ({ p, prog: p.finish ? 1 : clamp((START_Z - p.z) / (START_Z - FIN_Z), 0, .999) })).sort((a, b) => (a.p.finish && b.p.finish) ? a.p.finish - b.p.finish : a.p.finish ? -1 : b.p.finish ? 1 : b.prog - a.prog);
-  if (me) {
+  if (who && who !== me) { set('#lr2-pos', (rows.findIndex(x => x.p === who) + 1) + '°'); set('#lr2-pct', Math.round((who.finish ? 1 : clamp((START_Z - who.z) / (START_Z - FIN_Z), 0, 1)) * 100) + '%'); let zi = zoneAt(who.z), zn = ZONES[zi]; set('#lr2-zicon', zn.icon); set('#lr2-zname', zn.name); set('#lr2-znum', 'ZONA ' + (zi + 1) + '/' + ZONES.length) }
+  else if (me) {
     set('#lr2-pos', (rows.findIndex(x => x.p === me) + 1) + '°'); set('#lr2-pct', Math.round((me.finish ? 1 : clamp((START_Z - me.z) / (START_Z - FIN_Z), 0, 1)) * 100) + '%');
     let zi = zoneAt(me.z), zn = ZONES[zi]; set('#lr2-zicon', zn.icon); set('#lr2-zname', zn.name); set('#lr2-znum', 'ZONA ' + (zi + 1) + '/' + ZONES.length);
     let sb = q('#lr2-shove'), cdEl = q('#lr2-cd');
