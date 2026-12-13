@@ -10,84 +10,84 @@ export const MAJORITY_QUESTIONS=[
   ]
  },
  {
-  "cat": "Scelte e situazioni",
-  "q": "Quale situazione ti farebbe più ridere?",
+  "cat": "Fantasia",
+  "q": "Quale animale vorresti poter capire per un giorno?",
   "a": [
-   "Un microfono acceso per sbaglio",
-   "Una caduta buffa in un videogioco",
-   "Un saluto alla persona sbagliata"
+   "Gatto",
+   "Cane",
+   "Piccione"
   ]
  },
  {
-  "cat": "Scelte e situazioni",
-  "q": "Quale personaggio vorresti come compagno di squadra?",
+  "cat": "Fantasia",
+  "q": "Quale creatura vorresti come animale domestico?",
   "a": [
-   "Un mago",
-   "Un robot",
-   "Un detective"
+   "Drago in miniatura",
+   "Unicorno",
+   "Fantasmino gentile"
   ]
  },
  {
-  "cat": "Scelte e situazioni",
-  "q": "Cosa faresti con una giornata completamente libera?",
+  "cat": "Fantasia",
+  "q": "Quale oggetto magico vorresti nello zaino?",
   "a": [
-   "Dormire fino a tardi",
-   "Uscire con gli amici",
-   "Giocare tutto il giorno"
+   "Mantello dell’invisibilità",
+   "Bacchetta magica",
+   "Tasca senza fondo"
   ]
  },
  {
-  "cat": "Scelte e situazioni",
-  "q": "Quale programma televisivo guarderesti con gli amici?",
+  "cat": "Fantasia",
+  "q": "Se potessi viaggiare nel tempo, dove andresti?",
   "a": [
-   "Un talent show",
-   "Un quiz",
-   "Una gara di cucina"
+   "Tra i dinosauri",
+   "Nell’antica Roma",
+   "Tra 500 anni"
   ]
  },
  {
-  "cat": "Scelte e situazioni",
-  "q": "Quale oggetto ti dispiacerebbe di più dimenticare a casa?",
+  "cat": "Fantasia",
+  "q": "In quale mondo vivresti per una settimana?",
   "a": [
-   "Telefono",
-   "Cuffie",
-   "Portafoglio"
+   "Fondale marino",
+   "Città dei giocattoli",
+   "Regno dei dolci"
   ]
  },
  {
-  "cat": "Scelte e situazioni",
-  "q": "Dove preferiresti andare con tutto il gruppo?",
+  "cat": "Fantasia",
+  "q": "Quale compagno vorresti durante un’avventura?",
   "a": [
-   "Luna park",
-   "Sala giochi",
-   "Cinema"
+   "Un robot sarcastico",
+   "Un animale parlante",
+   "Un mago distratto"
   ]
  },
  {
-  "cat": "Scelte e situazioni",
-  "q": "Quale cosa fa passare il tempo più velocemente?",
+  "cat": "Fantasia",
+  "q": "Quale potere sarebbe più imbarazzante avere?",
   "a": [
-   "Chiacchierare",
-   "Giocare",
-   "Ascoltare musica"
+   "Starnutire coriandoli",
+   "Brillare al buio",
+   "Parlare solo in rima"
   ]
  },
  {
-  "cat": "Scelte e situazioni",
-  "q": "Quale stanza vorresti aggiungere a casa?",
+  "cat": "Fantasia",
+  "q": "Quale stanza segreta vorresti dietro una libreria?",
   "a": [
    "Cinema privato",
-   "Sala giochi",
-   "Biblioteca"
+   "Giardino segreto",
+   "Sala giochi"
   ]
  },
  {
-  "cat": "Scelte e situazioni",
-  "q": "Quale animale vorresti come mascotte del gruppo?",
+  "cat": "Fantasia",
+  "q": "Quale capacità vorresti imparare all’istante?",
   "a": [
-   "Capibara",
-   "Gatto",
-   "Pinguino"
+   "Parlare tutte le lingue",
+   "Suonare ogni strumento",
+   "Disegnare benissimo"
   ]
  },
  {
@@ -132,21 +132,21 @@ export const MAJORITY_QUESTIONS=[
   "a": [
    "Pancake",
    "Cornetto",
-   "Toast"
+   "Uova e bacon"
   ]
  },
  {
   "cat": "Cibo",
-  "q": "Quale merenda è più da cinema?",
+  "q": "Quale snack non può mancare a una maratona di film?",
   "a": [
    "Popcorn",
-   "Caramelle",
-   "Patatine"
+   "Nachos",
+   "Caramelle"
   ]
  },
  {
-  "cat": "Scelte e situazioni",
-  "q": "Quale bibita analcolica sceglieresti al cinema?",
+  "cat": "Cibo",
+  "q": "Quale bibita sceglieresti al cinema?",
   "a": [
    "Cola",
    "Tè alla pesca",
@@ -163,12 +163,12 @@ export const MAJORITY_QUESTIONS=[
   ]
  },
  {
-  "cat": "Scelte e situazioni",
-  "q": "Quale frutto sceglieresti tra questi tre?",
+  "cat": "Cibo",
+  "q": "Quale cibo è impossibile da mangiare con eleganza?",
   "a": [
-   "Fragole",
-   "Anguria",
-   "Mango"
+   "Spaghetti",
+   "Hamburger enorme",
+   "Gelato che cola"
   ]
  },
  {
@@ -181,57 +181,48 @@ export const MAJORITY_QUESTIONS=[
   ]
  },
  {
-  "cat": "Viaggi",
-  "q": "Dove vorresti passare un pomeriggio libero?",
+  "cat": "Cibo",
+  "q": "Cosa mangeresti alle tre di notte?",
   "a": [
-   "Lago",
-   "Parco divertimenti",
-   "Centro città"
+   "Kebab",
+   "Pizza fredda",
+   "Cornetto caldo"
   ]
  },
  {
-  "cat": "Scelte e situazioni",
-  "q": "Dove preferiresti passare una settimana di vacanza?",
+  "cat": "Cibo",
+  "q": "Quale abbinamento strano avresti il coraggio di provare?",
+  "a": [
+   "Pizza con l’ananas",
+   "Patatine nel gelato",
+   "Nutella e formaggio"
+  ]
+ },
+ {
+  "cat": "Cibo",
+  "q": "Quale piatto ordineresti a una festa?",
+  "a": [
+   "Pizza",
+   "Sushi",
+   "Hamburger"
+  ]
+ },
+ {
+  "cat": "Cibo",
+  "q": "Quale merenda vorresti dopo una lunga partita?",
+  "a": [
+   "Gelato",
+   "Toast",
+   "Frutta"
+  ]
+ },
+ {
+  "cat": "Viaggi",
+  "q": "Dove passeresti una settimana di vacanza?",
   "a": [
    "Mare",
    "Grande città",
    "Montagna"
-  ]
- },
- {
-  "cat": "Scelte e situazioni",
-  "q": "Cosa ti piace di più ricordare di una vacanza?",
-  "a": [
-   "Le foto",
-   "Le battute",
-   "I posti visitati"
-  ]
- },
- {
-  "cat": "Viaggi",
-  "q": "Quale vacanza sarebbe più rilassante?",
-  "a": [
-   "Montagna",
-   "Mare",
-   "Campagna"
-  ]
- },
- {
-  "cat": "Viaggi",
-  "q": "Quale museo visiteresti per primo?",
-  "a": [
-   "Scienze",
-   "Cinema",
-   "Videogiochi"
-  ]
- },
- {
-  "cat": "Scelte e situazioni",
-  "q": "Quale attrazione sceglieresti per prima in un luna park?",
-  "a": [
-   "Ruota panoramica",
-   "Montagne russe",
-   "Autoscontro"
   ]
  },
  {
@@ -244,17 +235,8 @@ export const MAJORITY_QUESTIONS=[
   ]
  },
  {
-  "cat": "Scelte e situazioni",
-  "q": "Cosa preferiresti fare durante un viaggio in treno?",
-  "a": [
-   "Ascoltare musica",
-   "Guardare il paesaggio",
-   "Chiacchierare"
-  ]
- },
- {
   "cat": "Viaggi",
-  "q": "Quale luogo preferiresti in una giornata di pioggia?",
+  "q": "Dove andresti in una giornata di pioggia?",
   "a": [
    "Cinema",
    "Museo",
@@ -262,21 +244,84 @@ export const MAJORITY_QUESTIONS=[
   ]
  },
  {
-  "cat": "Scelte e situazioni",
-  "q": "Quale posto sarebbe più bello per una foto di gruppo?",
+  "cat": "Viaggi",
+  "q": "Cosa fai durante un lungo viaggio in treno?",
   "a": [
-   "Spiaggia al tramonto",
-   "Piazza illuminata",
-   "Belvedere in montagna"
+   "Dormo",
+   "Guardo il paesaggio",
+   "Chiacchiero"
   ]
  },
  {
-  "cat": "Scelte e situazioni",
-  "q": "Quale mappa vorresti davvero vedere in Star Party?",
+  "cat": "Viaggi",
+  "q": "Quale attrazione proveresti per prima al luna park?",
   "a": [
-   "Parco acquatico",
-   "Castello infestato",
-   "Città futuristica"
+   "Ruota panoramica",
+   "Montagne russe",
+   "Autoscontro"
+  ]
+ },
+ {
+  "cat": "Viaggi",
+  "q": "Quale fenomeno vorresti vedere dal vivo?",
+  "a": [
+   "Aurora boreale",
+   "Eclissi",
+   "Pioggia di stelle cadenti"
+  ]
+ },
+ {
+  "cat": "Viaggi",
+  "q": "Con quale mezzo partiresti con tutto il gruppo?",
+  "a": [
+   "Camper",
+   "Nave da crociera",
+   "Treno notturno"
+  ]
+ },
+ {
+  "cat": "Viaggi",
+  "q": "Cosa non può mancare in valigia?",
+  "a": [
+   "Caricabatterie",
+   "Costume",
+   "Snack di scorta"
+  ]
+ },
+ {
+  "cat": "Viaggi",
+  "q": "Quale museo visiteresti per primo?",
+  "a": [
+   "Scienze",
+   "Cinema",
+   "Videogiochi"
+  ]
+ },
+ {
+  "cat": "Viaggi",
+  "q": "Quale vacanza sarebbe la più disastrosa?",
+  "a": [
+   "Campeggio sotto la pioggia",
+   "Crociera col mal di mare",
+   "Hotel senza Wi-Fi"
+  ]
+ },
+ {
+  "cat": "Viaggi",
+  "q": "Dove fareste la foto di gruppo più bella?",
+  "a": [
+   "Spiaggia al tramonto",
+   "Piazza illuminata",
+   "Cima di una montagna"
+  ]
+ },
+ {
+  "cat": "Viaggi",
+  "q": "Cosa fai per primo appena arrivi al mare?",
+  "a": [
+   "Tuffo subito",
+   "Sdraio e relax",
+   "Gelato"
   ]
  },
  {
@@ -298,53 +343,71 @@ export const MAJORITY_QUESTIONS=[
   ]
  },
  {
-  "cat": "Scelte e situazioni",
+  "cat": "Videogiochi",
   "q": "Cosa ti dà più soddisfazione in un gioco?",
   "a": [
-   "Una vittoria all’ultimo secondo",
-   "Un record personale",
-   "Un premio raro"
-  ]
- },
- {
-  "cat": "Scelte e situazioni",
-  "q": "Quale ambientazione sarebbe più divertente per una gara?",
-  "a": [
-   "Una fabbrica di dolci",
-   "Una stazione spaziale",
-   "Una città gigante"
-  ]
- },
- {
-  "cat": "Scelte e situazioni",
-  "q": "Quale genere di gioco sceglieresti per giocare da solo?",
-  "a": [
-   "Avventura",
-   "Puzzle",
-   "Simulazione"
-  ]
- },
- {
-  "cat": "Scelte e situazioni",
-  "q": "Cosa sceglieresti in una corsa virtuale?",
-  "a": [
-   "Partire in vantaggio",
-   "Avere un turbo extra",
-   "Evitare un ostacolo"
+   "Vincere all’ultimo secondo",
+   "Battere il tuo record",
+   "Trovare un premio raro"
   ]
  },
  {
   "cat": "Videogiochi",
-  "q": "Quale modalità sceglieresti per una serata?",
+  "q": "Quale ambientazione sarebbe perfetta per una gara?",
   "a": [
-   "Party",
-   "Sopravvivenza",
-   "Scalata"
+   "Fabbrica di dolci",
+   "Stazione spaziale",
+   "Città gigante"
   ]
  },
  {
-  "cat": "Scelte e situazioni",
-  "q": "Dove sarebbe più divertente giocare a nascondino virtuale?",
+  "cat": "Videogiochi",
+  "q": "Qual è la cosa più frustrante in un videogioco?",
+  "a": [
+   "Perdere il salvataggio",
+   "Il livello sott’acqua",
+   "Il caricamento infinito"
+  ]
+ },
+ {
+  "cat": "Videogiochi",
+  "q": "Quale compagno di squadra online è il peggiore?",
+  "a": [
+   "Quello che non parla mai",
+   "Quello che urla sempre",
+   "Quello che esce a metà"
+  ]
+ },
+ {
+  "cat": "Videogiochi",
+  "q": "Cosa fai quando perdi una partita?",
+  "a": [
+   "Rivincita subito",
+   "Do la colpa al controller",
+   "Faccio finta di niente"
+  ]
+ },
+ {
+  "cat": "Videogiochi",
+  "q": "Quale mondo di gioco visiteresti con gli amici?",
+  "a": [
+   "Città futuristica",
+   "Parco divertimenti enorme",
+   "Regno fantasy"
+  ]
+ },
+ {
+  "cat": "Videogiochi",
+  "q": "Quale mappa vorresti davvero vedere in Star Party?",
+  "a": [
+   "Parco acquatico",
+   "Castello infestato",
+   "Città futuristica"
+  ]
+ },
+ {
+  "cat": "Videogiochi",
+  "q": "Dove sarebbe più divertente giocare a nascondino?",
   "a": [
    "Centro commerciale",
    "Museo",
@@ -352,12 +415,39 @@ export const MAJORITY_QUESTIONS=[
   ]
  },
  {
-  "cat": "Scelte e situazioni",
+  "cat": "Videogiochi",
   "q": "Quale sfida cooperativa preferiresti?",
   "a": [
-   "Escape room virtuale",
+   "Escape room",
    "Corsa a staffetta",
    "Quiz a squadre"
+  ]
+ },
+ {
+  "cat": "Videogiochi",
+  "q": "Quale mascotte vorresti per una nuova modalità?",
+  "a": [
+   "Pinguino con la corona",
+   "Robot ballerino",
+   "Gatto magico"
+  ]
+ },
+ {
+  "cat": "Videogiochi",
+  "q": "Cosa rende indimenticabile un videogioco?",
+  "a": [
+   "I personaggi",
+   "La colonna sonora",
+   "Il finale"
+  ]
+ },
+ {
+  "cat": "Videogiochi",
+  "q": "Quale scusa daresti dopo una sconfitta?",
+  "a": [
+   "Il controller non andava",
+   "Avevo il sole negli occhi",
+   "Vi ho lasciato vincere"
   ]
  },
  {
@@ -374,26 +464,17 @@ export const MAJORITY_QUESTIONS=[
   "q": "Quale tema avrebbe la festa più divertente?",
   "a": [
    "Anni 80",
-   "Spazio",
-   "Cartoni"
+   "Pigiama party",
+   "Cartoni animati"
   ]
  },
  {
   "cat": "Amici",
-  "q": "Quale gioco da tavolo è più adatto a una serata?",
+  "q": "Quale gioco è perfetto per una serata?",
   "a": [
    "Quiz",
    "Disegno",
    "Mimo"
-  ]
- },
- {
-  "cat": "Scelte e situazioni",
-  "q": "Quale regalo ti farebbe più piacere ricevere?",
-  "a": [
-   "Un gioco",
-   "Un biglietto per un concerto",
-   "Un regalo fatto a mano"
   ]
  },
  {
@@ -403,15 +484,6 @@ export const MAJORITY_QUESTIONS=[
    "Karaoke",
    "Mimo",
    "Disegni a occhi chiusi"
-  ]
- },
- {
-  "cat": "Scelte e situazioni",
-  "q": "Quale attività provereste per divertirvi insieme?",
-  "a": [
-   "Karaoke",
-   "Gara di disegno",
-   "Quiz musicale"
   ]
  },
  {
@@ -434,11 +506,11 @@ export const MAJORITY_QUESTIONS=[
  },
  {
   "cat": "Amici",
-  "q": "Quale cosa rende più bella una festa?",
+  "q": "Cosa rende davvero bella una festa?",
   "a": [
-   "Musica",
-   "Giochi",
-   "Decorazioni"
+   "La musica",
+   "I giochi",
+   "Il cibo"
   ]
  },
  {
@@ -447,336 +519,21 @@ export const MAJORITY_QUESTIONS=[
   "a": [
    "Commedia",
    "Animazione",
-   "Avventura"
+   "Horror"
   ]
  },
  {
-  "cat": "Arte e spettacolo",
-  "q": "Quale strumento musicale vorresti saper suonare?",
-  "a": [
-   "Pianoforte",
-   "Chitarra",
-   "Batteria"
-  ]
- },
- {
-  "cat": "Arte e spettacolo",
-  "q": "Quale spettacolo vorresti vedere?",
-  "a": [
-   "Magia",
-   "Musical",
-   "Circo acrobatico"
-  ]
- },
- {
-  "cat": "Scelte e situazioni",
-  "q": "Quale spettacolo seguiresti in prima fila?",
-  "a": [
-   "Un concerto",
-   "Un musical",
-   "Una commedia"
-  ]
- },
- {
-  "cat": "Arte e spettacolo",
-  "q": "Quale genere musicale mette più voglia di ballare?",
-  "a": [
-   "Pop",
-   "Funk",
-   "Dance"
-  ]
- },
- {
-  "cat": "Scelte e situazioni",
-  "q": "Quale tipo di video guarderesti più volentieri?",
-  "a": [
-   "Clip divertenti",
-   "Video di viaggi",
-   "Gameplay"
-  ]
- },
- {
-  "cat": "Scelte e situazioni",
-  "q": "Quale hobby proveresti per una settimana?",
-  "a": [
-   "Fotografia",
-   "Cucina",
-   "Disegno"
-  ]
- },
- {
-  "cat": "Scelte e situazioni",
-  "q": "Quale storia ti incuriosisce di più?",
-  "a": [
-   "Un mistero da risolvere",
-   "Un viaggio nel tempo",
-   "Una commedia"
-  ]
- },
- {
-  "cat": "Scelte e situazioni",
-  "q": "Quale programma seguiresti ogni settimana?",
-  "a": [
-   "Quiz",
-   "Talent musicale",
-   "Reality di avventura"
-  ]
- },
- {
-  "cat": "Arte e spettacolo",
-  "q": "Quale evento musicale visiteresti?",
-  "a": [
-   "Concerto all’aperto",
-   "Orchestra cinematografica",
-   "Festival di band"
-  ]
- },
- {
-  "cat": "Scelte e situazioni",
-  "q": "Cosa scegli per primo quando personalizzi un personaggio?",
-  "a": [
-   "I vestiti",
-   "I colori",
-   "Gli accessori"
-  ]
- },
- {
-  "cat": "Scelte e situazioni",
-  "q": "Quale periodo dell’anno preferisci?",
-  "a": [
-   "Le vacanze estive",
-   "Le feste invernali",
-   "La primavera"
-  ]
- },
- {
-  "cat": "Preferenze",
-  "q": "Quale momento della giornata è più piacevole?",
-  "a": [
-   "Mattina",
-   "Pomeriggio",
-   "Sera"
-  ]
- },
- {
-  "cat": "Preferenze",
-  "q": "Quale suono è più rilassante?",
-  "a": [
-   "Pioggia",
-   "Onde",
-   "Vento tra gli alberi"
-  ]
- },
- {
-  "cat": "Scelte e situazioni",
-  "q": "Quale colore sceglieresti per la tua postazione in un talent show?",
-  "a": [
-   "Viola",
-   "Blu",
-   "Verde"
-  ]
- },
- {
-  "cat": "Preferenze",
-  "q": "Quale attività preferiresti in una domenica libera?",
-  "a": [
-   "Leggere",
-   "Giocare",
-   "Uscire"
-  ]
- },
- {
-  "cat": "Scelte e situazioni",
-  "q": "Quale atmosfera preferisci in camera?",
-  "a": [
-   "Luci colorate",
-   "Luce naturale",
-   "Luci soffuse"
-  ]
- },
- {
-  "cat": "Preferenze",
-  "q": "Quale giorno libero è più bello?",
-  "a": [
-   "Venerdì",
-   "Sabato",
-   "Domenica"
-  ]
- },
- {
-  "cat": "Scelte e situazioni",
-  "q": "Quale ricordo conserveresti più volentieri?",
-  "a": [
-   "Una foto stampata",
-   "Un biglietto di un concerto",
-   "Un regalo di un amico"
-  ]
- },
- {
-  "cat": "Scelte e situazioni",
-  "q": "Quale gioco sceglieresti per allenare la memoria?",
-  "a": [
-   "Carte",
-   "Quiz musicale",
-   "Osservazione delle immagini"
-  ]
- },
- {
-  "cat": "Preferenze",
-  "q": "Quale meteo sceglieresti per una giornata in casa?",
-  "a": [
-   "Pioggia",
-   "Neve",
-   "Sole"
-  ]
- },
- {
-  "cat": "Scelte e situazioni",
-  "q": "Quale capacità vorresti imparare istantaneamente?",
-  "a": [
-   "Parlare tutte le lingue",
-   "Suonare ogni strumento",
-   "Disegnare benissimo"
-  ]
- },
- {
-  "cat": "Scelte impossibili",
-  "q": "Quale stanza segreta vorresti dietro una libreria?",
-  "a": [
-   "Cinema",
-   "Giardino",
-   "Sala giochi"
-  ]
- },
- {
-  "cat": "Scelte e situazioni",
-  "q": "Quale piccola cosa rende migliore una giornata?",
-  "a": [
-   "Un messaggio divertente",
-   "Una bella canzone",
-   "Una sorpresa"
-  ]
- },
- {
-  "cat": "Scelte e situazioni",
-  "q": "Quale momento vorresti rivivere al rallentatore?",
-  "a": [
-   "Una vittoria in un gioco",
-   "Un concerto",
-   "Una sorpresa di compleanno"
-  ]
- },
- {
-  "cat": "Scelte e situazioni",
-  "q": "Quale cosa vorresti non dover più aspettare?",
-  "a": [
-   "Il caricamento dei giochi",
-   "La consegna dei pacchi",
-   "La fila alla cassa"
-  ]
- },
- {
-  "cat": "Scelte e situazioni",
-  "q": "Quale scelta sarebbe più difficile per il gruppo?",
-  "a": [
-   "Dove mangiare",
-   "Cosa guardare",
-   "A cosa giocare"
-  ]
- },
- {
-  "cat": "Scelte e situazioni",
-  "q": "Quale ambientazione sceglieresti per una festa a tema?",
-  "a": [
-   "Discoteca anni 80",
-   "Cinema",
-   "Mondo dei videogiochi"
-  ]
- },
- {
-  "cat": "Scelte e situazioni",
-  "q": "Quale fenomeno vorresti vedere dal vivo?",
-  "a": [
-   "Aurora boreale",
-   "Eclissi",
-   "Pioggia di stelle cadenti"
-  ]
- },
- {
-  "cat": "Scelte e situazioni",
-  "q": "Quale sorpresa vorresti trovare in una scatola misteriosa?",
-  "a": [
-   "Un biglietto per un viaggio",
-   "Un gioco raro",
-   "Un oggetto personalizzato"
-  ]
- },
- {
-  "cat": "Scelte e situazioni",
-  "q": "Quale ricordo vorresti poter rivedere come un film?",
-  "a": [
-   "Una festa",
-   "Una vacanza",
-   "Una serata tra amici"
-  ]
- },
- {
-  "cat": "Preferenze e scelte",
-  "q": "Quale sarebbe il modo migliore di passare una serata?",
-  "a": [
-   "Film",
-   "Videogiochi",
-   "Karaoke"
-  ]
- },
- {
-  "cat": "Preferenze e scelte",
-  "q": "Quale snack sceglieresti per una maratona di film?",
-  "a": [
-   "Popcorn",
-   "Nachos",
-   "Biscotti"
-  ]
- },
- {
-  "cat": "Preferenze e scelte",
-  "q": "Quale app sarebbe più difficile da sostituire per una settimana?",
-  "a": [
-   "Musica",
-   "Messaggi",
-   "Video"
-  ]
- },
- {
-  "cat": "Preferenze e scelte",
-  "q": "Quale animale vorresti poter capire per un giorno?",
-  "a": [
-   "Gatto",
-   "Cane",
-   "Delfino"
-  ]
- },
- {
-  "cat": "Preferenze e scelte",
-  "q": "Quale genere di gioco è più divertente con gli amici?",
-  "a": [
-   "Party game",
-   "Cooperativo",
-   "Mistero"
-  ]
- },
- {
-  "cat": "Preferenze e scelte",
-  "q": "Quale sarebbe il miglior premio per un torneo tra amici?",
+  "cat": "Amici",
+  "q": "Quale sarebbe il premio migliore per un torneo tra amici?",
   "a": [
    "Trofeo personalizzato",
-   "Serata pizza",
+   "Serata pizza pagata",
    "Medaglie buffe"
   ]
  },
  {
-  "cat": "Preferenze e scelte",
-  "q": "Quale esperienza sceglieresti per un compleanno?",
+  "cat": "Amici",
+  "q": "Come festeggeresti un compleanno?",
   "a": [
    "Parco divertimenti",
    "Escape room",
@@ -784,61 +541,16 @@ export const MAJORITY_QUESTIONS=[
   ]
  },
  {
-  "cat": "Preferenze e scelte",
-  "q": "Quale potere useresti per un giorno?",
+  "cat": "Amici",
+  "q": "Quale scelta fa litigare di più il gruppo?",
   "a": [
-   "Volare",
-   "Teletrasportarti",
-   "Parlare con gli animali"
+   "Dove mangiare",
+   "Cosa guardare",
+   "A cosa giocare"
   ]
  },
  {
-  "cat": "Preferenze e scelte",
-  "q": "Quale sfida televisiva proveresti?",
-  "a": [
-   "Quiz",
-   "Cucina",
-   "Talento"
-  ]
- },
- {
-  "cat": "Preferenze e scelte",
-  "q": "Quale cosa preferiresti imparare in un pomeriggio?",
-  "a": [
-   "Suonare una canzone",
-   "Fare un dolce",
-   "Disegnare un personaggio"
-  ]
- },
- {
-  "cat": "Preferenze e scelte",
-  "q": "Quale ambientazione sceglieresti per un film d’avventura?",
-  "a": [
-   "Giungla",
-   "Spazio",
-   "Città misteriosa"
-  ]
- },
- {
-  "cat": "Scelte e situazioni",
-  "q": "Quale sarebbe la reazione più divertente dopo una sconfitta in un gioco?",
-  "a": [
-   "Un discorso drammatico",
-   "Una risata",
-   "Una finta conferenza stampa"
-  ]
- },
- {
-  "cat": "Preferenze e scelte",
-  "q": "Quale festa a tema sarebbe più divertente?",
-  "a": [
-   "Pigiama party",
-   "Cartoni animati",
-   "Disco"
-  ]
- },
- {
-  "cat": "Preferenze e scelte",
+  "cat": "Amici",
   "q": "Quale modo di comunicare sarebbe più buffo per un’ora?",
   "a": [
    "Solo mimi",
@@ -847,89 +559,98 @@ export const MAJORITY_QUESTIONS=[
   ]
  },
  {
-  "cat": "Scelte e situazioni",
-  "q": "Quale compagno virtuale vorresti durante un’avventura?",
+  "cat": "Amici",
+  "q": "Quale reazione a una sconfitta è la più divertente?",
   "a": [
-   "Un robot sarcastico",
-   "Un animale parlante",
-   "Un mago distratto"
+   "Discorso drammatico",
+   "Risata isterica",
+   "Finta conferenza stampa"
   ]
  },
  {
-  "cat": "Preferenze e scelte",
-  "q": "Quale piatto ordineresti a una festa?",
+  "cat": "Amici",
+  "q": "In macchina, chi sceglie la musica?",
   "a": [
-   "Pizza",
-   "Sushi",
-   "Hamburger"
+   "Chi guida",
+   "Chi sta davanti",
+   "Si litiga ogni volta"
   ]
  },
  {
-  "cat": "Preferenze e scelte",
-  "q": "Quale attività fareste in un pomeriggio di sole?",
+  "cat": "Spettacolo",
+  "q": "Quale strumento musicale vorresti saper suonare?",
   "a": [
-   "Minigolf",
-   "Picnic",
-   "Giro in bici"
+   "Pianoforte",
+   "Chitarra",
+   "Batteria"
   ]
  },
  {
-  "cat": "Scelte e situazioni",
-  "q": "Quale luogo sceglieresti per una sfida di gruppo virtuale?",
+  "cat": "Spettacolo",
+  "q": "Quale spettacolo vorresti vedere in prima fila?",
   "a": [
-   "Un luna park",
-   "Una nave da crociera",
-   "Uno studio televisivo"
+   "Magia",
+   "Musical",
+   "Circo acrobatico"
   ]
  },
  {
-  "cat": "Preferenze e scelte",
-  "q": "Quale cosa dovrebbe avere una sala giochi perfetta?",
+  "cat": "Spettacolo",
+  "q": "Quale genere musicale mette più voglia di ballare?",
   "a": [
-   "Giochi da tavolo",
-   "Console",
-   "Cabinati arcade"
+   "Pop",
+   "Reggaeton",
+   "Dance"
   ]
  },
  {
-  "cat": "Preferenze e scelte",
-  "q": "Quale sfida sceglierebbe il gruppo?",
+  "cat": "Spettacolo",
+  "q": "Quale tipo di video guarderesti per ore?",
   "a": [
-   "Indovina la canzone",
-   "Indovina il film",
-   "Indovina il disegno"
+   "Clip divertenti",
+   "Video di viaggi",
+   "Gameplay"
   ]
  },
  {
-  "cat": "Preferenze e scelte",
-  "q": "Quale sorpresa vorresti in una scatola regalo?",
+  "cat": "Spettacolo",
+  "q": "Quale programma TV guarderesti con gli amici?",
   "a": [
-   "Biglietti per un evento",
-   "Gioco nuovo",
-   "Dolci"
+   "Talent show",
+   "Quiz",
+   "Gara di cucina"
   ]
  },
  {
-  "cat": "Preferenze e scelte",
-  "q": "Quale genere di cartone preferisci?",
+  "cat": "Spettacolo",
+  "q": "A quale programma parteciperesti?",
   "a": [
-   "Commedia",
-   "Fantasy",
-   "Avventura"
+   "Quiz a premi",
+   "Gara di cucina",
+   "Reality su un’isola"
   ]
  },
  {
-  "cat": "Preferenze e scelte",
-  "q": "Quale merenda vorresti dopo una lunga partita?",
+  "cat": "Spettacolo",
+  "q": "Quale storia ti incuriosisce di più?",
   "a": [
-   "Gelato",
-   "Toast",
-   "Frutta"
+   "Un mistero da risolvere",
+   "Un viaggio nel tempo",
+   "Una storia d’amore"
   ]
  },
  {
-  "cat": "Preferenze e scelte",
-  "q": "Quale sarebbe il miglior tema di una playlist?",
+  "cat": "Spettacolo",
+  "q": "Quale evento musicale non vorresti perdere?",
+  "a": [
+   "Concerto all’aperto",
+   "Orchestra di colonne sonore",
+   "Festival di band"
+  ]
+ },
+ {
+  "cat": "Spettacolo",
+  "q": "Quale tema per la playlist perfetta?",
   "a": [
    "Canzoni da ballare",
    "Colonne sonore",
@@ -937,43 +658,259 @@ export const MAJORITY_QUESTIONS=[
   ]
  },
  {
-  "cat": "Scelte e situazioni",
-  "q": "Quale mascotte vorresti per una nuova modalità?",
+  "cat": "Spettacolo",
+  "q": "Quale finale di film ti fa più arrabbiare?",
   "a": [
-   "Un pinguino con la corona",
-   "Un robot ballerino",
-   "Un gatto magico"
+   "Era tutto un sogno",
+   "Il cattivo scappa",
+   "Finisce col seguito mai uscito"
   ]
  },
  {
-  "cat": "Preferenze e scelte",
-  "q": "Quale attività preferiresti durante una vacanza al mare?",
+  "cat": "Spettacolo",
+  "q": "Cosa vorresti imparare in un pomeriggio?",
   "a": [
-   "Nuotare",
-   "Passeggiare",
-   "Giocare sulla spiaggia"
+   "Suonare una canzone",
+   "Fare un dolce",
+   "Fare un trucco di magia"
   ]
  },
  {
-  "cat": "Preferenze e scelte",
-  "q": "Quale cosa rende più memorabile un gioco?",
+  "cat": "Spettacolo",
+  "q": "Quale hobby proveresti per una settimana?",
   "a": [
-   "Personaggi",
-   "Colonna sonora",
-   "Meccaniche"
+   "Fotografia",
+   "Cucina",
+   "Disegno"
   ]
  },
  {
-  "cat": "Scelte e situazioni",
-  "q": "Quale mondo di gioco visiteresti con gli amici?",
+  "cat": "Vita quotidiana",
+  "q": "Quale oggetto ti dispiacerebbe di più dimenticare a casa?",
   "a": [
-   "Una città futuristica",
-   "Un enorme parco divertimenti",
-   "Un regno fantasy"
+   "Telefono",
+   "Cuffie",
+   "Portafoglio"
   ]
  },
  {
-  "cat": "Scelte e situazioni",
+  "cat": "Vita quotidiana",
+  "q": "Cosa fa passare il tempo più velocemente?",
+  "a": [
+   "Chiacchierare",
+   "Giocare",
+   "Ascoltare musica"
+  ]
+ },
+ {
+  "cat": "Vita quotidiana",
+  "q": "Quale cosa sparisce sempre quando serve?",
+  "a": [
+   "Penna",
+   "Calzino",
+   "Caricatore"
+  ]
+ },
+ {
+  "cat": "Vita quotidiana",
+  "q": "Quale rumore del mattino è il peggiore?",
+  "a": [
+   "La sveglia",
+   "Il trapano del vicino",
+   "Una notifica alle 6"
+  ]
+ },
+ {
+  "cat": "Vita quotidiana",
+  "q": "Quale momento della giornata è il più bello?",
+  "a": [
+   "Mattina",
+   "Pomeriggio",
+   "Sera"
+  ]
+ },
+ {
+  "cat": "Vita quotidiana",
+  "q": "Quale giorno della settimana è il migliore?",
+  "a": [
+   "Venerdì",
+   "Sabato",
+   "Domenica"
+  ]
+ },
+ {
+  "cat": "Vita quotidiana",
+  "q": "Quale tempo è perfetto per restare in casa?",
+  "a": [
+   "Pioggia",
+   "Neve",
+   "Temporale"
+  ]
+ },
+ {
+  "cat": "Vita quotidiana",
+  "q": "Cosa vorresti non dover più aspettare?",
+  "a": [
+   "Il caricamento dei giochi",
+   "I pacchi in consegna",
+   "La fila alla cassa"
+  ]
+ },
+ {
+  "cat": "Vita quotidiana",
+  "q": "Senza quale app non sopravvivresti una settimana?",
+  "a": [
+   "Musica",
+   "Messaggi",
+   "Video"
+  ]
+ },
+ {
+  "cat": "Vita quotidiana",
+  "q": "Quale faccenda di casa è la peggiore?",
+  "a": [
+   "Lavare i piatti",
+   "Stirare",
+   "Pulire il bagno"
+  ]
+ },
+ {
+  "cat": "Vita quotidiana",
+  "q": "Quale piccola cosa ti migliora la giornata?",
+  "a": [
+   "Un messaggio divertente",
+   "Una bella canzone",
+   "Una sorpresa"
+  ]
+ },
+ {
+  "cat": "Vita quotidiana",
+  "q": "Quale periodo dell’anno preferisci?",
+  "a": [
+   "Le vacanze estive",
+   "Le feste invernali",
+   "La primavera"
+  ]
+ },
+ {
+  "cat": "Vita quotidiana",
+  "q": "Quale scusa per il ritardo è più credibile?",
+  "a": [
+   "C’era traffico",
+   "Non trovavo le chiavi",
+   "Il gatto mi bloccava"
+  ]
+ },
+ {
+  "cat": "Vita quotidiana",
+  "q": "Dove ti addormenti più facilmente?",
+  "a": [
+   "Sul divano",
+   "In treno",
+   "Al cinema"
+  ]
+ },
+ {
+  "cat": "Scelte impossibili",
+  "q": "Senza cosa sarebbe più dura vivere per un mese?",
+  "a": [
+   "Musica",
+   "Pizza",
+   "Internet"
+  ]
+ },
+ {
+  "cat": "Scelte impossibili",
+  "q": "Cosa sceglieresti per sempre?",
+  "a": [
+   "Sempre estate",
+   "Sempre Natale",
+   "Sempre weekend"
+  ]
+ },
+ {
+  "cat": "Scelte impossibili",
+  "q": "Quale animale vorresti come mascotte del gruppo?",
+  "a": [
+   "Capibara",
+   "Gatto",
+   "Pinguino"
+  ]
+ },
+ {
+  "cat": "Scelte impossibili",
+  "q": "Quale situazione ti farebbe più ridere?",
+  "a": [
+   "Un microfono acceso per sbaglio",
+   "Una caduta buffa in diretta",
+   "Un saluto alla persona sbagliata"
+  ]
+ },
+ {
+  "cat": "Scelte impossibili",
+  "q": "Chi vorresti come compagno di squadra?",
+  "a": [
+   "Un mago",
+   "Un robot",
+   "Un detective"
+  ]
+ },
+ {
+  "cat": "Scelte impossibili",
+  "q": "Cosa faresti con una giornata completamente libera?",
+  "a": [
+   "Dormire fino a tardi",
+   "Uscire con gli amici",
+   "Giocare tutto il giorno"
+  ]
+ },
+ {
+  "cat": "Scelte impossibili",
+  "q": "Chi vorresti avere a disposizione?",
+  "a": [
+   "Un maggiordomo",
+   "Un autista",
+   "Un cuoco personale"
+  ]
+ },
+ {
+  "cat": "Scelte impossibili",
+  "q": "Cosa vorresti trovare in una scatola misteriosa?",
+  "a": [
+   "Un biglietto per un viaggio",
+   "Un gioco raro",
+   "Una scorta di dolci"
+  ]
+ },
+ {
+  "cat": "Scelte impossibili",
+  "q": "Quale ricordo vorresti rivedere come un film?",
+  "a": [
+   "Una festa",
+   "Una vacanza",
+   "Una serata tra amici"
+  ]
+ },
+ {
+  "cat": "Scelte impossibili",
+  "q": "Quale figuraccia è la peggiore?",
+  "a": [
+   "Messaggio nella chat sbagliata",
+   "Salutare chi non salutava te",
+   "Ridere in un momento serio"
+  ]
+ },
+ {
+  "cat": "Scelte impossibili",
+  "q": "Per un milione di euro, cosa accetteresti?",
+  "a": [
+   "Un anno senza telefono",
+   "Capelli verdi per un anno",
+   "Solo pasta in bianco per un anno"
+  ]
+ },
+ {
+  "cat": "Scelte impossibili",
   "q": "Quale sfida social preferiresti?",
   "a": [
    "Indovinare i meme",
@@ -982,12 +919,75 @@ export const MAJORITY_QUESTIONS=[
   ]
  },
  {
-  "cat": "Preferenze e scelte",
-  "q": "Quale modalità di Star Party giochereste per concludere la serata?",
+  "cat": "Scelte impossibili",
+  "q": "Cosa non può mancare nella sala giochi perfetta?",
   "a": [
-   "Party",
-   "Scalata delle vittorie",
-   "Partita libera"
+   "Console",
+   "Cabinati arcade",
+   "Biliardino"
+  ]
+ },
+ {
+  "cat": "Scelte impossibili",
+  "q": "Quale regalo ti farebbe più piacere?",
+  "a": [
+   "Un videogioco",
+   "Un biglietto per un concerto",
+   "Un regalo fatto a mano"
+  ]
+ },
+ {
+  "cat": "Scelte impossibili",
+  "q": "Quale sfida sceglierebbe il gruppo?",
+  "a": [
+   "Indovina la canzone",
+   "Indovina il film",
+   "Indovina il disegno"
+  ]
+ },
+ {
+  "cat": "Scelte impossibili",
+  "q": "Quale stanza aggiungeresti a casa?",
+  "a": [
+   "Sala karaoke",
+   "Piscina coperta",
+   "Dispensa di dolci infinita"
+  ]
+ },
+ {
+  "cat": "Scelte impossibili",
+  "q": "Quale lavoro faresti per un giorno?",
+  "a": [
+   "Astronauta",
+   "Assaggiatore di gelati",
+   "Guardiano dello zoo"
+  ]
+ },
+ {
+  "cat": "Scelte impossibili",
+  "q": "Cosa fareste in un pomeriggio di sole?",
+  "a": [
+   "Minigolf",
+   "Picnic",
+   "Giro in bici"
+  ]
+ },
+ {
+  "cat": "Scelte impossibili",
+  "q": "Qual è il modo migliore di passare una serata?",
+  "a": [
+   "Film",
+   "Videogiochi",
+   "Karaoke"
+  ]
+ },
+ {
+  "cat": "Scelte impossibili",
+  "q": "Come si chiude una serata di Star Party?",
+  "a": [
+   "Un’altra partita",
+   "Pizza tutti insieme",
+   "Rivincita a un minigioco"
   ]
  },
  {
@@ -1112,12 +1112,12 @@ export const MAJORITY_QUESTIONS=[
  },
  {
   "cat": "SU DI NOI · Chat e internet",
-  "q": "Chi farebbe più screenshot durante una partita?",
+  "q": "Chi uscirebbe dalla chat di gruppo per sbaglio?",
   "kind": "players"
  },
  {
   "cat": "SU DI NOI · Chat e internet",
-  "q": "Chi inizierebbe una conversazione in chat a mezzanotte?",
+  "q": "Chi resterebbe sveglio fino all’alba per finire una serie?",
   "kind": "players"
  },
  {
@@ -1137,7 +1137,7 @@ export const MAJORITY_QUESTIONS=[
  },
  {
   "cat": "SU DI NOI · Chat e internet",
-  "q": "Chi diventerebbe famoso per un modo di dire tutto suo?",
+  "q": "Chi ha più foto di cibo nel telefono?",
   "kind": "players"
  },
  {
@@ -1182,7 +1182,7 @@ export const MAJORITY_QUESTIONS=[
  },
  {
   "cat": "SU DI NOI · Star Party",
-  "q": "Chi sceglierebbe sempre il suo personaggio preferito?",
+  "q": "Chi accuserebbe il dado di essere truccato?",
   "kind": "players"
  },
  {
@@ -1202,7 +1202,7 @@ export const MAJORITY_QUESTIONS=[
  },
  {
   "cat": "SU DI NOI · Situazioni improbabili",
-  "q": "Chi diventerebbe amico del protagonista di un cartone animato?",
+  "q": "Chi sopravvivrebbe più a lungo in un film horror?",
   "kind": "players"
  },
  {
@@ -1227,7 +1227,7 @@ export const MAJORITY_QUESTIONS=[
  },
  {
   "cat": "SU DI NOI · Situazioni improbabili",
-  "q": "Chi inventerebbe una scusa comica per una pianta che non cresce?",
+  "q": "Chi riuscirebbe a bruciare anche un toast?",
   "kind": "players"
  },
  {
@@ -1237,7 +1237,7 @@ export const MAJORITY_QUESTIONS=[
  },
  {
   "cat": "SU DI NOI · Situazioni improbabili",
-  "q": "Chi accetterebbe di cantare la sigla di uno show televisivo?",
+  "q": "Chi canterebbe a squarciagola in macchina?",
   "kind": "players"
  },
  {
@@ -1272,7 +1272,7 @@ export const MAJORITY_QUESTIONS=[
  },
  {
   "cat": "SU DI NOI · Personalità",
-  "q": "Chi farebbe amicizia con il vicino di posto durante un viaggio?",
+  "q": "Chi si perderebbe anche con il navigatore acceso?",
   "kind": "players"
  },
  {
@@ -1327,7 +1327,7 @@ export const MAJORITY_QUESTIONS=[
  },
  {
   "cat": "SU DI NOI · Musica e spettacolo",
-  "q": "Chi inizierebbe a canticchiare senza accorgersene?",
+  "q": "Chi canterebbe una canzone sbagliando tutte le parole, ma convinto?",
   "kind": "players"
  },
  {
@@ -1352,12 +1352,12 @@ export const MAJORITY_QUESTIONS=[
  },
  {
   "cat": "SU DI NOI · Piccoli imprevisti",
-  "q": "Chi farebbe una foto a un gatto incontrato per strada?",
+  "q": "Chi parlerebbe con gli animali come se fossero persone?",
   "kind": "players"
  },
  {
   "cat": "SU DI NOI · Piccoli imprevisti",
-  "q": "Chi sceglierebbe il posto vicino al finestrino prima di tutti?",
+  "q": "Chi ruberebbe le patatine dal piatto degli altri?",
   "kind": "players"
  },
  {
@@ -1372,7 +1372,7 @@ export const MAJORITY_QUESTIONS=[
  },
  {
   "cat": "SU DI NOI · Piccoli imprevisti",
-  "q": "Chi si fermerebbe a guardare un artista di strada?",
+  "q": "Chi spenderebbe tutto il primo giorno dei saldi?",
   "kind": "players"
  },
  {
@@ -1397,7 +1397,7 @@ export const MAJORITY_QUESTIONS=[
  },
  {
   "cat": "SU DI NOI · Amicizia",
-  "q": "Chi ricorderebbe una battuta che avete fatto anni fa?",
+  "q": "Chi piangerebbe guardando un cartone animato?",
   "kind": "players"
  },
  {
@@ -1467,12 +1467,12 @@ export const MAJORITY_QUESTIONS=[
  },
  {
   "cat": "SU DI NOI · Film e fantasia",
-  "q": "Chi sceglierebbe di vivere in un mondo di videogiochi per un giorno?",
+  "q": "Chi cadrebbe per primo in un percorso a ostacoli?",
   "kind": "players"
  },
  {
   "cat": "SU DI NOI · Film e fantasia",
-  "q": "Chi interpreterebbe meglio un presentatore esageratamente drammatico?",
+  "q": "Chi scapperebbe per primo da una casa stregata?",
   "kind": "players"
  },
  {
@@ -1482,7 +1482,7 @@ export const MAJORITY_QUESTIONS=[
  },
  {
   "cat": "SU DI NOI · Film e fantasia",
-  "q": "Chi farebbe la migliore faccia sorpresa davanti a una telecamera?",
+  "q": "Chi urlerebbe più forte sulle montagne russe?",
   "kind": "players"
  },
  {
@@ -1532,7 +1532,7 @@ export const MAJORITY_QUESTIONS=[
  },
  {
   "cat": "SU DI NOI · Sfide tra amici",
-  "q": "Chi sarebbe più bravo a improvvisare una telecronaca di qualcosa di banalissimo?",
+  "q": "Chi barerebbe a un gioco da tavolo senza farsi scoprire?",
   "kind": "players"
  },
  {
