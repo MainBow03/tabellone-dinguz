@@ -1,5 +1,16 @@
 # Registro aggiornamenti — Star Party
 
+## 13 dicembre 2026 — Star Pogo Rush rifatto da zero 🌀
+
+- Nuova corsa 3D sui pogo, due giri, con tre circuiti estratti a caso: Giardino Molleggiato (siepi, pozzanghere e funghi a molla), Tetti al Tramonto (muretti, catrame e trampolini tra i palazzi) e Ghiacciaio Aurora (notte polare, blocchi di ghiaccio e neve alta).
+- Guida più semplice: il pogo avanza da solo, si sterza soltanto. Un solo pulsante SALTA: un tocco = saltino per scavalcare le barriere basse; tenendo premuto la molla si carica e quando la barra diventa VERDE si lascia = SUPER SALTO con turbo. Niente più tempo a ritmo e niente penalità se tieni premuto troppo.
+- Barra della molla molto più chiara: barra grande con le zone SALTINO / SALTO / ⭐ SUPER e una scritta che dice cosa fare, anello che si riempie attorno al pulsante SALTA e un indicatore rotondo sopra il tuo personaggio. Spiegazione dei comandi durante il conto alla rovescia.
+- Oggetti che funzionano davvero: Turbo 🚀, Banana 🍌, Razzo cercatore 🎯, Scudo 🛡️, Fulmine ⚡, Stella ⭐ e Mega molla 🌀, dai cubi ❓ lungo la pista (più forti per chi è indietro).
+- Molle a terra che lanciano gratis, fango che rallenta solo se lo tocchi, frecce gialle prima di ogni barriera.
+- Quando arriva il penultimo compare la schermata CONCLUSIONE, poi la classifica finale. CPU competitive ma battibili; ritratti dei personaggi sopra ogni concorrente.
+- Online: tutti simulano la stessa gara dai comandi di ciascuno (come Star Kart), regole Firebase invariate.
+- Achievement di Pogo aggiornati: 20 super salti in una gara, 12 super salti di fila senza inciampare, arrivo entro 65 secondi.
+
 ## 13 dicembre 2026 — Nuove statistiche, nuovi achievement e lobby rinnovata 🏅
 
 - Lobby ridisegnata (stesse azioni di prima): testata con modalità, giocatori, pronti e minigiochi attivi; codice stanza a forma di biglietto; elenco partecipanti con posto numerato, etichette HOST/CPU/PRONTO e anello "pronti"; sezioni numerate; schede dei minigiochi più compatte in Partita libera.
