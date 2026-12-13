@@ -98,16 +98,26 @@ export const KART_ITEMS = {
   rocket: { icon: '🚀', name: 'Razzo', tip: 'Insegue il kart davanti a te e lo ribalta' },
   shield: { icon: '🛡️', name: 'Scudo', tip: 'Invulnerabile per 8 secondi' },
   bolt: { icon: '⚡', name: 'Fulmine', tip: 'Rimpicciolisce tutti quelli davanti a te' },
-  bomb: { icon: '💣', name: 'Bomba', tip: 'Lanciala in avanti: esplode e colpisce chi è vicino' }
+  bomb: { icon: '💣', name: 'Bomba', tip: 'Lanciala in avanti: esplode e colpisce chi è vicino' },
+  star: { icon: '⭐', name: 'Stella', tip: 'Più veloce per 7 secondi: chi tocchi va in testacoda' },
+  shells: { icon: '🟢', name: 'Triplo guscio verde', tip: 'Tre gusci dritti in avanti che rimbalzano sui muri' },
+  bullet: { icon: '☄️', name: 'Velocità della luce', tip: 'Pilota automatico supersonico: travolgi chi incontri' }
 };
-const ITEM_IDS = ['boost', 'banana', 'triple', 'rocket', 'shield', 'bolt', 'bomb'];
+const KIND_ICON = { banana: '🍌', rocket: '🚀', bomb: '💣', bolt: '⚡', star: '⭐', shell: '🟢', bullet: '☄️' };
+const ITEM_IDS = ['boost', 'banana', 'triple', 'rocket', 'shield', 'bolt', 'bomb', 'star', 'shells', 'bullet'];
 // Probabilità (in base alla posizione: 0 = primo, 1 = ultimo).
-const W_FIRST = [10, 40, 16, 0, 22, 0, 12], W_MID = [26, 10, 14, 24, 10, 0, 16], W_LAST = [30, 2, 8, 26, 8, 18, 8];
+// La Velocità della luce non esce dai pesi: solo 20% per l'ultimo e 5% per il penultimo.
+const W_FIRST = [10, 36, 14, 0, 20, 0, 10, 0, 10, 0], W_MID = [22, 8, 12, 20, 8, 0, 12, 6, 14, 0], W_LAST = [26, 2, 6, 22, 6, 16, 6, 12, 8, 0];
 function pickItem(u, pr) {
   let w = ITEM_IDS.map((_, i) => pr < .5 ? W_FIRST[i] + (W_MID[i] - W_FIRST[i]) * pr * 2 : W_MID[i] + (W_LAST[i] - W_MID[i]) * (pr - .5) * 2);
   let tot = w.reduce((a, b) => a + b, 0), x = u * tot;
   for (let i = 0; i < w.length; i++) { x -= w[i]; if (x < 0) return ITEM_IDS[i] }
   return 'boost';
+}
+function rollItem(u, u2, rank, n) {
+  let light = rank === n - 1 && n > 1 ? .2 : rank === n - 2 && rank > 0 ? .05 : 0;
+  if (u2 < light) return 'bullet';
+  return pickItem(u, n > 1 ? rank / (n - 1) : 0);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -136,7 +146,7 @@ function initial(r) {
         id, i, s: -5 - Math.floor(i / 2) * 5.2, lane: (i % 2 ? 2.6 : -2.6), h: 0, v: 0, ps: 0, pl: 0, mask: 7, prev: 7, cpu: false,
         drift: 0, charge: 0, boost: 0, spin: 0, spinKind: '', shield: 0, shrink: 0, item: '', count: 0, roll: 0, rollItem: '', holdT: 0,
         finish: 0, lap: 0, lapT: [], hitT: -99, hitBy: '', hitKind: '', getT: -99, useT: -99, useKind: '', wallT: -99, padT: -99, mtT: -99, mtLvl: 0, hopT: -99, rampT: -99, air: 0, off: false,
-        skill: a.skill, mul: a.mul, bias: a.bias, aggr: a.aggr, seed: a.seed, box: -1
+        star: 0, bullet: 0, skill: a.skill, mul: a.mul, bias: a.bias, aggr: a.aggr, seed: a.seed, box: -1
       };
     })
   };
@@ -144,7 +154,7 @@ function initial(r) {
 function progress(k) { return k.finish ? 1e9 - k.finish : k.s }
 function order(s) { return [...s.karts].sort((a, b) => progress(b) - progress(a) || a.i - b.i) }
 function hitKart(s, k, kind, by) {
-  if (k.finish) return false;
+  if (k.finish || k.bullet > 0) return false;
   if (k.shield > 0) { k.hitT = s.tick; k.hitKind = 'block'; k.hitBy = by; return false }
   let big = kind === 'rocket' || kind === 'bomb';
   k.spin = big ? 30 : kind === 'bolt' ? 14 : 22; k.spinKind = kind; k.v *= big ? .3 : .45; k.drift = 0; k.charge = 0; k.boost = 0;
@@ -169,7 +179,10 @@ function useItem(r, s, T, k) {
     s.bolt = { tick: s.tick, by: k.id };
   }
   if (it === 'bomb') add({ t: 'bomb', s: k.s + 3, lane: k.lane, v: k.v + 16, fuse: 20, life: 60 });
-  if (it === 'triple' && --k.count > 0) return;
+  if (it === 'star') { k.star = 140; k.v = Math.max(k.v, 29) }
+  if (it === 'bullet') { k.bullet = 90; k.spin = 0; k.drift = 0; k.charge = 0; k.shrink = 0 }
+  if (it === 'shells') add({ t: 'shell', s: k.s + 2.4, lane: k.lane, v: Math.max(k.v + 20, 46), a: clampN(k.h + steerOf(k.mask) * .18, -.55, .55), bounces: 0, life: 110 });
+  if ((it === 'triple' || it === 'shells') && --k.count > 0) return;
   k.item = ''; k.count = 0;
 }
 function step(r, s, T, maps) {
@@ -180,9 +193,10 @@ function step(r, s, T, maps) {
     k.cpu = cpuAt(r, k.id, t);
     if (k.cpu || k.finish) k.mask = cpuMask(r, s, T, k);
     else { let m = maps.get(k.id)?.get(t); if (m !== undefined) k.mask = m }
-    if (k.spin > 0) k.spin--; if (k.boost > 0) k.boost--; if (k.shield > 0) k.shield--; if (k.shrink > 0) k.shrink--; if (k.air > 0) k.air--;
-    if (k.roll > 0 && --k.roll === 0) { k.item = k.rollItem; k.count = k.item === 'triple' ? 3 : 1; k.holdT = t }
-    if ((k.mask & 64) && !(k.prev & 64) && k.spin <= 0) useItem(r, s, T, k);
+    if (k.bullet > 0 && !k.cpu && !k.finish) k.mask = (cpuMask(r, s, T, k) & 15) | (k.mask & 64);
+    if (k.spin > 0) k.spin--; if (k.boost > 0) k.boost--; if (k.shield > 0) k.shield--; if (k.shrink > 0) k.shrink--; if (k.air > 0) k.air--; if (k.star > 0) k.star--; if (k.bullet > 0) k.bullet--;
+    if (k.roll > 0 && --k.roll === 0) { k.item = k.rollItem; k.count = k.item === 'triple' || k.item === 'shells' ? 3 : 1; k.holdT = t }
+    if ((k.mask & 64) && !(k.prev & 64) && k.spin <= 0 && k.bullet <= 0) useItem(r, s, T, k);
   }
   // Fisica (coordinate di pista: s lungo il tracciato, lane di lato, h angolo rispetto alla pista).
   for (let sub = 0; sub < SUB; sub++) {
@@ -194,14 +208,17 @@ function step(r, s, T, maps) {
       if (k.finish) vt = VMAX * .55;
       if (k.drift) vt *= .98;
       if (k.off) vt = Math.min(vt, VOFF);
+      if (k.star > 0) vt = Math.max(vt * 1.12, VMAX * 1.08);
       if (k.boost > 0) vt = VBOOST;
+      if (k.bullet > 0) vt = 44;
       if (k.shrink > 0) vt *= .66;
       if (brake) vt = 3;
       if (k.spin > 0) { k.v *= .955; if (k.v < 2) k.v = 2 }
+      else if (k.bullet > 0) k.v = Math.min(vt, k.v + 40 * SDT);
       else if (k.v < vt) k.v = Math.min(vt, k.v + (brake ? 0 : ACC * (1 - .45 * k.v / VBOOST)) * SDT);
       else k.v = Math.max(vt, k.v - (brake ? 34 : k.off ? 30 : 16) * SDT);
       // Derapata con mini-turbo
-      if (ctrl && driftBtn && !k.drift && (steer > .28 || steer < -.28) && k.v > 13 && !k.finish) { k.drift = steer > 0 ? 1 : -1; k.charge = 0; k.hopT = t }
+      if (ctrl && driftBtn && !k.drift && k.bullet <= 0 && (steer > .28 || steer < -.28) && k.v > 13 && !k.finish) { k.drift = steer > 0 ? 1 : -1; k.charge = 0; k.hopT = t }
       let w = 0;
       if (k.drift) {
         if (!driftBtn || !ctrl || k.v < 10) {
@@ -215,6 +232,7 @@ function step(r, s, T, maps) {
         }
       }
       if (!k.drift && ctrl) w = steer * TURN * clampN(.38 + k.v / 17, .38, 1);
+      if (k.bullet > 0) w *= 1.7;
       if (k.spin > 0) { w = 0; k.h *= .9 }
       let kc = kAt(T, k.s), den = 1 - kc * k.lane; if (den < .4) den = .4;
       let ds = k.v * dcos(k.h) / den;
@@ -232,6 +250,9 @@ function step(r, s, T, maps) {
     for (let a = 0; a < K.length; a++)for (let b = a + 1; b < K.length; b++) {
       let p = K[a], q = K[b], ds = q.s - p.s, dl = q.lane - p.lane;
       if (ds > 2.4 || ds < -2.4 || dl > 1.75 || dl < -1.75) continue;
+      let pp = p.bullet > 0 ? 2 : p.star > 0 ? 1 : 0, qp = q.bullet > 0 ? 2 : q.star > 0 ? 1 : 0;
+      if (pp > qp && q.spin <= 0) hitKart(s, q, pp === 2 ? 'bullet' : 'star', p.id);
+      else if (qp > pp && p.spin <= 0) hitKart(s, p, qp === 2 ? 'bullet' : 'star', q.id);
       let dir = dl > 0 ? 1 : dl < 0 ? -1 : (p.i < q.i ? 1 : -1), push = (1.75 - (dl < 0 ? -dl : dl)) * .5;
       let wp = p.shield > 0 ? .25 : q.shield > 0 ? 1.75 : 1, wq = 2 - wp;
       p.lane -= dir * push * wp; q.lane += dir * push * wq;
@@ -252,7 +273,7 @@ function step(r, s, T, maps) {
         let id = bi * 4 + j, bl = (j - 1.5) * 3.2; if ((s.boxes[id] || 0) > t) continue;
         let dl = k.lane - bl; if (dl > 1.7 || dl < -1.7) continue;
         s.boxes[id] = t + 70;
-        if (!k.item && k.roll <= 0) { let pr = n > 1 ? ranks.indexOf(k) / (n - 1) : 0; k.rollItem = pickItem(roll(r.mini.seed ^ k.seed, t, id), pr); k.roll = 26; k.getT = t }
+        if (!k.item && k.roll <= 0) { let pr = n > 1 ? ranks.indexOf(k) / (n - 1) : 0; k.rollItem = rollItem(roll(r.mini.seed ^ k.seed, t, id), roll(k.seed ^ 0x5bd1e995, t, id), ranks.indexOf(k), n); k.roll = 26; k.getT = t }
       }
     }
     for (let pi = 0; pi < T.def.pads.length; pi++) { let d = pos - T.def.pads[pi] * T.L; if (d < 3 && d > -3 && k.lane < 3.4 && k.lane > -3.4 && k.padT < t - 20) { k.boost = Math.max(k.boost, 22); k.v = Math.max(k.v, 31); k.padT = t } }
@@ -277,6 +298,17 @@ function step(r, s, T, maps) {
       for (let b of s.objs) { if (b.t !== 'banana' || dead.has(b.id)) continue; let d = b.s - o.s, dl = b.lane - o.lane; if (d < 2 && d > -2 && dl < 1.4 && dl > -1.4) { dead.add(b.id); dead.add(o.id); boom(s, o, null); break } }
     } else if (o.t === 'bomb') {
       if (o.fuse > 0) { o.s += o.v * DT / 1000; o.v *= .96; if (--o.fuse === 0) { boom(s, o, dead); dead.add(o.id) } }
+    } else if (o.t === 'shell') {
+      o.ps = o.s; o.s += o.v * dcos(o.a) * DT / 1000; o.lane += o.v * dsin(o.a) * DT / 1000;
+      if (o.lane > WALL - .4 || o.lane < -WALL + .4) { o.lane = o.lane > 0 ? WALL - .4 : -WALL + .4; o.a = -o.a; if (++o.bounces > 5) { dead.add(o.id); continue } }
+      for (let q of K) {
+        if (q.finish || (q.id === o.owner && t - o.born < 20)) continue;
+        let rel = q.s - o.s, prev = q.s - o.ps, dl = q.lane - o.lane;
+        if (dl > 1.5 || dl < -1.5) continue;
+        if ((rel < 1.6 && rel > -1.6) || (prev > 0 && rel <= 0)) { hitKart(s, q, 'shell', o.owner); boom(s, o, null); dead.add(o.id); break }
+      }
+      if (dead.has(o.id)) continue;
+      for (let b of s.objs) { if ((b.t !== 'banana' && b.t !== 'shell') || b === o || dead.has(b.id)) continue; let d = b.s - o.s, dl = b.lane - o.lane; if (d < 1.6 && d > -1.6 && dl < 1.4 && dl > -1.4) { dead.add(b.id); dead.add(o.id); boom(s, o, null); break } }
     } else if (o.t === 'banana') {
       for (let q of K) {
         if (q.finish || q.air > 0 || (q.id === o.owner && t - o.born < 24)) continue;
@@ -313,7 +345,7 @@ function cpuMask(r, s, T, k, botMul = 0) {
   }
   target = clampN(target, -ROAD + .8, ROAD - .8);
   let hDes = clampN((target - k.lane) / look, -.45, .45), kc = kAt(T, k.s + 3);
-  let w = kc * k.v + (hDes - k.h) * 4.2, steer = clampN(w / (TURN * clampN(.38 + k.v / 17, .38, 1)), -1, 1);
+  let w = kc * k.v + (hDes - k.h) * 4.2, steer = clampN(w / (TURN * clampN(.38 + k.v / 17, .38, 1) * (k.bullet > 0 ? 1.7 : 1)), -1, 1);
   // Oggetti
   if (k.item && k.roll <= 0 && !k.finish && t - k.holdT > 14 + Math.floor(roll(k.seed, k.holdT, 9) * 40)) {
     let held = t - k.holdT, ahead = null, behind = null;
@@ -325,6 +357,9 @@ function cpuMask(r, s, T, k, botMul = 0) {
     if (it === 'rocket' && (dA < 140 || held > 200)) item = 1;
     if (it === 'shield' && (incoming || held > 60)) item = 1;
     if (it === 'bolt') item = 1;
+    if (it === 'star' && (dA < 25 || dB < 15 || held > 70)) item = 1;
+    if (it === 'bullet') item = 1;
+    if (it === 'shells' && ((dA > 4 && dA < 45 && Math.abs(ahead.lane - k.lane) < 2.5) || held > 140)) item = 1;
     if (it === 'bomb' && ((dA > 6 && dA < 40 && Math.abs(ahead.lane - k.lane) < 5) || held > 200)) item = 1;
     if (item && (k.prev & 64)) item = 0;
   }
@@ -419,7 +454,7 @@ const angDiff = (a, b) => { let d = (a - b) % (2 * Math.PI); if (d > Math.PI) d 
 function fmt(ms) { let n = Math.max(0, Math.floor(ms)), m = Math.floor(n / 60000), s = Math.floor(n / 1000) % 60, c = Math.floor(n % 1000 / 10); return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0') + '.' + String(c).padStart(2, '0') }
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ord = n => n + '°';
-const HIT_TEXT = { banana: '🍌 Scivolato sulla banana!', rocket: '🚀 Colpito dal razzo!', bomb: '💣 Travolto dalla bomba!', bolt: '⚡ Fulminato! Sei piccolissimo', block: '🛡️ Lo scudo ti ha protetto!' };
+const HIT_TEXT = { banana: '🍌 Scivolato sulla banana!', rocket: '🚀 Colpito dal razzo!', bomb: '💣 Travolto dalla bomba!', bolt: '⚡ Fulminato! Sei piccolissimo', star: '⭐ Travolto dalla stella!', shell: '🟢 Colpito dal guscio verde!', bullet: '☄️ Travolto dalla velocità della luce!', block: '🛡️ Lo scudo ti ha protetto!' };
 
 const css = `
 .sk-wrap{max-width:1500px;margin:auto;color:#f5f7ff}
@@ -533,7 +568,7 @@ export function kartView(r, ctx) {
   if (!view || view.key !== m.kartKey || !view.world.isConnected) {
     kartDispose();
     if (!document.getElementById('sk-style')) { let st = document.createElement('style'); st.id = 'sk-style'; st.textContent = css; document.head.append(st) }
-    let C = CIRCUITS[circuitIndex(m)], legend = ITEM_IDS.map(id => `<div><span>${KART_ITEMS[id].icon}${id === 'triple' ? '×3' : ''}</span>${KART_ITEMS[id].name}</div>`).join('');
+    let C = CIRCUITS[circuitIndex(m)], legend = ITEM_IDS.map(id => `<div><span>${KART_ITEMS[id].icon}${id === 'triple' || id === 'shells' ? '×3' : ''}</span>${KART_ITEMS[id].name}</div>`).join('');
     ctx.app.innerHTML = `<section class="sk-wrap"><header class="sk-head"><div><small class="eyebrow">STAR PARTY · CORSA DI KART 3D</small><h1>Star <em>Kart</em></h1><p>Circuito: <b>${C.icon} ${esc(C.name)}</b> · ${esc(C.sub)} · ${LAPS} giri</p></div><div class="sk-clock"><small>TEMPO DI GARA</small><b id="sk-clock">00:00.00</b><small id="sk-note">PREPARATI</small></div></header>
 <div class="sk-layout"><div class="sk-world" id="sk-world">
 <div class="sk-labels" id="sk-labels"></div>
@@ -622,7 +657,7 @@ function sampleInput(v) {
   let brake = v.brakeHeld || k.has('KeyS') || k.has('ArrowDown'), drift = v.driftHeld || k.has('Space') || k.has('ShiftLeft') || k.has('ShiftRight');
   let mask = kartMaskFor(steer, brake, drift, cur + 1 <= v.itemUntil);
   // Pilota automatico solo per i test (#kartbot nell'indirizzo).
-  if (v.bot && v.sim) { let me = v.sim.karts.find(p => p.id === v.ctx.uid); if (me && !me.finish) mask = cpuMask(v.r, v.sim, v.track, { ...me }) }
+  if (v.bot && v.sim) { let me = v.sim.karts.find(p => p.id === v.ctx.uid); if (me && !me.finish) mask = cpuMask(v.r, v.sim, v.track, { ...me }) | (mask & 64) }
   if (mask === v.lastMask) return;
   // Se il comando precedente non è ancora partito lo si aggiorna, così non si accumula ritardo.
   let last = v.pending.at(-1);
@@ -686,6 +721,8 @@ function sfx(v, kind) {
   if (kind === 'lap') [659, 784, 988].forEach((f, i) => tone('triangle', f, f, .2, .12, i * .1));
   if (kind === 'finish') [523, 659, 784, 1047, 1319].forEach((f, i) => tone('triangle', f, f, .32, .14, i * .11));
   if (kind === 'hop') tone('square', 300, 520, .1, .06);
+  if (kind === 'star') [784, 988, 1175, 1568, 1175, 1568].forEach((f, i) => tone('square', f, f, .1, .06, i * .08));
+  if (kind === 'bullet') { noise('bandpass', 600, 1.4, .8); tone('sawtooth', 120, 900, 1.2, .12) }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -961,12 +998,13 @@ gl_FragColor=vec4(c,1.);\n#include <fog_fragment>\n}`
     banana: (() => { let g = new T.TorusGeometry(.36, .12, 8, 16, Math.PI * .95); g.rotateZ(-Math.PI * .02); return g })(),
     stem: new T.CylinderGeometry(.05, .06, .16, 6),
     rocket: new T.CylinderGeometry(.24, .24, 1.4, 12), nose: new T.ConeGeometry(.24, .5, 12), fin: new T.BoxGeometry(.06, .4, .4), flame: new T.ConeGeometry(.2, .9, 10),
-    bomb: new T.SphereGeometry(.55, 16, 12), fuse: new T.CylinderGeometry(.06, .06, .3, 6), spark: new T.SphereGeometry(.14, 8, 6), boom: new T.SphereGeometry(1, 20, 14)
+    bomb: new T.SphereGeometry(.55, 16, 12), shell: new T.SphereGeometry(.75, 18, 12), band: new T.TorusGeometry(.76, .1, 8, 24), fuse: new T.CylinderGeometry(.06, .06, .3, 6), spark: new T.SphereGeometry(.14, 8, 6), boom: new T.SphereGeometry(1, 20, 14)
   };
   v.mat = {
     banana: new T.MeshStandardMaterial({ color: '#ffe14a', emissive: '#6a5200', emissiveIntensity: .25, roughness: .45 }), stem: new T.MeshStandardMaterial({ color: '#5a3a1f' }),
     rocket: new T.MeshStandardMaterial({ color: '#e8283c', roughness: .35, metalness: .3 }), white: new T.MeshStandardMaterial({ color: '#ffffff', roughness: .4 }),
     flame: new T.MeshBasicMaterial({ color: '#ffb02a', transparent: true, opacity: .9, toneMapped: false, depthWrite: false, blending: T.AdditiveBlending }),
+    shell: new T.MeshStandardMaterial({ color: '#2fd15a', emissive: '#0a5a1f', emissiveIntensity: .4, roughness: .25 }),
     bomb: new T.MeshStandardMaterial({ color: '#1b1d26', roughness: .25, metalness: .4 }), spark: new T.MeshBasicMaterial({ color: '#fff070', toneMapped: false }),
     boom: new T.MeshBasicMaterial({ color: '#ff9a2a', transparent: true, opacity: .9, toneMapped: false, depthWrite: false, blending: T.AdditiveBlending })
   };
@@ -1032,6 +1070,13 @@ function makeKart(v, id) {
   let wheel = part(new T.TorusGeometry(.22, .04, 8, 18), black, 0, .52, -.62, drv); wheel.rotation.x = -.9;
   // Scudo e ombra
   let shield = new T.Mesh(new T.SphereGeometry(1.9, 24, 16), new T.MeshBasicMaterial({ color: '#7de3ff', transparent: true, opacity: .28, toneMapped: false, depthWrite: false, blending: T.AdditiveBlending })); shield.position.y = .8; shield.visible = false; g.add(shield);
+  let aura = new T.Mesh(new T.SphereGeometry(1.7, 20, 14), new T.MeshBasicMaterial({ color: '#ffe14a', transparent: true, opacity: .32, toneMapped: false, depthWrite: false, blending: T.AdditiveBlending })); aura.position.y = .8; aura.scale.set(1, .8, 1.3); aura.visible = false; g.add(aura);
+  let bullet = new T.Group(); bullet.visible = false; g.add(bullet);
+  { let bm = new T.MeshStandardMaterial({ color: '#15161c', roughness: .25, metalness: .6 }), wm = new T.MeshBasicMaterial({ color: '#ffffff' }), rm = new T.MeshBasicMaterial({ color: '#ff2a2a', toneMapped: false });
+    let body2 = new T.Mesh(new T.CylinderGeometry(1.25, 1.25, 3.4, 20), bm); body2.rotation.x = Math.PI / 2; body2.position.set(0, 1.3, .3); body2.castShadow = true; bullet.add(body2);
+    let nose2 = new T.Mesh(new T.SphereGeometry(1.25, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), bm); nose2.rotation.x = -Math.PI / 2; nose2.position.set(0, 1.3, -1.4); bullet.add(nose2);
+    for (let sg of [-1, 1]) { let e = new T.Mesh(new T.SphereGeometry(.3, 12, 8), wm); e.position.set(sg * .55, 1.75, -1.9); bullet.add(e); let pu = new T.Mesh(new T.SphereGeometry(.14, 8, 6), rm); pu.position.set(sg * .55, 1.75, -2.15); bullet.add(pu); let arm = new T.Mesh(new T.BoxGeometry(.18, .9, .6), wm); arm.position.set(sg * 1.3, 1.1, .2); arm.rotation.z = sg * .6; bullet.add(arm) }
+    let fl = new T.Mesh(new T.ConeGeometry(1, 3, 14), v.mat.flame); fl.rotation.x = -Math.PI / 2; fl.position.set(0, 1.3, 3.3); bullet.add(fl); bullet.userData.flame = fl }
   let ring = new T.Mesh(new T.RingGeometry(1.45, 1.7, 32), new T.MeshBasicMaterial({ color, transparent: true, opacity: .8, depthWrite: false, toneMapped: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = .06; g.add(ring);
   let stars = new T.Group(); stars.position.y = 2.6; g.add(stars);
   for (let i = 0; i < 3; i++) { let st = new T.Mesh(new T.OctahedronGeometry(.14, 0), new T.MeshBasicMaterial({ color: '#ffe14a', toneMapped: false })); st.position.set(Math.cos(i * 2.1) * .55, 0, Math.sin(i * 2.1) * .55); stars.add(st) }
@@ -1041,7 +1086,7 @@ function makeKart(v, id) {
   label.className = 'sk-label' + (id === v.ctx.uid ? ' me' : ''); label.style.setProperty('--ink', v.ctx.color(id));
   label.innerHTML = `<i>${ro.img ? `<img src="${esc(ro.img)}" alt="" referrerpolicy="no-referrer" onerror="this.replaceWith(document.createTextNode('${esc(ro.icon || '🏎️')}'))">` : esc(ro.icon || '🏎️')}</i><span>${esc(p?.name || 'Pilota')}</span><em></em>`;
   v.world.querySelector('#sk-labels').append(label);
-  return { g, body, flames, wheels, steerers, shield, ring, stars, label, tag: label.querySelector('em'), head, yaw: 0, s: 0, lane: 0, init: false, roll: 0, spinA: 0, wheelA: 0, driftYaw: 0 };
+  return { g, body, flames, wheels, steerers, shield, aura, bullet, ring, stars, label, tag: label.querySelector('em'), head, yaw: 0, s: 0, lane: 0, init: false, roll: 0, spinA: 0, wheelA: 0, driftYaw: 0 };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1067,7 +1112,7 @@ function updateParticles(v, dt) {
 // ---------------------------------------------------------------------------------------------
 // Fotogramma
 // ---------------------------------------------------------------------------------------------
-const SPIN_TOTAL = { banana: 22, rocket: 30, bomb: 30, bolt: 14 };
+const SPIN_TOTAL = { banana: 22, rocket: 30, bomb: 30, bolt: 14, star: 22, shell: 22, bullet: 22 };
 function name(v, id) { return v.r.players[id]?.name || 'Pilota' }
 function feed(v, text, ink) {
   let f = v.world.querySelector('#sk-feed'); if (!f) return;
@@ -1118,11 +1163,14 @@ function frame(v, dt) {
     kv.body.rotation.set(flip, kv.driftYaw + kv.spinA, kv.roll);
     kv.wheelA += k.v * dt / .36; for (let wh of kv.wheels) wh.rotation.x = -kv.wheelA; for (let st of kv.steerers) st.rotation.y = -steer * .45;
     let fl = k.boost > 0; kv.flames.forEach((f, i) => { f.visible = fl; if (fl) { f.scale.set(1, .8 + Math.random() * .7 + (k.boost > 20 ? .5 : 0), 1); f.material.color.set(k.mtLvl === 1 && s.tick - k.mtT < 20 ? '#5ab8ff' : '#ffb02a') } });
+    kv.aura.visible = k.star > 0 && (k.star > 30 || Math.floor(wt * 8) % 2 === 0); if (kv.aura.visible) kv.aura.material.color.setHSL((wt * 1.5) % 1, 1, .6);
+    kv.bullet.visible = k.bullet > 0; kv.body.visible = k.bullet <= 0; if (k.bullet > 0) kv.bullet.userData.flame.scale.set(1, .8 + Math.random() * .6, 1);
     kv.shield.visible = k.shield > 0 && (k.shield > 40 || Math.floor(wt * 8) % 2 === 0); kv.shield.rotation.y = wt * 2; kv.shield.scale.setScalar(1 + Math.sin(wt * 6) * .03);
     kv.stars.visible = k.spin > 0 && !flip; kv.stars.rotation.y = wt * 7;
     kv.ring.material.opacity = k.spin > 0 ? .3 : .8;
     // Scintille della derapata, polvere fuori pista e scia del turbo
     let near = Math.abs(kv.s - (focus ? focus.s : 0)) < 60, rx = w.x - dx * 1.1, rz = w.z - dz * 1.1, rate = dt * 60;
+    if (near && k.star > 0 && Math.random() < rate * .7) burst(v, w.x, 1 + Math.random(), w.z, 1, '#' + new T.Color().setHSL(Math.random(), 1, .6).getHexString(), 2, 2, .4, 1.2, 2);
     if (near && k.drift && Math.random() < rate * .9) { let c = k.charge >= 2.3 ? '#ff8a1f' : k.charge >= 1.15 ? '#3fa4ff' : '#fff6c0'; for (let sg of [-1, 1]) burst(v, rx + sg * w.nx * .9, .2, rz + sg * w.nz * .9, k.charge >= 1.15 ? 2 : 1, c, 2.5, 2, .28, k.charge >= 2.3 ? 1.5 : 1) }
     if (near && k.off && k.v > 6 && Math.random() < rate * .5) burst(v, rx, .3, rz, 1, v.C.id === 'ghiaccio' ? '#ffffff' : v.C.id === 'vulcano' ? '#5a4a44' : '#e0c48a', 1.5, 2, .5, 1.3, 4);
     if (near && fl && Math.random() < rate * .6) burst(v, rx, .65, rz, 1, '#ffd36b', 1, 1, .25, 1.2, 0);
@@ -1132,17 +1180,19 @@ function frame(v, dt) {
       if (k.hitT !== sn.hitT) {
         if (near) burst(v, w.x, 1.2, w.z, k.hitKind === 'block' ? 12 : 18, k.hitKind === 'block' ? '#7de3ff' : '#ffe14a', 4, 3, .6);
         if (mine) { sfx(v, k.hitKind === 'block' ? 'block' : 'hit'); v.shake = k.hitKind === 'block' ? .15 : .5; showBanner(v, (HIT_TEXT[k.hitKind] || 'Ahia!') + (k.hitBy && k.hitBy !== k.id && k.hitKind !== 'block' ? ' · ' + name(v, k.hitBy) : ''), 1400, k.hitKind === 'block' ? 'blue' : 'bad') }
-        if (k.hitBy && k.hitBy !== k.id && k.hitKind !== 'block' && k.hitKind !== 'bolt') feed(v, (KART_ITEMS[k.hitKind]?.icon || '💥') + ' ' + name(v, k.hitBy) + ' ha colpito ' + name(v, k.id), ctx.color(k.hitBy));
+        if (k.hitBy && k.hitBy !== k.id && k.hitKind !== 'block' && k.hitKind !== 'bolt') feed(v, (KIND_ICON[k.hitKind] || '💥') + ' ' + name(v, k.hitBy) + ' ha colpito ' + name(v, k.id), ctx.color(k.hitBy));
         if (k.hitBy === ctx.uid && !mine && k.hitKind !== 'block') { showBanner(v, '🎯 Hai colpito ' + name(v, k.id) + '!', 1100, 'good') }
       }
       if (mine) {
         if (k.getT !== sn.getT) sfx(v, 'roll');
         if (k.item && !sn.item) sfx(v, 'got');
-        if (k.useT !== sn.useT) sfx(v, { boost: 'boost', rocket: 'rocket', shield: 'shield', bolt: '' }[k.useKind] ?? 'throw');
+        if (k.useT !== sn.useT) sfx(v, { boost: 'boost', rocket: 'rocket', shield: 'shield', bolt: '', star: 'star', bullet: 'bullet' }[k.useKind] ?? 'throw');
         if (k.mtT !== sn.mtT) { sfx(v, 'mt'); showBanner(v, k.mtLvl === 2 ? '🔥 SUPER MINI-TURBO!' : '💨 Mini-turbo!', 700, 'blue') }
         if (k.padT !== sn.padT && k.useT !== s.tick) sfx(v, 'boost');
         if (k.wallT !== sn.wallT) { sfx(v, 'wall'); v.shake = Math.max(v.shake || 0, .2) }
         if (k.hopT !== sn.hopT) sfx(v, 'hop');
+        if (k.useT !== sn.useT && k.useKind === 'bullet') showBanner(v, '☄️ VELOCITÀ DELLA LUCE!', 1500, 'good');
+        if (k.useT !== sn.useT && k.useKind === 'star') showBanner(v, '⭐ STELLA! Travolgi tutti', 1300, 'good');
         if (lapNow > sn.lap && !k.finish && lapNow < laps) { sfx(v, 'lap'); showBanner(v, lapNow === laps - 1 ? '🔔 ULTIMO GIRO!' : '🏁 GIRO ' + (lapNow + 1) + '/' + laps, 1600, 'good') }
       }
       if (k.finish && !sn.finish) {
@@ -1164,9 +1214,10 @@ function frame(v, dt) {
     alive.add(o.id);
     let ob = v.objs.get(o.id);
     if (!ob) { ob = makeObj(v, o); v.objs.set(o.id, ob); if (o.t === 'rocket') ob.trail = 0 }
-    let os = o.s + (o.t === 'rocket' || (o.t === 'bomb' && o.fuse > 0) ? o.v * DT / 1000 * alpha : 0), w = kartWorld(TR, os, o.lane);
+    let os = o.s + (o.t === 'rocket' || (o.t === 'bomb' && o.fuse > 0) ? o.v * DT / 1000 * alpha : o.t === 'shell' ? o.v * Math.cos(o.a) * DT / 1000 * alpha : 0), ol = o.lane + (o.t === 'shell' ? o.v * Math.sin(o.a) * DT / 1000 * alpha : 0), w = kartWorld(TR, os, clamp(ol, -WALL + .4, WALL - .4));
     ob.g.position.set(w.x, .28, w.z); ob.g.rotation.y = Math.atan2(-w.tx, -w.tz);
     if (o.t === 'banana') { ob.g.rotation.y += o.id; ob.g.position.y = .3 }
+    if (o.t === 'shell') { ob.g.position.y = .65; ob.spin.rotation.y = wt * 18 }
     if (o.t === 'rocket') { ob.g.position.y = .95 + Math.sin(wt * 20 + o.id) * .05; ob.flame.scale.y = .8 + Math.random() * .6; if (Math.abs(os - (focus?.s ?? 0)) < 80 && Math.random() < dt * 40) burst(v, w.x - w.tx * .9, .95, w.z - w.tz * .9, 1, '#d0d0d0', .6, 1.2, .6, 2.2, -1) }
     if (o.t === 'bomb') { let e = o.fuse > 0 ? clamp((20 - o.fuse + alpha) / 20, 0, 1) : 1; ob.g.position.y = .55 + Math.sin(e * Math.PI) * 3.2; ob.g.rotation.x = e * 6; ob.spark.visible = Math.floor(wt * 12) % 2 === 0 }
   }
@@ -1224,6 +1275,7 @@ function makeObj(v, o) {
   const p = (geo, mat, x, y, z) => { let m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m };
   if (o.t === 'banana') { let b = p(G.banana, Mt.banana, 0, 0, 0); b.rotation.x = -Math.PI / 2; b.scale.setScalar(1.35); p(G.stem, Mt.stem, .45, .05, 0).rotation.z = 1.2 }
   if (o.t === 'rocket') { let b = p(G.rocket, Mt.rocket, 0, 0, 0); b.rotation.x = Math.PI / 2; let n = p(G.nose, Mt.white, 0, 0, -.95); n.rotation.x = -Math.PI / 2; for (let i = 0; i < 3; i++) { let f = p(G.fin, Mt.white, Math.cos(i * 2.1) * .26, Math.sin(i * 2.1) * .26, .55); f.rotation.z = i * 2.1 } ob.flame = p(G.flame, Mt.flame, 0, 0, 1.15); ob.flame.rotation.x = -Math.PI / 2; g.scale.setScalar(1.25) }
+  if (o.t === 'shell') { let sh = p(G.shell, Mt.shell, 0, 0, 0); sh.scale.set(1, .75, 1); let band = p(G.band, Mt.white, 0, 0, 0); band.rotation.x = Math.PI / 2; ob.spin = sh }
   if (o.t === 'bomb') { p(G.bomb, Mt.bomb, 0, 0, 0); p(G.fuse, Mt.stem, 0, .6, 0); ob.spark = p(G.spark, Mt.spark, 0, .78, 0); g.scale.setScalar(1.15) }
   v.scene.add(g); return ob;
 }
@@ -1261,7 +1313,7 @@ function hud(v, s, now) {
   if (me) {
     let box = q('#sk-item'), ico = q('#sk-item-ico'), nm = q('#sk-item-name'), cnum = q('#sk-item-count');
     if (me.roll > 0) { let i = Math.floor(now / 90) % ITEM_IDS.length; set('#sk-item-ico', KART_ITEMS[ITEM_IDS[i]].icon); set('#sk-item-name', '…'); box.classList.add('rolling'); box.classList.remove('ready'); cnum.hidden = true }
-    else if (me.item) { let it = KART_ITEMS[me.item]; set('#sk-item-ico', it.icon); set('#sk-item-name', it.name.toUpperCase()); box.classList.remove('rolling'); box.classList.add('ready'); cnum.hidden = me.item !== 'triple'; set('#sk-item-count', '×' + me.count) }
+    else if (me.item) { let it = KART_ITEMS[me.item]; set('#sk-item-ico', it.icon); set('#sk-item-name', it.name.toUpperCase()); box.classList.remove('rolling'); box.classList.add('ready'); cnum.hidden = me.item !== 'triple' && me.item !== 'shells'; set('#sk-item-count', '×' + me.count) }
     else { set('#sk-item-ico', '　'); set('#sk-item-name', 'NESSUN OGGETTO'); box.classList.remove('rolling', 'ready'); cnum.hidden = true }
     let ib = q('#sk-b-item'); if (ib) ib.disabled = !racing(v) || !me.item || me.roll > 0;
     let warn = q('#sk-warn'), inc = !me.finish && s.objs.some(o => o.t === 'rocket' && o.target === me.id);
@@ -1279,7 +1331,7 @@ function hud(v, s, now) {
     v.mapAt = now; let g = v.mapCtx, TR = v.track; g.clearRect(0, 0, 240, 240);
     g.lineJoin = 'round'; g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 15; g.stroke(v.mapPath); g.strokeStyle = 'rgba(255,255,255,.92)'; g.lineWidth = 9; g.stroke(v.mapPath);
     let st = kartWorld(TR, 0, 0), [sx, sy] = v.mapF(st.x, st.z); g.fillStyle = '#111'; g.fillRect(sx - 6, sy - 6, 12, 12); g.fillStyle = '#fff'; g.fillRect(sx - 6, sy - 6, 6, 6); g.fillRect(sx, sy, 6, 6);
-    for (let o of s.objs) { let w = kartWorld(TR, o.s, o.lane), [x, y] = v.mapF(w.x, w.z); g.font = '14px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(o.t === 'banana' ? '🍌' : o.t === 'rocket' ? '🚀' : '💣', x, y) }
+    for (let o of s.objs) { let w = kartWorld(TR, o.s, o.lane), [x, y] = v.mapF(w.x, w.z); g.font = '14px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(o.t === 'banana' ? '🍌' : o.t === 'rocket' ? '🚀' : o.t === 'shell' ? '🟢' : '💣', x, y) }
     for (let k of [...s.karts].reverse()) { let w = kartWorld(TR, k.s, k.lane), [x, y] = v.mapF(w.x, w.z), mine = k.id === ctx.uid; g.beginPath(); g.arc(x, y, mine ? 9 : 6.5, 0, 7); g.fillStyle = ctx.color(k.id); g.fill(); g.lineWidth = mine ? 3.5 : 2; g.strokeStyle = mine ? '#fff' : '#10131f'; g.stroke() }
   }
 }

@@ -1,5 +1,11 @@
 # Registro aggiornamenti — Star Party
 
+## 13 dicembre 2026 — Star Kart: tre nuovi oggetti ⭐🟢☄️
+- **Stella ⭐**: per 7 secondi vai un po' più veloce, hai l'aura arcobaleno e chi tocchi va in testacoda come su una banana.
+- **Triplo guscio verde 🟢**: tre gusci da lanciare uno alla volta. Non inseguono nessuno: vanno dritti nella direzione in cui li lanci, rimbalzano sui muri fino a 5 volte e spariscono dopo circa 5 secondi se non colpiscono nessuno. Distruggono anche bucce di banana e altri gusci.
+- **Velocità della luce ☄️**: il kart si trasforma in un proiettile e guida da solo a tutta velocità per 4,5 secondi, travolgendo chi incontra ed è immune ai colpi. Esce con il 20% di probabilità a chi è ultimo e il 5% a chi è penultimo.
+- Le CPU usano i nuovi oggetti con criterio (gusci quando hanno qualcuno davanti, stella quando c'è un avversario vicino).
+
 ## 13 dicembre 2026 — Nuovo minigioco: Pesca della fortuna 🎣
 
 - Tutti i giocatori corrono al **porto** (colorato, con casette, faro, barche e gabbiani). I personaggi sono mostrati con le loro immagini PNG.
