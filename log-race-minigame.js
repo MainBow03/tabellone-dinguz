@@ -8,6 +8,24 @@ const DT = LOGS_DT, TICKS = LOG_RACE_MS / DT, SUB = 2, SDT = DT / 1000 / SUB;
 const GRAV = 26, JUMP_V = 9.6, RUN = 7.4, R = .42, H = 1.7;
 const GRACE = 4000, RECAP = 6500, TOUR = 4500;
 const SHOVE_RANGE = 1.8, SHOVE_HOLD = 20, SHOVE_CD = 160, SHOVE_IMMUNE = 70;
+// Oggetti dei cubi: 1 scarpe, 2 braccia allungabili, 3 raggio laser, 4 scudo, 5 banana, 6 ferma tempo, 7 tripla banana.
+export const LOG_ITEMS = [null,
+  { key: 'shoes', icon: '👟', name: 'Scarpe da corsa', tip: 'Sprint potenziato per 3 secondi' },
+  { key: 'arms', icon: '🦾', name: 'Braccia allungabili', tip: 'Afferri da lontano il bersaglio più vicino e lo lanci dietro di te' },
+  { key: 'laser', icon: '🔆', name: 'Raggio laser', tip: 'Per 2 secondi spari un raggio davanti a te: chi viene colpito riparte dal checkpoint' },
+  { key: 'shield', icon: '🛡️', name: 'Scudo', tip: 'Per 10 secondi nessuno può colpirti o afferrarti' },
+  { key: 'banana', icon: '🍌', name: 'Banana', tip: 'Piazzi una banana dietro di te' },
+  { key: 'freeze', icon: '⏸️', name: 'Ferma tempo', tip: 'Blocchi tutti gli avversari per 1,5 secondi' },
+  { key: 'triple', icon: '🍌', name: 'Tripla banana', tip: 'Hai 3 banane da piazzare' }
+];
+// Quattro file da sei cubi: piazza di partenza, isolotto nel fiume (a coppie davanti ai tronchi), fine del mulino, sprint finale.
+const BOX_ROWS = [{ z: -8, xs: [-6.25, -3.75, -1.25, 1.25, 3.75, 6.25] }, { z: -95, xs: [-5.2, -3.6, -.8, .8, 3.6, 5.2] }, { z: -158, xs: [-5.5, -3.3, -1.1, 1.1, 3.3, 5.5] }, { z: -258, xs: [-6.25, -3.75, -1.25, 1.25, 3.75, 6.25] }];
+const BOXES = BOX_ROWS.flatMap(row => row.xs.map(x => ({ x, z: row.z })));
+const BOX_RESPAWN = 80, BOX_PICK = .55 + R, ROULETTE = 22;
+const BOOST_T = 60, BOOST_MUL = 1.45, SHIELD_T = 200, LASER_T = 40, LASER_WARM = 4, LASER_LEN = 24, LASER_HW = 1.35, FREEZE_T = 30;
+const ARM_RANGE = 6.5, ARM_HOLD = 14, BANANA_SLIP = 52, BANANA_R = .4 + R, BANANA_MAX = 24;
+// Probabilità degli oggetti: chi è in testa trova più banane e scudi, chi è indietro più laser e ferma tempo.
+const W_LEAD = [14, 10, 5, 18, 28, 3, 22], W_LAST = [20, 16, 20, 10, 8, 18, 8];
 const check = (v, m) => { if (!v) throw Error(m) };
 
 // ---------------------------------------------------------------------------------------------
@@ -29,12 +47,12 @@ const roll = (seed, a, b = 0) => unit(seed ^ Math.imul(a + 1, 0x9e3779b1) ^ Math
 const S1 = .3826834323650898, C1 = .9238795325112867, S2 = .7071067811865476;
 const DIRS = [[0, -1], [S1, -C1], [S2, -S2], [C1, -S1], [1, 0], [C1, S1], [S2, S2], [S1, C1], [0, 1], [-S1, C1], [-S2, S2], [-C1, S1], [-1, 0], [-C1, -S1], [-S2, -S2], [-S1, -C1]];
 const SPEEDS = [0, .4, .7, 1];
-// Maschera: bit 0-3 direzione, bit 4-5 intensità, bit 6 salto, bit 7 spintona.
-export const logsValidMask = m => Number.isInteger(m) && m >= 0 && m <= 255;
-function maskFor(vx, vz, jump, shove) {
+// Maschera: bit 0-3 direzione, bit 4-5 intensità, bit 6 salto, bit 7 spintona, bit 8 usa oggetto.
+export const logsValidMask = m => Number.isInteger(m) && m >= 0 && m <= 511;
+function maskFor(vx, vz, jump, shove, use) {
   let len = Math.sqrt(vx * vx + vz * vz), lvl = len >= RUN * .85 ? 3 : len >= RUN * .55 ? 2 : len >= RUN * .18 ? 1 : 0, best = 0, bd = -9;
   if (lvl) for (let i = 0; i < 16; i++) { let d = DIRS[i][0] * vx + DIRS[i][1] * vz; if (d > bd) { bd = d; best = i } }
-  return (lvl ? best | lvl << 4 : 0) | (jump ? 64 : 0) | (shove ? 128 : 0);
+  return (lvl ? best | lvl << 4 : 0) | (jump ? 64 : 0) | (shove ? 128 : 0) | (use ? 256 : 0);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -145,13 +163,16 @@ function initial(r) {
         id, i, x: sx, y: 0, z: START_Z + sz, px: sx, py: 0, pz: START_Z + sz, vx: 0, vy: 0, vz: 0, ground: true, carry: 0, mask: 0, prev: 0,
         cp: 0, finish: 0, stun: 0, immune: 0, respawn: 0, coyote: 0, jumpLock: 0, cd: 0, grab: -1, grabT: 0, held: -1, grabImm: 0,
         best: 0, hitT: -99, hitKind: '', landT: -99, fallT: -99, grabAt: -99, throwT: -99, shovedBy: -1, cpu: false,
-        skill: a.skill, aggr: a.aggr, mul: a.mul, seed: a.seed, lane: ((i % 5) - 2) * 1.5, river: i % 3, dodge: 0
+        skill: a.skill, aggr: a.aggr, mul: a.mul, seed: a.seed, lane: ((i % 5) - 2) * 1.5, river: i % 3, dodge: 0,
+        item: 0, itemN: 0, itemAt: 0, boxT: -99, useT: -99, useKind: 0, missT: -99, boost: 0, shield: 0, laser: 0, frozen: 0,
+        armGrab: false, slipT: -99, zapT: -99, zapBy: -1
       };
-    })
+    }),
+    boxes: BOXES.map(() => 0), bananas: [], banSeq: 0, freezeBy: -1, freezeT: -99
   };
 }
 function hit(s, p, h) {
-  if (p.immune > 0 || p.respawn > 0 || p.held >= 0 || p.finish) return;
+  if (p.immune > 0 || p.shield > 0 || p.respawn > 0 || p.held >= 0 || p.finish) return;
   p.vx = h.vx; p.vy = h.vy; p.vz = h.vz; p.ground = false; p.stun = h.stun; p.immune = 14; p.hitT = s.tick; p.hitKind = h.kind;
   release(s, p);
 }
@@ -163,7 +184,44 @@ function release(s, p) {
 function respawn(s, p) {
   let cp = CPS[p.cp], [ox, oz] = spawnSlot(p.i);
   p.x = ox * .9; p.z = cp.rz + oz * .5; p.y = refY(p.z); p.px = p.x; p.pz = p.z; p.py = p.y;
-  p.vx = p.vy = p.vz = 0; p.ground = true; p.stun = 0; p.immune = 30; p.grabImm = 30; p.carry = 0;
+  p.vx = p.vy = p.vz = 0; p.ground = true; p.stun = 0; p.immune = 30; p.grabImm = 30; p.carry = 0; p.laser = 0; p.frozen = 0; p.boost = 0;
+}
+// Bersaglio valido per prese, laser e ferma tempo.
+const target = q => !q.finish && q.respawn <= 0 && q.held < 0 && q.shield <= 0;
+// Quanti concorrenti sono davanti a p (chi è già arrivato conta come davanti).
+function aheadOf(s, p) { let k = 0; for (let q of s.players) if (q !== p && (q.finish || q.z < p.z)) k++; return k }
+function rollItem(s, p, t) {
+  let n = s.players.length, k = aheadOf(s, p), f = n > 1 ? k / (n - 1) : 0, w = W_LEAD.map((a, i) => a + (W_LAST[i] - a) * f), tot = 0;
+  // Ultimo e penultimo non trovano banane (con due soli concorrenti vale solo per l'ultimo).
+  if (k >= n - 1 || (n >= 3 && k >= n - 2)) w[4] = w[6] = 0;
+  for (let x of w) tot += x;
+  let u = roll(p.seed, t, 91) * tot; for (let i = 0; i < w.length; i++) { u -= w[i]; if (u < 0) return i + 1 }
+  return 1;
+}
+// Usa l'oggetto in mano. Restituisce false se non è successo nulla (es. braccia senza bersaglio).
+function useItem(s, p, t, ts) {
+  let it = p.item, P = s.players;
+  if (it === 1) p.boost = BOOST_T;
+  else if (it === 2) {
+    let best = null, bd = ARM_RANGE * ARM_RANGE;
+    for (let q of P) {
+      if (q === p || !target(q) || q.grab >= 0 || q.grabImm > 0) continue;
+      let dx = q.x - p.x, dz = q.z - p.z, dy = q.y - p.y, d2 = dx * dx + dz * dz;
+      if (d2 < bd && dy < 2.5 && -dy < 2.5) { bd = d2; best = q }
+    }
+    if (!best) { p.missT = t; return false }
+    release(s, best); p.grab = best.i; p.grabT = ARM_HOLD; p.grabAt = t; p.armGrab = true; best.held = p.i; best.shovedBy = p.i; p.vx = p.vz = 0;
+  }
+  else if (it === 3) p.laser = LASER_T;
+  else if (it === 4) p.shield = SHIELD_T;
+  else if (it === 5 || it === 7) {
+    let bx = p.x, bz = p.z + 1.1, f = floorAt(bx, bz, ts), solid = bz > -80 || (bz <= -110 && bz > -217.4) || bz <= -255.6 || (bz <= -93 && bz >= -97);
+    if (f && f[1] === 0 && solid && f[0] <= p.y + .6) { s.bananas.push({ id: ++s.banSeq, x: bx, y: f[0], z: bz, owner: p.i, t }); if (s.bananas.length > BANANA_MAX) s.bananas.shift() }
+  }
+  else if (it === 6) { for (let q of P) if (q !== p && target(q)) { q.frozen = FREEZE_T; release(s, q) } s.freezeBy = p.i; s.freezeT = t }
+  p.useT = t; p.useKind = it;
+  if (it === 7 && --p.itemN > 0) return true;
+  p.item = 0; p.itemN = 0; return true;
 }
 function step(r, s, maps) {
   let t = ++s.tick, ts = (t - 1) * DT / 1000, P = s.players;
@@ -174,25 +232,28 @@ function step(r, s, maps) {
     if (p.cpu) p.mask = p.finish ? 0 : cpuMask(r, s, p, ts);
     else { let m = maps.get(p.id)?.get(t); if (m !== undefined) p.mask = m }
     if (p.stun > 0) p.stun--; if (p.immune > 0) p.immune--; if (p.cd > 0) p.cd--; if (p.grabImm > 0) p.grabImm--; if (p.jumpLock > 0) p.jumpLock--; if (p.coyote > 0) p.coyote--;
+    if (p.boost > 0) p.boost--; if (p.shield > 0) p.shield--; if (p.laser > 0) p.laser--; if (p.frozen > 0) p.frozen--;
     if (p.respawn > 0) { if (--p.respawn === 0) respawn(s, p); continue }
     // Spintona: afferra il concorrente più vicino (solo se molto vicino).
     if ((p.mask & 128) && !(p.prev & 128) && p.cd <= 0 && p.grab < 0 && p.held < 0 && p.stun <= 0 && !p.finish) {
       let best = null, bd = SHOVE_RANGE * SHOVE_RANGE;
       for (let q of P) {
-        if (q === p || q.finish || q.held >= 0 || q.grab >= 0 || q.respawn > 0 || q.grabImm > 0) continue;
+        if (q === p || q.finish || q.held >= 0 || q.grab >= 0 || q.respawn > 0 || q.grabImm > 0 || q.shield > 0) continue;
         let dx = q.x - p.x, dz = q.z - p.z, dy = q.y - p.y, d2 = dx * dx + dz * dz;
         if (d2 < bd && dy < 1.3 && -dy < 1.3) { bd = d2; best = q }
       }
-      if (best) { p.grab = best.i; p.grabT = SHOVE_HOLD; p.grabAt = t; p.cd = SHOVE_CD; best.held = p.i; best.shovedBy = p.i; release(s, best); p.vx = p.vz = 0 }
+      if (best) { p.grab = best.i; p.grabT = SHOVE_HOLD; p.grabAt = t; p.armGrab = false; p.cd = SHOVE_CD; best.held = p.i; best.shovedBy = p.i; release(s, best); p.vx = p.vz = 0 }
     }
+    // Oggetto: si usa con il bit 256 (fronte di salita), finita la roulette.
+    if ((p.mask & 256) && !(p.prev & 256) && p.item && t >= p.itemAt && p.stun <= 0 && p.frozen <= 0 && p.grab < 0 && p.held < 0 && !p.finish) useItem(s, p, t, ts);
   }
   for (let k = 0; k < SUB; k++) {
     let tt = ts + k * SDT;
     for (let p of P) {
-      if (p.respawn > 0 || p.held >= 0) continue;
+      if (p.respawn > 0 || p.held >= 0 || p.frozen > 0) continue;
       let control = p.stun <= 0 && p.grab < 0 && !p.finish, lvl = p.mask >> 4 & 3, dir = DIRS[p.mask & 15];
       let tx = 0, tz = 0;
-      if (control && lvl) { let sp = RUN * SPEEDS[lvl] * (p.cpu ? p.mul : 1); tx = dir[0] * sp; tz = dir[1] * sp }
+      if (control && lvl) { let sp = RUN * SPEEDS[lvl] * (p.cpu ? p.mul : 1) * (p.boost > 0 ? BOOST_MUL : 1) * (p.laser > 0 ? .85 : 1); tx = dir[0] * sp; tz = dir[1] * sp }
       if (p.finish && p.z < FIN_Z - 6) tz = 0;
       let acc = p.ground ? (control ? 58 : (p.stun > 0 ? 7 : 20)) : (control ? 15 : 1.2), lim = acc * SDT;
       let ax = tx - p.vx, az = tz - p.vz, al = Math.sqrt(ax * ax + az * az);
@@ -234,8 +295,13 @@ function step(r, s, maps) {
       let q = P[p.grab];
       if (!q || q.held !== p.i || p.respawn > 0) { p.grab = -1 }
       else if (--p.grabT <= 0) {
-        q.held = -1; q.ground = false; q.vx = -q.x * .12; q.vy = 6.4; q.vz = 4.6; q.stun = 16; q.grabImm = SHOVE_IMMUNE; q.immune = 4; q.throwT = t;
-        q.x = p.x; q.z = p.z + .7; q.y = p.y + 1.25; p.grab = -1;
+        let arm = p.armGrab;
+        q.held = -1; q.ground = false; q.vx = -q.x * .12; q.vy = arm ? 7.2 : 6.4; q.vz = arm ? 7.4 : 4.6; q.stun = arm ? 20 : 16; q.grabImm = SHOVE_IMMUNE; q.immune = 4; q.throwT = t;
+        q.x = p.x; q.z = p.z + .7; q.y = p.y + 1.25; p.grab = -1; p.armGrab = false;
+      } else if (p.armGrab) {
+        // Braccia allungabili: il bersaglio viene tirato verso di te, poi sollevato.
+        let fx = q.x - p.x, fz = q.z - p.z, fl = Math.sqrt(fx * fx + fz * fz) || 1, d = Math.max(.85, fl * .55), k = Math.min(1, (ARM_HOLD - p.grabT) / 6);
+        q.x = p.x + fx / fl * d; q.z = p.z + fz / fl * d; q.y = q.y + (p.y + k * 1.25 - q.y) * .5; q.vx = q.vy = q.vz = 0;
       } else {
         let k = Math.min(1, (SHOVE_HOLD - p.grabT) / 7), fx = q.x - p.x, fz = q.z - p.z, fl = Math.sqrt(fx * fx + fz * fz) || 1;
         q.x = p.x + fx / fl * .85; q.z = p.z + fz / fl * .85; q.y = p.y + k * 1.25; q.vx = q.vy = q.vz = 0;
@@ -244,20 +310,74 @@ function step(r, s, maps) {
     if (p.respawn > 0) continue;
     while (p.cp + 1 < CPS.length && p.z < CPS[p.cp + 1].z) p.cp++;
     if (p.y < refY(p.z) - 2.6 && p.held < 0) { release(s, p); p.respawn = 18; p.fallT = t; p.vx = p.vy = p.vz = 0; continue }
-    if (!p.finish && p.z <= FIN_Z) { let f = p.pz > p.z ? (p.pz - FIN_Z) / (p.pz - p.z) : 1; p.finish = Math.max(1, Math.round((t - 1 + Math.min(1, Math.max(0, f))) * DT)); release(s, p) }
+    if (!p.finish && p.z <= FIN_Z) { let f = p.pz > p.z ? (p.pz - FIN_Z) / (p.pz - p.z) : 1; p.finish = Math.max(1, Math.round((t - 1 + Math.min(1, Math.max(0, f))) * DT)); release(s, p); p.laser = 0 }
     let pr = (START_Z - p.z) / (START_Z - FIN_Z); if (pr > p.best) p.best = pr;
+  }
+  items(s, t, ts + DT / 1000);
+}
+// Cubi oggetto, banane e raggi laser.
+function items(s, t, ts) {
+  let P = s.players;
+  for (let p of P) {
+    if (p.respawn > 0 || p.held >= 0 || p.finish) continue;
+    for (let i = 0; i < BOXES.length; i++) {
+      let b = BOXES[i]; if (t < s.boxes[i] || p.z - b.z > BOX_PICK || b.z - p.z > BOX_PICK) continue;
+      let dx = p.x - b.x, dz = p.z - b.z, by = refY(b.z), dy = p.y - by;
+      if (dx * dx + dz * dz < BOX_PICK * BOX_PICK && dy < 2.2 && dy > -1.2) {
+        s.boxes[i] = t + BOX_RESPAWN; p.boxT = t;
+        if (!p.item) { p.item = rollItem(s, p, t); p.itemN = p.item === 7 ? 3 : 1; p.itemAt = t + ROULETTE }
+      }
+    }
+  }
+  // Banane: chi ci passa sopra scivola, gira su se stesso e cade a terra.
+  for (let k = s.bananas.length - 1; k >= 0; k--) {
+    let b = s.bananas[k], gone = false;
+    let f = floorAt(b.x, b.z, ts); if (!f) { s.bananas.splice(k, 1); continue }
+    for (let p of P) {
+      if (p.respawn > 0 || p.held >= 0 || p.finish || (p.i === b.owner && t - b.t < 20)) continue;
+      let dx = p.x - b.x, dz = p.z - b.z, dy = p.y - b.y;
+      if (dx * dx + dz * dz < BANANA_R * BANANA_R && dy < .5 && dy > -.6) {
+        gone = true;
+        if (p.shield > 0) break;
+        release(s, p); p.stun = BANANA_SLIP; p.immune = Math.max(p.immune, 24); p.slipT = t; p.laser = 0;
+        p.vx = p.vx * .6; p.vz = p.vz * .6; p.vy = 2.2; p.ground = false;
+        break;
+      }
+    }
+    if (gone) s.bananas.splice(k, 1);
+  }
+  // Laser: un raggio davanti a te (verso il traguardo) per tutta la durata.
+  for (let p of P) {
+    if (p.laser <= 0 || LASER_T - p.laser < LASER_WARM || p.respawn > 0 || p.held >= 0) continue;
+    for (let q of P) {
+      if (q === p || !target(q)) continue;
+      let ahead = p.z - q.z, dx = q.x - p.x, dy = q.y - p.y;
+      if (ahead > -.3 && ahead < LASER_LEN && dx < LASER_HW + R && -dx < LASER_HW + R && dy < 3 && dy > -3) {
+        release(s, q); q.respawn = 18; q.fallT = t; q.zapT = t; q.zapBy = p.i; q.vx = q.vy = q.vz = 0; q.frozen = 0;
+      }
+    }
   }
 }
 
 // CPU: guarda avanti con la stessa fisica del gioco, salta tronchi e bracci, aspetta i martelli,
 // schiva i massi e mira alle piattaforme. Ogni tanto si distrae (in base all'abilità).
 function cpuMask(r, s, p, ts) {
-  if (p.stun > 0 || p.held >= 0 || p.grab >= 0) return 0;
+  if (p.stun > 0 || p.held >= 0 || p.grab >= 0 || p.frozen > 0) return 0;
   let x = p.x, z = p.z, dvx = (p.lane - x) * 1.3, dvz = -RUN, jump = false, shove = false;
   let block = Math.floor(s.tick / 14), distracted = roll(p.seed, block, 3) < (1 - p.skill) * .5;
+  // Senza oggetto punta al cubo libero più vicino della prossima fila.
+  if (!p.item && solidZone(z)) for (let row of BOX_ROWS) {
+    let dz = z - row.z; if (dz < .6 || dz > 12 || !solidZone(row.z)) continue;
+    let bx = null, bd = 99;
+    for (let i = 0; i < BOXES.length; i++) { let b = BOXES[i]; if (b.z !== row.z || s.boxes[i] > s.tick + 6) continue; let d = Math.abs(b.x - x); if (d < bd) { bd = d; bx = b.x } }
+    if (bx !== null && bd < 3.2) dvx = (bx - x) * 2.2;
+    break;
+  }
   if (z <= -76 && z > -111) { // fiume: resta sul proprio tronco e compensa la rotazione
-    let [lx, cv] = RIVER[p.river]; dvx = (lx - x) * 4.5 - cv; dvz = -RUN * .78;
+    let [lx, cv] = RIVER[p.river], off = Math.abs(lx - x); dvx = (lx - x) * 4.5 - cv; dvz = -RUN * .78;
     if (z <= -91.5 && z > -98.5) dvz = -RUN;
+    // Sul bordo prima del tronco si aspetta di essere allineati.
+    if (off > .5 && ((z <= -79.4 && z > -80.6) || (z <= -96.4 && z > -97.6))) dvz = 0;
   } else if (z <= -212 && z > -256.5) { // precipizio
     let edge, next = null, cur = null;
     if (z > -217.4) { edge = -217.4; next = PLATS[0] }
@@ -301,7 +421,29 @@ function cpuMask(r, s, p, ts) {
   if (p.cd <= 0 && roll(p.seed, Math.floor(s.tick / 10), 77) < p.aggr * .3) {
     for (let q of s.players) { if (q === p || q.finish || q.held >= 0 || q.respawn > 0 || q.grabImm > 0) continue; let dx = q.x - x, dz = q.z - z; if (dx * dx + dz * dz < 1.5 * 1.5) { shove = true; break } }
   }
-  return maskFor(dvx, dvz, jump, shove && !(p.prev & 128));
+  // Banane: chi è attento le schiva.
+  if (!distracted && !(z <= -76 && z > -111) && !(z <= -212 && z > -256.5)) for (let b of s.bananas) {
+    let dz = z - b.z, dx = x - b.x; if (dz > 0 && dz < 4.5 && dx < 1.1 && -dx < 1.1) { dvx = (dx >= 0 ? 1 : -1) * RUN * .8; break }
+  }
+  return maskFor(dvx, dvz, jump, shove && !(p.prev & 128), cpuUse(s, p, ts) && !(p.prev & 256));
+}
+// Quando una CPU usa il suo oggetto.
+function cpuUse(s, p, ts) {
+  let t = s.tick; if (!p.item || t < p.itemAt) return false;
+  let wait = p.itemAt + 6 + Math.floor(roll(p.seed, p.itemAt, 5) * 50), held = t - p.itemAt, z = p.z, x = p.x;
+  let hard = (z <= -110 && z > -160) || (z <= -158 && z > -219) || (z <= -46 && z > -80) || z <= -258;
+  let it = p.item, P = s.players;
+  if (it === 1) return t >= wait && solidZone(z) && !(z <= -110 && z > -160) && !(z <= -212 && z > -256.5);
+  if (it === 2) { for (let q of P) { if (q === p || !target(q) || q.grabImm > 0) continue; let dx = q.x - x, dz = q.z - z; if (dx * dx + dz * dz < (ARM_RANGE - .6) * (ARM_RANGE - .6) && (dz < 1 || held > 300)) return true } return false }
+  if (it === 3) { for (let q of P) { if (q === p || !target(q)) continue; let a = z - q.z, dx = q.x - x; if (a > .5 && a < LASER_LEN - 3 && dx < LASER_HW && -dx < LASER_HW) return true } return held > 600 }
+  if (it === 4) return t >= wait && (hard || held > 200);
+  if (it === 5 || it === 7) {
+    if (!solidZone(z + 1.1) && !(z + 1.1 <= -93 && z + 1.1 >= -97)) return false;
+    for (let q of P) { if (q === p || q.finish) continue; let a = q.z - z, dx = q.x - x; if (a > 1.5 && a < 9 && dx < 2.5 && -dx < 2.5) return t >= p.useT + 12 }
+    return t >= wait + 60 && t >= p.useT + 30;
+  }
+  if (it === 6) { if (t < wait) return false; for (let q of P) if (q !== p && !q.finish && q.z < z) return true; return held > 400 }
+  return false;
 }
 
 // Cache con riavvolgimento: quando arrivano comandi in ritardo si riparte dall'ultimo salvataggio valido.
@@ -451,6 +593,22 @@ button.lr2-shove:disabled{filter:grayscale(.85) brightness(.75);cursor:default}
 @media(max-width:560px),(max-height:520px){.lr2-head{flex-direction:row;align-items:center}.lr2-head p{display:none}.lr2-head h1{font-size:1.6rem}.lr2-clock{padding:5px 10px;min-width:96px}.lr2-clock b{font-size:1.1rem}.lr2-pad{width:112px;height:112px;left:10px;bottom:10px}.lr2-stick{width:46px;height:46px}button.lr2-jump{width:80px;height:80px}button.lr2-shove{width:64px;height:64px}.lr2-btns{right:10px;bottom:10px}.lr2-chip{min-width:52px;padding:4px 8px}.lr2-chip b{font-size:1rem}.lr2-zone{min-width:0;padding:5px 9px}.lr2-zone b{font-size:.72rem}.lr2-track{top:auto;bottom:8px;width:44%}.lr2-help{display:none}}
 @media(max-height:520px) and (orientation:landscape){.lr2-head p{display:none}.lr2-layout{grid-template-columns:minmax(0,1fr) 200px}.lr2-world{height:calc(100vh - 64px);height:calc(100dvh - 64px);min-height:260px}.lr2-side{order:0;padding:10px;max-height:calc(100dvh - 64px);overflow:auto}#lr2-ranks{display:block}.lr2-help{display:none}}
 button.lr2-shove b{font-size:.62rem;letter-spacing:0}
+button.lr2-item{position:absolute;z-index:7;right:118px;bottom:22px;width:78px;height:78px;border-radius:22px!important;padding:0;display:grid;place-items:center;touch-action:none;cursor:pointer;color:#fff;background:radial-gradient(circle at 35% 25%,#fff6c8,#ffcf3a 45%,#e08a00);border:3px solid #fff3c0;box-shadow:0 5px 0 #9a5a00,0 10px 22px rgba(0,0,0,.45);font-weight:1000}
+button.lr2-item span{font-size:2.3rem;line-height:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+button.lr2-item small{position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);font-size:.6rem;letter-spacing:.08em;white-space:nowrap;text-shadow:0 1px 2px #000}
+button.lr2-item em{position:absolute;top:-8px;right:-8px;min-width:24px;height:24px;border-radius:12px;background:#ff3b6b;border:2px solid #fff;font-style:normal;font-size:.8rem;display:none;place-items:center}
+button.lr2-item.empty{background:rgba(20,30,40,.55);border-color:rgba(255,255,255,.4);box-shadow:0 4px 12px rgba(0,0,0,.35)}
+button.lr2-item.empty span{opacity:.35;font-size:1.6rem}
+button.lr2-item.spin span{animation:lr2-spin .12s linear infinite}
+button.lr2-item.ready{animation:lr2-glow 1s ease-in-out infinite}
+button.lr2-item:active{transform:translateY(3px) scale(.96)}
+@keyframes lr2-spin{0%{transform:translateY(-4px)}50%{transform:translateY(4px)}100%{transform:translateY(-4px)}}
+@keyframes lr2-glow{0%,100%{box-shadow:0 5px 0 #9a5a00,0 0 0 0 rgba(255,220,80,.7),0 10px 22px rgba(0,0,0,.45)}50%{box-shadow:0 5px 0 #9a5a00,0 0 0 10px rgba(255,220,80,0),0 10px 22px rgba(0,0,0,.45)}}
+.lr2-freeze{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .15s;background:radial-gradient(ellipse at center,rgba(160,220,255,0) 45%,rgba(150,210,255,.55));box-shadow:inset 0 0 60px rgba(200,240,255,.8)}
+.lr2-freeze.on{opacity:1}
+.lr2-ri{font-style:normal;margin-left:4px}
+@media(max-width:560px),(max-height:520px){button.lr2-item{width:64px;height:64px;right:100px;bottom:16px;border-radius:18px!important}button.lr2-item span{font-size:1.9rem}.lr2-track{top:58px;bottom:auto;width:58%}}
+@media(pointer:coarse){button.lr2-item small{display:none}}
 @media(pointer:coarse){.lr2-help{display:none}.lr2-btns button small{display:none}}
 @media(pointer:fine){.lr2-pad{opacity:.55}}
 `;
@@ -484,14 +642,16 @@ export function logRaceView(r, ctx) {
 <div class="lr2-count" id="lr2-count"><span>3</span></div>
 <div class="lr2-tour" id="lr2-tour">🎥 Ecco il percorso…</div>
 <div class="lr2-hint" id="lr2-hint">Premi E per spintonare!</div>
+<div class="lr2-freeze" id="lr2-freeze"></div>
 <div class="lr2-pad" id="lr2-pad" role="application" aria-label="Joystick"><div class="lr2-stick" id="lr2-stick"></div></div>
 <div class="lr2-btns"><button class="lr2-shove" id="lr2-shove" aria-label="Spintona"><span class="lr2-cd" id="lr2-cd"></span><b>SPINTONA<small>E</small></b></button><button class="lr2-jump" id="lr2-jump" aria-label="Salta"><b>SALTA<small>SPAZIO</small></b></button></div>
-<p class="lr2-help">WASD / frecce per correre · SPAZIO salta · E spintona (solo vicinissimo a un avversario, ogni 8 s)</p>
+<button class="lr2-item empty" id="lr2-item" aria-label="Usa oggetto"><span id="lr2-item-ic">🎁</span><em id="lr2-item-n"></em><small>OGGETTO · Q</small></button>
+<p class="lr2-help">WASD / frecce per correre · SPAZIO salta · E spintona · Q usa l'oggetto dei cubi 🎁</p>
 <div class="lr2-fallback" id="lr2-fallback"><div><h2>Grafica 3D non disponibile</h2><p>Il dispositivo non supporta WebGL.</p></div></div>
 </div><aside class="lr2-side"><h2>Classifica live</h2><p>Tutti corrono nella stessa mappa. Sette zone, un solo traguardo.</p><div id="lr2-ranks"></div>
-<div class="lr2-keys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> o frecce · corri</span><span><kbd>SPAZIO</kbd> salta</span><span><kbd>E</kbd> spintona: afferra chi ti è attaccato e lo lancia indietro (ricarica 8 s)</span></div></aside></div></section>`;
+<div class="lr2-keys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> o frecce · corri</span><span><kbd>SPAZIO</kbd> salta</span><span><kbd>E</kbd> spintona: afferra chi ti è attaccato e lo lancia indietro (ricarica 8 s)</span><span><kbd>Q</kbd> usa l'oggetto trovato nei cubi 🎁 (4 file lungo il percorso)</span></div></aside></div></section>`;
     let world = ctx.app.querySelector('#lr2-world');
-    let v = view = { bot: /lrbot/.test(location.hash), key: m.logsKey, r, ctx, world, keys: new Set(), listeners: [], raf: 0, lastFrame: 0, pending: [], lastTick: 0, lastMask: 0, sending: false, lastSend: 0, shoveUntil: 0, jumpHeld: false, padX: 0, padY: 0, runners: new Map(), seen: new Map(), fx: [], camInit: false, rankAt: 0, hudAt: 0 };
+    let v = view = { bot: /lrbot/.test(location.hash), key: m.logsKey, r, ctx, world, keys: new Set(), listeners: [], raf: 0, lastFrame: 0, pending: [], lastTick: 0, lastMask: 0, sending: false, lastSend: 0, shoveUntil: 0, useUntil: 0, jumpHeld: false, padX: 0, padY: 0, runners: new Map(), seen: new Map(), fx: [], camInit: false, rankAt: 0, hudAt: 0 };
     let mine = (m.logsInputs?.[ctx.uid] || []).at(-1); if (mine) { v.lastTick = mine.tick; v.lastMask = mine.mask }
     const on = (el, type, fn, opt) => { el.addEventListener(type, fn, opt); v.listeners.push([el, type, fn]) };
     const pad = world.querySelector('#lr2-pad'), stick = world.querySelector('#lr2-stick'); let pid = null;
@@ -510,11 +670,14 @@ export function logRaceView(r, ctx) {
     const jUp = () => { jb.classList.remove('held'); v.jumpHeld = false };
     on(jb, 'pointerup', jUp); on(jb, 'pointercancel', jUp); on(jb, 'lostpointercapture', jUp);
     on(sb, 'pointerdown', e => { e.preventDefault(); unlockAudio(v); pressShove(v) }, { passive: false });
+    const ib = world.querySelector('#lr2-item');
+    on(ib, 'pointerdown', e => { e.preventDefault(); unlockAudio(v); pressItem(v) }, { passive: false });
     on(window, 'keydown', e => {
       if (!view || view !== v) return;
       if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code) && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) e.preventDefault();
       v.keys.add(e.code); unlockAudio(v);
       if (e.code === 'KeyE' && !e.repeat) pressShove(v);
+      if ((e.code === 'KeyQ' || e.code === 'KeyF' || e.code === 'ShiftRight') && !e.repeat) pressItem(v);
     });
     on(window, 'keyup', e => v.keys.delete(e.code));
     on(window, 'blur', () => { v.keys.clear(); v.jumpHeld = false });
@@ -544,8 +707,15 @@ function pressShove(v) {
   if (me && !nearest(v.sim, me)) { showBanner(v, '🤚 Nessuno abbastanza vicino!', 900, 'bad'); return }
   v.shoveUntil = tick + 3;
 }
+function pressItem(v) {
+  if (!racing(v)) return;
+  let m = v.r.mini, tick = Math.floor((v.ctx.now() - m.startsAt) / DT) + 1, me = v.sim?.players.find(p => p.id === v.ctx.uid);
+  if (me && !me.item) { showBanner(v, '🎁 Nessun oggetto: passa attraverso un cubo!', 900, 'bad'); return }
+  if (me && v.sim.tick < me.itemAt) return;
+  v.useUntil = tick + 3;
+}
 function nearest(s, me) {
-  for (let q of s.players) { if (q === me || q.finish || q.held >= 0 || q.respawn > 0 || q.grabImm > 0) continue; let dx = q.x - me.x, dz = q.z - me.z, dy = q.y - me.y; if (dx * dx + dz * dz < SHOVE_RANGE * SHOVE_RANGE && Math.abs(dy) < 1.3) return q }
+  for (let q of s.players) { if (q === me || q.finish || q.held >= 0 || q.respawn > 0 || q.grabImm > 0 || q.shield > 0) continue; let dx = q.x - me.x, dz = q.z - me.z, dy = q.y - me.y; if (dx * dx + dz * dz < SHOVE_RANGE * SHOVE_RANGE && Math.abs(dy) < 1.3) return q }
   return null;
 }
 function sampleInput(v) {
@@ -554,9 +724,9 @@ function sampleInput(v) {
   let k = v.keys, ix = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0), iz = (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) - (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0);
   let vx, vz;
   if (ix || iz) { let l = Math.hypot(ix, iz); vx = ix / l * RUN; vz = iz / l * RUN } else { let l = Math.hypot(v.padX, v.padY); vx = l > .22 ? v.padX * RUN : 0; vz = l > .22 ? v.padY * RUN : 0 }
-  let mask = maskFor(vx, vz, v.jumpHeld || k.has('Space'), cur + 1 <= v.shoveUntil);
+  let mask = maskFor(vx, vz, v.jumpHeld || k.has('Space'), cur + 1 <= v.shoveUntil, cur + 1 <= v.useUntil);
   // Pilota automatico solo per i test (#lrbot nell'indirizzo).
-  if (v.bot && v.sim) { let me = v.sim.players.find(p => p.id === v.ctx.uid); if (me && !me.finish) mask = cpuMask(v.r, v.sim, { ...me, mul: 1 }, v.sim.tick * DT / 1000) & 127 }
+  if (v.bot && v.sim) { let me = v.sim.players.find(p => p.id === v.ctx.uid); if (me && !me.finish) mask = cpuMask(v.r, v.sim, { ...me, mul: 1 }, v.sim.tick * DT / 1000) & ~128 }
   if (mask === v.lastMask) return;
   // Se il comando precedente non è ancora partito lo si aggiorna, così non si accumula ritardo.
   let last = v.pending.at(-1);
@@ -609,6 +779,17 @@ function sfx(v, kind) {
   if (kind === 'go') tone('square', 990, 990, .35, .12);
   if (kind === 'zone') { tone('triangle', 523, 523, .12, .1); tone('triangle', 784, 784, .2, .1, .1) }
   if (kind === 'finish') [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, .3, .14, i * .11));
+  if (kind === 'box') { tone('square', 880, 1320, .08, .07); tone('triangle', 660, 990, .12, .08, .06) }
+  if (kind === 'item') [784, 988, 1175].forEach((f, i) => tone('triangle', f, f, .14, .1, i * .06));
+  if (kind === 'boost') { tone('sawtooth', 220, 880, .35, .08); noise('bandpass', 1600, .3, .25) }
+  if (kind === 'shield') { tone('sine', 440, 880, .4, .12); tone('sine', 660, 1320, .4, .06, .05) }
+  if (kind === 'laser') { tone('sawtooth', 1400, 300, .5, .07); tone('square', 90, 60, .9, .06) }
+  if (kind === 'zap') { tone('sawtooth', 900, 120, .45, .14); noise('highpass', 3000, .3, .35) }
+  if (kind === 'banana') tone('triangle', 500, 260, .15, .1);
+  if (kind === 'slip') { tone('sine', 300, 900, .25, .12); tone('sine', 900, 200, .35, .1, .2) }
+  if (kind === 'freeze') { tone('sine', 1800, 1800, .5, .06); tone('triangle', 1200, 300, .9, .1); noise('highpass', 5000, .6, .2) }
+  if (kind === 'stretch') tone('triangle', 260, 900, .3, .12);
+  if (kind === 'miss') tone('square', 200, 150, .15, .06);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -826,6 +1007,22 @@ void main(){vec2 uv=vU*vec2(.35,.5)+vec2(time*.9,0.);float a=n(uv)*.6+n(uv*2.3+v
   // Bandierine colorate lungo il percorso
   for (let i = 0; i < 26; i++) { let s = i % 2 ? 1 : -1, z = 8 - i * 11.5; if (!solidZone(z)) continue; let hw = halfWidth(z) + .9, pole = add(new T.CylinderGeometry(.05, .05, 3.4, 6), M('pole', { color: '#eeeeee', metalness: .5, roughness: .3 }), s * hw, refY(z) + 1.7, z); let flag = add(new T.PlaneGeometry(1, .6), new T.MeshStandardMaterial({ color: ['#ff5a5a', '#ffd04a', '#4ad0ff', '#7dff8a', '#c88bff'][i % 5], side: T.DoubleSide, roughness: .8 }), s * hw - s * .5, refY(z) + 3.1, z, scene, false); flag.rotation.y = Math.PI / 2 }
 
+  // ---------------- Cubi oggetto e banane ----------------
+  let boxTex = canvasTex(T, 256, 256, (g, w, h) => {
+    let gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#ffe37a'); gr.addColorStop(.5, '#ff9de2'); gr.addColorStop(1, '#7fd8ff'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#fff'; g.lineWidth = 18; g.strokeRect(9, 9, w - 18, h - 18); g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(18, 18, w - 36, 40);
+    g.font = '900 170px Outfit, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 14; g.strokeStyle = '#7a3a00'; g.strokeText('?', w / 2, h / 2 + 10); g.fillStyle = '#fff'; g.fillText('?', w / 2, h / 2 + 10);
+  });
+  let boxGeo = new T.BoxGeometry(.85, .85, .85), boxMat = new T.MeshStandardMaterial({ map: boxTex, emissive: '#ffb84a', emissiveIntensity: .35, roughness: .3, metalness: .1, transparent: true, opacity: .93 });
+  let haloMat = new T.MeshBasicMaterial({ color: '#fff3a0', transparent: true, opacity: .35, depthWrite: false, toneMapped: false });
+  v.boxes = BOXES.map((b, i) => { let g = new T.Group(); g.position.set(b.x, refY(b.z) + 1.05, b.z); let c = add(boxGeo, boxMat, 0, 0, 0, g); let halo = new T.Mesh(new T.RingGeometry(.5, .62, 28), haloMat); halo.rotation.x = -Math.PI / 2; halo.position.y = -1; g.add(halo); scene.add(g); return { g, c, pop: 1, was: true, ph: i * .7 } });
+  let banGeo = new T.TorusGeometry(.26, .085, 8, 18, Math.PI * 1.15), banMat = new T.MeshStandardMaterial({ color: '#ffd93a', roughness: .45, emissive: '#5a4300', emissiveIntensity: .25 }), tipMat = new T.MeshStandardMaterial({ color: '#5a3a14' });
+  v.banPool = Array.from({ length: BANANA_MAX }, () => {
+    let g = new T.Group(), b = new T.Mesh(banGeo, banMat); b.castShadow = true; b.rotation.x = -Math.PI / 2; b.position.y = .1; g.add(b);
+    for (let a of [0, Math.PI * 1.15]) { let tip = new T.Mesh(new T.SphereGeometry(.06, 6, 5), tipMat); tip.position.set(Math.cos(a) * .26, .1, -Math.sin(a) * .26); g.add(tip) }
+    g.visible = false; scene.add(g); return g;
+  });
+
   // ---------------- Particelle ----------------
   v.pfx = { mesh: new T.InstancedMesh(new T.IcosahedronGeometry(.12, 0), new T.MeshBasicMaterial({ color: '#ffffff', toneMapped: false }), 260), list: [] };
   v.pfx.mesh.frustumCulled = false; v.pfx.mesh.count = 0; scene.add(v.pfx.mesh);
@@ -862,9 +1059,19 @@ function makeRunner(v, id) {
   for (let i = 0; i < 3; i++) { let st = new T.Mesh(new T.OctahedronGeometry(.11, 0), new T.MeshBasicMaterial({ color: '#ffe14a', toneMapped: false })); st.position.set(Math.cos(i * 2.1) * .42, 0, Math.sin(i * 2.1) * .42); stars.add(st) }
   stars.visible = false;
   let ring = new T.Mesh(new T.RingGeometry(.55, .7, 32), new T.MeshBasicMaterial({ color, transparent: true, opacity: .75, depthWrite: false, toneMapped: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = .04; g.add(ring);
+  // Effetti degli oggetti: scudo, blocco di ghiaccio, raggio laser, braccio allungabile, scarpe luminose.
+  let shield = new T.Mesh(new T.SphereGeometry(1.15, 24, 16), new T.MeshBasicMaterial({ color: '#6ff0ff', transparent: true, opacity: .28, depthWrite: false, toneMapped: false, blending: T.AdditiveBlending })); shield.position.y = 1.05; shield.visible = false; g.add(shield);
+  let ice = new T.Mesh(new T.BoxGeometry(1.25, 2.3, 1.25), new T.MeshStandardMaterial({ color: '#bfefff', transparent: true, opacity: .5, roughness: .05, metalness: .2, emissive: '#3aa8ff', emissiveIntensity: .35, depthWrite: false })); ice.position.y = 1.1; ice.visible = false; g.add(ice);
+  let beam = new T.Group(); beam.visible = false; v.scene.add(beam);
+  let core = new T.Mesh(new T.CylinderGeometry(.32, .32, LASER_LEN, 12), new T.MeshBasicMaterial({ color: '#ffe6f6', toneMapped: false })); core.rotation.x = Math.PI / 2; core.position.z = -LASER_LEN / 2; beam.add(core);
+  let glow = new T.Mesh(new T.CylinderGeometry(LASER_HW, LASER_HW, LASER_LEN, 20, 1, true), new T.MeshBasicMaterial({ color: '#ff1f8f', transparent: true, opacity: .55, toneMapped: false, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending })); glow.rotation.x = Math.PI / 2; glow.position.z = -LASER_LEN / 2; beam.add(glow);
+  let floorBeam = new T.Mesh(new T.PlaneGeometry(LASER_HW * 2, LASER_LEN), new T.MeshBasicMaterial({ color: '#ff4fb0', transparent: true, opacity: .35, toneMapped: false, depthWrite: false, blending: T.AdditiveBlending })); floorBeam.rotation.x = -Math.PI / 2; floorBeam.position.set(0, -1.1, -LASER_LEN / 2); beam.add(floorBeam);
+  let orb = new T.Mesh(new T.SphereGeometry(.32, 16, 12), new T.MeshBasicMaterial({ color: '#ff7ad0', toneMapped: false })); orb.position.set(0, 1.15, -.55); orb.visible = false; g.add(orb);
+  let stretch = new T.Mesh(new T.CylinderGeometry(.09, .09, 1, 8), cm); stretch.visible = false; v.scene.add(stretch);
+  let hand = new T.Mesh(new T.SphereGeometry(.2, 10, 8), skin); stretch.add(hand); hand.position.y = .5;
   v.scene.add(g);
   let label = document.createElement('div'); label.className = 'lr2-label' + (id === v.ctx.uid ? ' me' : ''); label.style.setProperty('--ink', v.ctx.color(id)); label.textContent = v.r.players[id]?.name || 'Concorrente'; v.world.querySelector('#lr2-labels').append(label);
-  return { g, rig, head, armL, armR, legL, legR, stars, ring, label, yaw: 0, phase: 0, x: 0, y: 0, z: 0, init: false, pop: 1 };
+  return { g, rig, head, armL, armR, legL, legR, stars, ring, label, shield, ice, beam, core, glow, orb, stretch, yaw: 0, phase: 0, x: 0, y: 0, z: 0, init: false, pop: 1 };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -923,13 +1130,32 @@ function frame(v, dt) {
     let seen = v.seen.get(p.id) || {}, near = Math.abs(p.z - (focus?.z ?? 0)) < 40, mine = p.id === ctx.uid;
     if (seen.landT !== undefined && p.landT !== seen.landT && near) { burst(v, k.x, k.y + .05, k.z, 6, '#f4e6cf', 2, 1.2, .45); if (mine) sfx(v, 'land') }
     if (seen.hitT !== undefined && p.hitT !== seen.hitT) { if (near) burst(v, k.x, k.y + 1.4, k.z, 14, '#ffe14a', 4, 3, .6); if (mine) { sfx(v, 'hit'); v.shake = .5; showBanner(v, { log: '🪵 Travolto dal tronco!', arm: '🌀 Colpito dal braccio!', hammer: '🔨 Martellata!', boulder: '🪨 Travolto dal masso!' }[p.hitKind] || 'Ahia!', 1100, 'bad') } }
-    if (seen.fallT !== undefined && p.fallT !== seen.fallT) { let wet = p.z <= -78 && p.z > -112; if (near) burst(v, k.x, wet ? Y1 - 1.1 : k.y, k.z, wet ? 26 : 10, wet ? '#bff3ff' : '#c8b8ff', wet ? 3 : 2, wet ? 6 : 2, .8, 1.3); if (mine) { sfx(v, wet ? 'splash' : 'hit'); showBanner(v, wet ? '💦 Splash! Riparti dal checkpoint' : '😵 Sei caduto! Riparti dal checkpoint', 1500, 'bad') } }
+    if (seen.fallT !== undefined && p.fallT !== seen.fallT && p.zapT !== p.fallT) { let wet = p.z <= -78 && p.z > -112; if (near) burst(v, k.x, wet ? Y1 - 1.1 : k.y, k.z, wet ? 26 : 10, wet ? '#bff3ff' : '#c8b8ff', wet ? 3 : 2, wet ? 6 : 2, .8, 1.3); if (mine) { sfx(v, wet ? 'splash' : 'hit'); showBanner(v, wet ? '💦 Splash! Riparti dal checkpoint' : '😵 Sei caduto! Riparti dal checkpoint', 1500, 'bad') } }
     if (seen.respawn > 0 && p.respawn === 0) { k.pop = 0; if (near) burst(v, k.x, k.y + .8, k.z, 12, '#ffffff', 2.5, 2, .5) }
-    if (seen.grabAt !== undefined && p.grabAt !== seen.grabAt) { let q = s.players[p.grab]; if (near) sfx(v, 'grab'); if (mine && q) showBanner(v, '💪 Hai afferrato ' + (r.players[q.id]?.name || 'un avversario') + '!', 1100, 'good'); if (q?.id === ctx.uid) showBanner(v, '😱 ' + (r.players[p.id]?.name || 'Qualcuno') + ' ti ha afferrato!', 1100, 'bad') }
+    if (seen.grabAt !== undefined && p.grabAt !== seen.grabAt) { let q = s.players[p.grab], arm = p.armGrab; if (near) sfx(v, arm ? 'stretch' : 'grab'); if (mine && q) showBanner(v, (arm ? '🦾 Braccia allungabili! Hai preso ' : '💪 Hai afferrato ') + (r.players[q.id]?.name || 'un avversario') + '!', 1100, 'good'); if (q?.id === ctx.uid) showBanner(v, (arm ? '🦾 ' : '😱 ') + (r.players[p.id]?.name || 'Qualcuno') + (arm ? ' ti ha preso con le braccia allungabili!' : ' ti ha afferrato!'), 1300, 'bad') }
+    let pname = r.players[p.id]?.name || 'Qualcuno';
+    if (seen.boxT !== undefined && p.boxT !== seen.boxT) { if (near) burst(v, k.x, k.y + 1.3, k.z, 16, ['#ffe37a', '#ff9de2', '#7fd8ff'][p.boxT % 3], 3.5, 3, .6); if (mine) sfx(v, 'box') }
+    if (mine && p.item && s.tick >= p.itemAt && v.announced !== p.itemAt && p.boxT > 0) { v.announced = p.itemAt; let it = LOG_ITEMS[p.item]; sfx(v, 'item'); showBanner(v, it.icon + ' ' + it.name + (p.item === 7 ? ' ×3' : '') + '! · ' + it.tip, 2200, 'good') }
+    if (seen.useT !== undefined && p.useT !== seen.useT) {
+      let kind = p.useKind;
+      if (kind === 1) { if (near) sfx(v, 'boost'); if (mine) showBanner(v, '👟 Turbo!', 800, 'good') }
+      if (kind === 3 && near) sfx(v, 'laser');
+      if (kind === 4) { if (near) sfx(v, 'shield'); if (mine) showBanner(v, '🛡️ Scudo attivo per 10 secondi!', 1200, 'good') }
+      if ((kind === 5 || kind === 7) && near) sfx(v, 'banana');
+      if (kind === 6) { sfx(v, 'freeze'); showBanner(v, mine ? '⏸️ Hai fermato il tempo!' : '⏸️ ' + pname + ' ha fermato il tempo!', 1700, mine ? 'good' : 'bad') }
+    }
+    if (mine && seen.missT !== undefined && p.missT !== seen.missT) { sfx(v, 'miss'); showBanner(v, '🦾 Nessuno a portata delle braccia!', 1000, 'bad') }
+    if (seen.zapT !== undefined && p.zapT !== seen.zapT) {
+      let by = s.players[p.zapBy], byName = by ? r.players[by.id]?.name || 'Qualcuno' : 'Qualcuno';
+      if (near) { burst(v, k.x, k.y + 1, k.z, 26, '#ff5ac8', 5, 4, .7, 1.2); sfx(v, 'zap') }
+      if (mine) { v.shake = .6; showBanner(v, '🔆 ' + byName + ' ti ha colpito col laser! Riparti dal checkpoint', 1800, 'bad') }
+      else if (by?.id === ctx.uid) showBanner(v, '🔆 Hai colpito ' + pname + '!', 1200, 'good');
+    }
+    if (seen.slipT !== undefined && p.slipT !== seen.slipT) { if (near) { burst(v, k.x, k.y + .3, k.z, 10, '#ffd93a', 3, 2, .5); sfx(v, 'slip') } if (mine) showBanner(v, '🍌 Sei scivolato su una banana!', 1400, 'bad') }
     if (seen.throwT !== undefined && p.throwT !== seen.throwT) { if (near) { sfx(v, 'throw'); burst(v, k.x, k.y + 1, k.z, 10, '#ffffff', 3, 2, .5) } }
     if (seen.finish !== undefined && !seen.finish && p.finish) { confetti(v, 0, Y2 + 6, FIN_Z, mine ? 140 : 40); if (mine) { sfx(v, 'finish'); let pos = s.players.filter(q => q.finish && q.finish <= p.finish).length; showBanner(v, '🏁 TRAGUARDO! ' + fmt(p.finish) + ' · ' + pos + '°', 3500, 'good') } }
     if (mine && seen.zone !== undefined && zoneAt(p.z) > seen.zone) { let zn = ZONES[zoneAt(p.z)]; showBanner(v, zn.icon + ' ' + zn.name, 1500); sfx(v, 'zone') }
-    v.seen.set(p.id, { landT: p.landT, hitT: p.hitT, fallT: p.fallT, respawn: p.respawn, grabAt: p.grabAt, throwT: p.throwT, finish: p.finish, zone: mine ? Math.max(seen.zone ?? 0, zoneAt(p.z)) : 0 });
+    v.seen.set(p.id, { landT: p.landT, hitT: p.hitT, fallT: p.fallT, respawn: p.respawn, grabAt: p.grabAt, throwT: p.throwT, finish: p.finish, zone: mine ? Math.max(seen.zone ?? 0, zoneAt(p.z)) : 0, boxT: p.boxT, useT: p.useT, missT: p.missT, zapT: p.zapT, slipT: p.slipT });
     // Animazione
     let hv = Math.sqrt(p.vx * p.vx + p.vz * p.vz), moving = hv > .6;
     if (p.grab >= 0) { let q = s.players[p.grab]; if (q) k.yaw = Math.atan2(-(q.x - p.x), -(q.z - p.z)) }
@@ -943,6 +1169,24 @@ function frame(v, dt) {
     if (p.held >= 0) { aL = -2.8 + Math.sin(wt * 25) * .6; aR = -2.8 - Math.sin(wt * 25) * .6; lL = Math.sin(wt * 22) * .8; lR = -lL; k.rig.rotation.z = Math.sin(wt * 12) * .3 }
     if (p.throwT > 0 && s.tick - p.throwT < 16 && !p.ground) { k.rig.rotation.x = (s.tick - p.throwT + alpha) * .45 }
     if (p.finish && p.ground) { k.rig.position.y = Math.abs(Math.sin(wt * 5 + p.i)) * .45; aL = aR = -2.9 + Math.sin(wt * 10 + p.i) * .2 } else k.rig.position.y = 0;
+    // Banana: gira su se stesso, cade a terra e poi si rialza.
+    let se = s.tick - p.slipT + alpha;
+    if (p.stun > 0 && p.held < 0 && se >= 0 && se < BANANA_SLIP) {
+      if (se < 12) { k.rig.rotation.set(-se / 12 * .4, se * 1.1, 0); aL = -2.6; aR = -.4; lL = -.8; lR = .6 }
+      else { let up = clamp((BANANA_SLIP - se) / 6, 0, 1), down = clamp((se - 12) / 3, 0, 1) * up; k.rig.rotation.set(down * 1.45, 0, 0); k.rig.position.y = down * .25; aL = aR = -2.9 * down; lL = lR = .2; k.stars.position.y = 2.2 - down * 1.6 }
+    } else k.stars.position.y = 2.2;
+    if (p.frozen > 0) { aL = aR = -1.2; lL = .5; lR = -.5; k.rig.rotation.set(0, 0, 0) }
+    // Oggetti attivi
+    k.shield.visible = p.shield > 0 && !(p.shield < 40 && Math.floor(wt * 8) % 2); if (k.shield.visible) { let sp = 1 + Math.sin(wt * 6) * .04; k.shield.scale.setScalar(sp); k.shield.rotation.y = wt * 1.5 }
+    k.ice.visible = p.frozen > 0;
+    let las = p.laser > 0 && !p.finish && p.respawn <= 0, warm = LASER_T - p.laser < LASER_WARM;
+    k.orb.visible = las; k.beam.visible = las && !warm && k.g.visible;
+    if (las) { k.orb.scale.setScalar(.8 + Math.sin(wt * 30) * .2); }
+    if (k.beam.visible) { k.beam.position.set(k.x, k.y + 1.15, k.z - .5); let fl = 1 + Math.sin(wt * 40) * .12; k.glow.scale.set(fl, 1, fl); k.core.scale.set(fl, 1, fl); k.glow.material.opacity = .5 + Math.sin(wt * 25) * .1; if (Math.random() < .5) burst(v, k.x + (Math.random() - .5) * 2.4, k.y + .3 + Math.random() * 1.6, k.z - 1 - Math.random() * LASER_LEN, 1, '#ff7ad0', .5, .5, .3) }
+    let armQ = p.grab >= 0 && p.armGrab ? v.runners.get(s.players[p.grab]?.id) : null;
+    k.stretch.visible = !!armQ;
+    if (armQ) { let ax = k.x, ay = k.y + 1.25, az = k.z, bx = armQ.x, by = armQ.y + 1.1, bz = armQ.z, dx = bx - ax, dy = by - ay, dz = bz - az, len = Math.max(.3, Math.sqrt(dx * dx + dy * dy + dz * dz)); k.stretch.position.set((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2); k.stretch.scale.set(1, len, 1); k.stretch.children[0].scale.set(1, 1 / len, 1); k.stretch.quaternion.setFromUnitVectors(v.up || (v.up = new T.Vector3(0, 1, 0)), (v.tmp2 || (v.tmp2 = new T.Vector3())).set(dx / len, dy / len, dz / len)) }
+    if (p.boost > 0 && p.ground && k.g.visible && Math.random() < .7 && near) burst(v, k.x + (Math.random() - .5) * .4, k.y + .15, k.z + .3, 1, Math.random() < .5 ? '#ffb43a' : '#fff3a0', 1, 1.2, .35, .9);
     k.armL.rotation.x = aL; k.armR.rotation.x = aR; k.legL.rotation.x = lL; k.legR.rotation.x = lR;
     k.armL.rotation.z = p.grab >= 0 ? .25 : -.12; k.armR.rotation.z = p.grab >= 0 ? -.25 : .12;
     k.stars.visible = p.stun > 0 && p.held < 0; k.stars.rotation.y = wt * 6;
@@ -953,8 +1197,18 @@ function frame(v, dt) {
     vec.set(k.x, k.y + 2.55, k.z).project(cam);
     let visible = k.g.visible && vec.z < 1 && Math.abs(vec.x) < 1.1 && Math.abs(vec.y) < 1.1 && Math.abs(k.z - cam.position.z) < 70;
     k.label.style.display = visible ? 'block' : 'none';
-    if (visible) { k.label.style.transform = `translate(${(vec.x * .5 + .5) * W}px,${(-vec.y * .5 + .5) * Hh}px) translate(-50%,-100%)`; let tag = p.finish ? ' 🏁' : p.stun > 0 ? ' 💫' : p.grab >= 0 ? ' 💪' : ''; if (k.tag !== tag) { k.tag = tag; k.label.textContent = (r.players[p.id]?.name || 'Concorrente') + tag } }
+    if (visible) { k.label.style.transform = `translate(${(vec.x * .5 + .5) * W}px,${(-vec.y * .5 + .5) * Hh}px) translate(-50%,-100%)`; let tag = p.finish ? ' 🏁' : p.frozen > 0 ? ' 🧊' : p.stun > 0 ? ' 💫' : p.grab >= 0 ? (p.armGrab ? ' 🦾' : ' 💪') : p.shield > 0 ? ' 🛡️' : p.boost > 0 ? ' 👟' : ''; if (k.tag !== tag) { k.tag = tag; k.label.textContent = (r.players[p.id]?.name || 'Concorrente') + tag } }
   }
+  // Cubi oggetto e banane
+  for (let i = 0; i < BOXES.length; i++) {
+    let b = v.boxes[i], on = s.tick >= s.boxes[i];
+    if (on && !b.was) b.pop = 0; b.was = on;
+    b.g.visible = on; if (!on) continue;
+    b.pop = Math.min(1, b.pop + dt * 2.5); let sc = b.pop < 1 ? (1 - Math.pow(1 - b.pop, 3)) * (1 + Math.sin(b.pop * 10) * .15 * (1 - b.pop)) : 1;
+    b.c.scale.setScalar(sc); b.c.rotation.set(.5, wt * 1.6 + b.ph, .3); b.c.position.y = Math.sin(wt * 2.4 + b.ph) * .14;
+  }
+  v.banPool.forEach((g, i) => { let b = s.bananas[i]; g.visible = !!b; if (b) { g.position.set(b.x, b.y + .02, b.z); g.rotation.y = b.id * 1.7 } });
+  let fz = q => v.world.querySelector(q); let frozenMe = me && me.frozen > 0, fe = fz('#lr2-freeze'); if (fe) fe.classList.toggle('on', !!frozenMe);
   updateParticles(v, dt);
   // Telecamera
   let pre = now < m.startsAt, tourEnd = m.startsAt - 2600, f = focus ? v.runners.get(focus.id) : null;
@@ -1006,6 +1260,16 @@ function hud(v, s, now) {
     if (sb) { let cdp = me.cd > 0 ? me.cd / SHOVE_CD * 100 : 0; cdEl.style.setProperty('--cd', cdp + '%'); sb.disabled = !racing(v) || !!me.finish; sb.classList.toggle('ready', me.cd <= 0) }
     let hint = q('#lr2-hint'), canShove = racing(v) && me.cd <= 0 && !me.finish && me.grab < 0 && me.held < 0 && nearest(s, me);
     if (hint) { hint.style.display = canShove ? 'block' : 'none'; hint.textContent = MOBILE ? '💪 Premi SPINTONA!' : '💪 Premi E per spintonare!' }
+    // Casella oggetto: roulette, icona e numero di banane.
+    let ib = q('#lr2-item');
+    if (ib) {
+      let spin = me.item && s.tick < me.itemAt, ic = !me.item ? '🎁' : spin ? LOG_ITEMS[1 + Math.floor(now / 90) % 7].icon : LOG_ITEMS[me.item].icon;
+      set('#lr2-item-ic', ic);
+      let cls = 'lr2-item' + (!me.item ? ' empty' : spin ? ' spin' : ' ready');
+      if (ib.className !== cls) ib.className = cls;
+      let n = q('#lr2-item-n'), cnt = me.item === 7 && !spin ? String(me.itemN) : ''; if (n.textContent !== cnt) { n.textContent = cnt; n.style.display = cnt ? 'grid' : 'none' }
+      let lab = me.item && !spin ? LOG_ITEMS[me.item].name : 'Usa oggetto'; if (ib.getAttribute('aria-label') !== lab) { ib.setAttribute('aria-label', lab); ib.title = me.item && !spin ? LOG_ITEMS[me.item].name + ': ' + LOG_ITEMS[me.item].tip : 'Passa attraverso un cubo ? per trovare un oggetto' }
+    }
   }
   if (now - v.hudAt > 140) {
     v.hudAt = now;
@@ -1016,7 +1280,7 @@ function hud(v, s, now) {
     }
     let root = q('#lr2-ranks');
     if (root) {
-      let html = rows.map((x, i) => `<div class="lr2-rank ${x.p.id === ctx.uid ? 'me' : ''}"><div class="lr2-rank-top"><span class="lr2-dot" style="--ink:${ctx.color(x.p.id)}"></span><b>${i + 1}° · ${esc(r.players[x.p.id]?.name || 'Concorrente')}${x.p.id === ctx.uid ? ' (tu)' : ''}</b><small>${x.p.finish ? '🏁 ' + fmt(x.p.finish) : ZONES[zoneAt(x.p.z)].icon + ' ' + Math.round(x.prog * 100) + '%'}</small></div><div class="lr2-bar"><i style="width:${x.prog * 100}%"></i></div></div>`).join('');
+      let html = rows.map((x, i) => `<div class="lr2-rank ${x.p.id === ctx.uid ? 'me' : ''}"><div class="lr2-rank-top"><span class="lr2-dot" style="--ink:${ctx.color(x.p.id)}"></span><b>${i + 1}° · ${esc(r.players[x.p.id]?.name || 'Concorrente')}${x.p.id === ctx.uid ? ' (tu)' : ''}</b><small>${x.p.item && s.tick >= x.p.itemAt ? '<i class="lr2-ri" title="' + LOG_ITEMS[x.p.item].name + '">' + LOG_ITEMS[x.p.item].icon + '</i> ' : ''}${x.p.finish ? '🏁 ' + fmt(x.p.finish) : ZONES[zoneAt(x.p.z)].icon + ' ' + Math.round(x.prog * 100) + '%'}</small></div><div class="lr2-bar"><i style="width:${x.prog * 100}%"></i></div></div>`).join('');
       if (root._h !== html) { root._h = html; root.innerHTML = html }
     }
   }
