@@ -6,7 +6,7 @@
 import { bindPad } from './touch-pad.js?v=1';
 export const BRAWL_MS = 180000;
 export const BRAWL_DT = 50;
-const DT = BRAWL_DT, TICKS = BRAWL_MS / DT, GRACE = 4000, RECAP = 7500, PICK_MS = 16000;
+const DT = BRAWL_DT, TICKS = BRAWL_MS / DT, GRACE = 4000, RECAP = 7500, PICK_MS = 30000;
 const GOAL = 10, R = .42, RESPAWN = 60, SPAWN_IMM = 30, REGEN_DELAY = 60, PICK_R = .9;
 const check = (v, m) => { if (!v) throw Error(m) };
 
@@ -726,7 +726,7 @@ export function brawlClearCache() { caches.clear() }
 // ---------------------------------------------------------------------------------------------
 // Logica condivisa della stanza
 // ---------------------------------------------------------------------------------------------
-// Scelta del personaggio (16 s), poi la partita.
+// Scelta del personaggio (30 s), poi la partita.
 export function brawlStart(r, now) {
   check(r.order.length >= 2, 'Servono almeno due concorrenti.');
   let m = r.mini; m.stage = 'brawlPick'; m.parallelInputs = false;
@@ -883,6 +883,10 @@ const css = `
 .bw-move{left:14px;bottom:14px;width:128px;height:128px}
 .bw-atk{right:18px;bottom:18px;width:112px;height:112px;background:radial-gradient(circle,rgba(255,170,60,.3) 0 30%,rgba(60,20,10,.5) 70%);border-color:rgba(255,210,150,.7)}
 .bw-sup{right:142px;bottom:24px;width:84px;height:84px;background:radial-gradient(circle,rgba(255,230,90,.25) 0 30%,rgba(40,30,10,.55) 70%);border-color:rgba(255,240,170,.6)}
+.bw-auto{position:absolute;z-index:8;right:32px;bottom:152px;width:64px;height:64px;border-radius:50%!important;padding:0!important;min-height:0!important;display:grid;place-items:center;align-content:center;gap:0;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.35),rgba(255,90,90,.45) 45%,rgba(90,10,30,.75))!important;border:2px solid rgba(255,190,190,.8)!important;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.4);touch-action:none;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.bw-auto .bw-key{display:none;position:absolute;top:-6px;right:-6px;font-style:normal;font-size:.6rem;font-weight:1000;background:#fff;color:#1a0f33;border-radius:6px;padding:1px 5px}@media(pointer:fine){.bw-auto .bw-key{display:block}}
+.bw-auto b{font-size:1.4rem;line-height:1}.bw-auto small{font-size:.55rem;font-weight:1000;letter-spacing:.08em}.bw-auto.on{transform:scale(.92);background:radial-gradient(circle,#ffd0d0,#ff5a5a 60%,#8a1030)!important}.bw-auto.none{animation:bw-shake .3s}
+@keyframes bw-shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 .bw-sup.ready{animation:bw-glow 1s ease-in-out infinite;border-color:#fff3a0}
 @keyframes bw-glow{0%,100%{box-shadow:0 0 0 0 rgba(255,220,80,.75),0 6px 18px rgba(0,0,0,.4)}50%{box-shadow:0 0 0 12px rgba(255,220,80,0),0 6px 18px rgba(0,0,0,.4)}}
 .bw-ring{position:absolute;inset:-6px;border-radius:50%;background:conic-gradient(#ffd23a var(--p,0%),rgba(255,255,255,.12) 0);-webkit-mask:radial-gradient(circle,transparent 63%,#000 64%);mask:radial-gradient(circle,transparent 63%,#000 64%);pointer-events:none}
@@ -913,10 +917,11 @@ const css = `
 .bw-stats{width:100%;border-collapse:collapse;margin:8px 0;font-size:.74rem}.bw-stats th{font-size:.58rem;letter-spacing:.1em;opacity:.75;font-weight:800;padding:2px 4px}.bw-stats td{padding:4px;border-top:1px solid rgba(255,255,255,.1);text-align:center;font-variant-numeric:tabular-nums}
 .bw-stats td:first-child{text-align:left;font-weight:900;white-space:nowrap;max-width:140px;overflow:hidden;text-overflow:ellipsis}.bw-stats tr.me td{color:#ffe7a1}.bw-stats tr.mvp td:first-child:after{content:' ⭐ MVP';color:#ffd23a}
 .bw-mvp{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:linear-gradient(180deg,#fff3b0,#ffb52e);color:#3d2300;font-weight:1000;margin:2px 0 4px}
-@media(pointer:fine){.bw-pad{display:none}}
+@media(pointer:fine){.bw-pad{display:none}.bw-auto{right:auto;left:14px;bottom:14px;width:58px;height:58px}}
+.bw-world.spectating .bw-auto{display:none!important}
 @media(pointer:coarse){.bw-help{display:none}.bw-map{width:92px;height:72px;bottom:auto;top:96px;right:6px;opacity:.9}.bw-world{cursor:default}}
 @media(max-width:700px){.bw-top{top:6px;left:74px;right:92px}.bw-board{max-width:100%}.bw-timer{top:6px;left:6px;padding:4px 8px}.bw-timer b{font-size:1.05rem}.bw-mine{top:50px;left:6px;padding:4px 8px}.bw-mine b{font-size:1rem}.bw-mine small{font-size:.42rem}.bw-btn{top:6px;width:32px;height:32px}.bw-mute{right:6px}.bw-menu{right:44px}.bw-head p{display:none}.bw-head h1{font-size:1.5rem}.bw-clock{display:none}.bw-chip{font-size:.64rem;padding:1px 5px 1px 1px;gap:2px}.bw-board{gap:3px}.bw-chip span{width:16px;height:16px;font-size:.6rem}.bw-feed{display:none}.bw-world{height:calc(100dvh - 92px);min-height:420px;border-radius:16px}}
-@media(max-height:520px) and (orientation:landscape){.bw-head{display:none}.bw-world{height:calc(100dvh - 16px);min-height:260px;border-radius:14px}.bw-move{width:112px;height:112px;left:12px;bottom:12px}.bw-atk{width:100px;height:100px;right:14px;bottom:14px}.bw-sup{width:74px;height:74px;right:124px;bottom:16px}.bw-map{top:8px;right:96px;width:96px;height:75px}.bw-feed{display:none}.bw-board{max-width:calc(100% - 330px)}}
+@media(max-height:520px) and (orientation:landscape){.bw-head{display:none}.bw-world{height:calc(100dvh - 16px);min-height:260px;border-radius:14px}.bw-move{width:112px;height:112px;left:12px;bottom:12px}.bw-atk{width:100px;height:100px;right:14px;bottom:14px}.bw-sup{width:74px;height:74px;right:124px;bottom:16px}.bw-auto{width:54px;height:54px;right:26px;bottom:126px}.bw-auto b{font-size:1.15rem}.bw-map{top:8px;right:96px;width:96px;height:75px}.bw-feed{display:none}.bw-board{max-width:calc(100% - 330px)}}
 /* Scelta del personaggio */
 .bw-pickwrap .bw-pick{display:grid;grid-template-columns:minmax(260px,380px) minmax(0,1fr);gap:12px}
 .bw-preview{position:relative;padding:12px;border-radius:22px;background:linear-gradient(170deg,rgba(70,40,130,.95),rgba(20,12,44,.95));border:2px solid var(--ink,#d9b8ff);box-shadow:0 10px 30px rgba(0,0,0,.4)}
@@ -1197,7 +1202,7 @@ function pickView(r, ctx) {
     disposePick(); ensureCss();
     let mine = m.brawlIds.includes(ctx.uid) && !r.players[ctx.uid]?.cpu;
     let groups = ROLE_ORDER.map(role => H.map((x, i) => [x, i]).filter(([x]) => x.role === role)).flat();
-    ctx.app.innerHTML = `<section class="bw-wrap bw-pickwrap"><header class="bw-head"><div><small class="eyebrow">STAR PARTY · RISSA 3D TUTTI CONTRO TUTTI</small><h1>Arena delle <em>Gemme</em></h1><p>${mine ? 'Scegli il tuo campione: il primo a raccogliere 10 gemme 💎 vince!' : 'I concorrenti stanno scegliendo il campione.'}</p></div><div class="bw-clock"><small>SCELTA</small><b id="bw-ptime">0:15</b><small>SECONDI</small></div></header>
+    ctx.app.innerHTML = `<section class="bw-wrap bw-pickwrap"><header class="bw-head"><div><small class="eyebrow">STAR PARTY · RISSA 3D TUTTI CONTRO TUTTI</small><h1>Arena delle <em>Gemme</em></h1><p>${mine ? 'Scegli il tuo campione: il primo a raccogliere 10 gemme 💎 vince!' : 'I concorrenti stanno scegliendo il campione.'}</p></div><div class="bw-clock"><small>SCELTA</small><b id="bw-ptime">0:30</b><small>SECONDI</small></div></header>
 <div class="bw-pick"><div class="bw-preview" id="bw-prev"><canvas id="bw-pcan"></canvas><div class="bw-demo-txt" id="bw-dtxt"></div><div class="bw-hold"><button id="bw-hatk">⚔️ Attacco</button><button id="bw-hsup">⭐ Super</button><small>tieni premuto per l'anteprima</small></div><div id="bw-pinfo"></div>${mine ? '<button class="bw-confirm" id="bw-ok">✅ CONFERMA</button>' : ''}</div>
 <div><div class="bw-grid" id="bw-grid">${groups.map(([x, i]) => `<button class="bw-card" data-h="${i}" style="--ink:${x.color}"><em></em><b>${x.icon}</b><span>${esc(x.name)}</span><small>${ROLE_ICON[x.role]} ${esc(x.roleName.toUpperCase())}</small></button>`).join('')}</div>
 <div class="bw-choices" id="bw-choices"></div></div></div></section>`;
@@ -1214,7 +1219,7 @@ function pickView(r, ctx) {
     const demoStop = () => { clearTimeout(p.holdT); if (!p.demo && p.peek == null) return; p.demo = null; p.peek = null; pickRefresh(p); pickDemoText(p) };
     for (let [id, sup] of [['#bw-hatk', false], ['#bw-hsup', true]]) {
       let b = root.querySelector(id);
-      on(b, 'pointerdown', e => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); demoStart(sup, null) });
+      on(b, 'pointerdown', e => { e.preventDefault(); try { b.setPointerCapture?.(e.pointerId) } catch { } demoStart(sup, null) });
       for (let t of ['pointerup', 'pointercancel', 'lostpointercapture']) on(b, t, demoStop);
       on(b, 'keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) demoStart(sup, null) }); on(b, 'keyup', demoStop); on(b, 'blur', demoStop);
     }
@@ -1383,9 +1388,10 @@ function arenaView(r, ctx) {
 <div class="bw-dead" id="bw-dead"><div><span id="bw-dead-t">💥 Eliminato!</span><small id="bw-dead-s">Rinasci tra 3 s</small></div></div>
 <div class="bw-pad bw-move" id="bw-pmove"><div class="bw-stick" id="bw-smove"></div><small>MUOVI</small></div>
 <div class="bw-pad bw-sup" id="bw-psup"><span class="bw-ring" id="bw-supring"></span><div class="bw-stick" id="bw-ssup">⭐</div><small>SUPER</small></div>
+<button class="bw-auto" id="bw-auto" aria-label="Attacco automatico"><b>🎯</b><small>AUTO</small><i class="bw-key">Q</i></button>
 <div class="bw-pad bw-atk" id="bw-patk"><div class="bw-stick" id="bw-satk">⚔️</div><small>ATTACCA</small></div>
 <div class="bw-spec" id="bw-spec"><div class="bw-spec-list" id="bw-spec-list"></div><button class="bw-spec-bar" id="bw-spec-bar"><span>👁️</span><span><small>SPETTATORE · TOCCA PER CAMBIARE</small><b id="bw-spec-name">—</b></span><span>▲</span></button></div>
-<p class="bw-help">WASD muovi · mouse mira · clic = attacco (tieni premuto per mirare) · tasto destro / SPAZIO = super · ESC menu</p>
+<p class="bw-help">WASD muovi · mouse mira · clic = attacco (tieni premuto per mirare) · tasto destro / SPAZIO = super · Q o 🎯 = colpo automatico · ESC menu</p>
 <div class="bw-pause" id="bw-pause"><div><h3>⏸ Menu</h3><label>🎵 Musica<input type="range" id="bw-mvol" min="0" max="100"></label><label>🔊 Effetti<input type="range" id="bw-svol" min="0" max="100"></label><button class="ghost" id="bw-mute2">🔇 Silenzia tutto</button><p>La partita non si ferma: è online con gli altri giocatori. Le CPU hanno livelli diversi (facile, normale, difficile) in base al loro talento.</p><button id="bw-close">Torna a giocare</button></div></div>
 <div class="bw-fallback" id="bw-fallback"><div><h2>Grafica 3D non disponibile</h2><p>Il dispositivo non supporta WebGL.</p></div></div>
 </div></section>`;
@@ -1399,7 +1405,13 @@ function arenaView(r, ctx) {
   let mine = (m.brawlInputs?.[ctx.uid] || []).at(-1); if (mine) v.lastTick = mine.tick;
   const on = (el, type, fn, opt) => { el.addEventListener(type, fn, opt); v.listeners.push([el, type, fn]) };
   v.on = on;
-  bindPad({ pad: world.querySelector('#bw-pmove'), stick: world.querySelector('#bw-smove'), on, tuning: { dead: .12, curve: 1 }, set: (x, y) => { v.padX = x; v.padY = y }, onDown: () => { unlockAudio(); startMusic() } });
+  bindPad({ pad: world.querySelector('#bw-pmove'), stick: world.querySelector('#bw-smove'), on, tuning: { dead: .12, curve: 1 }, set: (x, y) => { v.padX = x; v.padY = y; sampleInput(v) }, onDown: () => { unlockAudio(); startMusic() } });
+  // Tasto AUTOMATICO: spara al nemico visibile più vicino solo se è a portata (tenendo premuto continua).
+  let autoBtn = world.querySelector('#bw-auto'), autoPid = null;
+  const autoDown = e => { e.preventDefault(); e.stopPropagation(); unlockAudio(); startMusic(); autoPid = e.pointerId; try { autoBtn.setPointerCapture?.(e.pointerId) } catch { } autoBtn.classList.add('on'); v.autoHold = true; v.autoNext = 0; autoFire(v, true) };
+  const autoUp = e => { if (e.pointerId !== autoPid) return; autoPid = null; v.autoHold = false; autoBtn.classList.remove('on') };
+  on(autoBtn, 'pointerdown', autoDown, { passive: false }); for (let t of ['pointerup', 'pointercancel', 'lostpointercapture']) on(autoBtn, t, autoUp);
+  on(autoBtn, 'contextmenu', e => e.preventDefault());
   bindAimPad(v, world.querySelector('#bw-patk'), world.querySelector('#bw-satk'), false);
   bindAimPad(v, world.querySelector('#bw-psup'), world.querySelector('#bw-ssup'), true);
   // Mouse: clic sinistro attacco, destro super. Tenere premuto = mira manuale.
@@ -1420,10 +1432,12 @@ function arenaView(r, ctx) {
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
     v.keys.add(e.code); unlockAudio(); startMusic();
     if (e.code === 'Space' && !e.repeat && !v.aim) startAim(v, true, 'key');
+    if (e.code === 'KeyQ' && !e.repeat) { v.autoHold = true; v.autoNext = 0; autoFire(v, true); autoBtn.classList.add('on') }
+    if (MOVE_KEYS.has(e.code)) sampleInput(v);
     if (e.code === 'Escape' && !e.repeat) togglePause(v);
   });
-  on(window, 'keyup', e => { v.keys.delete(e.code); if (e.code === 'Space' && v.aim?.src === 'key') releaseAim(v) });
-  on(window, 'blur', () => { v.keys.clear(); v.aim = null });
+  on(window, 'keyup', e => { v.keys.delete(e.code); if (e.code === 'Space' && v.aim?.src === 'key') releaseAim(v); if (e.code === 'KeyQ') { v.autoHold = false; autoBtn.classList.remove('on') } if (MOVE_KEYS.has(e.code)) sampleInput(v) });
+  on(window, 'blur', () => { v.keys.clear(); v.aim = null; v.autoHold = false; autoBtn.classList.remove('on') });
   // Audio, menu e spettatore
   const muteBtn = world.querySelector('#bw-mute'), syncMute = () => { muteBtn.textContent = AUDIO.mute ? '🔇' : '🔊'; world.querySelector('#bw-mute2').textContent = AUDIO.mute ? '🔊 Riattiva audio' : '🔇 Silenzia tutto' };
   const toggleMute = () => { unlockAudio(); AUDIO.mute = !AUDIO.mute; try { localStorage.setItem('bw-mute', AUDIO.mute ? '1' : '0') } catch { } applyVolumes(); syncMute() };
@@ -1445,7 +1459,7 @@ function arenaView(r, ctx) {
   if (v.bot) window.__brawlView = () => view;
   v.raf = requestAnimationFrame(loop);
   // I comandi vengono letti e inviati anche se la grafica va a pochi fotogrammi al secondo.
-  v.iv = setInterval(() => { if (view !== v) return; try { if (v.bot) v.sim = brawlSim(v.r, Math.min(v.ctx.now(), v.r.mini.deadline), v.ctx.uid, v.pending); sampleInput(v); flush(v) } catch (e) { if (!v.err2) { v.err2 = 1; console.error(e) } } }, 25);
+  v.iv = setInterval(() => { if (view !== v) return; try { if (v.bot) v.sim = brawlSim(v.r, Math.min(v.ctx.now(), v.r.mini.deadline), v.ctx.uid, v.pending); sampleInput(v); if (v.autoHold && performance.now() >= (v.autoNext || 0)) autoFire(v, false); flush(v) } catch (e) { if (!v.err2) { v.err2 = 1; console.error(e) } } }, 25);
 }
 function togglePause(v) { let p = v.world.querySelector('#bw-pause'); p.classList.toggle('on'); let sv = v.world.querySelector('#bw-svol'); if (sv) sv.value = Math.round(sfxVolume() * 100) }
 function playing(v) { let r = v.r, m = r.mini, now = v.ctx.now(); return m.stage === 'brawlPlay' && now >= m.startsAt && now < m.deadline && (m.brawlIds || []).includes(v.ctx.uid) && !r.players[v.ctx.uid]?.cpu }
@@ -1478,6 +1492,21 @@ function autoAim(v, me, range) {
   for (let q of v.sim.players) { if (q === me || !brawlVisible(v.sim, me, q) || q.fly) continue; let dx = q.x - me.x, dz = q.z - me.z, d = dx * dx + dz * dz; if (d < bd) { bd = d; best = q } }
   if (best) { let d = Math.sqrt(bd); return [(best.x - me.x) / d, (best.z - me.z) / d, clamp(d / range, .05, 1)] }
   let l = Math.hypot(me.fx, me.fz) || 1; return [me.fx / l, me.fz / l, .8];
+}
+const MOVE_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
+// Bersaglio del tasto automatico: il nemico visibile più vicino entro la portata dell'attacco.
+function autoTarget(v, me) {
+  let range = H[me.h].range + .35, best = null, bd = range * range;
+  for (let q of v.sim.players) { if (q === me || !q.alive || q.done || q.fly || !brawlVisible(v.sim, me, q)) continue; let dx = q.x - me.x, dz = q.z - me.z, d = dx * dx + dz * dz; if (d <= bd) { bd = d; best = q } }
+  if (!best) return null; let d = Math.sqrt(bd) || 1; return [(best.x - me.x) / d, (best.z - me.z) / d, clamp(d / H[me.h].range, .05, 1)];
+}
+function autoFire(v, first) {
+  if (!playing(v) || !v.sim) return; let me = meOf(v); if (!me || !me.alive) return;
+  let dir = autoTarget(v, me);
+  if (!dir) { if (first) { let b = v.world.querySelector('#bw-auto'); b.classList.remove('none'); void b.offsetWidth; b.classList.add('none'); showBanner(v, '🎯 Nessun nemico a portata', 700, 'bad') } return }
+  if (me.ammo < 1) { if (first) sfx('empty'); return }
+  if (me.atkCd > 0 && !first) return;
+  queueEvent(v, eventMask(false, dir[0], dir[1], dir[2])); v.autoNext = performance.now() + 260;
 }
 function releaseAim(v) {
   let a = v.aim; v.aim = null; if (!a || !playing(v)) return;
@@ -1530,7 +1559,7 @@ function build(v, T) {
   try { renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }) } catch (e) { v.world.querySelector('#bw-fallback').style.display = 'grid'; return }
   v.T = T; v.renderer = renderer; renderer.domElement.className = 'bw-gl';
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, MOBILE ? 1.3 : 1.6)); renderer.outputColorSpace = T.SRGBColorSpace;
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = MOBILE ? T.PCFShadowMap : T.PCFSoftShadowMap;
   v.world.prepend(renderer.domElement);
   let scene = v.scene = new T.Scene(); scene.background = new T.Color('#7fc6e8'); scene.fog = new T.Fog('#9fd4ea', 40, 95);
   scene.userData.spFxNoSky = true; scene.userData.spFxOutline = .9; scene.userData.spFxNoMotes = true;
@@ -1647,8 +1676,9 @@ function rebuildTiles(v, s) {
   }
   v.wallMesh.count = v.capMesh.count = nw; v.crateMesh.count = nc;
   v.wallMesh.instanceMatrix.needsUpdate = v.capMesh.instanceMatrix.needsUpdate = v.crateMesh.instanceMatrix.needsUpdate = true;
-  v.tver = s.tver; v.tilesKey = s.tiles;
+  v.tver = s.tver; v.tilesKey = s.tiles; v.tilesCopy = s.tiles.slice();
 }
+function sameTiles(a, b) { if (!a || a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true }
 
 // ---------------------------------------------------------------------------------------------
 // Arena: personaggi, effetti, telecamera
@@ -1705,7 +1735,7 @@ function frame(v, dt) {
   hud(v, s, now);
   if (!v.ready) return;
   let T = v.T, alpha = s.end ? 1 : clamp((simNow - m.startsAt) / DT - s.tick, 0, 1), wt = performance.now() / 1000;
-  if (v.tver !== s.tver || v.tilesKey !== s.tiles) rebuildTiles(v, s);
+  if (v.tver !== s.tver || (v.tilesKey !== s.tiles && !sameTiles(v.tilesCopy, s.tiles))) rebuildTiles(v, s); else v.tilesKey = s.tiles;
   let me = s.players.find(p => p.id === ctx.uid), focus = focusOf(v, s), viewer = me && !me.done ? me : focus;
   // Eventi della simulazione: suoni, particelle, numeri
   if (s.evn < v.evSeen) v.evSeen = s.evn;
@@ -1743,8 +1773,8 @@ function frame(v, dt) {
   for (let p of s.players) {
     let c = v.chars.get(p.id); if (!c) { c = makeChar(v, p); v.chars.set(p.id, c) }
     let tx = lerp(p.px, p.x, alpha), tz = lerp(p.pz, p.z, alpha), mineP = p.id === ctx.uid;
-    if (!c.init || mineP || Math.abs(tx - c.x) + Math.abs(tz - c.z) > 3) { c.x = tx; c.z = tz; c.init = true }
-    else { let q = 1 - Math.exp(-dt * 18); c.x += (tx - c.x) * q; c.z += (tz - c.z) * q }
+    if (!c.init || Math.abs(tx - c.x) + Math.abs(tz - c.z) > 3) { c.x = tx; c.z = tz; c.init = true }
+    else { let q = 1 - Math.exp(-dt * (mineP ? 40 : 18)); c.x += (tx - c.x) * q; c.z += (tz - c.z) * q }
     let dying = !p.alive && !p.done && s.tick - p.dieT < 14, gone = p.done || (!p.alive && !dying);
     let seen = viewer ? brawlVisible(s, viewer, p) : true;
     let show = !gone && (seen || dying);
@@ -1857,17 +1887,37 @@ function frame(v, dt) {
   if (focus && focus === me && v.aim) { let a = currentAimDir(v, me); if (a) { ldx = a[0]; ldz = a[1]; lead = 1.6 } } else if (focus) { ldx = focus.fx; ldz = focus.fz; lead = .8 }
   let pre = now < m.startsAt;
   if (pre) { let k = clamp((m.startsAt - now - 1500) / 2500, 0, 1); dist *= 1 + k * .9; fx = lerp(fx, MAP_W / 2, k); fz = lerp(fz, MAP_H / 2, k) }
-  let lx = fx + ldx * lead, lz = fz + ldz * lead, want = v.camWant || (v.camWant = new T.Vector3()), look = v.camLook || (v.camLook = new T.Vector3());
+  // Anticipo ammorbidito: girarsi di colpo non fa più scattare la telecamera.
+  let kl = 1 - Math.exp(-dt * 3); v.leadX = (v.leadX || 0) + (ldx * lead - (v.leadX || 0)) * kl; v.leadZ = (v.leadZ || 0) + (ldz * lead - (v.leadZ || 0)) * kl;
+  let lx = fx + v.leadX, lz = fz + v.leadZ, want = v.camWant || (v.camWant = new T.Vector3()), look = v.camLook || (v.camLook = new T.Vector3());
   want.set(lx, dist * .819, lz + dist * .574);
   if (!v.camInit) { cam.position.copy(want); look.set(lx, 0, lz); v.camInit = true }
-  else { let q = 1 - Math.exp(-dt * 5); cam.position.lerp(want, q); look.x += (lx - look.x) * q; look.z += (lz - look.z) * q }
+  else { let q = 1 - Math.exp(-dt * 7); cam.position.lerp(want, q); look.x += (lx - look.x) * q; look.z += (lz - look.z) * q }
   if (v.shake > 0) { v.shake = Math.max(0, v.shake - dt * 1.6); cam.position.x += (Math.random() - .5) * v.shake * .6; cam.position.y += (Math.random() - .5) * v.shake * .4 }
   cam.lookAt(look.x, 0, look.z);
   v.sun.position.set(look.x - 14, 30, look.z + 10); v.sun.target.position.set(look.x, 0, look.z);
   if (W && Hh) { let pr = v.renderer.getPixelRatio(), cv = v.renderer.domElement; if (cv.width !== Math.round(W * pr) || cv.height !== Math.round(Hh * pr)) { v.renderer.setSize(W, Hh, false); cam.aspect = W / Hh; cam.fov = portrait ? 50 : 40; cam.updateProjectionMatrix() } }
   // Punto del mouse sul terreno
   if (v.mouse.inside && W) { v.v2.set(v.mouse.x / W * 2 - 1, -(v.mouse.y / Hh) * 2 + 1); v.ray.setFromCamera(v.v2, cam); let hit = v.ray.ray.intersectPlane(v.plane, v.v3); v.mouseW = hit ? { x: hit.x, z: hit.z } : null } else v.mouseW = null;
+  adaptQuality(v, dt);
   v.renderer.render(v.scene, cam);
+}
+// Qualità adattiva: se i fotogrammi sono lenti abbassa la risoluzione, poi toglie bloom/contorni e ombre;
+// se il dispositivo torna veloce risale di un gradino. Così il movimento resta fluido anche sui telefoni.
+const QUALITY = [{ pr: 1.6, fx: true, sh: true }, { pr: 1.3, fx: true, sh: true }, { pr: 1.1, fx: true, sh: true }, { pr: 1, fx: false, sh: true }, { pr: .85, fx: false, sh: false }, { pr: .7, fx: false, sh: false }];
+function adaptQuality(v, dt) {
+  if (!(dt > 0) || dt > .25) return;
+  let q = v.quality ?? (v.quality = MOBILE ? 1 : 0), ms = dt * 1000;
+  v.ftAvg = v.ftAvg ? v.ftAvg * .93 + ms * .07 : ms; v.qT = (v.qT || 0) + dt;
+  if (v.qT < 1.2) return;
+  if (v.ftAvg > 24 && q < QUALITY.length - 1) setQuality(v, q + 1);
+  else if (v.ftAvg < 13 && q > (MOBILE ? 1 : 0) && v.qT > 6) setQuality(v, q - 1);
+}
+function setQuality(v, q) {
+  let Q = QUALITY[q]; v.quality = q; v.qT = 0; v.ftAvg = 0;
+  v.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, Q.pr)); v.scene.userData.spFxOff = !Q.fx;
+  if (v.renderer.shadowMap.enabled !== Q.sh) { v.renderer.shadowMap.enabled = Q.sh; v.scene.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.needsUpdate = true) }) }
+  if (!Q.fx) v.renderer.toneMapping = v.T.NeutralToneMapping;
 }
 function updateParticles(v, dt) {
   let { mesh, list } = v.pfx, dm = v.dm, col = v.col, n = 0;
@@ -1906,7 +1956,7 @@ function aimIndicator(v, s, me) {
     v.aimSpot.visible = v.aimFill.visible = true; v.aimSpot.position.set(dir[0] * d, 0, dir[1] * d); v.aimFill.position.copy(v.aimSpot.position); v.aimSpot.scale.setScalar(rad); v.aimFill.scale.setScalar(rad);
     v.aimLine.visible = true; v.aimLine.scale.set(.08, d, 1); v.aimLine.rotation.set(-HPI, 0, PI + ang); v.aimLine.position.set(0, 0, 0);
   } else if (sh.k === 'cone') {
-    let half = sh.half; v.aimCone.visible = true; v.aimCone.geometry.dispose(); v.aimCone.geometry = new v.T.CircleGeometry(1, 30, HPI - half, half * 2); v.aimCone.scale.setScalar(range); v.aimCone.rotation.set(-HPI, 0, ang + PI);
+    let half = sh.half; v.aimCone.visible = true; if (v.aimConeHalf !== half) { v.aimConeHalf = half; v.aimCone.geometry.dispose(); v.aimCone.geometry = new v.T.CircleGeometry(1, 30, HPI - half, half * 2) } v.aimCone.scale.setScalar(range); v.aimCone.rotation.set(-HPI, 0, ang + PI);
   } else {
     let w = sh.w;
     if (sh.k === 'ring') { v.aimSpot.visible = true; v.aimSpot.position.set(0, 0, 0); v.aimSpot.scale.setScalar(range) }
