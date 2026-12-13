@@ -12,6 +12,7 @@ const sstep=(a,b,x)=>{let t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*
 const ell=(px,py,cx,cy,rx,ry)=>(Math.hypot((px-cx)/rx,(py-cy)/ry)-1)*Math.min(rx,ry);
 const rrect=(px,py,cx,cy,hx,hy,r)=>{let qx=Math.abs(px-cx)-hx+r,qy=Math.abs(py-cy)-hy+r;return Math.hypot(Math.max(qx,0),Math.max(qy,0))+Math.min(Math.max(qx,qy),0)-r};
 function segD(px,py,pts){let m=1e9;for(let i=0;i<pts.length-1;i++){let a=pts[i],b=pts[i+1],dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((px-a[0])*dx+(py-a[1])*dy)/L)),d=Math.hypot(px-a[0]-dx*t,py-a[1]-dy*t);if(d<m)m=d}return m}
+const HILL=(px,py,d,k)=>sstep(115,215,d)*(.35+N(px+3000,py-2000,230))*k;
 const hex=n=>'#'+n.toString(16).padStart(6,'0');
 
 /** Disposizione casuale con distanza minima; accetta solo dove ok(px,py) è vero. */
@@ -114,7 +115,7 @@ const tropical={
  field(px,py,d){let s=this.land(px,py,d),n=N(px,py,110);
   if(s>0)return {h:-.4-Math.min(3.2,s/22),c:mix(0xf0dc9e,0x2a9db8,sstep(0,50,s))};
   if(s>-38)return {h:.2+sstep(0,-38,s)*.6,c:mix(0xf5e2a6,0xe8cf8f,n)};
-  return {h:.85+n*.6*sstep(30,90,d),c:mix(0x6fc561,0x9bd877,n)}},
+  return {h:.85+n*.6*sstep(30,90,d)+sstep(-60,-170,s)*HILL(px,py,d,6),c:mix(0x6fc561,0x9bd877,n)}},
  build(o){
   scatter(o,{n:60,spacing:62,clear:38,ok:(x,y)=>{let s=this.land(x,y,o.dist(x,y));return s<-8&&s>-150}},(x,y)=>palm(o,x,y,.95+o.rand()*.35));
   // angurie e meloni giganti
@@ -144,7 +145,7 @@ const forest={
  water2(px,py){return Math.min(...this.rivers.map(r=>segD(px,py,r)))-(48+N(px,py,60)*24)},
  field(px,py,d){let w=this.water2(px,py),n=N(px,py,100);if(d<40)w=Math.max(w,40-d);
   if(w<0)return {h:-.6+Math.max(-2.6,w/16),c:mix(0x6f9f72,0x3b7a6a,sstep(0,-20,w))};
-  return {h:.8+n*.7*sstep(36,110,d)+(w<20?-.4:0),c:mix(mix(0x5fa85a,0x8dc66b,n),0xd8c99a,w<14?.5:0)}},
+  return {h:.8+n*.7*sstep(36,110,d)+(w<20?-.4:sstep(20,90,w)*HILL(px,py,d,10)),c:mix(mix(0x5fa85a,0x8dc66b,n),0xd8c99a,w<14?.5:0)}},
  build(o){
   const pals=[['#2f7d4f','#4c9d58','#79c266'],['#2b6b45','#3f8a4c','#6ab35a'],['#3a8550','#5aa760','#9bd47a']];
   scatter(o,{n:o.mobile?150:220,spacing:36,clear:44,x0:-120,x1:MAP_W+120,y0:-80,y1:MAP_H+80,ok:(x,y)=>this.water2(x,y)>8&&(o.dist(x,y)>95||N(x,y,90)>.5)},(x,y,k)=>k%3?roundTree(o,x,y,.85+o.rand()*.45,pals[k%3]):pine(o,x,y,.9+o.rand()*.5));
@@ -166,7 +167,7 @@ const sleepy={
  stream:[[1280,920],[1420,860],[1520,790],[1640,700],[1760,660],[1900,640]],
  field(px,py,d){let w=segD(px,py,this.stream)-(34+N(px,py,50)*16),n=N(px,py,90);if(d<40)w=Math.max(w,30);
   if(w<0)return {h:-.8+Math.max(-2.2,w/12),c:0x1f3d5c};
-  return {h:.3+n*.9*sstep(40,120,d),c:mix(mix(0x2f6f6a,0x4a9a7a,n),0x5a4fa0,N(px+500,py,160)*.7)}},
+  return {h:.3+n*.9*sstep(40,120,d)+sstep(0,60,w)*HILL(px,py,d,8),c:mix(mix(0x2f6f6a,0x4a9a7a,n),0x5a4fa0,N(px+500,py,160)*.7)}},
  build(o){
   const T=o.T;
   // alberi giganti addormentati
@@ -199,6 +200,12 @@ const dinguz={
   floorRect(o,0,0,1800,900,new T.MeshStandardMaterial({map:marble,roughness:.35,metalness:.05}),.02);
   let carpet=canvasTex(o,512,256,(c,w,h)=>{c.fillStyle='#8e1a30';c.fillRect(0,0,w,h);c.globalAlpha=.18;for(let y=0;y<h;y+=32)for(let x=0;x<w;x+=32){c.fillStyle='#ffcf7a';c.beginPath();c.moveTo(x+16,y+4);c.lineTo(x+28,y+16);c.lineTo(x+16,y+28);c.lineTo(x+4,y+16);c.fill()}c.globalAlpha=1;c.strokeStyle='#e8b85a';c.lineWidth=8;c.strokeRect(10,10,w-20,h-20);c.lineWidth=3;c.strokeRect(24,24,w-48,h-48)});
   floorRect(o,70,95,1730,835,new T.MeshStandardMaterial({map:carpet,roughness:.95}),.06);
+  // pareti del palazzo (fondo e lati) con finestre illuminate
+  {let wallM=o.mat('#e9d6b4',{rough:.6}),trim=o.mat('#c99a3c',{metal:.6,rough:.3});const wall=(x0,y0,x1,y1)=>{let a=ground(x0,y0,0),b=ground(x1,y1,0),len=Math.hypot(b[0]-a[0],b[2]-a[2]),m=new T.Mesh(new T.BoxGeometry(len,16,1.6),wallM);m.position.set((a[0]+b[0])/2,8,(a[2]+b[2])/2);m.rotation.y=-Math.atan2(b[2]-a[2],b[0]-a[0]);m.receiveShadow=true;o.scene.add(m);let t=new T.Mesh(new T.BoxGeometry(len,1,2.2),trim);t.position.set(m.position.x,16.3,m.position.z);t.rotation.y=m.rotation.y;o.scene.add(t)};
+   wall(-30,-40,1830,-40);wall(-30,-40,-30,1000);wall(1830,-40,1830,1000);
+   for(let k=0;k<10;k++){let x=90+k*180,b=ground(x,-38,0);o.batch.add('box','#bfe6ff',[b[0],10,b[2]+.9],[6,7,.2],0,{em:'#9fd8ff',ei:.9,noShadow:true});o.batch.add('box','#c99a3c',[b[0],10,b[2]+1],[.4,7,.3],0,{metal:.6})}
+   for(let k=0;k<6;k++)for(let x of [-28,1828]){let b=ground(x,40+k*170,0);o.batch.add('box','#bfe6ff',[b[0]+(x<0?.9:-.9),10,b[2]],[.2,7,6],0,{em:'#9fd8ff',ei:.9,noShadow:true})}
+   floorRect(o,-600,-40,2400,1600,new T.MeshStandardMaterial({color:'#3a2018',roughness:.6}),-.05)}
   // parete di fondo con colonne d'oro e tende
   for(let k=0;k<9;k++){let x=60+k*210,b=ground(x,22,0);o.batch.add('cyl','#e8c25a',[b[0],b[1]+5,b[2]],[1.1,10,1.1],0,{metal:.6});o.batch.add('box','#f6dc8a',[b[0],b[1]+10.3,b[2]],[2.8,.6,2.8],0,{metal:.6});if(k<8){let c=ground(x+105,14,0);o.batch.add('box','#7d1229',[c[0],c[1]+6,c[2]],[18,8,.6]);o.batch.add('cone','#9b1a36',[c[0]-4.5,c[1]+9,c[2]+.4],[4.5,4.5,1],0,{rz:Math.PI});o.batch.add('cone','#9b1a36',[c[0]+4.5,c[1]+9,c[2]+.4],[4.5,4.5,1],0,{rz:Math.PI})}}
   // gran salone: ruota con stella al centro
@@ -226,13 +233,13 @@ const marika={
  clear:'#1e0b24',sky:'#ffe9f4',groundLight:'#4a2440',hemi:1.0,sun:'#ffe4c8',sunI:3,rim:'#ff9ad8',rimI:.6,tileH:1.15,tileR:2.5,tileBase:'#5a3248',post:{strength:.6,sat:1.1},terrainDetail:false,
  path:{style:'cobble',main:'#f7e7c9',alt:'#e6cdf0',edge:'#b98a4a',width:38,border:4,arrow:'#a8742f',arrowGap:56},
  shop:{stripeA:'#7a3cc2',stripeB:'#ffe2a0',wall:'#fff0e4',sign:'#4a1a5a',base:'#d9b88a'},
- field(px,py){return {h:0,c:0x5a2a4a}},
+ field(px,py,d){let inside=px>-10&&px<1810&&py>-10&&py<910;if(inside)return {h:0,c:0x5a2a4a};let n=N(px,py,140);return {h:-.2+HILL(px,py,220,4)*sstep(60,260,Math.max(-px,px-1800,-py,py-900)),c:mix(0xd9a868,0xc48a50,n)}},
  build(o){
   const T=o.T;
   let floor=canvasTex(o,256,256,(c,w,h)=>{c.fillStyle='#9a4f78';c.fillRect(0,0,w,h);c.strokeStyle='rgba(255,210,170,.28)';c.lineWidth=4;for(let k=-4;k<8;k++){c.beginPath();c.moveTo(k*64,0);c.lineTo(k*64+256,256);c.stroke();c.beginPath();c.moveTo(k*64+256,0);c.lineTo(k*64,256);c.stroke()}c.fillStyle='rgba(255,220,170,.35)';for(let y=0;y<4;y++)for(let x=0;x<4;x++){c.beginPath();c.arc(x*64+32,y*64,4,0,6.283);c.fill()}},[14,7/SIN]);
   floorRect(o,0,0,1800,900,new T.MeshStandardMaterial({map:floor,roughness:.7}),.02);
   // mura del bazar con archi e lanterne
-  for(let k=0;k<=12;k++){let x=k*150;for(let y of [8,892]){let b=ground(x,y,0);o.batch.add('box','#6a2a52',[b[0],b[1]+2.5,b[2]],[15,5,2]);o.batch.add('cone4','#e0a64a',[b[0],b[1]+5.6,b[2]],[1,1.2,1],Math.PI/4,{metal:.5})}}
+  for(let k=0;k<=12;k++){let x=k*150;for(let y of [8]){let b=ground(x,y,0);o.batch.add('box','#6a2a52',[b[0],b[1]+2.5,b[2]],[15,5,2]);o.batch.add('cone4','#e0a64a',[b[0],b[1]+5.6,b[2]],[1,1.2,1],Math.PI/4,{metal:.5})}}
   for(let k=0;k<7;k++)for(let x of [8,1792]){let y=k*150,b=ground(x,y,0);o.batch.add('box','#6a2a52',[b[0],b[1]+2.5,b[2]],[2,5,15/SIN])}
   // tende del mercato
   const tent=(x,y,c1,c2,s=1)=>{let b=G(o,x,y);s*=1.25;o.batch.add('cyl','#fff0dc',[b[0],b[1]+1.4*s,b[2]],[3.6*s,2.8*s,3.6*s]);o.batch.add('cone',c1,[b[0],b[1]+5*s,b[2]],[4.2*s,4.6*s,4.2*s],o.rand());o.batch.add('torus',c2,[b[0],b[1]+2.95*s,b[2]],[4.3*s,4.3*s,1.4*s],0,{rx:-Math.PI/2});o.batch.add('cone','#ffd86a',[b[0],b[1]+7.6*s,b[2]],[.25*s,1.2*s,.25*s]);o.batch.add('ball','#ffd86a',[b[0],b[1]+6.3*s,b[2]],[.45*s,.45*s,.45*s],0,{em:'#ffc04a',ei:1.5});for(let k=-1;k<=1;k++)o.batch.add('ball',c2,[b[0]+k*1.8*s,b[1]+1.7*s,b[2]+2.6*s],[.6*s,.6*s,.6*s],0,{em:c2,ei:.25})};
@@ -250,6 +257,9 @@ const marika={
   // lanterne sospese
   scatter(o,{n:o.mobile?26:40,spacing:90,clear:26,x0:30,x1:1770,y0:30,y1:870},(x,y,k)=>{let b=G(o,x,y);o.batch.add('cyl6','#4a2a3a',[b[0],b[1]+2.5,b[2]],[.14,5,.14]);o.batch.add('octa',['#ffcf5a','#ff8a6a','#ffb0e0','#9ae0ff'][k%4],[b[0],b[1]+5.4,b[2]],[.8,1.2,.8],0,{em:['#ffb03a','#ff6a4a','#ff8ad0','#5ad0ff'][k%4],ei:2.2})});
   fireflies(o,o.mobile?40:70,()=>true,'#ffd8a8',.4);
+  // la città fuori dalle mura: case di terracotta e palme
+  for(let k=0;k<(o.mobile?40:70);k++){let x=-300+o.rand()*2400,y=-260+o.rand()*1500;if(x>-40&&x<1840&&y>-40&&y<940)continue;let b=ground(x,y,o.heightAt(x,y)),w=4+o.rand()*4,hh=4+o.rand()*6;o.batch.add('box',['#e8c08a','#d9a06a','#f0d4a8','#c98a5a'][k%4],[b[0],b[1]+hh/2,b[2]],[w,hh,w*.9]);o.batch.add('cyl',['#f2e2c4','#e8b880'][k%2],[b[0],b[1]+hh+.8,b[2]],[w*.35,1.6,w*.35]);if(k%3===0)o.batch.add('ball','#ffd88a',[b[0],b[1]+hh*.6,b[2]+w*.46],[.5,.7,.1],0,{em:'#ffb84a',ei:1.4,noShadow:true})}
+  for(let k=0;k<30;k++){let x=-250+o.rand()*2300,y=-220+o.rand()*1400;if(x>-60&&x<1860&&y>-60&&y<960)continue;palm(o,x,y,1.2)}
   label(o,'BAZAR DI MARIKA',900,64,30,'#ffe2a8',.3,'800');label(o,'SPEZIE E POZIONI',380,250,16,'rgba(255,230,190,.95)',.3);label(o,'GEMME E INCANTI',1420,250,16,'rgba(255,230,190,.95)',.3);
  }
 };
@@ -262,8 +272,8 @@ const bedroom={
  pits:[[900,90],[480,290],[1090,280],[1320,390],[480,470],[900,550],[650,660],[1150,660],[900,890],[700,170],[1290,580]],
  land(px,py,d){let s=ell(px,py,885,455,650,440)+(N(px,py,80)-.5)*40;if(d<50)s=Math.min(s,d-50);return s},
  field(px,py,d){let s=this.land(px,py,d),n=N(px,py,70);
-  if(s>0)return {h:-.6-Math.min(2.4,s/20),c:0x1a0c0a};
-  let edge=sstep(-30,0,s);return {h:1+n*.8*sstep(40,100,d)-edge*.5,c:mix(mix(0x3b3236,0x52464a,n),0x6a2a1a,edge*.8)}},
+  if(s>0){let m=sstep(230,420,s)*(9+N(px,py,150)*12);return {h:-.6-Math.min(2.4,s/20)+m+(m>0?2.4:0)*sstep(230,260,s),c:m>1?mix(0x2a2024,0x4a3a3a,N(px,py,60)):0x1a0c0a}}
+  let edge=sstep(-30,0,s);return {h:1+n*.8*sstep(40,100,d)-edge*.5+sstep(-50,-150,s)*HILL(px,py,d,5),c:mix(mix(0x3b3236,0x52464a,n),0x6a2a1a,edge*.8)}},
  build(o){
   const T=o.T;
   // vulcani fuori dall'isola
