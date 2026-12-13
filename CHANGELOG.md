@@ -1,5 +1,15 @@
 # Registro aggiornamenti — Star Party
 
+## 13 dicembre 2026 — L'orologio matto rifatto in 3D 🕰️
+
+- Regole invariate: due lancette che accelerano e invertono la marcia, 3 vite, 60 secondi, salto con ricarica, stesse CPU.
+- Nuova arena 3D "Torre del Tempo": quadrante blu notte con numeri romani dorati, lunetta e lanterne, torre di pietra sopra un mare di nuvole al tramonto, ingranaggi giganti che girano sullo sfondo.
+- Ogni giocatore ha la sua postazione colorata sul quadrante, con il proprio PNG sopra, nome e cuori; il PNG salta davvero e l'ombra si rimpicciolisce.
+- Lancette luminose con scia nella direzione di marcia; lampeggiano in giallo prima di invertire.
+- Effetti: scintille e "+1" a ogni schivata, "−1 ♥" e tremolio quando vieni colpito, chi è eliminato vola fuori dal quadrante; conto alla rovescia 3-2-1-VIA!.
+- Online: colpi e vite degli altri giocatori umani compaiono con circa mezzo secondo di ritardo, così un loro salto arrivato tardi non mostra più una vita persa che poi ricompare.
+- Telefono: l'arena intera sta nello schermo sia in verticale sia in orizzontale; il pulsante SALTA non copre il quadrante (in orizzontale è un pulsante rotondo a lato). Si può saltare anche toccando l'arena.
+
 ## 13 dicembre 2026 — Duelli fortunati: schermo intero su mobile
 
 - Su telefono e tablet la partita occupa tutto lo schermo e l'arena viene misurata per entrare intera insieme ai pad: in orizzontale i pad stanno ai lati, in verticale sotto (con l'arena girata in altezza). Prima su alcuni telefoni in orizzontale i pad finivano sotto e si vedeva solo metà arena.
