@@ -1,6 +1,6 @@
 // Star Party — anteprime dei minigiochi e scelta del minigioco all'Isola dei Dadi.
 // Le immagini in ./previews/ sono catture delle mappe vere, una per minigioco.
-export const PREVIEW_V=1;
+export const PREVIEW_V=2;
 export const ISLAND_PICK_AT=90;          // 75% di 120 caselle
 export const ISLAND_PICK_MS=20000;       // tempo per scegliere
 export const ISLAND_PICK_CPU_MS=4200;    // la CPU "ci pensa" un po'
