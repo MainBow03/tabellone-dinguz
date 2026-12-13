@@ -37,7 +37,7 @@ function schedule(key) {
   schedCache.set(key, s); return s;
 }
 
-// CPU: un "diario di pesca" deterministico. Totale tra ~35 e ~65 perle: un buon giocatore le batte.
+// CPU: un "diario di pesca" deterministico. Totale tra ~30 e ~60 perle: un buon giocatore le batte.
 const planCache = new Map();
 function cpuPlan(id, key) {
   let ck = id + '|' + key; if (planCache.has(ck)) return planCache.get(ck);
@@ -54,7 +54,7 @@ function cpuPlan(id, key) {
   for (let b = 4000; b < FISH_MS - 1000; b += 5000) if (R() < .2 + .4 * skill) ev.push({ t: Math.round(b + 1500 + R() * 2000), k: 'bubble', n: b >= GOLD_AT ? 2 : 1 });
   let stolen = R() > .3 + .55 * skill;
   ev.sort((a, b) => a.t - b.t);
-  let pos = ev.reduce((s, e) => s + e.n, 0), target = 30 + skill * 32 + (R() - .5) * 6, f = target / Math.max(1, pos);
+  let pos = ev.reduce((s, e) => s + e.n, 0), target = 28 + skill * 28 + (R() - .5) * 6, f = target / Math.max(1, pos);
   for (let e of ev) if (e.n > 0) e.n = Math.max(1, Math.round(e.n * f));
   ev.push({ t: OCTO_AT + OCTO_MS, k: stolen ? 'octo' : 'octoWin', n: stolen ? -OCTO_STEAL : 2 });
   ev.push({ t: FISH_MS, k: 'gem', n: Math.floor(R() * 3) });
