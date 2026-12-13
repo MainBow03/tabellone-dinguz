@@ -38,14 +38,33 @@ export function islandPickChoose(r,actor,game,now,{seed=0}={}){
 export function islandCpuChoice(r){let p=r.mini.islandPick,f=rng((r.mini.seed>>>0)^(r.round*2654435761));return p.options[Math.floor(f()*p.options.length)]}
 
 /* ---------- Anteprima in alto a destra ---------- */
-let peekEl=null;
+let peekEl=null,lobbyPeek=null;
+// Lobby: anteprima mentre scegli (partita libera) o attivi/disattivi i minigiochi.
+function lobbyPeekActive(){let l=lobbyPeek;if(!l)return false;if(!document.querySelector('.free-games,.mini-pool-grid')){lobbyPeek=null;return false}if(!l.hover&&Date.now()>l.until){lobbyPeek=null;return false}return true}
+function lobbyTarget(t){let b=t?.closest?.('.free-games [data-game]');if(b)return {id:b.dataset.game,kind:'free',el:b};let lab=t?.closest?.('.mini-pool-item');let input=lab?.querySelector('[data-mini-pool]');if(input)return {id:input.dataset.miniPool,kind:'pool',el:lab,input};return null}
+export function bindLobbyPeek(infoOf){
+ if(typeof document==='undefined'||bindLobbyPeek.done)return;bindLobbyPeek.done=true;
+ let show=(t,hover)=>{let x=lobbyTarget(t);if(!x)return;let info=infoOf(x.id);if(!info)return;
+  let label=x.kind==='pool'?(x.input.checked?'Attivo · anteprima':'Disattivato · anteprima'):(x.el.classList.contains('selected')?'Minigioco scelto':'Anteprima');
+  lobbyPeek={id:x.id,info,label,hover,until:Date.now()+3800};paintPeek(info,x.id,label,false,true)};
+ document.addEventListener('pointerover',e=>{if(e.pointerType==='mouse'&&!matchMedia('(hover: none)').matches)show(e.target,true)});
+ document.addEventListener('pointerout',e=>{if(e.pointerType==='mouse'&&lobbyPeek&&lobbyTarget(e.target)&&!lobbyTarget(e.relatedTarget)){lobbyPeek.hover=false;lobbyPeek.until=Date.now()+1500}});
+ document.addEventListener('focusin',e=>show(e.target,false));
+ // Dopo il clic: aggiorna l'etichetta quando la selezione/la casella è cambiata.
+ document.addEventListener('click',e=>{if(lobbyTarget(e.target))setTimeout(()=>{let x=lobbyTarget(e.target);if(x&&x.el.isConnected)show(e.target,false);else if(lobbyPeek){let id=lobbyPeek.id,b=document.querySelector('.free-games [data-game="'+id+'"]');if(b)show(b,false)}},60)},true);
+}
 export function miniPeek(info,id,label='',spinning=false){
  if(typeof document==='undefined')return;
+ if(!(info&&id)&&lobbyPeekActive())return;
+ if(info&&id)lobbyPeek=null;
+ paintPeek(info,id,label,spinning,false);
+}
+function paintPeek(info,id,label,spinning,lobby){
  injectCss();
- document.body.classList.toggle('has-mini-peek',!!(info&&id));
+ document.body.classList.toggle('has-mini-peek',!!(info&&id)&&!lobby);
  if(!info||!id){if(peekEl){peekEl.classList.remove('show');peekEl.dataset.id=''}return}
  if(!peekEl||!peekEl.isConnected){peekEl=document.createElement('aside');peekEl.id='miniPeek';peekEl.className='mini-peek';peekEl.setAttribute('aria-live','polite');peekEl.innerHTML='<div class="mp-frame"><img alt=""><span class="mp-icon"></span></div><div class="mp-copy"><small></small><b></b></div>';document.body.appendChild(peekEl)}
- peekEl.classList.toggle('spinning',!!spinning);
+ peekEl.classList.toggle('spinning',!!spinning);peekEl.classList.toggle('lobby',!!lobby);
  if(peekEl.dataset.id===id&&peekEl.dataset.label===label){peekEl.classList.add('show');return}
  peekEl.dataset.id=id;peekEl.dataset.label=label;
  let img=peekEl.querySelector('img');img.src=miniPreviewSrc(id);img.alt='Anteprima: '+info.name;
@@ -91,6 +110,7 @@ const CSS=`
 .mini-peek b{font-size:.92rem;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:700px){body.has-mini-peek .mini-intro{padding-top:96px}.mini-peek{position:absolute;top:calc(env(safe-area-inset-top,0px) + 84px);right:8px;width:128px;padding:4px;border-radius:12px}.mini-peek .mp-frame{border-radius:9px}.mini-peek .mp-copy{padding:3px 4px 1px}.mini-peek b{font-size:.72rem}.mini-peek small{font-size:.5rem}.mini-peek .mp-icon{font-size:1rem}}
 @media (max-height:500px) and (orientation:landscape){.mini-peek{top:58px;bottom:auto;width:160px}}
+@media (max-width:700px){.mini-peek.lobby{position:fixed;top:calc(env(safe-area-inset-top,0px) + 76px)}}
 .island-pick{position:relative;isolation:isolate;overflow:hidden;min-height:calc(100vh - 90px);min-height:calc(100dvh - 90px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(12px,2.4vh,26px);padding:clamp(14px,3vw,36px);border-radius:28px;color:#fff;text-align:center;
  background:linear-gradient(125deg,#ff4f9a,#9b5cff 30%,#2fc6ff 58%,#ffcf4d 85%,#ff4f9a);background-size:320% 320%;animation:ipGrad 9s ease-in-out infinite;box-shadow:inset 0 0 0 2px #ffffff55,0 24px 60px #05081cb0}
 @keyframes ipGrad{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
