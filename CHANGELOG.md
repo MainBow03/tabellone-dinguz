@@ -1,5 +1,23 @@
 # Registro aggiornamenti — Star Party
 
+## 13 dicembre 2026 — Nuovo minigioco: Pesca della fortuna 🎣
+
+- Tutti i giocatori corrono al **porto** (colorato, con casette, faro, barche e gabbiani). I personaggi sono mostrati con le loro immagini PNG.
+- **Introduzione**: il vecchio pescatore **Baffo** getta la lenza, tira su un **forziere** e regala **5 💎** a ogni giocatore, poi countdown 3-2-1.
+- **60 secondi** per raccogliere più perle di tutti:
+  - 🎣 **Pesca**: tocca il mare vicino alle ombre dei pesci per lanciare. Più lontano e più luccicante = più prezioso (pesciolino 1, granchio e pesce palla 2, ostrica 3, pesce dorato 5, forziere 8). Quando abbocca tocca subito, poi tocca svelto per tirarlo su. In acqua libera rischi la scarpa vecchia.
+  - 🪼 **Meduse**: ombre rosa da evitare, se le agganci resti stordito.
+  - 🐦 **Gabbiani** con la perla nel becco (due sono dorati): toccali e la perla è tua.
+  - 🫧 **Bolle d'ostrica** che salgono vicino al molo: scoppiale.
+  - 🍾 **Bottiglie con messaggio**: ripescale per una mappa del tesoro (+6) o diamanti extra.
+  - 🐟 **Banco di sardine** (dai 17 s): abboccano subito.
+  - 🐙 **Polpo ladro** (a metà partita): toccalo 6 volte o ti ruba 5 perle.
+  - 🌅 **Marea d'oro** negli ultimi 15 secondi: tutte le perle valgono doppio.
+  - 💎 **Bancarella dei diamanti**: 🪝 amo d'oro (1 💎, cattura doppia) e 🏮 lampara (2 💎, 8 s di pesci rari). I diamanti non spesi valgono 1 perla a fine partita.
+- CPU competitive ma battibili, classifica live con le immagini dei personaggi, schermata **CONCLUSIONE** e poi classifica finale.
+- Comandi: tocco o clic sul mare; su PC anche SPAZIO per abboccare e tirare, 1 e 2 per la bancarella.
+- Multiplayer sincronizzato (punteggi e catture visibili agli altri), funziona anche su iPhone in verticale e in orizzontale. Implementazione separata in `fishing-minigame.js`.
+
 ## 13 dicembre 2026 — Ritratti dei personaggi in Tronchi Rotanti e Tempesta in porto
 - Sopra ogni concorrente compare il ritratto (PNG) del personaggio scelto, con il bordo del suo colore e il nome sotto. Il tuo è un po' più grande.
 - In Tempesta in porto anche la tua barca ha il ritratto, accanto alla vela.

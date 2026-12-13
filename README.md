@@ -20,3 +20,8 @@ Corsa a ostacoli 3D in una mappa condivisa: tutti i giocatori corrono insieme at
 ## Minigioco aggiunto — Tempesta in porto
 
 Regata di barche a vela in 3D nella baia al tramonto. Passa tra le 10 boe nell'ordine giusto sfruttando il vento (al traverso si va più veloci, controvento si rallenta) e usa la RAFFICA per uno scatto. A metà gara arriva il temporale con pioggia, fulmini e onde alte. Ogni giocatore naviga nella propria baia e vede gli avversari come barche fantasma. La gara si chiude quando arriva il penultimo concorrente. Implementazione separata in `sail-race-minigame.js`.
+
+
+## Minigioco aggiunto — Pesca della fortuna
+
+Minigioco 3D al porto: il pescatore Baffo regala 5 diamanti a ogni giocatore, poi 60 secondi per raccogliere più perle. Si pesca mirando alle ombre nell'acqua, si acchiappano i gabbiani con la perla, si scoppiano le bolle, si ripescano le bottiglie, si scaccia il polpo ladro e si sfrutta la marea d'oro finale. I diamanti comprano amo d'oro e lampara. Implementazione separata in `fishing-minigame.js`.
