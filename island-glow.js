@@ -212,3 +212,85 @@ export const GLOW_CSS=`
 }
 @media(prefers-reduced-motion:reduce){.dice-island .di-top h1,.dice-island .di-round::before,.dice-island #diControl button.primary,.dice-island #diControl button.primary::after,.dice-island .di-die,.dice-island .di-pawn.di-active img{animation:none!important}}
 `;
+
+// ——— Full-screen stage: the island fills the screen and the panels float over it like a console HUD ———
+export const HUD_CSS=`
+body:has(.dice-island) main{max-width:none;padding:10px 14px 30px}
+body:has(.dice-island) > header{max-width:none;padding-top:10px;padding-bottom:10px}
+.dice-island{max-width:none;display:grid;grid-template-areas:"stage" "legend" "recap"}
+.dice-island>.di-top,.dice-island>.di-grid{grid-area:stage}
+.dice-island>.di-legend{grid-area:legend}.dice-island>#diRecap{grid-area:recap}
+.dice-island .di-grid{display:block;position:relative}
+.dice-island .di-world{height:calc(100svh - 96px);min-height:420px;max-height:none;border-radius:30px}
+.dice-island>.di-top{position:relative;z-index:6;align-self:start;justify-self:center;display:flex;align-items:center;gap:14px;margin-top:14px;padding:8px 10px 8px 20px;border-radius:999px;background:linear-gradient(180deg,#0e2c41d0,#0a1a30e0);border:1px solid #a6f1e655;box-shadow:0 14px 30px #0008,inset 0 1px 0 #ffffff30;backdrop-filter:blur(12px) saturate(1.4);pointer-events:none}
+.dice-island>.di-top>div:first-child{display:flex;align-items:baseline;gap:12px}
+.dice-island>.di-top .eyebrow{display:none}
+.dice-island>.di-top h1{font-size:1.65rem;margin:0;white-space:nowrap}
+.dice-island>.di-top p{padding:0;border:0;background:none;backdrop-filter:none;font-size:.85rem;color:#bfeee7;white-space:nowrap}
+.dice-island>.di-top .di-round{padding:8px 16px 8px 40px;font-size:.85rem;box-shadow:0 4px 0 #b4621d,0 8px 18px #ffb44a55,inset 0 2px 0 #ffffffb0}.dice-island>.di-top .di-round::before{left:12px;font-size:1.05rem}
+.dice-island .di-side{position:absolute;z-index:5;top:16px;right:16px;bottom:84px;width:300px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;pointer-events:none}
+.dice-island .di-side>.di-panel{pointer-events:auto;max-height:100%;overflow:auto;scrollbar-width:thin}
+.dice-island #diRanks{order:-1;padding:12px 12px 10px}
+.dice-island #diRanks .di-row{margin:5px -2px 0;padding:6px 8px}
+.dice-island #diRanks .di-row .avatar{width:38px;height:38px}
+.dice-island #diControl{padding:16px}
+.dice-island .di-panel{background:linear-gradient(155deg,#16405acc,#0d203acc 60%,#150f34d6);backdrop-filter:blur(14px) saturate(1.3)}
+.dice-island[data-stage="results"] .di-side{display:none}
+.dice-island[data-stage="intro"]>.di-top{display:none}
+.dice-island .di-zone{top:18px;left:18px}
+.dice-island .di-hot{top:66px;left:18px;right:auto}
+.dice-island .di-tools{bottom:16px}
+.dice-island .di-event-toast{top:auto;bottom:96px;width:min(72%,620px);font-size:1.25rem}
+.dice-island .di-legend{margin-top:12px}
+@media(max-width:1100px){.dice-island .di-side{width:260px}.dice-island>.di-top p{display:none}}
+@media(max-width:760px) and (orientation:portrait){
+ body:has(.dice-island) main{padding:6px 6px 24px}
+ .dice-island .di-world{height:calc(100svh - 74px);min-height:520px;border-radius:24px}
+ .dice-island>.di-top{justify-self:end;margin:10px 10px 0 0;padding:0;background:none;border:0;box-shadow:none;backdrop-filter:none}
+ .dice-island>.di-top>div:first-child{display:none}
+ .dice-island>.di-top .di-round{padding:6px 12px 6px 32px;font-size:.72rem}.dice-island>.di-top .di-round::before{left:9px;font-size:.9rem}
+ .dice-island .di-zone{top:10px;left:10px;font-size:.8rem;padding:6px 12px 6px 10px;max-width:58%}
+ .dice-island .di-hot{top:48px;left:10px;font-size:.75rem}
+ .dice-island .di-side{inset:auto 8px 66px 8px;width:auto;top:auto;display:block}
+ .dice-island #diRanks{display:none}
+ .dice-island #diControl{padding:12px 12px 12px;border-radius:20px;max-height:44svh}
+ .dice-island #diControl h2{font-size:1.15rem;margin:0}
+ .dice-island #diControl .di-row{margin:6px 0}
+ .dice-island #diControl .di-row .avatar{width:46px;height:46px}
+ .dice-island #diControl p{margin:6px 0;font-size:.92rem}
+ .dice-island #diControl button.primary{padding:12px;font-size:1rem}
+ .dice-island .di-die{transform:scale(.85)}
+ .dice-island .di-tools{bottom:8px;max-width:calc(100% - 16px)}
+ .dice-island .di-event-toast{bottom:auto;top:56px;width:calc(100% - 20px);font-size:1rem}
+ .dice-island .di-mini-ranks{display:flex!important}
+}
+.dice-island .di-mini-ranks{display:none;position:absolute;z-index:4;top:50px;left:10px;right:10px;gap:6px;overflow-x:auto;scrollbar-width:none;pointer-events:auto}
+.dice-island .di-mini-ranks span{flex:none;display:flex;align-items:center;gap:5px;padding:3px 9px 3px 3px;border-radius:999px;background:#0b1f35d9;border:1.5px solid var(--ink);color:#fff;font-weight:800;font-size:.72rem;box-shadow:0 4px 10px #0007;backdrop-filter:blur(8px)}
+.dice-island .di-mini-ranks .avatar{width:26px;height:26px;border-radius:50%;box-shadow:0 0 0 2px var(--ink)}
+.dice-island .di-mini-ranks b{color:#ffe28a}
+.dice-island[data-stage="intro"] .di-mini-ranks,.dice-island[data-stage="results"] .di-mini-ranks{display:none!important}
+@media(orientation:landscape) and (max-height:520px){
+ body:has(.dice-island) main{padding:4px 6px 20px}
+ .dice-island .di-world{height:calc(100svh - 70px);min-height:240px;border-radius:18px}
+ .dice-island>.di-top{justify-self:start;margin:8px 0 0 188px;padding:0;background:none;border:0;box-shadow:none;backdrop-filter:none;position:relative;top:auto;right:auto}
+ .dice-island>.di-top>div:first-child{display:none}
+ .dice-island .di-side{top:auto;right:8px;bottom:8px;width:236px;display:block}
+ .dice-island #diRanks{display:none}
+ .dice-island .di-mini-ranks{display:flex!important;top:42px;left:8px;right:254px}
+ .dice-island #diRanks{padding:8px}
+ .dice-island #diRanks .di-row{padding:4px 6px;margin-top:4px}
+ .dice-island #diRanks .di-row .avatar{width:30px;height:30px}
+ .dice-island #diRanks .di-row small,.dice-island #diRanks .di-row::after{display:none}
+ .dice-island #diControl{padding:10px}
+ .dice-island #diControl .di-row .avatar{width:40px;height:40px}
+ .dice-island #diControl p{margin:4px 0;font-size:.85rem}
+ .dice-island .di-zone{top:8px;left:8px}
+ .dice-island .di-hot{top:76px;left:8px}
+ .dice-island .di-tools{bottom:6px;left:calc(50% - 120px)}
+ .dice-island .di-event-toast{bottom:auto;top:50px;width:min(60%,420px);left:calc(50% - 120px);font-size:.9rem}
+}
+
+/* Character PNGs as die-cut stickers standing on their 3D bases. */
+.dice-island .di-pawn img{filter:drop-shadow(2.5px 0 0 #fff) drop-shadow(-2.5px 0 0 #fff) drop-shadow(0 2.5px 0 #fff) drop-shadow(0 -2.5px 0 #fff) drop-shadow(0 0 1px var(--ink)) drop-shadow(0 7px 8px #0009)}
+.dice-island .di-pawn b{background:linear-gradient(180deg,#132b40,#0b1a2c);border:2px solid var(--ink);color:#fff;font-weight:900;letter-spacing:.02em}
+.dice-island .di-pawn.far img{filter:drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff) drop-shadow(0 4px 4px #0009)}`;
