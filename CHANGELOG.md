@@ -9,11 +9,26 @@
 - CPU un po' più furbe (puntano alla vetta, evitano i numeri appena affollati) ma battibili.
 - Layout adattato a iPhone in verticale e in orizzontale.
 
+## 13 dicembre 2026 — Star Kart rifatto da zero 🏎️
+
+- Nuovo modulo `star-kart.js`: grafica, guida, oggetti e CPU riscritti completamente.
+- **Tre circuiti**, uno estratto a caso a ogni gara: 🏝️ Baia Tropicale (spiaggia, palme, faro e mare), 🌋 Vulcano Ardente (mare di lava, cristalli, vulcano fumante, braci) e 🏔️ Vetta Ghiacciata (pini innevati, lago ghiacciato, pupazzi di neve, nevicata).
+- Tre giri, portale di partenza con semaforo, tribuna col pubblico, bandiere, cordoli, barriere con gli sponsor, pannelli turbo e rampe.
+- Kart 3D nuovi con pilota, ruote che sterzano, fiamme del turbo, scudo, scintille della derapata e nomi con il ritratto del personaggio.
+- Guida più semplice: il kart accelera da solo, si sterza e si derapa. Tenendo la derapata in curva arrivano le scintille blu e poi arancioni: al rilascio parte il **mini-turbo**.
+- **Oggetti che funzionano davvero** dai cubi ❓ (in base alla posizione): Turbo 🍄, Banana 🍌, Tripla banana, Razzo 🚀 che insegue il kart davanti, Scudo 🛡️ (8 s), Fulmine ⚡ che rimpicciolisce chi è davanti, Bomba 💣. Avviso "Razzo in arrivo", messaggi su chi ha colpito chi.
+- HUD nuovo: posizione, giro, casella oggetto con roulette, minimappa con kart e oggetti, classifica live.
+- Simulazione deterministica condivisa (come Tronchi Rotanti): tutti vedono la stessa gara online. CPU competitive ma battibili.
+- Quando arriva anche il penultimo compare la schermata **CONCLUSIONE** e poi la classifica finale.
+- Comandi: A/D o frecce sterzo, SPAZIO derapata, E oggetto, S freno; su mobile volante virtuale e pulsanti OGGETTO, DERAPA e FRENO (verticale e orizzontale).
+- Nessuna modifica alle regole Firebase.
+
 ## 13 dicembre 2026 — Tronchi Rotanti: cubi oggetto 🎁
 
 - Quattro file da sei cubi **?** lungo il percorso (piazza di partenza, isolotto nel fiume, uscita dal mulino, sprint finale). Passandoci attraverso trovi un oggetto; il cubo ricompare dopo 4 secondi.
 - Oggetti: 👟 **Scarpe da corsa** (sprint per 3 s), 🦾 **Braccia allungabili** (afferri da lontano il bersaglio più vicino e lo lanci dietro di te, fino a 6,5 m), 🔆 **Raggio laser** (2 s di raggio davanti a te, corri un po' più lento: chi viene colpito riparte dal checkpoint), 🛡️ **Scudo** (10 s senza essere colpito o afferrato), 🍌 **Banana** (chi ci passa sopra scivola, gira, cade e si rialza dopo 2 s), ⏸️ **Ferma tempo** (blocca tutti gli avversari per 1,5 s, e tutti vedono chi l'ha usato), 🍌×3 **Tripla banana**.
 - Chi è in testa trova più banane e scudi, chi è indietro più laser e ferma tempo.
+- Chi è ultimo o penultimo non trova mai banane (né tripla banana).
 - Comandi: tasto **Q** su PC, pulsante oggetto accanto a SALTA su mobile. Le CPU raccolgono e usano gli oggetti; tutto è sincronizzato in multiplayer.
 
 ## 13 dicembre 2026 — Tronchi Rotanti rifatto da zero 🪵 e regata più combattuta
