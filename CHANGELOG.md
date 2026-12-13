@@ -1,5 +1,9 @@
 # Registro aggiornamenti — Star Party
 
+## 13 dicembre 2026 — Ritratti dei personaggi in Tronchi Rotanti e Tempesta in porto
+- Sopra ogni concorrente compare il ritratto (PNG) del personaggio scelto, con il bordo del suo colore e il nome sotto. Il tuo è un po' più grande.
+- In Tempesta in porto anche la tua barca ha il ritratto, accanto alla vela.
+
 ## 13 dicembre 2026 — La Scalinata del Destino rifatta da zero ⛰️
 
 - Grafica nuova: tempio al tramonto con scalinata in prospettiva, tappeti colorati per ogni corsia, lanterne che tremolano, portale dorato in vetta, lucciole e nuvole. I personaggi usano i PNG del roster.
