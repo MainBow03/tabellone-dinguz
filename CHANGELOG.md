@@ -1,5 +1,12 @@
 # Registro aggiornamenti — Star Party
 
+## 13 dicembre 2026 — Pesca della fortuna: ritmo più calmo
+
+- Ritmo un po' più lento: lancio, pesci che nuotano e inseguono l'esca, gabbiani (6,8 s per attraversare), bolle e bottiglie sono più calmi.
+- Più tempo per reagire: 1,25 s per toccare quando abbocca e più tempo per tirare su.
+- Gli aggiornamenti del punteggio online non mostrano più errori a schermo e si ripetono da soli se Firebase li rifiuta.
+- Regole Firebase: nessuna modifica necessaria, il minigioco usa il documento della stanza come Tempesta in porto.
+
 ## 13 dicembre 2026 — Star Kart: tre nuovi oggetti ⭐🟢☄️
 - **Stella ⭐**: per 7 secondi vai un po' più veloce, hai l'aura arcobaleno e chi tocchi va in testacoda come su una banana.
 - **Triplo guscio verde 🟢**: tre gusci da lanciare uno alla volta. Non inseguono nessuno: vanno dritti nella direzione in cui li lanci, rimbalzano sui muri fino a 5 volte e spariscono dopo circa 5 secondi se non colpiscono nessuno. Distruggono anche bucce di banana e altri gusci.
