@@ -8,6 +8,7 @@
 - Negozi 3D con tettoia a strisce, merce e insegna. Stella 3D d'oro che ruota sul piedistallo con fascio di luce (anche le stelle extra degli eventi stellari).
 - Regole, percorsi, pedine, telecamera (Segui, Panoramica, Stella) e pannelli non cambiano. Se il 3D non è disponibile resta il tabellone di prima.
 - Su telefono il disegno è più leggero (30 fotogrammi al secondo, ombre calcolate una volta sola, oggetti raggruppati).
+
 ## 13 dicembre 2026 — Flipper fortunato rifatto da zero 🎱
 
 - Nuova corsa di biglie giù per un flipper gigante visto di lato, con grafica nuova: zone colorate, pareti cromate, bumper luminosi, flipper rossi, ruote a pale, corsie turbo con frecce, coriandoli al traguardo.
