@@ -145,7 +145,7 @@ const css = `
 
 /* Partita */
 .df-play{display:flex;flex-direction:column;gap:8px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.df-hud{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}
+.df-hud{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}
 .df-fighter{display:flex;align-items:center;gap:9px;min-width:0;padding:6px 12px 6px 6px;border-radius:18px;background:linear-gradient(90deg,color-mix(in srgb,var(--ink) 35%,#0b2530),#0b2530);border:2px solid var(--ink);box-shadow:0 6px 16px rgba(0,0,0,.35)}
 .df-fighter.r{flex-direction:row-reverse;padding:6px 6px 6px 12px;background:linear-gradient(270deg,color-mix(in srgb,var(--ink) 35%,#0b2530),#0b2530);text-align:right}
 .df-fighter .df-pic{--s:46px}
@@ -181,6 +181,20 @@ const css = `
 .df-help{margin:0;text-align:center;font-size:.78rem;color:#a9cfc2}
 .df-help kbd{display:inline-block;padding:1px 6px;border-radius:5px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);font:inherit;font-weight:800;font-size:.72rem}
 .df-modechip{font-size:.64rem;font-weight:900;color:#08161f;background:var(--df-gold);padding:2px 8px;border-radius:99px;margin-top:2px;white-space:nowrap}
+html.df-lock,html.df-lock body{overflow:hidden!important;overscroll-behavior:none}
+.df-full{position:fixed;inset:0;z-index:90;max-width:none;margin:0;padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));background:radial-gradient(ellipse at 50% 0,#14404a,#081a24 70%);overflow:hidden;gap:6px;overscroll-behavior:none}
+.df-full .df-help{display:none!important}
+.df-full .df-body{flex:1;min-height:0;align-content:center}
+.df-full .df-arena{aspect-ratio:auto!important;min-width:0!important;max-width:none!important;border-radius:16px}
+.df-full.land .df-body{grid-template-columns:1fr auto 1fr!important;grid-template-areas:"move arena aim"!important;align-items:center;justify-items:center;gap:8px}
+.df-full.port .df-body{grid-template-columns:1fr 1fr!important;grid-template-areas:"arena arena" "move aim"!important;align-items:center;justify-items:center;row-gap:12px}
+.df-full .df-arena{grid-area:arena}
+.df-full .df-pad{width:var(--pad)!important;height:var(--pad)!important}
+.df-full .df-hud{gap:6px}.df-full .df-fighter{padding:3px 8px 3px 3px;border-radius:14px;gap:6px}.df-full .df-fighter.r{padding:3px 3px 3px 8px}.df-full .df-fighter .df-pic{--s:34px;border-width:2px}.df-full .df-fighter strong{font-size:.74rem}.df-full .df-hp{margin-top:2px;gap:2px}.df-full .df-hp i{height:8px}
+.df-full .df-clock{padding:2px 10px;min-width:70px}.df-full .df-clock b{font-size:1.15rem}.df-full .df-clock small{font-size:.5rem}
+.df-full .df-notice{white-space:normal;max-width:90%;text-align:center;font-size:.72rem}
+.df-full.land .df-wrap,.df-full.land button.df-swap{font-size:.72rem}
+.df-full button.df-swap{min-width:0!important;padding:7px 10px!important}
 .df-pad,.df-swap{display:none}
 .df-padbox{display:none;flex-direction:column;align-items:center;gap:6px}
 .df-padbox>span{font-size:.6rem;font-weight:900;letter-spacing:.14em;color:#bfe4d8}
@@ -330,6 +344,7 @@ export function duelDispose() {
   cancelAnimationFrame(v.raf); clearInterval(v.iv);
   for (let [el, type, fn] of v.listeners) el.removeEventListener(type, fn);
   v.ro?.disconnect();
+  document.documentElement.classList.remove('df-lock');
 }
 
 export function duelView(r, ctx) {
@@ -351,7 +366,7 @@ function buildPlay(r, ctx) {
   let m = r.mini, d = m.duel, pair = d.matches[d.matchIndex], active = pair.ids.includes(ctx.uid) && !ctx.isCpu();
   let touch = COARSE || ('ontouchstart' in window && navigator.maxTouchPoints > 0 && !matchMedia('(hover:hover)').matches);
   let label = m.boardDuel ? (m.practice ? 'PROVA' : 'DUELLO VS') : 'DUELLO ' + (d.matchIndex + 1) + '/' + d.matches.length + ' · 🎱 ' + pair.num;
-  ctx.app.innerHTML = '<section class="df-wrap df-play' + (active && touch ? ' df-touch' : '') + '" id="dfPlay">' +
+  ctx.app.innerHTML = '<section class="df-wrap df-play' + (touch ? ' df-full' : '') + (active && touch ? ' df-touch' : '') + '" id="dfPlay">' +
     '<div class="df-hud">' + fighterCard(r, ctx, pair.ids[0], 'l') + '<div class="df-clock" id="dfClock"><small>' + esc(label) + '</small><b id="dfTime">45</b>' + (active ? '<span class="df-modechip" id="dfModeChip">🔮 Sfere magiche</span>' : '') + '</div>' + fighterCard(r, ctx, pair.ids[1], 'r') + '</div>' +
     '<div class="df-body">' +
     (active ? '<div class="df-padbox move"><div class="df-pad" id="dfMove" aria-label="Pad di movimento"><div class="df-stick"></div></div><span>MUOVITI</span></div>' : '') +
@@ -374,15 +389,18 @@ function buildPlay(r, ctx) {
     img.src = c.img || c.marbleImg; v.images.set(id, { img, icon: c.icon });
   }
   const on = (el, type, fn, opt) => { el.addEventListener(type, fn, opt); v.listeners.push([el, type, fn]) };
+  v.full = touch;
+  if (touch) document.documentElement.classList.add('df-lock');
   let resize = () => {
+    if (v.full) layout(v); else { v.rot = matchMedia(TALL).matches ? -Math.PI / 2 : 0; root.querySelector('#dfArena').classList.toggle('tall', !!v.rot) }
     let b = canvas.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.max(1, Math.round(b.width * dpr)), h = Math.max(1, Math.round(b.height * dpr));
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h }
-    v.rot = matchMedia(TALL).matches ? -Math.PI / 2 : 0;
-    root.querySelector('#dfArena').classList.toggle('tall', !!v.rot);
     v.scale = (v.rot ? h : w) / ctx.W;
   };
   resize();
-  if (typeof ResizeObserver === 'function') { v.ro = new ResizeObserver(resize); v.ro.observe(canvas) } else on(window, 'resize', resize);
+  if (typeof ResizeObserver === 'function') { v.ro = new ResizeObserver(() => { let b = canvas.getBoundingClientRect(); if (Math.round(b.width * 2) !== Math.round(v.lastW * 2)) { v.lastW = b.width; resize() } }); v.ro.observe(canvas) }
+  on(window, 'resize', resize); on(window, 'orientationchange', () => setTimeout(resize, 120));
+  if (window.visualViewport) on(window.visualViewport, 'resize', resize);
   if (active) {
     let aimAt = e => {
       let b = canvas.getBoundingClientRect(), p = v.sim?.players.find(p => p.id === ctx.uid);
@@ -404,7 +422,6 @@ function buildPlay(r, ctx) {
     on(document, 'keydown', e => { if (!KEYS.includes(e.code) || e.target.closest?.('input,textarea,select')) return; e.preventDefault(); v.keys.add(e.code) });
     on(document, 'keyup', e => v.keys.delete(e.code));
     on(window, 'blur', () => { v.keys.clear(); v.fire = false; v.aimFire = false; v.move = { x: 0, y: 0 }; v.swapUntil = 0; root.querySelector('#dfAim')?.classList.remove('on') });
-    if (touch) setTimeout(() => root.isConnected && root.scrollIntoView({ block: matchMedia('(orientation:landscape)').matches ? 'end' : 'start' }), 60);
   }
   let loop = ts => {
     if (play !== v || !root.isConnected) { if (play === v) duelDispose(); return }
@@ -415,6 +432,26 @@ function buildPlay(r, ctx) {
   v.raf = requestAnimationFrame(loop);
   // I comandi vengono letti e inviati anche se la grafica va a pochi fotogrammi al secondo.
   v.iv = setInterval(() => { if (play !== v) return; try { if (v.bot) autopilot(v); capture(v); flush(v) } catch { } }, 25);
+}
+
+// Telefono e tablet: la partita occupa tutto lo schermo e l'arena viene misurata per entrare intera
+// insieme ai pad (ai lati in orizzontale, sotto in verticale, con l'arena ruotata in altezza).
+function layout(v) {
+  let root = v.root, arena = root.querySelector('#dfArena'), hud = root.querySelector('.df-hud');
+  let vw = window.visualViewport?.width || innerWidth, vh = window.visualViewport?.height || innerHeight, land = vw > vh;
+  root.classList.toggle('land', land); root.classList.toggle('port', !land);
+  let pad = v.active ? Math.round(land ? clamp(vh * .34, 84, 140) : clamp(vw * .32, 100, 150)) : 0;
+  root.style.setProperty('--pad', pad + 'px');
+  let hudH = hud.getBoundingClientRect().height, w, h;
+  if (land) {
+    let aw = vw - 20 - (pad ? 2 * (pad + 16) : 0), ah = vh - hudH - 22;
+    w = Math.min(aw, ah * 5 / 3); h = w * 3 / 5; v.rot = 0;
+  } else {
+    let aw = vw - 16, ah = vh - hudH - (pad ? pad + 100 : 0) - 26;
+    w = Math.min(aw, ah * 3 / 5); h = w * 5 / 3; v.rot = -Math.PI / 2;
+  }
+  w = Math.max(120, Math.floor(w)); h = Math.max(120, Math.floor(h));
+  arena.style.width = w + 'px'; arena.style.height = h + 'px'; arena.classList.toggle('tall', !!v.rot);
 }
 
 // Stessa logica dei comandi di prima: maschera movimento/lancio/cambio/mira, inviata a lotti ogni 200 ms.
@@ -438,7 +475,7 @@ async function flush(v) {
   v.pending = v.pending.filter(x => !ack.has(x.tick));
   let batch = v.pending.slice(0, 96); if (!batch.length) return;
   v.sending = true; v.lastSend = ctx.now();
-  try { await ctx.act({ type: 'duelInput', key: v.key, inputs: batch }) } catch { } finally { v.sending = false }
+  try { await ctx.act({ type: 'duelInput', key: v.key, inputs: batch }); v.sendFails = 0; v.sendError = '' } catch (e) { v.sendFails = (v.sendFails || 0) + 1; if (v.sendFails >= 3) { v.sendError = String(e?.message || e || 'errore'); if (!v.warned) { v.warned = 1; console.warn('Duelli fortunati: movimenti non inviati', e) } } } finally { v.sending = false }
 }
 
 // Pilota automatico per i test (#duelbot): gira attorno all'avversario e lancia.
@@ -707,5 +744,11 @@ function hud(v, sim, now, started) {
   else if (sim.done) { count = sim.players.some(p => p.hp <= 0) ? 'KO!' : 'TEMPO!'; cls = 'ko' }
   if (v.hud.count !== count) { v.hud.count = count; root.querySelector('#dfCount').innerHTML = count ? '<span class="' + cls + '">' + count + '</span>' : '' }
   let notice = own?.stun > 0 && !sim.done ? '💫 STORDITO · ' + (own.stun * ctx.DT / 1000).toFixed(1) + ' s' : '';
+  if (!notice && v.sendError && !sim.done) notice = '⚠️ I tuoi movimenti non arrivano agli altri: ' + v.sendError.slice(0, 70);
+  else if (!notice && started && !sim.done && now - m.startsAt > 4000) {
+    // Un avversario umano da cui non arriva nessun comando da più di 4 secondi.
+    let tick = Math.floor((now - m.startsAt) / ctx.DT), late = v.ids.find(id => id !== ctx.uid && !v.r.players[id]?.cpu && tick - ((m.duelInputs?.[id] || []).at(-1)?.tick || 0) > 80);
+    if (late) notice = '📡 In attesa dei movimenti di ' + (v.r.players[late]?.name || 'avversario') + '…';
+  }
   if (v.hud.notice !== notice) { v.hud.notice = notice; root.querySelector('#dfNotice').textContent = notice }
 }
