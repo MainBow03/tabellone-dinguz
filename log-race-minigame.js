@@ -188,11 +188,15 @@ function respawn(s, p) {
 }
 // Bersaglio valido per prese, laser e ferma tempo.
 const target = q => !q.finish && q.respawn <= 0 && q.held < 0 && q.shield <= 0;
-function rankOf(s, p) { let k = 0, n = 0; for (let q of s.players) { if (q.finish) { k++; n++; continue } n++; if (q !== p && q.z < p.z) k++ } return n > 1 ? k / (n - 1) : 0 }
+// Quanti concorrenti sono davanti a p (chi è già arrivato conta come davanti).
+function aheadOf(s, p) { let k = 0; for (let q of s.players) if (q !== p && (q.finish || q.z < p.z)) k++; return k }
 function rollItem(s, p, t) {
-  let f = rankOf(s, p), w = W_LEAD.map((a, i) => a + (W_LAST[i] - a) * f), tot = 0; for (let x of w) tot += x;
+  let n = s.players.length, k = aheadOf(s, p), f = n > 1 ? k / (n - 1) : 0, w = W_LEAD.map((a, i) => a + (W_LAST[i] - a) * f), tot = 0;
+  // Ultimo e penultimo non trovano banane (con due soli concorrenti vale solo per l'ultimo).
+  if (k >= n - 1 || (n >= 3 && k >= n - 2)) w[4] = w[6] = 0;
+  for (let x of w) tot += x;
   let u = roll(p.seed, t, 91) * tot; for (let i = 0; i < w.length; i++) { u -= w[i]; if (u < 0) return i + 1 }
-  return 5;
+  return 1;
 }
 // Usa l'oggetto in mano. Restituisce false se non è successo nulla (es. braccia senza bersaglio).
 function useItem(s, p, t, ts) {
