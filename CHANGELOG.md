@@ -1,5 +1,12 @@
 # Registro aggiornamenti — Star Party
 
+## 13 dicembre 2026 — Tabellone Party: visuale da vicino come all'Isola 🎥
+
+- La telecamera ora è in prospettiva, vicina al terreno, e segue chi tira il dado come all'Isola dei Dadi. In Panoramica sale in alto e mostra tutta la mappa. I tasti Segui, Panoramica e Stella funzionano come prima.
+- Pedine, nomi, stelle, frecce dei bivi, banane e veicoli seguono la scena 3D e sotto ogni pedina c'è un'ombra.
+- Nuova interfaccia a schermo intero: il nome della mappa è in alto, la classifica e il pannello del turno sono pannelli di vetro sopra la mappa, i tasti della telecamera stanno in basso e le posizioni dei giocatori in basso a sinistra. Sul telefono i pannelli restano sotto la mappa.
+- Mappe più realistiche: colline e montagne attorno alle mappe all'aperto, cielo con nebbia in lontananza, pareti con finestre nel palazzo Dinguz, città e dune fuori dalle mura del Bazar, catena di rocce attorno al Vulcano.
+- Regole, turni e stelle non cambiano.
 ## 13 dicembre 2026 — Tronchi Rotanti: Ponte dei pistoni ⚙️ e due nuove file di cubi
 
 - Nuova zona a metà percorso, dopo il Mulino dei martelli: il **Ponte dei pistoni**, una passerella stretta sopra una gola di lava con due buchi da saltare e cinque pistoni che escono dalle pareti a ritmo (la lucina rossa lampeggia poco prima del colpo). Se ti prendono vieni spinto di lato e rischi di finire nella lava: riparti dal checkpoint all'inizio del ponte.
