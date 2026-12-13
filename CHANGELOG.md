@@ -1,5 +1,12 @@
 # Registro aggiornamenti — Star Party
 
+## 13 dicembre 2026 — Tronchi Rotanti: cubi oggetto 🎁
+
+- Quattro file da sei cubi **?** lungo il percorso (piazza di partenza, isolotto nel fiume, uscita dal mulino, sprint finale). Passandoci attraverso trovi un oggetto; il cubo ricompare dopo 4 secondi.
+- Oggetti: 👟 **Scarpe da corsa** (sprint per 3 s), 🦾 **Braccia allungabili** (afferri da lontano il bersaglio più vicino e lo lanci dietro di te, fino a 6,5 m), 🔆 **Raggio laser** (2 s di raggio davanti a te, corri un po' più lento: chi viene colpito riparte dal checkpoint), 🛡️ **Scudo** (10 s senza essere colpito o afferrato), 🍌 **Banana** (chi ci passa sopra scivola, gira, cade e si rialza dopo 2 s), ⏸️ **Ferma tempo** (blocca tutti gli avversari per 1,5 s, e tutti vedono chi l'ha usato), 🍌×3 **Tripla banana**.
+- Chi è in testa trova più banane e scudi, chi è indietro più laser e ferma tempo.
+- Comandi: tasto **Q** su PC, pulsante oggetto accanto a SALTA su mobile. Le CPU raccolgono e usano gli oggetti; tutto è sincronizzato in multiplayer.
+
 ## 13 dicembre 2026 — Tronchi Rotanti rifatto da zero 🪵 e regata più combattuta
 
 ### Tronchi Rotanti
