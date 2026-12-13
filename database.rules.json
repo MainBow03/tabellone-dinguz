@@ -15,7 +15,7 @@
               ".validate": "newData.isString() && newData.val() == auth.uid"
             },
             "game": {
-              ".validate": "newData.isString() && newData.val().matches(/^(veg|sky|pole|paint|ice|crown|kart|tower|pogo|museum|duel|clock|logs)$/)"
+              ".validate": "newData.isString() && newData.val().matches(/^(veg|sky|pole|paint|ice|crown|kart|tower|pogo|museum|duel|clock|logs|brawl)$/)"
             },
             "key": {
               ".validate": "newData.isString() && newData.val().length <= 180"
