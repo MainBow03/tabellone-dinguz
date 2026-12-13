@@ -15,3 +15,8 @@ La build usa un singolo index.html autonomo, con motore, rete e stile organizzat
 ## Minigioco aggiunto — Tronchi Rotanti
 
 Corsa a ostacoli 3D in prima persona: ogni concorrente vede il proprio percorso nel canyon, con tronchi rotanti, martelli oscillanti, massi, spazzate meccaniche e tratti di passerella interrotti. Comandi WASD/frecce e salto con Spazio; su touchscreen sono presenti i pulsanti dedicati. La classifica live mostra la percentuale di percorso rimanente e registra i tempi d'arrivo. Implementazione separata in `log-race-minigame.js`.
+
+
+## Minigioco aggiunto — Tempesta in porto
+
+Regata di barche a vela in 3D nella baia al tramonto. Passa tra le 10 boe nell'ordine giusto sfruttando il vento (al traverso si va più veloci, controvento si rallenta) e usa la RAFFICA per uno scatto. A metà gara arriva il temporale con pioggia, fulmini e onde alte. Ogni giocatore naviga nella propria baia e vede gli avversari come barche fantasma. Implementazione separata in `sail-race-minigame.js`.

@@ -390,7 +390,7 @@ function patchRenderer(renderer) {
       u.tColor.value = st.rt.texture; u.tDepth.value = st.rt.depthTexture; u.tBloom.value = st.ups[0].texture;
       u.near.value = camera.near ?? 0.1; u.far.value = camera.far ?? 100; u.ortho.value = camera.isOrthographicCamera ? 1 : 0;
       u.time.value = (st.frame % 997) * 0.37;
-      u.outline.value = st.tier >= 1 ? 0.75 : 0;
+      u.outline.value = st.tier >= 1 ? (scene.userData.spFxOutline ?? 0.75) : 0;
       u.aberr.value = st.tier >= 2 ? 0.007 : 0;
       blit(this, st, st.comp, null);
       fxStats.frames++; fxStats.tier = st.tier;
