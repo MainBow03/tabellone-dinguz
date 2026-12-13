@@ -546,6 +546,12 @@ const css = `
 .lr2-label{position:absolute;left:0;top:0;transform:translate(-50%,-100%);padding:2px 9px 3px;border-radius:999px;font-size:.7rem;font-weight:900;white-space:nowrap;color:#fff;background:rgba(14,20,34,.72);border:2px solid var(--ink,#fff);box-shadow:0 2px 8px rgba(0,0,0,.35);text-shadow:0 1px 2px #000;will-change:transform}
 .lr2-label.me{background:var(--ink,#fff);color:#10131f;text-shadow:none}
 .lr2-label i{font-style:normal;margin-left:4px}
+.lr2-tag{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:2px;transform:translate(-50%,-100%);will-change:transform}
+.lr2-tag .lr2-label{position:static;transform:none}
+.lr2-pic{position:relative;width:42px;height:42px;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 35% 30%,#fff,var(--ink,#fff) 75%);border:3px solid var(--ink,#fff);box-shadow:0 3px 10px rgba(0,0,0,.45);display:grid;place-items:center;font-size:1.3rem}
+.lr2-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center top;background:rgba(255,255,255,.85)}
+.lr2-tag.me .lr2-pic{width:50px;height:50px;border-width:3px;box-shadow:0 0 0 2px #fff,0 4px 14px rgba(0,0,0,.5)}
+@media(max-width:560px),(max-height:520px){.lr2-pic{width:34px;height:34px;border-width:2px;font-size:1rem}.lr2-tag.me .lr2-pic{width:40px;height:40px}}
 .lr2-top{position:absolute;z-index:4;top:10px;left:10px;right:10px;display:flex;gap:8px;align-items:flex-start;pointer-events:none;flex-wrap:wrap}
 .lr2-chip{display:grid;place-items:center;min-width:64px;padding:6px 11px;border-radius:14px;background:rgba(12,22,30,.66);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.25);box-shadow:0 4px 14px rgba(0,0,0,.3)}
 .lr2-chip b{font-size:1.25rem;line-height:1;color:#fff3c0;font-variant-numeric:tabular-nums}
@@ -1070,8 +1076,14 @@ function makeRunner(v, id) {
   let stretch = new T.Mesh(new T.CylinderGeometry(.09, .09, 1, 8), cm); stretch.visible = false; v.scene.add(stretch);
   let hand = new T.Mesh(new T.SphereGeometry(.2, 10, 8), skin); stretch.add(hand); hand.position.y = .5;
   v.scene.add(g);
-  let label = document.createElement('div'); label.className = 'lr2-label' + (id === v.ctx.uid ? ' me' : ''); label.style.setProperty('--ink', v.ctx.color(id)); label.textContent = v.r.players[id]?.name || 'Concorrente'; v.world.querySelector('#lr2-labels').append(label);
-  return { g, rig, head, armL, armR, legL, legR, stars, ring, label, shield, ice, beam, core, glow, orb, stretch, yaw: 0, phase: 0, x: 0, y: 0, z: 0, init: false, pop: 1 };
+  // Etichetta: ritratto del personaggio scelto sopra il nome.
+  let tagEl = document.createElement('div'), mine = id === v.ctx.uid, ch = v.ctx.roster?.[v.r.players[id]?.char];
+  tagEl.className = 'lr2-tag' + (mine ? ' me' : ''); tagEl.style.setProperty('--ink', v.ctx.color(id));
+  let pic = document.createElement('div'); pic.className = 'lr2-pic'; pic.textContent = ch?.icon || '🏃';
+  if (ch?.img) { let im = document.createElement('img'); im.alt = ch.name || ''; im.decoding = 'async'; im.referrerPolicy = 'no-referrer'; im.onerror = () => { if (ch.marbleImg && im.src !== ch.marbleImg) im.src = ch.marbleImg; else im.remove() }; im.src = ch.img; pic.append(im) }
+  let label = document.createElement('div'); label.className = 'lr2-label' + (mine ? ' me' : ''); label.textContent = v.r.players[id]?.name || 'Concorrente';
+  tagEl.append(pic, label); v.world.querySelector('#lr2-labels').append(tagEl);
+  return { g, rig, head, armL, armR, legL, legR, stars, ring, label, tagEl, shield, ice, beam, core, glow, orb, stretch, yaw: 0, phase: 0, x: 0, y: 0, z: 0, init: false, pop: 1 };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1196,8 +1208,8 @@ function frame(v, dt) {
     // Etichetta con il nome
     vec.set(k.x, k.y + 2.55, k.z).project(cam);
     let visible = k.g.visible && vec.z < 1 && Math.abs(vec.x) < 1.1 && Math.abs(vec.y) < 1.1 && Math.abs(k.z - cam.position.z) < 70;
-    k.label.style.display = visible ? 'block' : 'none';
-    if (visible) { k.label.style.transform = `translate(${(vec.x * .5 + .5) * W}px,${(-vec.y * .5 + .5) * Hh}px) translate(-50%,-100%)`; let tag = p.finish ? ' 🏁' : p.frozen > 0 ? ' 🧊' : p.stun > 0 ? ' 💫' : p.grab >= 0 ? (p.armGrab ? ' 🦾' : ' 💪') : p.shield > 0 ? ' 🛡️' : p.boost > 0 ? ' 👟' : ''; if (k.tag !== tag) { k.tag = tag; k.label.textContent = (r.players[p.id]?.name || 'Concorrente') + tag } }
+    k.tagEl.style.display = visible ? 'flex' : 'none';
+    if (visible) { k.tagEl.style.transform = `translate(${(vec.x * .5 + .5) * W}px,${(-vec.y * .5 + .5) * Hh}px) translate(-50%,-100%)`; k.tagEl.style.zIndex = String(1000 - Math.round(Math.abs(k.z - cam.position.z) * 10)); let tag = p.finish ? ' 🏁' : p.frozen > 0 ? ' 🧊' : p.stun > 0 ? ' 💫' : p.grab >= 0 ? (p.armGrab ? ' 🦾' : ' 💪') : p.shield > 0 ? ' 🛡️' : p.boost > 0 ? ' 👟' : ''; if (k.tag !== tag) { k.tag = tag; k.label.textContent = (r.players[p.id]?.name || 'Concorrente') + tag } }
   }
   // Cubi oggetto e banane
   for (let i = 0; i < BOXES.length; i++) {
