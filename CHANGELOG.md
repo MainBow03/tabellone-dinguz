@@ -1,5 +1,11 @@
 # Registro aggiornamenti — Star Party
 
+## 13 dicembre 2026 — Duelli fortunati: schermo intero su mobile
+
+- Su telefono e tablet la partita occupa tutto lo schermo e l'arena viene misurata per entrare intera insieme ai pad: in orizzontale i pad stanno ai lati, in verticale sotto (con l'arena girata in altezza). Prima su alcuni telefoni in orizzontale i pad finivano sotto e si vedeva solo metà arena.
+- La barra in alto non allarga più la pagina sui telefoni stretti.
+- Se i tuoi movimenti non riescono ad arrivare agli altri, ora compare un avviso con l'errore (prima l'errore veniva ignorato in silenzio). Compare anche "In attesa dei movimenti di …" se da un avversario non arriva nulla da più di 4 secondi.
+
 ## 13 dicembre 2026 — Star Kart: bomba e stella sistemate 💣⭐
 - **Bomba**: ora vola più lontano (atterra circa 18 m davanti al kart invece che addosso) e non colpisce mai chi la lancia. Mentre la tieni vedi la traiettoria tratteggiata, il cerchio rosso e una freccia sul punto in cui esploderà; il cerchio resta visibile a tutti mentre la bomba è in volo.
 - **Stella**: oltre a renderti più veloce ti rende invulnerabile a banane, gusci, razzi, bombe e fulmini.
