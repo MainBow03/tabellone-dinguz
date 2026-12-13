@@ -1,5 +1,19 @@
 # Registro aggiornamenti — Star Party
 
+## 13 dicembre 2026 — Star Kart rifatto da zero 🏎️
+
+- Nuovo modulo `star-kart.js`: grafica, guida, oggetti e CPU riscritti completamente.
+- **Tre circuiti**, uno estratto a caso a ogni gara: 🏝️ Baia Tropicale (spiaggia, palme, faro e mare), 🌋 Vulcano Ardente (mare di lava, cristalli, vulcano fumante, braci) e 🏔️ Vetta Ghiacciata (pini innevati, lago ghiacciato, pupazzi di neve, nevicata).
+- Tre giri, portale di partenza con semaforo, tribuna col pubblico, bandiere, cordoli, barriere con gli sponsor, pannelli turbo e rampe.
+- Kart 3D nuovi con pilota, ruote che sterzano, fiamme del turbo, scudo, scintille della derapata e nomi con il ritratto del personaggio.
+- Guida più semplice: il kart accelera da solo, si sterza e si derapa. Tenendo la derapata in curva arrivano le scintille blu e poi arancioni: al rilascio parte il **mini-turbo**.
+- **Oggetti che funzionano davvero** dai cubi ❓ (in base alla posizione): Turbo 🍄, Banana 🍌, Tripla banana, Razzo 🚀 che insegue il kart davanti, Scudo 🛡️ (8 s), Fulmine ⚡ che rimpicciolisce chi è davanti, Bomba 💣. Avviso "Razzo in arrivo", messaggi su chi ha colpito chi.
+- HUD nuovo: posizione, giro, casella oggetto con roulette, minimappa con kart e oggetti, classifica live.
+- Simulazione deterministica condivisa (come Tronchi Rotanti): tutti vedono la stessa gara online. CPU competitive ma battibili.
+- Quando arriva anche il penultimo compare la schermata **CONCLUSIONE** e poi la classifica finale.
+- Comandi: A/D o frecce sterzo, SPAZIO derapata, E oggetto, S freno; su mobile volante virtuale e pulsanti OGGETTO, DERAPA e FRENO (verticale e orizzontale).
+- Nessuna modifica alle regole Firebase.
+
 ## 13 dicembre 2026 — Tronchi Rotanti: cubi oggetto 🎁
 
 - Quattro file da sei cubi **?** lungo il percorso (piazza di partenza, isolotto nel fiume, uscita dal mulino, sprint finale). Passandoci attraverso trovi un oggetto; il cubo ricompare dopo 4 secondi.
