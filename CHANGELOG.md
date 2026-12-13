@@ -1,5 +1,10 @@
 # Registro aggiornamenti — Star Party
 
+## 13 dicembre 2026 — Star Kart: bomba e stella sistemate 💣⭐
+- **Bomba**: ora vola più lontano (atterra circa 18 m davanti al kart invece che addosso) e non colpisce mai chi la lancia. Mentre la tieni vedi la traiettoria tratteggiata, il cerchio rosso e una freccia sul punto in cui esploderà; il cerchio resta visibile a tutti mentre la bomba è in volo.
+- **Stella**: oltre a renderti più veloce ti rende invulnerabile a banane, gusci, razzi, bombe e fulmini.
+- Le CPU lanciano la bomba quando l'avversario è alla distanza giusta.
+
 ## 13 dicembre 2026 — Nascondino al parco: grafica tutta nuova 🛝
 
 - Le regole non cambiano: un cercatore a turno, 15 secondi per nascondersi, tante ispezioni quanti sono gli avversari, +1 per ogni trovato e +0,5 a chi resta nascosto.
