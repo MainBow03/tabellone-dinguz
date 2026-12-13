@@ -1,5 +1,16 @@
 # Registro aggiornamenti — Star Party
 
+## 13 dicembre 2026 — Ruba Corona rifatto da zero 👑
+
+- Nuova arena in prospettiva, come TNT Tag: ostacoli in rilievo con ombre e luci, PNG dei personaggi che corrono, si inclinano, saltellano e lasciano polvere e scie. Collisioni vere con ostacoli e avversari.
+- Tre arene a caso: **Giardino del Re** (siepi, statue, roseti e panchine), **Sala del Trono** (colonne, armature, tavole imbandite con candele, torce sulle mura) e **Galeone Reale** (alberi, cannoni, botti e forzieri sul ponte di una nave in mezzo al mare).
+- Regole nuove: la corona parte da un piedistallo al centro. Chi la tiene accumula secondi di regno: a **30 secondi** vince subito, altrimenti dopo 2 minuti vince il regno più lungo. Tocca il re (o travolgilo con lo **scatto**, che arriva più lontano) per rubargliela: il nuovo re è intoccabile per un attimo e un'onda reale allontana chi gli sta addosso.
+- Pericoli dal cielo: gavettoni nel giardino, lampadari nella sala, palle di cannone sul galeone. Un cerchio rosso avvisa dove cadranno; se colpiscono il re la corona vola a terra e il primo che la tocca diventa re.
+- **Corona d'oro**: negli ultimi 20 secondi ogni secondo vale doppio.
+- Oggetti: turbo, scudo, gelo (congela chi ti sta vicino), calamita (attira il re o, se sei il re, respinge gli inseguitori) e portale.
+- Corona d'oro con gemme che vola da una testa all'altra, monete che salgono dal re, effetti e suoni nuovi. CPU rifatte: il re scappa verso gli spazi aperti, gli altri lo accerchiano e schivano i pericoli.
+- Online funziona come prima: nessuna regola Firebase da ripubblicare.
+
 ## 13 dicembre 2026 — Tabellone Party: visuale da vicino come all'Isola 🎥
 
 - La telecamera ora è in prospettiva, vicina al terreno, e segue chi tira il dado come all'Isola dei Dadi. In Panoramica sale in alto e mostra tutta la mappa. I tasti Segui, Panoramica e Stella funzionano come prima.
