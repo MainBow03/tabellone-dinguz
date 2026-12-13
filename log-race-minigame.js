@@ -19,8 +19,9 @@ export const LOG_ITEMS = [null,
   { key: 'freeze', icon: '⏸️', name: 'Ferma tempo', tip: 'Blocchi tutti gli avversari per 1,5 secondi' },
   { key: 'triple', icon: '🍌', name: 'Tripla banana', tip: 'Hai 3 banane da piazzare' }
 ];
-// Quattro file da sei cubi: piazza di partenza, isolotto nel fiume (a coppie davanti ai tronchi), fine del mulino, sprint finale.
-const BOX_ROWS = [{ z: -8, xs: [-6.25, -3.75, -1.25, 1.25, 3.75, 6.25] }, { z: -95, xs: [-5.2, -3.6, -.8, .8, 3.6, 5.2] }, { z: -158, xs: [-5.5, -3.3, -1.1, 1.1, 3.3, 5.5] }, { z: -258, xs: [-6.25, -3.75, -1.25, 1.25, 3.75, 6.25] }];
+// Sei file da sei cubi: piazza di partenza, isolotto nel fiume (a coppie davanti ai tronchi), fine del mulino,
+// uscita dal ponte dei pistoni, metà del canyon (tra i pilastri), sprint finale.
+const BOX_ROWS = [{ z: -8, xs: [-6.25, -3.75, -1.25, 1.25, 3.75, 6.25] }, { z: -95, xs: [-5.2, -3.6, -.8, .8, 3.6, 5.2] }, { z: -158, xs: [-5.5, -3.3, -1.1, 1.1, 3.3, 5.5] }, { z: -202, xs: [-5.5, -3.3, -1.1, 1.1, 3.3, 5.5] }, { z: -242.5, xs: [-7.4, -5.2, -1.4, 1.4, 5.2, 7.4] }, { z: -302, xs: [-6.25, -3.75, -1.25, 1.25, 3.75, 6.25] }];
 const BOXES = BOX_ROWS.flatMap(row => row.xs.map(x => ({ x, z: row.z })));
 const BOX_RESPAWN = 80, BOX_PICK = .55 + R, ROULETTE = 22;
 const BOOST_T = 60, BOOST_MUL = 1.45, SHIELD_T = 200, LASER_T = 40, LASER_WARM = 4, LASER_LEN = 24, LASER_HW = 1.35, FREEZE_T = 30;
@@ -57,9 +58,9 @@ function maskFor(vx, vz, jump, shove, use) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Il percorso (tutto in metri; si corre verso -Z). Sette zone diverse.
+// Il percorso (tutto in metri; si corre verso -Z). Otto zone diverse.
 // ---------------------------------------------------------------------------------------------
-export const FIN_Z = -288;
+export const FIN_Z = -332;
 const START_Z = 3, Y1 = 2.72, Y2 = 5.42;
 const ZONES = [
   { z: 12, name: 'Piazza della partenza', icon: '🚩' },
@@ -67,28 +68,41 @@ const ZONES = [
   { z: -46, name: 'Giostra dei bracci', icon: '🌀' },
   { z: -80, name: 'Fiume dei tronchi rotanti', icon: '🌊' },
   { z: -110, name: 'Mulino dei martelli', icon: '🔨' },
-  { z: -160, name: 'Canyon dei massi', icon: '🪨' },
-  { z: -216, name: 'Piattaforme sul precipizio', icon: '☁️' },
-  { z: -256, name: 'Sprint finale', icon: '🏁' }
+  { z: -160, name: 'Ponte dei pistoni', icon: '⚙️' },
+  { z: -204, name: 'Canyon dei massi', icon: '🪨' },
+  { z: -260, name: 'Piattaforme sul precipizio', icon: '☁️' },
+  { z: -300, name: 'Sprint finale', icon: '🏁' }
 ];
 const ROLL = { zTop: -46, zBot: -12, v: 6.5, P: 3.1, r: .5 };
-const SWEEPERS = [{ z: -55, w: 1.15, a0: 0, len: 7 }, { z: -70, w: -1.45, a0: 1.2, len: 7 }, { z: -266, w: 1.6, a0: .4, len: 7.2 }, { z: -279, w: -1.9, a0: 2.1, len: 7.2 }];
+const SWEEPERS = [{ z: -55, w: 1.15, a0: 0, len: 7 }, { z: -70, w: -1.45, a0: 1.2, len: 7 }, { z: -310, w: 1.6, a0: .4, len: 7.2 }, { z: -323, w: -1.9, a0: 2.1, len: 7.2 }];
 const RIVER = [[-4.4, -.9], [0, .9], [4.4, -.9]];
 const HAMMERS = [{ z: -122, w: 2.1, ph: 0 }, { z: -133, w: 2.35, ph: 2.2 }, { z: -144, w: 2.0, ph: 4.1 }, { z: -155, w: 2.5, ph: 1.1 }];
 const HAM = { A: 1.05, L: 6.4, piv: 8.2, hr: .95, hz: .8 };
 const BOULDERS = [{ x: -6.6, P: 5.6, ph: 0 }, { x: -1.6, P: 4.9, ph: 2.3 }, { x: 2.4, P: 5.3, ph: 3.9 }, { x: 7, P: 5.0, ph: 1.4 }];
-const BOUL = { zTop: -216, zBot: -161, v: 8.5, r: 1.25 };
-const PILLARS = [[-4.1, -178, .85], [4.7, -192, .8], [-4.1, -205, .85]];
-const PLATS = [0, 1, 2, 3, 4, 5].map(k => ({ z: -221.5 - 6 * k, w: 1.25 + .17 * k, ph: k * 1.7 }));
+const BOUL = { zTop: -260, zBot: -205, v: 8.5, r: 1.25 };
+const PILLARS = [[-4.1, -222, .85], [4.7, -236, .8], [-4.1, -249, .85]];
+const PLATS = [0, 1, 2, 3, 4, 5].map(k => ({ z: -265.5 - 6 * k, w: 1.25 + .17 * k, ph: k * 1.7 }));
 const PLAT_A = 1.5, PLAT_X = 3.4, PLAT_HW = 1.85, PLAT_HD = 1.8;
-const CPS = [{ z: 99, rz: START_Z }, { z: -46, rz: -47.5 }, { z: -77, rz: -78 }, { z: -111, rz: -112.5 }, { z: -160, rz: -161.5 }, { z: -215, rz: -215.6 }, { z: -255.8, rz: -256.5 }];
-function halfWidth(z) { return z > -12 ? 8 : z > -46 ? 7.5 : z > -80 ? 8 : z > -110 ? 7.2 : z > -160 ? 6.5 : z > -214 ? 9 : 8 }
-const solidZone = z => !(z <= -80 && z > -110) && !(z <= -217.4 && z > -255.6);
-function refY(z) { return z > -12 ? 0 : z > -46 ? (-12 - z) * .08 : z > -160 ? Y1 : z > -214 ? Y1 + (-160 - z) * .05 : Y2 }
+// Ponte dei pistoni (tra il mulino e il canyon): passerella stretta sopra una gola di lava, con due buchi da saltare
+// e pistoni che escono dalle pareti a ritmo e ti spingono di lato (giù dal ponte se non stai attento).
+const BRIDGE = { z0: -164.5, z1: -200, hw: 3.2, gaps: [[-176, -178.4], [-190, -192.4]] };
+const PISTONS = [{ z: -168.5, side: -1, ph: 0 }, { z: -172.8, side: 1, ph: .45 }, { z: -182.2, side: 1, ph: .2 }, { z: -186.4, side: -1, ph: .7 }, { z: -196, side: 1, ph: .35 }];
+const PIST = { P: 2.4, hd: .65, reach: 4.2, top: 1.25 };
+const onBridge = z => z <= BRIDGE.z0 && z > BRIDGE.z1;
+const bridgeGap = z => { for (let [a, b] of BRIDGE.gaps) if (z <= a && z > b) return true; return false };
+// Estensione 0..1 del pistone: scatto rapido, pausa fuori, rientro lento, pausa dentro.
+function pistonOut(k, ts) { let u = dmod(ts / PIST.P + k.ph, 1); return u < .08 ? u / .08 : u < .3 ? 1 : u < .55 ? 1 - (u - .3) / .25 : 0 }
+// Bordo interno della testa del pistone (la testa occupa da qui fino alla parete).
+const pistonFace = (k, e) => k.side * (BRIDGE.hw + .2 - PIST.reach * e);
+const CPS = [{ z: 99, rz: START_Z }, { z: -46, rz: -47.5 }, { z: -77, rz: -78 }, { z: -111, rz: -112.5 }, { z: -160, rz: -161.8 }, { z: -200.2, rz: -202.6 }, { z: -259, rz: -259.6 }, { z: -299.8, rz: -300.5 }];
+function halfWidth(z) { return z > -12 ? 8 : z > -46 ? 7.5 : z > -80 ? 8 : z > -110 ? 7.2 : z > BRIDGE.z0 ? 6.5 : z > BRIDGE.z1 ? BRIDGE.hw : z > -204 ? 6.5 : z > -258 ? 9 : 8 }
+const solidZone = z => !(z <= -80 && z > -110) && !onBridge(z) && !(z <= -261.4 && z > -299.6);
+function refY(z) { return z > -12 ? 0 : z > -46 ? (-12 - z) * .08 : z > -204 ? Y1 : z > -258 ? Y1 + (-204 - z) * .05 : Y2 }
 function platX(p, side, ts) { return side * PLAT_X + PLAT_A * dsin(p.w * ts + p.ph) }
 // Pavimento sotto (x,z) al tempo ts: [quota, trascinamento laterale] oppure null (acqua o vuoto).
 function floorAt(x, z, ts) {
-  if (z > -80 || (z <= -110 && z > -217.4) || z <= -255.6) return [refY(z), 0];
+  if (z > -80 || (z <= -110 && z > BRIDGE.z0) || (z <= BRIDGE.z1 && z > -261.4) || z <= -299.6) return [refY(z), 0];
+  if (onBridge(z)) return !bridgeGap(z) && x <= BRIDGE.hw && -x <= BRIDGE.hw ? [Y1, 0] : null;
   if (z > -110) {
     if (z <= -93 && z >= -97) return [Y1, 0];
     for (let [lx, cv] of RIVER) if (x - lx <= .95 && lx - x <= .95) return [Y1, cv];
@@ -123,7 +137,13 @@ function obstacleHit(x, y, z, ts) {
     let ph = h.w * ts + h.ph, th = HAM.A * dsin(ph), hx = HAM.L * dsin(th), hy = Y1 + HAM.piv - HAM.L * dcos(th), dx = x - hx;
     if (dx < HAM.hr + R && -dx < HAM.hr + R && y < hy + HAM.hr && y + H > hy - HAM.hr) { let d = dcos(ph) >= 0 ? 1 : -1; return { vx: d * 10, vy: 4.5, vz: .8, stun: 11, kind: 'hammer' } }
   }
-  if (z < -156 && z > -218.5) for (let b of BOULDERS) {
+  if (z < -166 && z > -198.5 && y < Y1 + PIST.top) for (let k of PISTONS) {
+    let dz = z - k.z; if (dz > PIST.hd + R || -dz > PIST.hd + R) continue;
+    let e = pistonOut(k, ts); if (e < .12) continue;
+    let f = pistonFace(k, e), inside = k.side < 0 ? x - R < f : x + R > f;
+    if (inside) return { vx: -k.side * 10.5, vy: 3.2, vz: 0, stun: 12, kind: 'piston' };
+  }
+  if (z < -200 && z > -262.5) for (let b of BOULDERS) {
     let u = dmod(ts + b.ph, b.P);
     for (let j = 0; j < 2; j++) {
       let zb = BOUL.zTop + BOUL.v * (u + j * b.P); if (zb > BOUL.zBot) break;
@@ -216,7 +236,7 @@ function useItem(s, p, t, ts) {
   else if (it === 3) p.laser = LASER_T;
   else if (it === 4) p.shield = SHIELD_T;
   else if (it === 5 || it === 7) {
-    let bx = p.x, bz = p.z + 1.1, f = floorAt(bx, bz, ts), solid = bz > -80 || (bz <= -110 && bz > -217.4) || bz <= -255.6 || (bz <= -93 && bz >= -97);
+    let bx = p.x, bz = p.z + 1.1, f = floorAt(bx, bz, ts), solid = bz > -80 || (bz <= -110 && bz > -261.4) || bz <= -299.6 || (bz <= -93 && bz >= -97);
     if (f && f[1] === 0 && solid && f[0] <= p.y + .6) { s.bananas.push({ id: ++s.banSeq, x: bx, y: f[0], z: bz, owner: p.i, t }); if (s.bananas.length > BANANA_MAX) s.bananas.shift() }
   }
   else if (it === 6) { for (let q of P) if (q !== p && target(q)) { q.frozen = FREEZE_T; release(s, q) } s.freezeBy = p.i; s.freezeT = t }
@@ -261,7 +281,7 @@ function step(r, s, maps) {
       if (al > lim) { ax = ax / al * lim; az = az / al * lim } p.vx += ax; p.vz += az;
       if (control && (p.mask & 64) && (p.ground || p.coyote > 0) && p.jumpLock <= 0) { p.vy = JUMP_V; p.ground = false; p.coyote = 0; p.jumpLock = 6 }
       let carry = p.ground ? p.carry : 0, nx = p.x + (p.vx + carry) * SDT, nz = p.z + p.vz * SDT;
-      if (nz > 11.5) nz = 11.5; if (nz < -299) nz = -299;
+      if (nz > 11.5) nz = 11.5; if (nz < -343) nz = -343;
       let hw = halfWidth(nz), lim2 = solidZone(nz) ? hw - R : hw + 1.4;
       if (nx > lim2) { nx = lim2; if (p.vx > 0) p.vx = 0 } if (nx < -lim2) { nx = -lim2; if (p.vx < 0) p.vx = 0 }
       let f = floorAt(nx, nz, tt + SDT);
@@ -379,9 +399,15 @@ function cpuMask(r, s, p, ts) {
     if (z <= -91.5 && z > -98.5) dvz = -RUN;
     // Sul bordo prima del tronco si aspetta di essere allineati.
     if (off > .5 && ((z <= -79.4 && z > -80.6) || (z <= -96.4 && z > -97.6))) dvz = 0;
-  } else if (z <= -212 && z > -256.5) { // precipizio
+  } else if (z <= -160.5 && z > -201) { // ponte dei pistoni: resta al centro, salta i buchi, aspetta i pistoni
+    let lane = Math.max(-1.1, Math.min(1.1, p.lane * .45));
+    // Vicino a un pistone si sposta sul lato opposto a quello da cui esce.
+    for (let k of PISTONS) { let d = z - k.z; if (d > -1.2 && d < 9) { lane = -k.side * 2.2; break } }
+    dvx = (lane - x) * 4.5; dvz = -RUN;
+    if (p.ground) for (let d of [.9, 1.6]) { let f = floorAt(x, z - d, ts); if (!f && onBridge(z - d) && bridgeGap(z - d) && z > BRIDGE.z1 - 1) { if (d < 1.2 || p.vz < -5.5) jump = true; dvx *= .3; break } }
+  } else if (z <= -256 && z > -300.5) { // precipizio
     let edge, next = null, cur = null;
-    if (z > -217.4) { edge = -217.4; next = PLATS[0] }
+    if (z > -261.4) { edge = -261.4; next = PLATS[0] }
     else {
       let k = PLATS.findIndex(q => z <= q.z + PLAT_HD + .3 && z >= q.z - PLAT_HD - .3); if (k < 0) k = 0;
       edge = PLATS[k].z - PLAT_HD; next = PLATS[k + 1] || null;
@@ -398,7 +424,7 @@ function cpuMask(r, s, p, ts) {
         else dvz = dist < 2.0 ? RUN * .45 : 0;
       }
     } else { dvx = (cur !== null ? Math.max(cur - 1.1, Math.min(cur + 1.1, 0)) - x : -x) * 1.6 - carry; if (dist < 1.2 && p.ground && p.vz < -5) jump = true }
-  } else if (z <= -158 && z > -219) { // canyon: scegli una corsia libera
+  } else if (z <= -202 && z > -263) { // canyon: scegli una corsia libera
     let opts = [0, -2.6, 2.6, -5, 5], found = false;
     for (let o of opts) {
       let cx = Math.max(-7.8, Math.min(7.8, x + o + (o === 0 ? (p.lane - x) * .2 : 0))), safe = true;
@@ -413,6 +439,12 @@ function cpuMask(r, s, p, ts) {
     for (let k = 1; k <= 5; k++) { let tt = k * .14, fz = z + dvz * tt * .9, fx = x + dvx * tt * .5, h = obstacleHit(fx, Y1 + .05, fz, ts + tt); if (h && h.kind === 'hammer') { danger = true; break } }
     if (danger) { let now = obstacleHit(x, Y1 + .05, z - .8, ts + .1); dvz = now ? RUN * .5 : 0; dvx = (p.lane * .3 - x) * 1.2 }
   }
+  // Pistoni: se la testa sta per uscire sulla sua traiettoria si ferma (o arretra) prima della fila.
+  if (z <= -160.5 && z > -199 && p.ground) {
+    let danger = false;
+    for (let k = 1; k <= 6; k++) { let tt = k * .12, fz = z + dvz * tt, fx = x + dvx * tt * .5, h = obstacleHit(fx, Y1 + .05, fz, ts + tt); if (h && h.kind === 'piston') { danger = true; break } }
+    if (danger && !jump) { let now = obstacleHit(x, Y1 + .05, z - .6, ts + .12); dvz = now ? RUN * .45 : 0 }
+  }
   // Salti su tronchi e bracci (tempo d'impatto previsto tra 0,13 e 0,33 s).
   if (p.ground && !distracted) for (let k = 0; k < 4; k++) {
     let tt = .13 + k * .065, fx = x + dvx * tt * .7, fz = z + dvz * tt, h = obstacleHit(fx, p.y + .02, fz, ts + tt);
@@ -423,7 +455,7 @@ function cpuMask(r, s, p, ts) {
     for (let q of s.players) { if (q === p || q.finish || q.held >= 0 || q.respawn > 0 || q.grabImm > 0) continue; let dx = q.x - x, dz = q.z - z; if (dx * dx + dz * dz < 1.5 * 1.5) { shove = true; break } }
   }
   // Banane: chi è attento le schiva.
-  if (!distracted && !(z <= -76 && z > -111) && !(z <= -212 && z > -256.5)) for (let b of s.bananas) {
+  if (!distracted && !(z <= -76 && z > -111) && !(z <= -160.5 && z > -201) && !(z <= -256 && z > -300.5)) for (let b of s.bananas) {
     let dz = z - b.z, dx = x - b.x; if (dz > 0 && dz < 4.5 && dx < 1.1 && -dx < 1.1) { dvx = (dx >= 0 ? 1 : -1) * RUN * .8; break }
   }
   return maskFor(dvx, dvz, jump, shove && !(p.prev & 128), cpuUse(s, p, ts) && !(p.prev & 256));
@@ -432,9 +464,9 @@ function cpuMask(r, s, p, ts) {
 function cpuUse(s, p, ts) {
   let t = s.tick; if (!p.item || t < p.itemAt) return false;
   let wait = p.itemAt + 6 + Math.floor(roll(p.seed, p.itemAt, 5) * 50), held = t - p.itemAt, z = p.z, x = p.x;
-  let hard = (z <= -110 && z > -160) || (z <= -158 && z > -219) || (z <= -46 && z > -80) || z <= -258;
+  let hard = (z <= -110 && z > -204) || (z <= -202 && z > -263) || (z <= -46 && z > -80) || z <= -302;
   let it = p.item, P = s.players;
-  if (it === 1) return t >= wait && solidZone(z) && !(z <= -110 && z > -160) && !(z <= -212 && z > -256.5);
+  if (it === 1) return t >= wait && solidZone(z) && !(z <= -110 && z > -204) && !(z <= -256 && z > -300.5);
   if (it === 2) { for (let q of P) { if (q === p || !target(q) || q.grabImm > 0) continue; let dx = q.x - x, dz = q.z - z; if (dx * dx + dz * dz < (ARM_RANGE - .6) * (ARM_RANGE - .6) && (dz < 1 || held > 300)) return true } return false }
   if (it === 3) { for (let q of P) { if (q === p || !target(q)) continue; let a = z - q.z, dx = q.x - x; if (a > .5 && a < LASER_LEN - 3 && dx < LASER_HW && -dx < LASER_HW) return true } return held > 600 }
   if (it === 4) return t >= wait && (hard || held > 200);
@@ -560,7 +592,7 @@ const css = `
 .lr2-zone{flex:1;min-width:150px;display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:14px;background:rgba(12,22,30,.66);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.25)}
 .lr2-zone span{font-size:1.3rem}.lr2-zone b{font-size:.85rem}.lr2-zone small{display:block;font-size:.6rem;opacity:.75;letter-spacing:.1em}
 .lr2-track{position:absolute;z-index:4;left:50%;transform:translateX(-50%);top:64px;width:min(560px,70%);height:14px;border-radius:9px;background:rgba(10,18,26,.6);border:1px solid rgba(255,255,255,.25);pointer-events:none}
-.lr2-track:before{content:'';position:absolute;inset:3px;border-radius:6px;background:linear-gradient(90deg,#8ee07b 0 12%,#d7b06b 12% 23%,#7fd0ff 23% 34%,#c79a63 34% 52%,#e08c5a 52% 72%,#a8b6ff 72% 87%,#ffd76a 87%)}
+.lr2-track:before{content:'';position:absolute;inset:3px;border-radius:6px;background:linear-gradient(90deg,#8ee07b 0 15%,#d7b06b 15% 25%,#7fd0ff 25% 34%,#c79a63 34% 49%,#ff6a2a 49% 62%,#e08c5a 62% 78%,#a8b6ff 78% 90%,#ffd76a 90%)}
 .lr2-track i{position:absolute;top:50%;width:12px;height:12px;border-radius:50%;background:var(--ink,#fff);border:2px solid #10131f;transform:translate(-50%,-50%);transition:left .15s linear}
 .lr2-track i.me{width:16px;height:16px;border-color:#fff;z-index:2;box-shadow:0 0 10px #fff}
 .lr2-track em{position:absolute;right:-6px;top:50%;transform:translate(100%,-50%);font-style:normal;font-size:.9rem}
@@ -658,7 +690,7 @@ export function logRaceView(r, ctx) {
     ctx.app.innerHTML = `<section class="lr2-wrap"><header class="lr2-head"><div><small class="eyebrow">STAR PARTY · CORSA A OSTACOLI 3D</small><h1>Tronchi <em>Rotanti</em></h1><p>Tutti nello stesso percorso: salta, schiva, spintona e taglia il traguardo per primo!</p></div><div class="lr2-clock"><small>TEMPO DI GARA</small><b id="lr2-clock">00:00.00</b><small id="lr2-note">PREPARATI</small></div></header>
 <div class="lr2-layout"><div class="lr2-world" id="lr2-world">
 <div class="lr2-labels" id="lr2-labels"></div>
-<div class="lr2-top"><div class="lr2-chip"><b id="lr2-pos">1°</b><small>POSIZIONE</small></div><div class="lr2-zone"><span id="lr2-zicon">🚩</span><div><small id="lr2-znum">ZONA 1/8</small><b id="lr2-zname">Piazza della partenza</b></div></div><div class="lr2-chip"><b id="lr2-pct">0%</b><small>PERCORSO</small></div></div>
+<div class="lr2-top"><div class="lr2-chip"><b id="lr2-pos">1°</b><small>POSIZIONE</small></div><div class="lr2-zone"><span id="lr2-zicon">🚩</span><div><small id="lr2-znum">ZONA 1/9</small><b id="lr2-zname">Piazza della partenza</b></div></div><div class="lr2-chip"><b id="lr2-pct">0%</b><small>PERCORSO</small></div></div>
 <div class="lr2-track" id="lr2-track"><em>🏁</em></div>
 <div class="lr2-banner" id="lr2-banner"></div>
 <div class="lr2-count" id="lr2-count"><span>3</span></div>
@@ -671,8 +703,8 @@ export function logRaceView(r, ctx) {
 <div class="lr2-spec" id="lr2-spec"><div class="lr2-spec-list" id="lr2-spec-list"></div><button class="lr2-spec-bar" id="lr2-spec-bar" aria-label="Scegli chi guardare"><span class="eye">👁️</span><span><small>SPETTATORE · TOCCA PER CAMBIARE</small><b id="lr2-spec-name">—</b></span><span class="arr">▲</span></button></div>
 <p class="lr2-help">WASD / frecce per correre · SPAZIO salta · E spintona · Q usa l'oggetto dei cubi 🎁</p>
 <div class="lr2-fallback" id="lr2-fallback"><div><h2>Grafica 3D non disponibile</h2><p>Il dispositivo non supporta WebGL.</p></div></div>
-</div><aside class="lr2-side"><h2>Classifica live</h2><p>Tutti corrono nella stessa mappa. Sette zone, un solo traguardo.</p><div id="lr2-ranks"></div>
-<div class="lr2-keys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> o frecce · corri</span><span><kbd>SPAZIO</kbd> salta</span><span><kbd>E</kbd> spintona: afferra chi ti è attaccato e lo lancia indietro (ricarica 8 s)</span><span><kbd>Q</kbd> usa l'oggetto trovato nei cubi 🎁 (4 file lungo il percorso)</span></div></aside></div></section>`;
+</div><aside class="lr2-side"><h2>Classifica live</h2><p>Tutti corrono nella stessa mappa. Nove zone, un solo traguardo.</p><div id="lr2-ranks"></div>
+<div class="lr2-keys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> o frecce · corri</span><span><kbd>SPAZIO</kbd> salta</span><span><kbd>E</kbd> spintona: afferra chi ti è attaccato e lo lancia indietro (ricarica 8 s)</span><span><kbd>Q</kbd> usa l'oggetto trovato nei cubi 🎁 (6 file lungo il percorso)</span></div></aside></div></section>`;
     let world = ctx.app.querySelector('#lr2-world');
     let v = view = { bot: /lrbot/.test(location.hash), key: m.logsKey, r, ctx, world, keys: new Set(), listeners: [], raf: 0, lastFrame: 0, pending: [], lastTick: 0, lastMask: 0, sending: false, lastSend: 0, shoveUntil: 0, useUntil: 0, jumpHeld: false, padX: 0, padY: 0, runners: new Map(), seen: new Map(), fx: [], camInit: false, rankAt: 0, hudAt: 0 };
     let mine = (m.logsInputs?.[ctx.uid] || []).at(-1); if (mine) { v.lastTick = mine.tick; v.lastMask = mine.mask }
@@ -883,9 +915,14 @@ if(y<0.)c=mix(hor,vec3(.55,.68,.6),clamp(-y*5.,0.,1.));gl_FragColor=vec4(pow(c,v
   deck(-12, -46.2, 7.5, M('dirt', { map: texR(tx.dirt, 3, 8) }), 1.4, 12);
   deck(-46.2, -80, 8, M('grassdeck', { map: texR(tx.grass, 4, 8) }));
   deck(-110, -160, 6.5, M('planks', { map: texR(tx.planks, 3, 14), roughness: .7 }), .9);
-  deck(-160, -214.1, 9, M('sand', { map: texR(tx.sand, 4, 14) }), 1.4, 10);
-  deck(-214, -217.4, 8, M('stone2', { map: texR(tx.stone, 4, 1.5), color: '#c9c3bb' }), 2.4);
-  deck(-255.6, -300, 8, M('stone3', { map: texR(tx.stone, 4, 14), color: '#e8dccb' }), 2.4);
+  deck(-204, -258.1, 9, M('sand', { map: texR(tx.sand, 4, 14) }), 1.4, 10);
+  deck(-258, -261.4, 8, M('stone2', { map: texR(tx.stone, 4, 1.5), color: '#c9c3bb' }), 2.4);
+  deck(-299.6, -344, 8, M('stone3', { map: texR(tx.stone, 4, 14), color: '#e8dccb' }), 2.4);
+  // Ponte dei pistoni: piazzole di ingresso e uscita in ferro, tre tratti di passerella separati da due buchi.
+  const plateMat = M('plate', { map: texR(tx.stone, 3, 1.5), color: '#9aa3b4', metalness: .45, roughness: .5 });
+  deck(-160, BRIDGE.z0, 6.5, plateMat, 1.6); deck(BRIDGE.z1, -204, 6.5, plateMat, 1.6);
+  const bridgeMat = M('bridge', { map: texR(tx.planks, 1.2, 3), color: '#e0b07a', roughness: .7 });
+  let segs = [], zc = BRIDGE.z0; for (let [a, b] of BRIDGE.gaps) { segs.push([zc, a]); zc = b } segs.push([zc, BRIDGE.z1]);
   deck(-93, -97, 7.2, M('grass2', { map: texR(tx.grass, 3, 2) }), 1.2);
   // Dischi dipinti sotto i bracci rotanti.
   for (let s of SWEEPERS) { let d = add(new T.CylinderGeometry(s.len + .5, s.len + .5, .06, 48), M('disc' + (s.z < -200), { map: tx.disc, color: s.z < -200 ? '#ffe9a8' : '#ffffff', roughness: .6 }), 0, refY(s.z) + .03, s.z, scene, false) }
@@ -893,10 +930,10 @@ if(y<0.)c=mix(hor,vec3(.55,.68,.6),clamp(-y*5.,0.,1.));gl_FragColor=vec4(pow(c,v
   // ---------------- Bordi, staccionate e ringhiere ----------------
   const woodMat = M('wood', { map: texR(tx.bark, 1, 1), color: '#c08a5a' });
   const railing = (z0, z1, x, h = 1) => { let len = z0 - z1, cz = (z0 + z1) / 2, y0 = Math.min(refY(z0), refY(z1)); let rail = add(new T.CylinderGeometry(.09, .09, len, 6), woodMat, x, refY(cz) + h, cz); rail.rotation.x = Math.PI / 2; rail.rotation.y = 0; let tilt = Math.atan2(refY(z1) - refY(z0), len); rail.rotation.x = Math.PI / 2 + tilt; for (let z = z0; z >= z1; z -= 3) add(new T.CylinderGeometry(.11, .13, h + .2, 6), woodMat, x, refY(z) + h / 2, z) };
-  for (let side of [-1, 1]) { railing(-12, -46, side * 7.75); railing(-46.5, -80, side * 8.25, .8); railing(-110, -160, side * 6.75, 1.1); railing(-256, -300, side * 8.25, .9) }
+  for (let side of [-1, 1]) { railing(-12, -46, side * 7.75); railing(-46.5, -80, side * 8.25, .8); railing(-110, -160, side * 6.75, 1.1); railing(-300, -344, side * 8.25, .9) }
   // Fossato in cui cadono i tronchi e fossa dei massi.
   add(new T.BoxGeometry(15.6, .4, 1.4), M('ditch', { color: '#3a2a1c' }), 0, -.15, -11.6, scene, false);
-  add(new T.BoxGeometry(18.4, .4, 2), M('ditch2', { color: '#4b2d1a' }), 0, Y1 - .1, -160.6, scene, false);
+  add(new T.BoxGeometry(18.4, .4, 2), M('ditch2', { color: '#4b2d1a' }), 0, Y1 - .1, -204.6, scene, false);
 
   // ---------------- Arco di partenza ----------------
   const arch = (z, y, text, colors) => {
@@ -974,9 +1011,48 @@ void main(){vec2 uv=vU*vec2(.35,.5)+vec2(time*.9,0.);float a=n(uv)*.6+n(uv*2.3+v
   let rim = add(new T.TorusGeometry(3, .22, 8, 28), woodMat, 0, 0, 0, v.wheel); rim.rotation.y = Math.PI / 2;
   for (let i = 0; i < 8; i++) { let sp = add(new T.BoxGeometry(.2, 6, .5), woodMat, 0, 0, 0, v.wheel); sp.rotation.x = i * Math.PI / 8 * 2 / 2 }
 
-  // ---------------- Zona 5: canyon dei massi ----------------
+  // ---------------- Zona 5: ponte dei pistoni sulla gola di lava ----------------
+  v.lava = new T.Mesh(new T.PlaneGeometry(90, 46, 45, 23), new T.ShaderMaterial({
+    uniforms: { time: { value: 0 } },
+    vertexShader: 'uniform float time;varying vec2 vU;void main(){vU=position.xy;vec3 p=position;p.z+=sin(p.x*.5+time*1.3)*.12+sin(p.y*.7-time)*.1;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
+    fragmentShader: `uniform float time;varying vec2 vU;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
+void main(){vec2 uv=vU*.22+vec2(time*.05,time*.03);float a=n(uv)*.55+n(uv*2.6-vec2(time*.08,0.))*.3+n(uv*6.1+time*.1)*.15;vec3 c=mix(vec3(.35,.04,.01),vec3(1.,.42,.05),smoothstep(.3,.75,a));c=mix(c,vec3(1.,.9,.45),smoothstep(.78,.92,a));gl_FragColor=vec4(pow(c,vec3(2.2))*1.6,1.);}`
+  }));
+  v.lava.rotation.x = -Math.PI / 2; v.lava.position.set(0, -1.1, -182.2); scene.add(v.lava);
+  let lavaLight = new T.PointLight('#ff7a2a', 40, 34, 1.6); lavaLight.position.set(0, .5, -182); scene.add(lavaLight);
+  const gorgeMat = M('gorge', { map: texR(tx.rock, 2, 3), color: '#6b4a3e', roughness: .95, flatShading: true });
+  for (let side of [-1, 1]) for (let z = -161; z > -204; z -= 5.5) { let w = 5 + rnd() * 4, h = 6 + rnd() * 7, o = add(new T.BoxGeometry(w, h, 6.2), gorgeMat, side * (11.5 + w / 2 + rnd() * 2), -2 + h / 2, z, scene, false); o.rotation.y = (rnd() - .5) * .3 }
+  for (let [z0, z1] of segs) {
+    let len = z0 - z1, cz = (z0 + z1) / 2;
+    add(new T.BoxGeometry(BRIDGE.hw * 2, .5, len), bridgeMat, 0, Y1 - .25, cz);
+    for (let side of [-1, 1]) add(new T.BoxGeometry(.22, .62, len), ironMat, side * (BRIDGE.hw + .05), Y1 - .26, cz);
+    // Bordi luminosi sui buchi e piloni che scendono nella lava.
+    for (let ez of [z0, z1]) if (ez !== BRIDGE.z0 && ez !== BRIDGE.z1) add(new T.BoxGeometry(BRIDGE.hw * 2, .1, .16), M('gapglow', { color: '#ffd36a', emissive: '#ff9a1a', emissiveIntensity: 2 }), 0, Y1 + .02, ez + (ez === z0 ? -.08 : .08), scene, false);
+    for (let pz = z0 - 1.2; pz > z1; pz -= 4.5) for (let side of [-1, 1]) add(new T.CylinderGeometry(.28, .36, Y1 + 1.6, 8), ironMat, side * (BRIDGE.hw - .5), (Y1 - 1.6) / 2 - .4, pz);
+  }
+  const pistonMat = new T.MeshStandardMaterial({ map: texR(tx.stripe, 2, 1), roughness: .4, metalness: .2 });
+  v.pistons = PISTONS.map(k => {
+    let base = k.side * (BRIDGE.hw + 1.45);
+    add(new T.BoxGeometry(2.3, 2.2, 2.1), M('pbox', { color: '#5c6474', metalness: .6, roughness: .4 }), base, Y1 + .55, k.z);
+    add(new T.CylinderGeometry(.5, .7, Y1 + 3, 10), ironMat, base, (Y1 - 3) / 2 - .3, k.z);
+    let lamp = add(new T.SphereGeometry(.22, 12, 10), new T.MeshStandardMaterial({ color: '#ff5a3a', emissive: '#ff2a00', emissiveIntensity: 0 }), base, Y1 + 1.8, k.z, scene, false);
+    let head = add(new T.BoxGeometry(.5, PIST.top - .1, PIST.hd * 2), pistonMat, 0, Y1 + .1 + (PIST.top - .1) / 2, k.z);
+    let rod = add(new T.CylinderGeometry(.18, .18, 1, 10), M('rod', { color: '#d8dde6', metalness: .8, roughness: .25 }), 0, Y1 + .65, k.z); rod.rotation.z = Math.PI / 2;
+    return { k, head, rod, lamp, base };
+  });
+  // Ingranaggi decorativi che girano ai lati del ponte.
+  const gearMat = M('biggear', { color: '#c9a04a', metalness: .7, roughness: .35 });
+  v.gears = [[-1, -166, 3.2], [1, -179, 4], [-1, -191, 3.6], [1, -201, 2.8]].map(([side, z, r], i) => {
+    let g = new T.Group(); g.position.set(side * (BRIDGE.hw + 6.4 + r * .4), Y1 + r * .5, z); g.rotation.y = Math.PI / 2; scene.add(g);
+    let wheel = add(new T.CylinderGeometry(r, r, .5, 24), gearMat, 0, 0, 0, g); wheel.rotation.x = Math.PI / 2;
+    for (let t = 0; t < 12; t++) { let a = t / 12 * Math.PI * 2, tooth = add(new T.BoxGeometry(.6, .7, .5), gearMat, Math.cos(a) * (r + .25), Math.sin(a) * (r + .25), 0, g); tooth.rotation.z = a }
+    add(new T.CylinderGeometry(r * .3, r * .3, .7, 12), ironMat, 0, 0, 0, g).rotation.x = Math.PI / 2;
+    return { g, dir: i % 2 ? 1 : -1, sp: 1.2 / r };
+  });
+
+  // ---------------- Zona 6: canyon dei massi ----------------
   const rockMat = M('canyon', { map: texR(tx.rock, 2, 2), roughness: .95 });
-  for (let side of [-1, 1]) for (let z = -158; z > -220; z -= 6.5) { let h = 9 + rnd() * 9, w = 4 + rnd() * 3, o = add(new T.BoxGeometry(w, h, 7.5), rockMat, side * (9.4 + w / 2 + rnd() * 1.5), refY(z) + h / 2 - 1, z); o.rotation.y = (rnd() - .5) * .25; o.rotation.z = side * (rnd() * .08) }
+  for (let side of [-1, 1]) for (let z = -202; z > -264; z -= 6.5) { let h = 9 + rnd() * 9, w = 4 + rnd() * 3, o = add(new T.BoxGeometry(w, h, 7.5), rockMat, side * (9.4 + w / 2 + rnd() * 1.5), refY(z) + h / 2 - 1, z); o.rotation.y = (rnd() - .5) * .25; o.rotation.z = side * (rnd() * .08) }
   for (let [x, z, r] of PILLARS) { add(new T.CylinderGeometry(r * .85, r, 3.6, 9), rockMat, x, refY(z) + 1.8, z); add(new T.DodecahedronGeometry(r * 1.05, 0), rockMat, x, refY(z) + 3.7, z) }
   let boulderGeo = new T.IcosahedronGeometry(BOUL.r, 2), bp = boulderGeo.attributes.position;
   for (let i = 0; i < bp.count; i++) { let x = bp.getX(i), y = bp.getY(i), z = bp.getZ(i), k = 1 + (Math.sin(x * 3.1) * Math.sin(y * 2.7) * Math.sin(z * 3.3)) * .12; bp.setXYZ(i, x * k, y * k, z * k) }
@@ -984,9 +1060,9 @@ void main(){vec2 uv=vU*vec2(.35,.5)+vec2(time*.9,0.);float a=n(uv)*.6+n(uv*2.3+v
   const boulderMat = M('boulder', { map: texR(tx.rock, 1, 1), color: '#c9a88a', roughness: .95, flatShading: true });
   v.boulders = BOULDERS.map(b => [0, 1].map(() => { let o = new T.Mesh(boulderGeo, boulderMat); o.castShadow = o.receiveShadow = true; scene.add(o); return o }));
   // Rampa da cui partono i massi
-  add(new T.BoxGeometry(19, 3, 3), rockMat, 0, Y2 + .9, -218.4 + .2, scene).visible = false;
+  add(new T.BoxGeometry(19, 3, 3), rockMat, 0, Y2 + .9, -262.4 + .2, scene).visible = false;
 
-  // ---------------- Zona 6: piattaforme sul precipizio ----------------
+  // ---------------- Zona 7: piattaforme sul precipizio ----------------
   const platMat = M('plat', { map: texR(tx.stone, 1, 1), color: '#d6d0ff', roughness: .6 }), glowMat = M('glow', { color: '#7ff3ff', emissive: '#38d8ff', emissiveIntensity: 2.2 });
   v.plats = PLATS.map(p => [-1, 1].map(side => {
     let g = new T.Group(); scene.add(g);
@@ -995,23 +1071,23 @@ void main(){vec2 uv=vU*vec2(.35,.5)+vec2(time*.9,0.);float a=n(uv)*.6+n(uv*2.3+v
     let cr = add(new T.ConeGeometry(1.2, 2.6, 6), M('crystal', { color: '#a58dff', emissive: '#5a3ad8', emissiveIntensity: .8, roughness: .25, metalness: .3 }), 0, Y2 - 2, 0, g); cr.rotation.x = Math.PI;
     g.position.z = p.z; return g;
   }));
-  let abyss = add(new T.PlaneGeometry(160, 70), new T.MeshBasicMaterial({ color: '#1d2448' }), 0, -45, -236, scene, false); abyss.rotation.x = -Math.PI / 2;
+  let abyss = add(new T.PlaneGeometry(160, 70), new T.MeshBasicMaterial({ color: '#1d2448' }), 0, -45, -280, scene, false); abyss.rotation.x = -Math.PI / 2;
   // Pareti di roccia che precipitano nel vuoto e nebbia sotto le piattaforme
   const cliffMat = M('cliff', { map: texR(tx.rock, 2, 6), color: '#b7a4c4', roughness: .95 });
-  for (let side of [-1, 1]) for (let z = -212; z > -260; z -= 6) { let w = 6 + rnd() * 4, o = add(new T.BoxGeometry(w, 52, 7), cliffMat, side * (10.5 + w / 2 + rnd() * 2), Y2 - 25.5 + rnd() * 2, z, scene, false); o.rotation.y = (rnd() - .5) * .2 }
-  add(new T.BoxGeometry(18, 48, 3), cliffMat, 0, Y2 - 26.4, -215.8, scene, false); add(new T.BoxGeometry(18, 48, 3), cliffMat, 0, Y2 - 26.4, -257.2, scene, false);
+  for (let side of [-1, 1]) for (let z = -256; z > -304; z -= 6) { let w = 6 + rnd() * 4, o = add(new T.BoxGeometry(w, 52, 7), cliffMat, side * (10.5 + w / 2 + rnd() * 2), Y2 - 25.5 + rnd() * 2, z, scene, false); o.rotation.y = (rnd() - .5) * .2 }
+  add(new T.BoxGeometry(18, 48, 3), cliffMat, 0, Y2 - 26.4, -259.8, scene, false); add(new T.BoxGeometry(18, 48, 3), cliffMat, 0, Y2 - 26.4, -301.2, scene, false);
   let mistTex = canvasTex(T, 256, 256, (g, w, h) => { for (let i = 0; i < 40; i++) { let x = rnd() * w, y = rnd() * h, r0 = 30 + rnd() * 60, gr = g.createRadialGradient(x, y, 0, x, y, r0); gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h) } });
-  v.mist = [-6, -14, -24].map((dy, i) => { let o = add(new T.PlaneGeometry(40, 50), new T.MeshBasicMaterial({ map: mistTex, transparent: true, opacity: .75 - i * .15, depthWrite: false, color: i ? '#d9d4ff' : '#ffffff' }), 0, Y2 + dy, -236, scene, false); o.rotation.x = -Math.PI / 2; return o });
-  for (let i = 0; i < 12; i++) { let s = i % 2 ? 1 : -1, r0 = 1 + rnd() * 2.5, isl = add(new T.ConeGeometry(r0, r0 * 2.4, 7), M('isle', { color: '#8a7a9a' }), s * (20 + rnd() * 22), Y2 - 2 - rnd() * 12, -214 - rnd() * 44); isl.rotation.x = Math.PI; let top = add(new T.CylinderGeometry(r0, r0 * .95, .5, 7), M('isletop', { color: '#6fbf5a' }), isl.position.x, isl.position.y + r0 * 1.2 + .2, isl.position.z) }
+  v.mist = [-6, -14, -24].map((dy, i) => { let o = add(new T.PlaneGeometry(40, 50), new T.MeshBasicMaterial({ map: mistTex, transparent: true, opacity: .75 - i * .15, depthWrite: false, color: i ? '#d9d4ff' : '#ffffff' }), 0, Y2 + dy, -280, scene, false); o.rotation.x = -Math.PI / 2; return o });
+  for (let i = 0; i < 12; i++) { let s = i % 2 ? 1 : -1, r0 = 1 + rnd() * 2.5, isl = add(new T.ConeGeometry(r0, r0 * 2.4, 7), M('isle', { color: '#8a7a9a' }), s * (20 + rnd() * 22), Y2 - 2 - rnd() * 12, -258 - rnd() * 44); isl.rotation.x = Math.PI; let top = add(new T.CylinderGeometry(r0, r0 * .95, .5, 7), M('isletop', { color: '#6fbf5a' }), isl.position.x, isl.position.y + r0 * 1.2 + .2, isl.position.z) }
 
   // ---------------- Paesaggio: colline, montagne, alberi, fiori, nuvole ----------------
-  for (let i = 0; i < 26; i++) { let s = i % 2 ? 1 : -1, z = 20 - i * 13; if (z < -205 && z > -268) continue; let r0 = 14 + rnd() * 16, hill = add(new T.SphereGeometry(r0, 18, 12), M('hill', { map: texR(tx.grass, 6, 6), color: '#9fd88a' }), s * (26 + r0 * .55 + rnd() * 8), -r0 * .55, z, scene, false); hill.scale.y = .55 }
+  for (let i = 0; i < 26; i++) { let s = i % 2 ? 1 : -1, z = 20 - i * 13; if (z < -249 && z > -312) continue; let r0 = 14 + rnd() * 16, hill = add(new T.SphereGeometry(r0, 18, 12), M('hill', { map: texR(tx.grass, 6, 6), color: '#9fd88a' }), s * (26 + r0 * .55 + rnd() * 8), -r0 * .55, z, scene, false); hill.scale.y = .55 }
   for (let i = 0; i < 18; i++) { let s = i % 2 ? 1 : -1, h = 50 + rnd() * 60, mtn = add(new T.ConeGeometry(30 + rnd() * 25, h, 7), M('mtn', { color: '#8aa7c8', roughness: 1 }), s * (110 + rnd() * 80), h / 2 - 12, 40 - i * 22, scene, false); let cap = add(new T.ConeGeometry(12, h * .28, 7), M('snow', { color: '#f4f8ff' }), mtn.position.x, h * .86 - 12, mtn.position.z, scene, false) }
   let treeN = MOBILE ? 110 : 200, trunk = new T.InstancedMesh(new T.CylinderGeometry(.25, .35, 2, 6), M('trunk', { color: '#6b4428' }), treeN), crown = new T.InstancedMesh(new T.ConeGeometry(1.8, 4.2, 8), M('pine', { color: '#ffffff', roughness: .9 }), treeN * 2), dm = new T.Object3D(), col = new T.Color();
   let ti = 0;
   for (let i = 0; i < treeN; i++) {
-    let s = i % 2 ? 1 : -1, z = 22 - rnd() * 330; if (z < -158 && z > -220) z += 70; if (z < -208 && z > -262) z -= 60;
-    let x = s * (12.5 + rnd() * 38), y = Math.max(-1, refY(Math.max(-299, Math.min(12, z))) - 1.2), k = .7 + rnd() * .9;
+    let s = i % 2 ? 1 : -1, z = 22 - rnd() * 374; if (z < -158 && z > -264) z += 110; if (z < -252 && z > -306) z -= 60;
+    let x = s * (12.5 + rnd() * 38), y = Math.max(-1, refY(Math.max(-343, Math.min(12, z))) - 1.2), k = .7 + rnd() * .9;
     dm.position.set(x, y + k, z); dm.scale.set(k, k, k); dm.rotation.set(0, rnd() * 6, 0); dm.updateMatrix(); trunk.setMatrixAt(i, dm.matrix);
     for (let j = 0; j < 2; j++) { dm.position.set(x, y + k * (2.6 + j * 1.6), z); dm.scale.set(k * (1 - j * .28), k * (1 - j * .15), k * (1 - j * .28)); dm.updateMatrix(); crown.setMatrixAt(ti, dm.matrix); col.setHSL(.3 + rnd() * .08, .45 + rnd() * .2, .26 + rnd() * .12); crown.setColorAt(ti, col); ti++ }
   }
@@ -1020,7 +1096,7 @@ void main(){vec2 uv=vU*vec2(.35,.5)+vec2(time*.9,0.);float a=n(uv)*.6+n(uv*2.3+v
   for (let i = 0; i < flowerN; i++) { let s = i % 2 ? 1 : -1, z = 12 - rnd() * 92, x = s * (8.6 + rnd() * 9); dm.position.set(x, refY(z) + .1, z); dm.scale.setScalar(.7 + rnd() * .8); dm.updateMatrix(); fl.setMatrixAt(i, dm.matrix); fl.setColorAt(i, col.set(['#ffd84a', '#ff7ab6', '#ffffff', '#9b8cff', '#ff8a4a'][i % 5])) }
   scene.add(fl);
   let grassBand = (z0, z1, x0, w) => { let o = add(new T.PlaneGeometry(w, z0 - z1), M('gband', { map: texR(tx.grass, w / 6, (z0 - z1) / 6), color: '#b8e6a0' }), x0, -1.25, (z0 + z1) / 2, scene, false); o.rotation.x = -Math.PI / 2 };
-  grassBand(30, -160, -30, 44); grassBand(30, -160, 30, 44); grassBand(-262, -320, -30, 44); grassBand(-262, -320, 30, 44);
+  grassBand(30, -160, -30, 44); grassBand(30, -160, 30, 44); grassBand(-306, -364, -30, 44); grassBand(-306, -364, 30, 44);
   // Bandierine colorate lungo il percorso
   for (let i = 0; i < 26; i++) { let s = i % 2 ? 1 : -1, z = 8 - i * 11.5; if (!solidZone(z)) continue; let hw = halfWidth(z) + .9, pole = add(new T.CylinderGeometry(.05, .05, 3.4, 6), M('pole', { color: '#eeeeee', metalness: .5, roughness: .3 }), s * hw, refY(z) + 1.7, z); let flag = add(new T.PlaneGeometry(1, .6), new T.MeshStandardMaterial({ color: ['#ff5a5a', '#ffd04a', '#4ad0ff', '#7dff8a', '#c88bff'][i % 5], side: T.DoubleSide, roughness: .8 }), s * hw - s * .5, refY(z) + 3.1, z, scene, false); flag.rotation.y = Math.PI / 2 }
 
@@ -1139,6 +1215,9 @@ function frame(v, dt) {
   BOULDERS.forEach((b, i) => { let ub = dmod(tsv + b.ph, b.P); v.boulders[i].forEach((o, j) => { let zb = BOUL.zTop + BOUL.v * (ub + j * b.P); o.visible = zb <= BOUL.zBot; o.position.set(b.x, refY(zb) + BOUL.r, zb); o.rotation.set((zb - BOUL.zTop) / BOUL.r, 0, 0) }) });
   PLATS.forEach((p, k) => v.plats[k].forEach((g, j) => g.position.x = platX(p, j ? 1 : -1, tsv)));
   v.water.material.uniforms.time.value = wt; v.mist?.forEach((o, i) => { o.material.map.offset.x = wt * (.006 + i * .004) }); v.sky.material.uniforms.time.value = wt; v.fall.offset.y = -wt * 1.6; if (v.wheel) v.wheel.rotation.x = -wt * .8;
+  if (v.lava) v.lava.material.uniforms.time.value = wt;
+  v.gears?.forEach(g => g.g.rotation.z = wt * g.sp * g.dir);
+  v.pistons?.forEach(o => { let e = pistonOut(o.k, tsv), f = pistonFace(o.k, e), hx = f + o.k.side * .25, wall = o.base - o.k.side * 1.15, len = Math.max(.05, Math.abs(wall - hx)); o.head.position.x = hx; o.rod.position.x = (wall + hx) / 2; o.rod.scale.y = len; let warn = dmod(tsv / PIST.P + o.k.ph, 1); o.lamp.material.emissiveIntensity = warn > .82 ? 3 : e > 0 ? 1.2 : .1 });
   // Concorrenti
   let me = s.players.find(p => p.id === ctx.uid), focus = spectating(v, s) ? spectTarget(v, s) : me && !r.players[ctx.uid]?.cpu ? me : [...s.players].sort((a, b) => (b.finish ? 1e9 - b.finish : 0) - (a.finish ? 1e9 - a.finish : 0) || a.z - b.z)[0];
   let W = v.world.clientWidth, Hh = v.world.clientHeight, cam = v.camera, vec = v.tmp || (v.tmp = new T.Vector3());
@@ -1152,8 +1231,8 @@ function frame(v, dt) {
     // Eventi: suoni, particelle e messaggi
     let seen = v.seen.get(p.id) || {}, near = Math.abs(p.z - (focus?.z ?? 0)) < 40, mine = p.id === ctx.uid;
     if (seen.landT !== undefined && p.landT !== seen.landT && near) { burst(v, k.x, k.y + .05, k.z, 6, '#f4e6cf', 2, 1.2, .45); if (mine) sfx(v, 'land') }
-    if (seen.hitT !== undefined && p.hitT !== seen.hitT) { if (near) burst(v, k.x, k.y + 1.4, k.z, 14, '#ffe14a', 4, 3, .6); if (mine) { sfx(v, 'hit'); v.shake = .5; showBanner(v, { log: '🪵 Travolto dal tronco!', arm: '🌀 Colpito dal braccio!', hammer: '🔨 Martellata!', boulder: '🪨 Travolto dal masso!' }[p.hitKind] || 'Ahia!', 1100, 'bad') } }
-    if (seen.fallT !== undefined && p.fallT !== seen.fallT && p.zapT !== p.fallT) { let wet = p.z <= -78 && p.z > -112; if (near) burst(v, k.x, wet ? Y1 - 1.1 : k.y, k.z, wet ? 26 : 10, wet ? '#bff3ff' : '#c8b8ff', wet ? 3 : 2, wet ? 6 : 2, .8, 1.3); if (mine) { sfx(v, wet ? 'splash' : 'hit'); showBanner(v, wet ? '💦 Splash! Riparti dal checkpoint' : '😵 Sei caduto! Riparti dal checkpoint', 1500, 'bad') } }
+    if (seen.hitT !== undefined && p.hitT !== seen.hitT) { if (near) burst(v, k.x, k.y + 1.4, k.z, 14, '#ffe14a', 4, 3, .6); if (mine) { sfx(v, 'hit'); v.shake = .5; showBanner(v, { log: '🪵 Travolto dal tronco!', arm: '🌀 Colpito dal braccio!', hammer: '🔨 Martellata!', boulder: '🪨 Travolto dal masso!', piston: '⚙️ Spinto dal pistone!' }[p.hitKind] || 'Ahia!', 1100, 'bad') } }
+    if (seen.fallT !== undefined && p.fallT !== seen.fallT && p.zapT !== p.fallT) { let wet = p.z <= -78 && p.z > -112, hot = p.z <= -162 && p.z > -202; if (near) burst(v, k.x, wet ? Y1 - 1.1 : k.y, k.z, wet || hot ? 26 : 10, wet ? '#bff3ff' : hot ? '#ff8a2a' : '#c8b8ff', wet || hot ? 3 : 2, wet || hot ? 6 : 2, .8, 1.3); if (mine) { sfx(v, wet ? 'splash' : 'hit'); showBanner(v, wet ? '💦 Splash! Riparti dal checkpoint' : hot ? '🔥 Giù nella lava! Riparti dal checkpoint' : '😵 Sei caduto! Riparti dal checkpoint', 1500, 'bad') } }
     if (seen.respawn > 0 && p.respawn === 0) { k.pop = 0; if (near) burst(v, k.x, k.y + .8, k.z, 12, '#ffffff', 2.5, 2, .5) }
     if (seen.grabAt !== undefined && p.grabAt !== seen.grabAt) { let q = s.players[p.grab], arm = p.armGrab; if (near) sfx(v, arm ? 'stretch' : 'grab'); if (mine && q) showBanner(v, (arm ? '🦾 Braccia allungabili! Hai preso ' : '💪 Hai afferrato ') + (r.players[q.id]?.name || 'un avversario') + '!', 1100, 'good'); if (q?.id === ctx.uid) showBanner(v, (arm ? '🦾 ' : '😱 ') + (r.players[p.id]?.name || 'Qualcuno') + (arm ? ' ti ha preso con le braccia allungabili!' : ' ti ha afferrato!'), 1300, 'bad') }
     let pname = r.players[p.id]?.name || 'Qualcuno';

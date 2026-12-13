@@ -1,5 +1,12 @@
 # Registro aggiornamenti — Star Party
 
+## 13 dicembre 2026 — Tronchi Rotanti: Ponte dei pistoni ⚙️ e due nuove file di cubi
+
+- Nuova zona a metà percorso, dopo il Mulino dei martelli: il **Ponte dei pistoni**, una passerella stretta sopra una gola di lava con due buchi da saltare e cinque pistoni che escono dalle pareti a ritmo (la lucina rossa lampeggia poco prima del colpo). Se ti prendono vieni spinto di lato e rischi di finire nella lava: riparti dal checkpoint all'inizio del ponte.
+- Nuovo checkpoint all'uscita del ponte. Il percorso passa da 288 a 332 metri (nove zone in tutto).
+- Due nuove file di cubi oggetto 🎁: all'uscita del ponte e a metà del Canyon dei massi (ora sono sei).
+- Le CPU attraversano il ponte: si spostano sul lato opposto al pistone, aspettano quando sta per uscire e saltano i buchi.
+
 ## 13 dicembre 2026 — Flipper fortunato rifatto da zero 🎱
 
 - Nuova corsa di biglie giù per un flipper gigante visto di lato, con grafica nuova: zone colorate, pareti cromate, bumper luminosi, flipper rossi, ruote a pale, corsie turbo con frecce, coriandoli al traguardo.
