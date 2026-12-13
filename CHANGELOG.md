@@ -1,5 +1,15 @@
 # Registro aggiornamenti — Star Party
 
+## 13 dicembre 2026 — L'orologio matto rifatto in 3D 🕰️
+
+- Regole invariate: due lancette che accelerano e invertono la marcia, 3 vite, 60 secondi, salto con ricarica, stesse CPU.
+- Nuova arena 3D "Torre del Tempo": quadrante blu notte con numeri romani dorati, lunetta e lanterne, torre di pietra sopra un mare di nuvole al tramonto, ingranaggi giganti che girano sullo sfondo.
+- Ogni giocatore ha la sua postazione colorata sul quadrante, con il proprio PNG sopra, nome e cuori; il PNG salta davvero e l'ombra si rimpicciolisce.
+- Lancette luminose con scia nella direzione di marcia; lampeggiano in giallo prima di invertire.
+- Effetti: scintille e "+1" a ogni schivata, "−1 ♥" e tremolio quando vieni colpito, chi è eliminato vola fuori dal quadrante; conto alla rovescia 3-2-1-VIA!.
+- Online: colpi e vite degli altri giocatori umani compaiono con circa mezzo secondo di ritardo, così un loro salto arrivato tardi non mostra più una vita persa che poi ricompare.
+- Telefono: l'arena intera sta nello schermo sia in verticale sia in orizzontale; il pulsante SALTA non copre il quadrante (in orizzontale è un pulsante rotondo a lato). Si può saltare anche toccando l'arena.
+
 ## 13 dicembre 2026 — Star Kart: bomba e stella sistemate 💣⭐
 - **Bomba**: ora vola più lontano (atterra circa 18 m davanti al kart invece che addosso) e non colpisce mai chi la lancia. Mentre la tieni vedi la traiettoria tratteggiata, il cerchio rosso e una freccia sul punto in cui esploderà; il cerchio resta visibile a tutti mentre la bomba è in volo.
 - **Stella**: oltre a renderti più veloce ti rende invulnerabile a banane, gusci, razzi, bombe e fulmini.
