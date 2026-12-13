@@ -5,6 +5,17 @@
 - **Stella**: oltre a renderti più veloce ti rende invulnerabile a banane, gusci, razzi, bombe e fulmini.
 - Le CPU lanciano la bomba quando l'avversario è alla distanza giusta.
 
+## 13 dicembre 2026 — Duelli fortunati: grafica rifatta da zero 🎲🍀
+
+- Regole e svolgimento invariati: sorteggio con le palline, coppie, gironi del titolo e dei piazzamenti, 10 cuori, 45 secondi, sfere magiche e spada di luce. Anche il duello della casella sul tabellone funziona come prima.
+- Nuovo tema "Arena della fortuna": tavolo da gioco verde con bordo dorato, lampadine che si accendono a turno, ruota della fortuna che gira al centro e simboli portafortuna.
+- Intro nuova con riflettori, dadi e carte dei concorrenti distribuite una alla volta.
+- L'urna della fortuna: palline che galleggiano, la pallina scelta prende il colore e il ritratto di chi l'ha pescata, chi deve pescare è evidenziato.
+- Abbinamenti con schede VS e spiegazione delle due armi; schermata del vincitore con raggi e coriandoli.
+- In partita: personaggi su gettoni che camminano e ondeggiano, bacchetta e spada visibili, fendente animato, scie delle sfere, scintille e "-2 ♥" quando si viene colpiti, stelline quando si è storditi, anello di ricarica sotto i piedi, guida di mira, conto alla rovescia 3-2-1-VIA!, KO! e TEMPO!.
+- Barra in alto con cuori a pillole che scendono, cronometro che lampeggia negli ultimi 10 secondi e arma attiva.
+- iPhone in verticale: l'arena viene ruotata in altezza così i personaggi sono molto più grandi; pad sotto l'arena. In orizzontale i pad stanno ai lati. I pad usano la stessa sensibilità degli altri minigiochi (touch-pad.js).
+- Codice della grafica nel nuovo file duel-minigame.js. Regole Firebase: nessuna modifica.
 ## 13 dicembre 2026 — Nascondino al parco: grafica tutta nuova 🛝
 
 - Le regole non cambiano: un cercatore a turno, 15 secondi per nascondersi, tante ispezioni quanti sono gli avversari, +1 per ogni trovato e +0,5 a chi resta nascosto.
