@@ -1,5 +1,12 @@
 # Registro aggiornamenti — Star Party
 
+## 13 dicembre 2026 — Pesca della fortuna: ritmo più calmo
+
+- Ritmo un po' più lento: lancio, pesci che nuotano e inseguono l'esca, gabbiani (6,8 s per attraversare), bolle e bottiglie sono più calmi.
+- Più tempo per reagire: 1,25 s per toccare quando abbocca e più tempo per tirare su.
+- Gli aggiornamenti del punteggio online non mostrano più errori a schermo e si ripetono da soli se Firebase li rifiuta.
+- Regole Firebase: nessuna modifica necessaria, il minigioco usa il documento della stanza come Tempesta in porto.
+
 ## 13 dicembre 2026 — Nuovo minigioco: Pesca della fortuna 🎣
 
 - Tutti i giocatori corrono al **porto** (colorato, con casette, faro, barche e gabbiani). I personaggi sono mostrati con le loro immagini PNG.

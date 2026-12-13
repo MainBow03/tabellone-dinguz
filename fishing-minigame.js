@@ -4,8 +4,10 @@
 // bolle d'ostrica, bottiglie con messaggio, il polpo ladro, la marea d'oro e la bancarella dei diamanti.
 export const FISH_MS = 60000;
 const INTRO_MS = 13500, RUN_END = 4500, FISHER_END = 10500, RECAP_MS = 7000, MAX_SCORE = 600;
-const SARDINE = [17000, 25000], OCTO_AT = 31500, OCTO_MS = 4500, OCTO_TAPS = 6, OCTO_STEAL = 5, GOLD_AT = 45000, GULL_MS = 5600;
+const SARDINE = [17000, 25000], OCTO_AT = 31500, OCTO_MS = 4500, OCTO_TAPS = 6, OCTO_STEAL = 5, GOLD_AT = 45000, GULL_MS = 6800;
 const START_GEMS = 5;
+// Ritmo: lancio, attesa dopo la cattura e velocità di nuoto dei pesci (un po' più calmi).
+const CAST_MS = 650, SHOW_MS = 800, SWIM = .78;
 const check = (v, m) => { if (!v) throw Error(m) };
 const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++)h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0 };
 function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } }
@@ -54,7 +56,7 @@ function cpuPlan(id, key) {
   for (let b = 4000; b < FISH_MS - 1000; b += 5000) if (R() < .2 + .4 * skill) ev.push({ t: Math.round(b + 1500 + R() * 2000), k: 'bubble', n: b >= GOLD_AT ? 2 : 1 });
   let stolen = R() > .3 + .55 * skill;
   ev.sort((a, b) => a.t - b.t);
-  let pos = ev.reduce((s, e) => s + e.n, 0), target = 28 + skill * 28 + (R() - .5) * 6, f = target / Math.max(1, pos);
+  let pos = ev.reduce((s, e) => s + e.n, 0), target = 30 + skill * 30 + (R() - .5) * 6, f = target / Math.max(1, pos);
   for (let e of ev) if (e.n > 0) e.n = Math.max(1, Math.round(e.n * f));
   ev.push({ t: OCTO_AT + OCTO_MS, k: stolen ? 'octo' : 'octoWin', n: stolen ? -OCTO_STEAL : 2 });
   ev.push({ t: FISH_MS, k: 'gem', n: Math.floor(R() * 3) });
@@ -709,7 +711,7 @@ function landCast(v, now) {
   }
 }
 function startBite(v, now) {
-  v.state = 'bite'; v.stateAt = now; v.bite.window = now + 1050;
+  v.state = 'bite'; v.stateAt = now; v.bite.window = now + 1250;
   splash(v, v.target[0], v.target[1], .6); sndBite(v);
   if (navigator.vibrate) try { navigator.vibrate(40) } catch { }
 }
@@ -721,7 +723,7 @@ function hook(v, now) {
     if (v.bite.shadow) v.bite.shadow.fading = true;
     return;
   }
-  if (info.mash > 0) { v.state = 'reel'; v.stateAt = now; v.reel = { need: info.mash, got: 0, until: now + 1300 + info.mash * 340, total: 1300 + info.mash * 340 }; tone(v, 700, .08, 'square', .1) }
+  if (info.mash > 0) { v.state = 'reel'; v.stateAt = now; v.reel = { need: info.mash, got: 0, until: now + 1500 + info.mash * 400, total: 1500 + info.mash * 400 }; tone(v, 700, .08, 'square', .1) }
   else catchIt(v, now);
 }
 function reelTap(v, now) {
@@ -907,11 +909,11 @@ function frame(v, dt) {
   if (playing) {
     if (now >= v.nextShadow) { v.nextShadow = now + (el >= SARDINE[0] && el < SARDINE[1] ? 380 : 1100); let alive = v.shadows.filter(s => !s.fading && !s.dead).length, cap = el >= SARDINE[0] && el < SARDINE[1] ? 15 : 8; if (alive < cap) spawnShadow(v, now, now < v.lampUntil && Math.random() < .6) }
     if (now >= v.nextBubble) { v.nextBubble = now + 3800 + Math.random() * 2600; if (el > 2000) { let mesh = new T.Mesh(v.bubbleGeo, v.bubbleMat), pearl = new T.Mesh(v.pearlGeo, v.pearlMat); mesh.add(pearl); let bx = v.x0 + (Math.random() - .5) * 9, bz = -(3 + Math.random() * 6); mesh.position.set(bx, .1, bz); v.fx3.add(mesh); v.bubbles.push({ mesh, born: now, x: bx, z: bz }) } }
-    if (v.state === 'flight' && now - v.stateAt >= 550) landCast(v, now);
+    if (v.state === 'flight' && now - v.stateAt >= CAST_MS) landCast(v, now);
     if (v.state === 'wait' && v.bite) {
       if (v.bite.shadow) {
         let s = v.bite.shadow; if (s.dead || s.fading) { v.bite = { kind: 'fish', at: now + 1500 }; }
-        else { let dx = v.target[0] - s.x, dz = v.target[1] - s.z, d = Math.hypot(dx, dz); if (d < .35) { v.bite.at = now; startBite(v, now) } else { let sp = Math.min(d, (2.2 + (s.kind === 'golden' ? 1.2 : 0)) * dt); s.x += dx / d * sp; s.z += dz / d * sp; s.a = Math.atan2(dx, dz) } }
+        else { let dx = v.target[0] - s.x, dz = v.target[1] - s.z, d = Math.hypot(dx, dz); if (d < .35) { v.bite.at = now; startBite(v, now) } else { let sp = Math.min(d, (1.8 + (s.kind === 'golden' ? .9 : 0)) * dt); s.x += dx / d * sp; s.z += dz / d * sp; s.a = Math.atan2(dx, dz) } }
       } else if (now >= v.bite.at) startBite(v, now);
     }
     if (v.state === 'bite' && now > v.bite.window) {
@@ -924,7 +926,7 @@ function frame(v, dt) {
       endCast(v, now, false); pop(v, v.target[0], .6, v.target[1], '💨 Si è liberato!', 'bad'); sndBad(v);
       if (v.bite.shadow) { v.bite.shadow.hooking = false; v.bite.shadow.flee = now + 1500 }
     }
-    if (v.state === 'show' && now - v.stateAt > 650) v.state = 'idle';
+    if (v.state === 'show' && now - v.stateAt > SHOW_MS) v.state = 'idle';
     // polpo: fine finestra
     if (el >= OCTO_AT + OCTO_MS && !v.octoDone) {
       v.octoDone = true; v.octoSinkAt = now; let steal = Math.min(OCTO_STEAL, v.score);
@@ -935,7 +937,7 @@ function frame(v, dt) {
   // invio punteggio
   if (v.dirty && !v.sending && now - v.lastSend > 650 && m.stage === 'fishPlay' && !v.finished && el >= 0) {
     v.dirty = false; v.lastSend = now; v.sending = true;
-    ctx.send({ type: 'fishProgress', key: m.fishKey, score: v.score, kind: v.lastKind || '', n: v.lastN || 0 }).catch(() => { v.dirty = true }).finally(() => { v.sending = false });
+    ctx.send({ type: 'fishProgress', key: m.fishKey, score: v.score, kind: v.lastKind || '', n: v.lastN || 0 }, true).then(res => { if (!res) v.dirty = true }).catch(() => { v.dirty = true }).finally(() => { v.sending = false });
   }
 
   // ---- Ombre ----
@@ -947,7 +949,7 @@ function frame(v, dt) {
     if (s.fading && s.fade <= 0) { removeShadow(v, s); continue }
     if (!s.hooking) {
       s.phase += dt; s.a += Math.sin(s.phase * .7) * dt * .8;
-      let sp = s.speed * (s.flee > now ? 3 : 1);
+      let sp = s.speed * SWIM * (s.flee > now ? 3 : 1);
       s.x += Math.sin(s.a) * sp * dt; s.z += Math.cos(s.a) * sp * dt;
       if (s.x < v.x0 - 9 || s.x > v.x0 + 9) { s.a = -s.a; s.x = clamp(s.x, v.x0 - 9, v.x0 + 9) }
       if (s.z > -3 || s.z < -30) { s.a = Math.PI - s.a; s.z = clamp(s.z, -30, -3) }
@@ -958,7 +960,7 @@ function frame(v, dt) {
   }
   // ---- Bolle ----
   for (let b of v.bubbles.slice()) {
-    let a = (now - b.born) / 4500;
+    let a = (now - b.born) / 5500;
     if (a >= 1 || b.popped || !playing) { v.fx3.remove(b.mesh); v.bubbles = v.bubbles.filter(x => x !== b); continue }
     b.mesh.position.set(b.x + Math.sin(a * 9) * .2, .1 + a * 3.2, b.z); b.mesh.scale.setScalar(.7 + Math.min(1, a * 4) * .5);
   }
@@ -974,7 +976,7 @@ function frame(v, dt) {
   }
   for (let b of v.bottles) {
     if (b.taken) continue;
-    b.x += b.dir * .35 * dt; b.z += Math.sin(t * .3) * .1 * dt;
+    b.x += b.dir * .28 * dt; b.z += Math.sin(t * .3) * .1 * dt;
     if (Math.abs(b.x - v.x0) > 9) b.dir *= -1;
     b.mesh.position.set(b.x, waveH(b.x, b.z, t) + .1, b.z); b.mesh.rotation.set(Math.sin(t * 2) * .2, t * .3, Math.cos(t * 1.7) * .15);
     if (el > b.born + 15000) { b.taken = true; b.mesh.visible = false }
@@ -1031,13 +1033,13 @@ function frame(v, dt) {
       // canna del giocatore
       let tilt = .95, bobPos = null, sag = .25;
       let tip = rodTip(v, p);
-      if (v.state === 'flight') { let a = clamp((now - v.stateAt) / 550, 0, 1); tilt = lerp(-.2, .9, ease(Math.min(1, a * 2))); let f = p.castFrom || tip; bobPos = [lerp(f[0], v.target[0], a), lerp(f[1], 0, a) + Math.sin(a * Math.PI) * 2.6, lerp(f[2], v.target[1], a)]; sag = .05 }
+      if (v.state === 'flight') { let a = clamp((now - v.stateAt) / CAST_MS, 0, 1); tilt = lerp(-.2, .9, ease(Math.min(1, a * 2))); let f = p.castFrom || tip; bobPos = [lerp(f[0], v.target[0], a), lerp(f[1], 0, a) + Math.sin(a * Math.PI) * 2.6, lerp(f[2], v.target[1], a)]; sag = .05 }
       else if (v.state === 'wait' || v.state === 'bite' || v.state === 'reel') {
         let wy = waveH(v.target[0], v.target[1], t), dip = v.state === 'bite' ? -.18 + Math.sin(now / 50) * .08 : v.state === 'reel' ? -.12 : 0;
         if (v.state === 'reel') { let pr = v.reel.got / v.reel.need; v.target[1] = lerp(v.target[1], -2.4, pr * dt * 1.2); tilt = .45 + Math.sin(now / 60) * .06 - (v.jerk || 0) }
         if (v.state === 'bite') tilt = .8 + Math.sin(now / 45) * .05;
         bobPos = [v.target[0], wy + .05 + dip, v.target[1]]; sag = v.state === 'reel' ? .02 : .45;
-      } else if (v.state === 'show') { let a = clamp((now - v.stateAt) / 650, 0, 1); tilt = lerp(.3, .95, a); let tp = rodTip(v, p); bobPos = [lerp(v.target[0], tp[0], a), lerp(0, tp[1] - .9, a) + Math.sin(a * Math.PI) * 1.5, lerp(v.target[1], tp[2], a)]; sag = .05 }
+      } else if (v.state === 'show') { let a = clamp((now - v.stateAt) / SHOW_MS, 0, 1); tilt = lerp(.3, .95, a); let tp = rodTip(v, p); bobPos = [lerp(v.target[0], tp[0], a), lerp(0, tp[1] - .9, a) + Math.sin(a * Math.PI) * 1.5, lerp(v.target[1], tp[2], a)]; sag = .05 }
       v.jerk = Math.max(0, (v.jerk || 0) - dt * 2);
       p.tilt = lerp(p.tilt, tilt, 1 - Math.exp(-dt * 14));
       if (!bobPos) { let tp = rodTip(v, p); bobPos = [tp[0], tp[1] - .9, tp[2]]; sag = 0 }
@@ -1147,7 +1149,8 @@ function finish(v, now) {
   v.finished = true; v.state = 'idle';
   let m = v.r.mini, base = v.score, bonus = v.gems, total = clamp(base + bonus, 0, MAX_SCORE);
   v.score = total; v.gems = 0;
-  let send = (tries) => v.ctx.send({ type: 'fishFinish', key: m.fishKey, score: total }).catch(() => { if (tries > 0 && view === v) v.timers.push(setTimeout(() => send(tries - 1), 700)) });
+  // send() restituisce null se Firebase rifiuta: si riprova in silenzio, l'ultimo tentativo mostra l'errore.
+  let send = tries => Promise.resolve(v.ctx.send({ type: 'fishFinish', key: m.fishKey, score: total }, tries > 0)).catch(() => null).then(res => { if (!res && tries > 0 && view === v) v.timers.push(setTimeout(() => send(tries - 1), 800)) });
   send(3);
   sndFanfare(v);
   let el = document.createElement('div'); el.className = 'pf-finish';
