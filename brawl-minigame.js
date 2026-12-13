@@ -43,39 +43,40 @@ export function eventMask(sup, ax, az, frac) { let d = Math.max(0, Math.min(31, 
 // sup = danno da infliggere per caricare la super.
 export const HEROES = [
   { key: 'roccia', name: 'Roccia', role: 'tank', roleName: 'Tank', icon: '🪨', color: '#a48b74', accent: '#ff9b3d', hp: 6200, speed: 3.05, reload: 1300, range: 2.8, sup: 3700, supRange: 7,
-    atk: 'Pugno di pietra', atkTxt: 'Pugno a cono a corto raggio che colpisce tutti davanti a sé.', supName: 'Frana', supTxt: 'Salta nel punto scelto: danno ad area e stordimento di 1 s.', pas: 'Cuore di granito', pasTxt: 'Sotto metà vita subisce il 20% di danni in meno.', dmgShow: 950 },
+    atk: 'Pugno di pietra', atkTxt: 'Pugno a cono a corto raggio che colpisce tutti davanti a sé.', supName: 'Frana', supTxt: 'Salta nel punto scelto: danno ad area e stordimento di 1 s.', pas: 'Cuore di granito', pasTxt: 'Sotto metà vita subisce il 20% di danni in meno.', dmgShow: 900 },
   { key: 'bastione', name: 'Bastione', role: 'tank', roleName: 'Tank', icon: '🛡️', color: '#5b7bd6', accent: '#ffd54a', hp: 5600, speed: 3.25, reload: 1200, range: 6, sup: 3500, supRange: 7.5,
     atk: 'Scudo boomerang', atkTxt: 'Lancia lo scudo: attraversa i nemici e torna indietro colpendo ancora.', supName: 'Carica reale', supTxt: 'Scatta in avanti travolgendo e spingendo chi incontra.', pas: 'Guardia', pasTxt: 'Ogni 6 s lo scudo para completamente un colpo.', dmgShow: 700 },
   { key: 'zanna', name: 'Zanna', role: 'tank', roleName: 'Tank', icon: '🦣', color: '#8a5a3c', accent: '#e9f6ff', hp: 6600, speed: 3.0, reload: 1500, range: 4.2, sup: 3800, supRange: 8,
     atk: 'Grandinata', atkTxt: 'Cinque palle di ghiaccio a ventaglio: devastanti da vicino.', supName: 'Valanga', supTxt: 'Un’onda di neve che attraversa i nemici e li rallenta.', pas: 'Pelliccia spessa', pasTxt: 'Si cura dopo 1,5 s invece di 3 s.', dmgShow: 1600 },
-  { key: 'vela', name: 'Vela', role: 'ranged', roleName: 'Da distanza', icon: '🎯', color: '#2fb8a6', accent: '#fff0a8', hp: 2800, speed: 3.5, reload: 1900, range: 11, sup: 3200, supRange: 13,
-    atk: 'Colpo lungo', atkTxt: 'Tiro di precisione: più viaggia, più fa male.', supName: 'Raggio perforante', supTxt: 'Un raggio istantaneo che attraversa tutti i nemici in linea.', pas: 'Occhio di falco', pasTxt: 'Vede i nemici nascosti nei cespugli vicini.', dmgShow: 1400 },
-  { key: 'saetta', name: 'Saetta', role: 'ranged', roleName: 'Da distanza', icon: '🤠', color: '#d9873a', accent: '#ffe9b0', hp: 3500, speed: 3.6, reload: 1150, range: 8.5, sup: 3300, supRange: 6,
-    atk: 'Raffica', atkTxt: 'Tre colpi rapidi in fila.', supName: 'Tempesta di piombo', supTxt: 'Due anelli di proiettili in tutte le direzioni.', pas: 'Mano lesta', pasTxt: 'Quando colpisce corre più veloce per un attimo.', dmgShow: 1260 },
+  { key: 'vela', name: 'Vela', role: 'ranged', roleName: 'Da distanza', icon: '🎯', color: '#2fb8a6', accent: '#fff0a8', hp: 3100, speed: 3.5, reload: 1800, range: 11, sup: 3200, supRange: 13,
+    atk: 'Colpo lungo', atkTxt: 'Tiro di precisione: più viaggia, più fa male.', supName: 'Raggio perforante', supTxt: 'Un raggio istantaneo che attraversa tutti i nemici in linea.', pas: 'Occhio di falco', pasTxt: 'Vede i nemici nascosti nei cespugli vicini.', dmgShow: 1500 },
+  { key: 'saetta', name: 'Saetta', role: 'ranged', roleName: 'Da distanza', icon: '🤠', color: '#d9873a', accent: '#ffe9b0', hp: 3800, speed: 3.6, reload: 1100, range: 8.5, sup: 3300, supRange: 6,
+    atk: 'Raffica', atkTxt: 'Tre colpi rapidi in fila.', supName: 'Tempesta di piombo', supTxt: 'Due anelli di proiettili in tutte le direzioni.', pas: 'Mano lesta', pasTxt: 'Quando colpisce corre più veloce per un attimo.', dmgShow: 1440 },
   { key: 'freccia', name: 'Freccia', role: 'ranged', roleName: 'Da distanza', icon: '🏹', color: '#4f9d3a', accent: '#f6e27a', hp: 3000, speed: 3.5, reload: 1600, range: 10, sup: 3300, supRange: 9,
     atk: 'Freccia rimbalzante', atkTxt: 'Una freccia che rimbalza una volta sui muri.', supName: 'Pioggia di frecce', supTxt: 'Cinque frecce a ventaglio che rallentano.', pas: 'Tiro di sponda', pasTxt: 'Dopo il rimbalzo la freccia fa il 30% in più.', dmgShow: 900 },
   { key: 'lumina', name: 'Lumina', role: 'mage', roleName: 'Maga', icon: '✨', color: '#f1d27a', accent: '#ffffff', hp: 3200, speed: 3.4, reload: 1400, range: 8, sup: 3300, supRange: 7,
-    atk: 'Seme di luce', atkTxt: 'Un seme luminoso che danneggia e la cura quando colpisce.', supName: 'Albero sacro', supTxt: 'Pianta un albero: per 5 s la cura e brucia i nemici vicini.', pas: 'Aura', pasTxt: 'Si cura sempre un pochino, anche mentre combatte.', dmgShow: 800 },
+    atk: 'Seme di luce', atkTxt: 'Un seme luminoso che danneggia e la cura quando colpisce.', supName: 'Albero sacro', supTxt: 'Pianta un albero: per 5 s la cura e brucia i nemici vicini.', pas: 'Aura', pasTxt: 'Si cura sempre un pochino, anche mentre combatte.', dmgShow: 900 },
   { key: 'brina', name: 'Brina', role: 'mage', roleName: 'Maga', icon: '❄️', color: '#6fc7f0', accent: '#e8fbff', hp: 3000, speed: 3.4, reload: 1500, range: 8, sup: 3400, supRange: 8,
-    atk: 'Globo di gelo', atkTxt: 'Esplode all’impatto o a fine corsa e rallenta.', supName: 'Bufera', supTxt: 'Una tormenta nel punto scelto: danni continui e gelo.', pas: 'Morso del freddo', pasTxt: '+15% di danni ai nemici rallentati.', dmgShow: 750 },
-  { key: 'brace', name: 'Brace', role: 'dragon', roleName: 'Drago', icon: '🐉', color: '#e2453c', accent: '#ffcf4a', hp: 4600, speed: 3.5, reload: 950, range: 4.3, sup: 3600, supRange: 7,
-    atk: 'Soffio di fuoco', atkTxt: 'Una fiammata a cono che incendia.', supName: 'Volo del drago', supTxt: 'Vola sopra muri e acqua, invulnerabile, e atterra esplodendo.', pas: 'Fiamme eterne', pasTxt: 'Chi viene colpito brucia per 1,5 s.', dmgShow: 780 },
+    atk: 'Globo di gelo', atkTxt: 'Esplode all’impatto o a fine corsa e rallenta.', supName: 'Bufera', supTxt: 'Una tormenta nel punto scelto: danni continui e gelo.', pas: 'Morso del freddo', pasTxt: '+15% di danni ai nemici rallentati.', dmgShow: 820 },
+  { key: 'brace', name: 'Brace', role: 'dragon', roleName: 'Drago', icon: '🐉', color: '#e2453c', accent: '#ffcf4a', hp: 5000, speed: 3.6, reload: 900, range: 4.5, sup: 3600, supRange: 7,
+    atk: 'Soffio di fuoco', atkTxt: 'Una fiammata a cono che incendia.', supName: 'Volo del drago', supTxt: 'Vola sopra muri e acqua, invulnerabile, e atterra esplodendo.', pas: 'Fiamme eterne', pasTxt: 'Chi viene colpito brucia per 1,5 s.', dmgShow: 860 },
   { key: 'miccia', name: 'Miccia', role: 'thrower', roleName: 'Lanciatore', icon: '💣', color: '#6a5bd6', accent: '#ffb02e', hp: 2800, speed: 3.4, reload: 1600, range: 7.5, sup: 3400, supRange: 8.5,
     atk: 'Bomba a parabola', atkTxt: 'Vola sopra i muri ed esplode ad area (l’ombra mostra dove cade).', supName: 'Megabomba', supTxt: 'Esplosione enorme che distrugge muri e casse.', pas: 'Terra bruciata', pasTxt: 'Le bombe lasciano il suolo in fiamme per 1 s.', dmgShow: 1000 },
-  { key: 'ampolla', name: 'Ampolla', role: 'thrower', roleName: 'Lanciatore', icon: '⚗️', color: '#9a4fc4', accent: '#7dff6a', hp: 2900, speed: 3.4, reload: 1400, range: 7, sup: 3400, supRange: 8,
-    atk: 'Pozione velenosa', atkTxt: 'Una boccetta a parabola che lascia una pozza di veleno.', supName: 'Calderone', supTxt: 'Una pozza gigante che avvelena e rallenta per 4,5 s.', pas: 'Melma appiccicosa', pasTxt: 'Le pozze rallentano chi ci cammina.', dmgShow: 1180 },
+  { key: 'ampolla', name: 'Ampolla', role: 'thrower', roleName: 'Lanciatore', icon: '⚗️', color: '#9a4fc4', accent: '#7dff6a', hp: 3300, speed: 3.45, reload: 1250, range: 7.5, sup: 3000, supRange: 8.5,
+    atk: 'Pozione velenosa', atkTxt: 'Una boccetta a parabola che lascia una pozza di veleno.', supName: 'Calderone', supTxt: 'Una pozza gigante che avvelena e rallenta per 4,5 s.', pas: 'Melma appiccicosa', pasTxt: 'Le pozze rallentano molto chi ci cammina.', dmgShow: 1460 },
   { key: 'nova', name: 'Nova', role: 'balanced', roleName: 'Bilanciato', icon: '🚀', color: '#ef5fa7', accent: '#7ef3ff', hp: 3900, speed: 3.6, reload: 1200, range: 7.5, sup: 3300, supRange: 6.5,
-    atk: 'Doppio laser', atkTxt: 'Due raggi di energia paralleli.', supName: 'Scatto cometa', supTxt: 'Uno scatto che attraversa i nemici; se elimina qualcuno ricarica metà super.', pas: 'Ombra rapida', pasTxt: '+20% di velocità nei cespugli.', dmgShow: 1040 }
+    atk: 'Doppio laser', atkTxt: 'Due raggi di energia paralleli.', supName: 'Scatto cometa', supTxt: 'Uno scatto che attraversa i nemici; se elimina qualcuno ricarica metà super.', pas: 'Ombra rapida', pasTxt: '+20% di velocità nei cespugli.', dmgShow: 1000 }
 ];
 export const ROLE_ORDER = ['tank', 'ranged', 'mage', 'dragon', 'thrower', 'balanced'];
 const H = HEROES, HK = Object.fromEntries(HEROES.map((h, i) => [h.key, i]));
 
 // ---------------------------------------------------------------------------------------------
-// La mappa: 36 × 28 caselle da 1 m, simmetrica rispetto al centro. Due miniere di gemme.
+// Le mappe sono simmetriche rispetto al centro. Fino a 4 giocatori: 36 × 28 con due miniere;
+// da 5 giocatori in su: 46 × 34 con quattro miniere, più spazio e più ripari.
 // . pavimento  # muro  x cassa  b cespuglio  w acqua  M miniera
 // ---------------------------------------------------------------------------------------------
-export const MAP_W = 36, MAP_H = 28;
-const TOP = [
+const LAYOUTS = {
+  small: { w: 36, h: 28, top: [
   '....bbbb......#.....ww..........bbb.',
   '..............#.....ww..............',
   '..xx....###...........ww......##....',
@@ -90,14 +91,42 @@ const TOP = [
   '....www....##..bbb......#.....###...',
   '.x..........#..bbb.x.........bb#....',
   '.x.......bbb#.......x.....ww..bb....'
-];
-const ROWS = [...TOP, ...TOP.map(r => r.split('').reverse().join('')).reverse()];
+],
+    spawns: [[1.5, 1.5], [34.5, 26.5], [34.5, 1.5], [1.5, 26.5], [17.5, 1.5], [18.5, 26.5], [1.5, 11.5], [34.5, 16.5]] },
+  large: { w: 46, h: 34, top: [
+  '....bbbb........#......ww............bbb......',
+  '................#......ww.....................',
+  '..xx.....###.............ww......ww...........',
+  '...bb....#...........x........................',
+  '...bb........bbbb....x.....###bbb.............',
+  '.............bbbb............#bbb.........#...',
+  '####.......x.................#....xx......#...',
+  '...#.......x.....##................x......#...',
+  '...#..bbbb............xx......................',
+  '......bbbb...M.........................bbb....',
+  '...............................x.......bbb....',
+  '.x...www..........bbb...###....x..............',
+  '.x...www....###...bbb...#..........###........',
+  '..............#..................M...#.....xx.',
+  '..bb..........#............bbb.......#........',
+  '..bb......bbb......x.......bbww.........ww....',
+  '..........bbb........##......ww...bbb...ww....'
+  ],
+    spawns: [[1.5, 1.5], [44.5, 32.5], [44.5, 1.5], [1.5, 32.5], [22.5, 1.5], [23.5, 32.5], [1.5, 16.5], [44.5, 17.5]] }
+};
 // Codici: 0 pavimento, 1 muro, 2 cassa, 3 cespuglio, 4 acqua, 5 miniera
 const CODE = { '.': 0, '#': 1, 'x': 2, 'b': 3, 'w': 4, 'M': 5 };
-export const BASE_TILES = ROWS.flatMap(r => r.split('').map(c => CODE[c]));
-export const MINES = []; BASE_TILES.forEach((c, i) => { if (c === 5) MINES.push({ x: i % MAP_W + .5, z: Math.floor(i / MAP_W) + .5 }) });
-// Punti di partenza e di rinascita: prima gli angoli opposti, poi il resto.
-const SPAWNS = [[1.5, 1.5], [34.5, 26.5], [34.5, 1.5], [1.5, 26.5], [17.5, 1.5], [18.5, 26.5], [1.5, 11.5], [34.5, 16.5]];
+export let MAP_W = 36, MAP_H = 28, MAP_KEY = '', BASE_TILES = [], MINES = [], SPAWNS = [];
+export const brawlMapKey = n => n >= 5 ? 'large' : 'small';
+export function useMap(key) {
+  if (!LAYOUTS[key]) key = 'small'; if (key === MAP_KEY) return; let L = LAYOUTS[key];
+  let rows = [...L.top, ...L.top.map(r => r.split('').reverse().join('')).reverse()];
+  MAP_KEY = key; MAP_W = L.w; MAP_H = L.h; SPAWNS = L.spawns;
+  BASE_TILES = rows.flatMap(r => r.split('').map(c => CODE[c]));
+  MINES = []; BASE_TILES.forEach((c, i) => { if (c === 5) MINES.push({ x: i % MAP_W + .5, z: Math.floor(i / MAP_W) + .5 }) });
+}
+useMap('small');
+const mapFor = r => brawlMapKey((r.mini?.brawlIds || r.order || []).length);
 const CRATE_HP = 2200;
 const tileAt = (s, x, z) => { if (x < 0 || z < 0 || x >= MAP_W || z >= MAP_H) return 1; return s.tiles[Math.floor(z) * MAP_W + Math.floor(x)] };
 // Blocca chi cammina: muri, casse, acqua e bordo mappa.
@@ -117,9 +146,9 @@ function profile(r, id) {
 }
 export function heroOf(r, id) { let h = r.mini?.brawlHeroes?.[id]; return Number.isInteger(h) && h >= 0 && h < H.length ? h : 0 }
 export function brawlNeed(n) { return Math.max(1, n - 2) }
-function mineEvery(n) { return Math.max(46, 170 - 15 * n) }
+function mineEvery(n) { return Math.floor(Math.max(46, 170 - 15 * n) * MINES.length / 2) }
 function initial(r) {
-  let ids = r.mini.brawlIds || r.order;
+  let ids = r.mini.brawlIds || r.order; useMap(mapFor(r));
   let s = {
     tick: 0, end: 0, nfin: 0, need: brawlNeed(ids.length), rng: hash(r.mini.brawlKey || 'x') || 1, seq: 0, evn: 0, ev: [], feed: [],
     tiles: BASE_TILES.slice(), chp: {}, tver: 0, shots: [], lobs: [], zones: [], gems: [], mineT: MINES.map((_, k) => 40 + k * Math.floor(mineEvery(ids.length) / 2)),
@@ -128,7 +157,7 @@ function initial(r) {
   ids.forEach((id, i) => {
     let h = heroOf(r, id), hero = H[h], a = profile(r, id), sp = SPAWNS[i % SPAWNS.length];
     s.players.push({
-      id, i, h, x: sp[0], z: sp[1], px: sp[0], pz: sp[1], fx: sp[0] < 18 ? 1 : -1, fz: 0, move: 0, cpu: false,
+      id, i, h, x: sp[0], z: sp[1], px: sp[0], pz: sp[1], fx: sp[0] < MAP_W / 2 ? 1 : -1, fz: 0, move: 0, cpu: false,
       hp: hero.hp, max: hero.hp, ammo: 3, rel: 0, sup: 0, alive: true, respawnAt: 0, imm: SPAWN_IMM, gems: 0, done: 0, place: 0,
       kills: 0, deaths: 0, dealt: 0, taken: 0, gemTotal: 0, lastHurt: -99, lastAtk: -99, lastBy: -1, revealT: -99,
       stun: 0, slowF: 1, slowT: 0, burnT: 0, burnD: 0, burnBy: -1, haste: 0, guard: 0, atkCd: 0,
@@ -291,18 +320,18 @@ function attack(s, p, dx, dz, frac) {
   p.fx = dx; p.fz = dz; p.shotT = t; p.shotK = 0; p.lastAtk = t; p.revealT = t; p.imm = 0;
   ev(s, 'atk', p.x, p.z, h, p.i, 0);
   switch (h) {
-    case 0: cone(s, p, dx, dz, 2.8, .82, 950); break;
+    case 0: cone(s, p, dx, dz, 2.8, .82, 900); break;
     case 1: shot(s, p, { k: 'shield', dx, dz, v: 13, range: 6, r: .5, dmg: 700, pierce: 1 }); break;
     case 2: for (let k = -2; k <= 2; k++) { let [x, z] = rot(dx, dz, k * .17); shot(s, p, { k: 'hail', dx: x, dz: z, v: 16, range: 4.2, r: .3, dmg: 320 }) } break;
-    case 3: shot(s, p, { k: 'snipe', dx, dz, v: 24, range: 11, r: .25, dmg: 650, grow: 750 }); break;
-    case 4: for (let k = 0; k < 3; k++) shot(s, p, { k: 'bullet', dx, dz, v: 19, range: 8.5, r: .24, dmg: 420, delay: k * 2 }); break;
+    case 3: shot(s, p, { k: 'snipe', dx, dz, v: 24, range: 11, r: .27, dmg: 720, grow: 780 }); break;
+    case 4: for (let k = 0; k < 3; k++) shot(s, p, { k: 'bullet', dx, dz, v: 19, range: 8.5, r: .26, dmg: 480, delay: k * 2 }); break;
     case 5: shot(s, p, { k: 'arrow', dx, dz, v: 17, range: 10, r: .26, dmg: 900, bounce: 1 }); break;
-    case 6: shot(s, p, { k: 'seed', dx, dz, v: 13, range: 8, r: .36, dmg: 800, heal: 350 }); break;
-    case 7: shot(s, p, { k: 'frost', dx, dz, v: 12, range: 8, r: .36, dmg: 750, boom: 1.5, slowF: .65, slowT: 22 }); break;
-    case 8: cone(s, p, dx, dz, 4.3, .9, 480, q => burn(q, p, 100, 30)); break;
+    case 6: shot(s, p, { k: 'seed', dx, dz, v: 14, range: 8, r: .38, dmg: 900, heal: 400 }); break;
+    case 7: shot(s, p, { k: 'frost', dx, dz, v: 13, range: 8, r: .38, dmg: 820, boom: 1.5, slowF: .65, slowT: 22 }); break;
+    case 8: cone(s, p, dx, dz, 4.5, .9, 560, q => burn(q, p, 100, 30)); break;
     case 9: { let [x, z] = aimPoint(p, dx, dz, frac, 7.5, 2); s.lobs.push({ id: ++s.seq, o: p.i, k: 'bomb', x0: p.x, z0: p.z, x1: x, z1: z, t0: t, dur: 14, r: 1.7, dmg: 1000 }); break }
-    case 10: { let [x, z] = aimPoint(p, dx, dz, frac, 7, 2); s.lobs.push({ id: ++s.seq, o: p.i, k: 'potion', x0: p.x, z0: p.z, x1: x, z1: z, t0: t, dur: 12, r: 1.5, dmg: 400 }); break }
-    case 11: { let nx = -dz * .28, nz = dx * .28; for (let k = -1; k <= 1; k += 2) shot(s, p, { k: 'laser', dx, dz, v: 17, range: 7.5, r: .25, dmg: 520, ox: nx * k, oz: nz * k }); break }
+    case 10: { let [x, z] = aimPoint(p, dx, dz, frac, 7.5, 2); s.lobs.push({ id: ++s.seq, o: p.i, k: 'potion', x0: p.x, z0: p.z, x1: x, z1: z, t0: t, dur: 10, r: 1.75, dmg: 620 }); break }
+    case 11: { let nx = -dz * .28, nz = dx * .28; for (let k = -1; k <= 1; k += 2) shot(s, p, { k: 'laser', dx, dz, v: 17, range: 7.5, r: .25, dmg: 500, ox: nx * k, oz: nz * k }); break }
   }
 }
 // Super di ciascun personaggio.
@@ -326,7 +355,7 @@ function superMove(s, p, dx, dz, frac) {
     case 7: { let [x, z] = aimPoint(p, dx, dz, frac, hero.supRange, 0); s.zones.push({ id: ++s.seq, o: p.i, k: 'blizzard', x, z, r: 3, t0: t, end: t + 80, per: 10, dmg: 260, heal: 0, slowF: .55, burn: 0 }); break }
     case 8: p.fly = { t0: t, end: t + 50 }; break;
     case 9: { let [x, z] = aimPoint(p, dx, dz, frac, hero.supRange, 2); s.lobs.push({ id: ++s.seq, o: p.i, k: 'mega', x0: p.x, z0: p.z, x1: x, z1: z, t0: t, dur: 19, r: 3.2, dmg: 1800 }); break }
-    case 10: { let [x, z] = aimPoint(p, dx, dz, frac, hero.supRange, 2); s.lobs.push({ id: ++s.seq, o: p.i, k: 'cauldron', x0: p.x, z0: p.z, x1: x, z1: z, t0: t, dur: 16, r: 3, dmg: 300 }); break }
+    case 10: { let [x, z] = aimPoint(p, dx, dz, frac, hero.supRange, 2); s.lobs.push({ id: ++s.seq, o: p.i, k: 'cauldron', x0: p.x, z0: p.z, x1: x, z1: z, t0: t, dur: 14, r: 3.2, dmg: 300 }); break }
     case 11: p.dash = { dx, dz, left: 9, v: .74, dmg: 1250, hits: [], push: 0 }; break;
   }
 }
@@ -334,8 +363,8 @@ function landLob(s, l) {
   let p = s.players[l.o], t = s.tick;
   if (l.k === 'bomb') { explode(s, p, l.x1, l.z1, l.r, l.dmg); blastTiles(s, l.x1, l.z1, l.r * .8, l.dmg, false); s.zones.push({ id: ++s.seq, o: l.o, k: 'fire', x: l.x1, z: l.z1, r: 1.35, t0: t, end: t + 20, per: 5, dmg: 110, heal: 0, slowF: 0, burn: 0 }); ev(s, 'boom', l.x1, l.z1, l.r, l.o, 1) }
   else if (l.k === 'mega') { explode(s, p, l.x1, l.z1, l.r, l.dmg); blastTiles(s, l.x1, l.z1, l.r, 99999, true); s.zones.push({ id: ++s.seq, o: l.o, k: 'fire', x: l.x1, z: l.z1, r: 2.4, t0: t, end: t + 20, per: 5, dmg: 140, heal: 0, slowF: 0, burn: 0 }); ev(s, 'boom', l.x1, l.z1, l.r, l.o, 2) }
-  else if (l.k === 'potion') { explode(s, p, l.x1, l.z1, l.r, l.dmg); s.zones.push({ id: ++s.seq, o: l.o, k: 'poison', x: l.x1, z: l.z1, r: 1.5, t0: t, end: t + 50, per: 10, dmg: 260, heal: 0, slowF: .78, burn: 0 }); ev(s, 'splash', l.x1, l.z1, l.r, l.o, 0) }
-  else if (l.k === 'cauldron') { s.zones.push({ id: ++s.seq, o: l.o, k: 'acid', x: l.x1, z: l.z1, r: 3, t0: t, end: t + 90, per: 10, dmg: 300, heal: 0, slowF: .6, burn: 0 }); explode(s, p, l.x1, l.z1, l.r, 500); ev(s, 'splash', l.x1, l.z1, l.r, l.o, 1) }
+  else if (l.k === 'potion') { explode(s, p, l.x1, l.z1, l.r, l.dmg); s.zones.push({ id: ++s.seq, o: l.o, k: 'poison', x: l.x1, z: l.z1, r: 1.75, t0: t, end: t + 48, per: 8, dmg: 250, heal: 0, slowF: .6, burn: 0 }); ev(s, 'splash', l.x1, l.z1, l.r, l.o, 0) }
+  else if (l.k === 'cauldron') { s.zones.push({ id: ++s.seq, o: l.o, k: 'acid', x: l.x1, z: l.z1, r: 3.2, t0: t, end: t + 90, per: 10, dmg: 340, heal: 0, slowF: .5, burn: 0 }); explode(s, p, l.x1, l.z1, l.r, 900); ev(s, 'splash', l.x1, l.z1, l.r, l.o, 1) }
 }
 function stepShots(s) {
   let P = s.players;
@@ -666,6 +695,7 @@ function decide(s, p) {
 const caches = new Map();
 const clone = s => typeof structuredClone === 'function' ? structuredClone(s) : JSON.parse(JSON.stringify(s));
 export function brawlSim(r, now, extraId = '', extra = []) {
+  useMap(mapFor(r));
   let m = r.mini, tick = Math.max(0, Math.min(TICKS, Math.floor((now - m.startsAt) / DT)));
   let all = { ...(m.brawlInputs || {}) };
   if (extraId && extra.length) { let mp = new Map((all[extraId] || []).map(v => [v.tick, v.mask])); for (let v of extra) if (!mp.has(v.tick)) mp.set(v.tick, v.mask); all[extraId] = [...mp].map(([tick, mask]) => ({ tick, mask })).sort((a, b) => a.tick - b.tick) }
@@ -778,6 +808,14 @@ const angDiff = (a, b) => { let d = (a - b) % TAU; if (d > PI) d -= TAU; if (d <
 const ROLE_ICON = { tank: '🛡️', ranged: '🎯', mage: '🔮', dragon: '🐉', thrower: '💣', balanced: '⚖️' };
 const STAT = h => ({ hp: h.hp / 6600, dmg: h.dmgShow / 1600, range: h.range / 11, reload: clamp(1 - (h.reload - 900) / 1300, .12, 1), speed: clamp((h.speed - 2.8) / .9, .12, 1) });
 const isPoint = h => [9, 10].includes(h), isPointSuper = h => [0, 6, 7, 9, 10].includes(h), isCone = h => [0, 8].includes(h);
+// Forma di attacco e super sul terreno (usata dal mirino in partita e dall'anteprima nella scelta).
+function shapeOf(h, sup) {
+  let hero = H[h], range = sup ? hero.supRange : hero.range;
+  if (sup ? isPointSuper(h) : isPoint(h)) return { k: 'spot', range, rad: sup ? { 0: 2.4, 6: 2.7, 7: 3, 9: 3.2, 10: 3.2 }[h] : h === 9 ? 1.7 : h === 10 ? 1.75 : 1.5 };
+  if (!sup && isCone(h)) return { k: 'cone', range, half: h === 0 ? .6 : .45 };
+  if (sup && h === 4) return { k: 'ring', range };
+  return { k: 'line', range, w: sup && h === 2 ? 2.6 : sup && h === 3 ? .5 : h === 2 || (sup && h === 5) ? 1.6 : h === 11 && !sup ? .8 : sup && (h === 1 || h === 11) ? 1 : .4 };
+}
 
 const css = `
 .bw-wrap{max-width:1500px;margin:auto;color:#f5f7ff}
@@ -882,6 +920,9 @@ const css = `
 /* Scelta del personaggio */
 .bw-pickwrap .bw-pick{display:grid;grid-template-columns:minmax(260px,380px) minmax(0,1fr);gap:12px}
 .bw-preview{position:relative;padding:12px;border-radius:22px;background:linear-gradient(170deg,rgba(70,40,130,.95),rgba(20,12,44,.95));border:2px solid var(--ink,#d9b8ff);box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.bw-demo-txt{display:none;position:absolute;left:20px;right:20px;top:18px;text-align:center;font-size:.78rem;padding:4px 8px;border-radius:12px;background:rgba(10,6,28,.72);pointer-events:none}.bw-demo-txt b{color:#ffe27a}
+.bw-hold{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px;-webkit-user-select:none;user-select:none}.bw-hold button{flex:1;min-width:0;padding:7px 8px;border-radius:12px;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);color:#fff;font-weight:900;font-size:.85rem;cursor:pointer;touch-action:none;-webkit-touch-callout:none}.bw-hold button:active{background:var(--ink,#fff);color:#1a0f33}.bw-hold small{width:100%;text-align:center;opacity:.65;font-size:.68rem}
+.bw-card{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .bw-preview canvas{width:100%;height:210px;display:block;border-radius:16px;background:radial-gradient(circle at 50% 70%,rgba(255,255,255,.18),transparent 60%)}
 .bw-preview h2{margin:4px 0 0;font-size:1.6rem;display:flex;align-items:center;gap:8px}.bw-preview h2 small{font-size:.7rem;padding:2px 8px;border-radius:999px;background:var(--ink,#fff);color:#1a0f33}
 .bw-bars{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;margin:8px 0;font-size:.68rem;font-weight:800;align-items:center}
@@ -1157,7 +1198,7 @@ function pickView(r, ctx) {
     let mine = m.brawlIds.includes(ctx.uid) && !r.players[ctx.uid]?.cpu;
     let groups = ROLE_ORDER.map(role => H.map((x, i) => [x, i]).filter(([x]) => x.role === role)).flat();
     ctx.app.innerHTML = `<section class="bw-wrap bw-pickwrap"><header class="bw-head"><div><small class="eyebrow">STAR PARTY · RISSA 3D TUTTI CONTRO TUTTI</small><h1>Arena delle <em>Gemme</em></h1><p>${mine ? 'Scegli il tuo campione: il primo a raccogliere 10 gemme 💎 vince!' : 'I concorrenti stanno scegliendo il campione.'}</p></div><div class="bw-clock"><small>SCELTA</small><b id="bw-ptime">0:15</b><small>SECONDI</small></div></header>
-<div class="bw-pick"><div class="bw-preview" id="bw-prev"><canvas id="bw-pcan"></canvas><div id="bw-pinfo"></div>${mine ? '<button class="bw-confirm" id="bw-ok">✅ CONFERMA</button>' : ''}</div>
+<div class="bw-pick"><div class="bw-preview" id="bw-prev"><canvas id="bw-pcan"></canvas><div class="bw-demo-txt" id="bw-dtxt"></div><div class="bw-hold"><button id="bw-hatk">⚔️ Attacco</button><button id="bw-hsup">⭐ Super</button><small>tieni premuto per l'anteprima</small></div><div id="bw-pinfo"></div>${mine ? '<button class="bw-confirm" id="bw-ok">✅ CONFERMA</button>' : ''}</div>
 <div><div class="bw-grid" id="bw-grid">${groups.map(([x, i]) => `<button class="bw-card" data-h="${i}" style="--ink:${x.color}"><em></em><b>${x.icon}</b><span>${esc(x.name)}</span><small>${ROLE_ICON[x.role]} ${esc(x.roleName.toUpperCase())}</small></button>`).join('')}</div>
 <div class="bw-choices" id="bw-choices"></div></div></div></section>`;
     let root = ctx.app.querySelector('.bw-pickwrap');
@@ -1168,6 +1209,19 @@ function pickView(r, ctx) {
       p.sel = Number(b.dataset.h); sfx('count', .6); pickRefresh(p);
       p.ctx.send({ type: 'brawlPick', key: p.key, hero: p.sel, lock: false }).catch(() => { });
     });
+    // Anteprima tenendo premuto: sui pulsanti Attacco/Super o a lungo su una carta.
+    const demoStart = (sup, h) => { unlockAudio(); p.peek = h; p.demo = { sup, t0: performance.now(), n: -1 }; pickRefresh(p); pickDemoText(p) };
+    const demoStop = () => { clearTimeout(p.holdT); if (!p.demo && p.peek == null) return; p.demo = null; p.peek = null; pickRefresh(p); pickDemoText(p) };
+    for (let [id, sup] of [['#bw-hatk', false], ['#bw-hsup', true]]) {
+      let b = root.querySelector(id);
+      on(b, 'pointerdown', e => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); demoStart(sup, null) });
+      for (let t of ['pointerup', 'pointercancel', 'lostpointercapture']) on(b, t, demoStop);
+      on(b, 'keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) demoStart(sup, null) }); on(b, 'keyup', demoStop); on(b, 'blur', demoStop);
+    }
+    let grid = root.querySelector('#bw-grid');
+    on(grid, 'pointerdown', e => { let b = e.target.closest('[data-h]'); if (!b) return; clearTimeout(p.holdT); let h = Number(b.dataset.h); p.holdT = setTimeout(() => demoStart(false, h), 320) });
+    for (let t of ['pointerup', 'pointercancel', 'pointerleave']) on(grid, t, demoStop);
+    on(root, 'contextmenu', e => { if (e.target.closest('.bw-card,.bw-hold')) e.preventDefault() });
     let ok = root.querySelector('#bw-ok');
     if (ok) on(ok, 'click', () => { if (p.locked) return; unlockAudio(); p.locked = true; sfx('ready'); pickRefresh(p); p.ctx.send({ type: 'brawlPick', key: p.key, hero: p.sel, lock: true }).catch(() => { p.locked = false; pickRefresh(p) }) });
     p.iv = setInterval(() => { if (pick !== p || !root.isConnected) { if (pick === p) disposePick(); return } let left = p.r.mini.pickUntil - p.ctx.now(); let el = root.querySelector('#bw-ptime'); if (el) el.textContent = fmtClock(left) }, 250);
@@ -1180,7 +1234,7 @@ function pickView(r, ctx) {
 }
 function pickRefresh(p) {
   let r = p.r, m = r.mini, ctx = p.ctx, root = p.root;
-  let sel = p.sel >= 0 ? p.sel : heroOf(r, m.brawlIds.find(id => !r.players[id]?.cpu) || m.brawlIds[0]);
+  let sel = p.peek != null ? p.peek : p.sel >= 0 ? p.sel : heroOf(r, m.brawlIds.find(id => !r.players[id]?.cpu) || m.brawlIds[0]);
   root.querySelector('#bw-prev').style.setProperty('--ink', H[sel].color);
   if (p.shown !== sel) { p.shown = sel; root.querySelector('#bw-pinfo').innerHTML = heroInfoHtml(sel); if (p.T) pickModel(p) }
   let who = {}; for (let id of m.brawlIds) { let h = heroOf(r, id); (who[h] = who[h] || []).push(id) }
@@ -1196,11 +1250,22 @@ function pickBuild(p, T) {
   let scene = p.scene = new T.Scene(), cam = p.cam = new T.PerspectiveCamera(32, 1, .1, 50); cam.position.set(0, 1.45, 5.6); cam.lookAt(0, 1.05, 0);
   scene.add(new T.HemisphereLight('#ffffff', '#6a4aa0', 1.6)); let d = new T.DirectionalLight('#fff3dc', 2.2); d.position.set(3, 5, 4); scene.add(d);
   let base = new T.Mesh(new T.CylinderGeometry(1.1, 1.2, .14, 40), new T.MeshToonMaterial({ color: '#4b2f86', gradientMap: toonRamp(T) })); base.position.y = -.07; scene.add(base);
-  pickModel(p);
+  p.base = base; pickModel(p); pickDemoBuild(p, T);
+  let blend = 0, last = 0;
   let loop = ts => {
     if (pick !== p) return; p.raf = requestAnimationFrame(loop);
     let w = can.clientWidth, h = can.clientHeight; if (w && h && (can.width !== Math.round(w * renderer.getPixelRatio()) || can.height !== Math.round(h * renderer.getPixelRatio()))) { renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix() }
-    if (p.model) { let k = ts / 1000; p.model.g.rotation.y = k * .9; p.model.rig.position.y = Math.abs(Math.sin(k * 3)) * .05; p.model.armR.rotation.x = Math.sin(k * 2) * .3 - .2; p.model.armL.rotation.x = -Math.sin(k * 2) * .3; animAccessories(p.model, k) }
+    let dt = Math.min(.05, (ts - (last || ts)) / 1000); last = ts;
+    blend = clamp(blend + (p.demo ? dt : -dt) * 4, 0, 1); let e = blend * blend * (3 - 2 * blend);
+    // In anteprima la telecamera sale e il personaggio guarda a destra: la portata si legge da sinistra a destra.
+    cam.position.set(0, lerp(1.45, 7.4, e), lerp(5.6, 4.3, e)); cam.lookAt(0, lerp(1.05, 0, e), lerp(0, -.1, e)); base.scale.setScalar(lerp(1, .45, e));
+    if (p.model) {
+      let k = ts / 1000, g = p.model.g;
+      if (p.demo) g.rotation.y += angDiff(HPI, g.rotation.y) * Math.min(1, dt * 10); else g.rotation.y += dt * .9;
+      g.scale.setScalar(1.05 * lerp(1, .62, e));
+      p.model.rig.position.y = Math.abs(Math.sin(k * 3)) * .05; p.model.armR.rotation.x = Math.sin(k * 2) * .3 - .2; p.model.armL.rotation.x = -Math.sin(k * 2) * .3; animAccessories(p.model, k);
+    }
+    pickDemoFrame(p, ts, e);
     renderer.render(scene, cam);
   };
   p.raf = requestAnimationFrame(loop);
@@ -1208,6 +1273,67 @@ function pickBuild(p, T) {
 function pickModel(p) {
   if (p.model) p.scene.remove(p.model.g);
   p.model = buildHero(p.T, p.shown, { scale: 1.05, noShadow: true }); p.scene.add(p.model.g);
+}
+// Anteprima di attacco e super: forma sul terreno, portata e colpi animati, in scala ridotta.
+const DEMO_K = 3 / 13;
+function pickDemoText(p) {
+  let el = p.root.querySelector('#bw-dtxt'); if (!el) return;
+  if (!p.demo) { el.style.display = 'none'; return }
+  let x = H[p.shown], sup = p.demo.sup, sh = shapeOf(p.shown, sup), m = n => String(n).replace('.', ',') + ' m';
+  el.style.display = 'block';
+  el.innerHTML = sup ? `<b>⭐ ${esc(x.supName)}</b> · portata ${m(sh.range)}${sh.k === 'spot' ? ' · area ' + m(sh.rad) : ''}` : `<b>⚔️ ${esc(x.atk)}</b> · portata ${m(sh.range)} · danno ${x.dmgShow}${sh.k === 'spot' ? ' · area ' + m(sh.rad) : ''}`;
+}
+function pickDemoBuild(p, T) {
+  const mat = (c, o) => new T.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, side: T.DoubleSide });
+  let g = new T.Group(), dir = new T.Group(); dir.rotation.y = -HPI; g.add(dir); p.scene.add(g); g.visible = false;
+  let flat = (geo, m, parent = dir) => { let o = new T.Mesh(geo, m); o.rotation.x = -HPI; o.renderOrder = 2; parent.add(o); return o };
+  let d = p.dm = { g, dir, T };
+  d.floor = flat(new T.CircleGeometry(1, 48), mat('#1a1040', .55), g); d.floor.position.y = -.005;
+  d.ring = flat(new T.RingGeometry(.965, 1, 72), mat('#ffffff', .9), g); d.ring.position.y = .01;
+  d.line = flat(new T.PlaneGeometry(1, 1).translate(0, .5, 0), mat('#ffffff', .35)); d.line.position.y = .02;
+  d.cone = flat(new T.CircleGeometry(1, 30, HPI - .5, 1), mat('#ffffff', .35)); d.cone.position.y = .02;
+  d.spot = flat(new T.CircleGeometry(1, 40), mat('#ffffff', .3)); d.spot.position.y = .025;
+  d.spotEdge = flat(new T.RingGeometry(.92, 1, 48), mat('#ffffff', .9)); d.spotEdge.position.y = .03;
+  d.balls = Array.from({ length: 12 }, () => { let b = new T.Mesh(new T.SphereGeometry(.07, 12, 8), new T.MeshBasicMaterial({ color: '#ffffff' })); dir.add(b); b.visible = false; return b });
+}
+function pickDemoFrame(p, ts, e) {
+  let d = p.dm; if (!d) return;
+  d.g.visible = e > .02; if (!d.g.visible) return;
+  let demo = p.demo || p.lastDemo; if (p.demo) p.lastDemo = p.demo; if (!demo) return;
+  let h = p.shown, x = H[h], sup = demo.sup, sh = shapeOf(h, sup), K = DEMO_K, R = sh.range * K;
+  let col = sup ? '#ffd23a' : x.accent, ink = new d.T.Color(col);
+  for (let o of [d.line, d.cone, d.spot, d.spotEdge, d.ring]) o.material.color.copy(ink);
+  d.ring.material.color.set(sup ? '#ffd23a' : '#ffffff');
+  d.floor.scale.setScalar((R + (sh.k === 'spot' ? sh.rad * K : 0) + .3) * e);
+  d.ring.scale.setScalar(R * e);
+  d.line.visible = d.cone.visible = d.spot.visible = d.spotEdge.visible = false; d.balls.forEach(b => b.visible = false);
+  let period = sup ? 1.6 : 1.1, t = ((ts - demo.t0) / 1000) % period, n = Math.floor((ts - demo.t0) / 1000 / period), f = t / period;
+  if (n !== demo.n) { demo.n = n; if (p.demo) sfx(sup ? 'super' : HERO_SFX[h], .35); if (p.model) p.model.armR.rotation.x = -1.6 }
+  if (p.model && f < .25) { p.model.armR.rotation.x = -1.6 + f * 4; p.model.rig.position.z = Math.sin(f * 4 * PI) * .08 }
+  const ball = (i, bx, bz, by = .3, s = 1) => { let b = d.balls[i]; b.visible = true; b.position.set(bx, by, bz); b.scale.setScalar(s * 1.4); b.material.color.copy(ink) };
+  // Coordinate locali di "dir": -z = avanti (verso destra sullo schermo).
+  if (sh.k === 'spot') {
+    let dist = Math.min(sh.range, Math.max(1.5, sh.range * .85)) * K, rad = sh.rad * K;
+    d.spot.visible = d.spotEdge.visible = true; d.spot.position.z = d.spotEdge.position.z = -dist; d.spot.scale.setScalar(rad); d.spotEdge.scale.setScalar(rad);
+    d.line.visible = true; d.line.scale.set(.03, dist, 1); d.line.material.opacity = .5;
+    let fl = Math.min(1, f / .55); if (f < .55) ball(0, 0, -dist * fl, .35 + Math.sin(fl * PI) * .9, 1.3);
+    d.spot.material.opacity = f >= .55 ? .65 - (f - .55) * 1.1 : .22;
+  } else if (sh.k === 'cone') {
+    d.cone.visible = true; d.cone.geometry.dispose(); d.cone.geometry = new d.T.CircleGeometry(1, 30, HPI - sh.half, sh.half * 2); d.cone.scale.setScalar(R);
+    d.cone.material.opacity = .2 + Math.max(0, .5 - f) * .9;
+    for (let i = 0; i < 5; i++) { let a = (i - 2) / 2 * sh.half, r = R * Math.min(1, f * 2.2); if (f < .5) ball(i, -dsin(a) * r, -dcos(a) * r, .25, 1.2) }
+  } else if (sh.k === 'ring') {
+    d.spot.visible = true; d.spot.position.z = 0; d.spot.scale.setScalar(R); d.spot.material.opacity = .12;
+    for (let i = 0; i < 12; i++) { let a = i * TAU / 12, r = R * Math.min(1, f * 1.6); if (f < .65) ball(i, dcos(a) * r, dsin(a) * r) }
+  } else {
+    let w = sh.w * K; d.line.visible = true; d.line.scale.set(Math.max(.1, w), R, 1); d.line.material.opacity = .5;
+    let shots = !sup && h === 4 ? 3 : !sup && h === 2 ? 5 : !sup && h === 11 ? 2 : sup && h === 5 ? 5 : 1;
+    for (let i = 0; i < shots; i++) {
+      let delay = !sup && h === 4 ? i * .08 : 0, ff = Math.min(1, Math.max(0, (f - delay) / .5)), ox = 0, ang = 0;
+      if (!sup && h === 11) ox = (i ? 1 : -1) * .07; if ((!sup && h === 2) || (sup && h === 5)) ang = (i - (shots - 1) / 2) * (h === 2 ? .17 : .2);
+      if (ff > 0 && ff < 1) ball(i, ox - Math.sin(ang) * R * ff, -Math.cos(ang) * R * ff, .3, sup && (h === 2 || h === 1 || h === 11) ? 2.2 : 1);
+    }
+  }
 }
 function animAccessories(k, t) {
   k.g.traverse(o => { if (o.userData.spin) o.rotation.z = t * 2; if (o.userData.pulse) o.scale.setScalar(1 + Math.sin(t * 8) * .15) });
@@ -1233,6 +1359,7 @@ function disposeArena() {
 }
 export function brawlDispose() { disposePick(); disposeArena() }
 export function brawlView(r, ctx) {
+  useMap(mapFor(r));
   let m = r.mini;
   if (m.stage === 'brawlPick') { disposeArena(); pickView(r, ctx); return }
   disposePick(); arenaView(r, ctx);
@@ -1241,7 +1368,7 @@ function arenaView(r, ctx) {
   let m = r.mini;
   if (view && view.key === m.brawlKey && view.world.isConnected) { view.r = r; view.ctx = ctx; return }
   disposeArena(); ensureCss();
-  ctx.app.innerHTML = `<section class="bw-wrap"><header class="bw-head"><div><small class="eyebrow">STAR PARTY · RISSA 3D TUTTI CONTRO TUTTI</small><h1>Arena delle <em>Gemme</em></h1><p>Raccogli 10 gemme 💎 dalle due miniere prima degli altri. Se vieni eliminato perdi tutte le gemme che porti!</p></div><div class="bw-clock"><small>TEMPO</small><b id="bw-clock">3:00</b><small id="bw-note">PREPARATI</small></div></header>
+  ctx.app.innerHTML = `<section class="bw-wrap"><header class="bw-head"><div><small class="eyebrow">STAR PARTY · RISSA 3D TUTTI CONTRO TUTTI</small><h1>Arena delle <em>Gemme</em></h1><p>Raccogli 10 gemme 💎 dalle ${MINES.length === 2 ? "due" : "quattro"} miniere prima degli altri. Se vieni eliminato perdi tutte le gemme che porti!</p></div><div class="bw-clock"><small>TEMPO</small><b id="bw-clock">3:00</b><small id="bw-note">PREPARATI</small></div></header>
 <div class="bw-world" id="bw-world">
 <div class="bw-labels" id="bw-labels"></div><div class="bw-nums" id="bw-nums"></div><div class="bw-flash" id="bw-flash"></div>
 <div class="bw-timer" id="bw-timer"><b id="bw-time">3:00</b><small>TEMPO</small></div>
@@ -1773,16 +1900,16 @@ function aimIndicator(v, s, me) {
   let ang = Math.atan2(dir[0], dir[1]);
   v.aimLine.visible = v.aimCone.visible = v.aimSpot.visible = v.aimFill.visible = false;
   v.aimRange.visible = true; v.aimRange.scale.setScalar(range);
-  let point = sup ? isPointSuper(me.h) : isPoint(me.h), cone = !sup && isCone(me.h);
-  if (point) {
-    let d = clamp(dir[2] * range, sup && me.h === 0 ? 1.5 : 1.2, range), rad = sup ? { 0: 2.4, 6: 2.7, 7: 3, 9: 3.2, 10: 3 }[me.h] : me.h === 9 ? 1.7 : 1.5;
+  let sh = shapeOf(me.h, sup);
+  if (sh.k === 'spot') {
+    let d = clamp(dir[2] * range, sup && me.h === 0 ? 1.5 : 1.2, range), rad = sh.rad;
     v.aimSpot.visible = v.aimFill.visible = true; v.aimSpot.position.set(dir[0] * d, 0, dir[1] * d); v.aimFill.position.copy(v.aimSpot.position); v.aimSpot.scale.setScalar(rad); v.aimFill.scale.setScalar(rad);
     v.aimLine.visible = true; v.aimLine.scale.set(.08, d, 1); v.aimLine.rotation.set(-HPI, 0, PI + ang); v.aimLine.position.set(0, 0, 0);
-  } else if (cone) {
-    let half = me.h === 0 ? .6 : .45; v.aimCone.visible = true; v.aimCone.geometry.dispose(); v.aimCone.geometry = new v.T.CircleGeometry(1, 30, HPI - half, half * 2); v.aimCone.scale.setScalar(range); v.aimCone.rotation.set(-HPI, 0, ang + PI);
+  } else if (sh.k === 'cone') {
+    let half = sh.half; v.aimCone.visible = true; v.aimCone.geometry.dispose(); v.aimCone.geometry = new v.T.CircleGeometry(1, 30, HPI - half, half * 2); v.aimCone.scale.setScalar(range); v.aimCone.rotation.set(-HPI, 0, ang + PI);
   } else {
-    let w = sup && me.h === 2 ? 2.6 : sup && me.h === 3 ? .5 : me.h === 2 || (sup && me.h === 5) ? 1.6 : me.h === 11 && !sup ? .8 : sup && (me.h === 1 || me.h === 11) ? 1 : .4;
-    if (sup && me.h === 4) { v.aimSpot.visible = true; v.aimSpot.position.set(0, 0, 0); v.aimSpot.scale.setScalar(range) }
+    let w = sh.w;
+    if (sh.k === 'ring') { v.aimSpot.visible = true; v.aimSpot.position.set(0, 0, 0); v.aimSpot.scale.setScalar(range) }
     else { v.aimLine.visible = true; v.aimLine.scale.set(w, range, 1); v.aimLine.rotation.set(-HPI, 0, PI + ang); v.aimLine.position.set(0, 0, 0) }
   }
 }

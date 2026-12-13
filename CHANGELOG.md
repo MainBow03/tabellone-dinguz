@@ -1,5 +1,10 @@
 # Registro aggiornamenti — Star Party
 
+## 13 dicembre 2026 — Star Kart: Nuvola giustiziera ⛈️
+- Nuovo oggetto **Nuvola giustiziera**: una nuvola temporalesca con gli occhi arrabbiati vola lungo la pista, più veloce dei kart, fino a chi è primo. Gli gira sopra la testa per poco più di un secondo caricandosi di luce, poi scarica un fulmine che lo ribalta (e colpisce anche chi gli sta attaccato).
+- Esce soprattutto a chi è a metà classifica, un po' meno agli ultimi posti e mai al primo. Scudo e stella proteggono dal fulmine.
+- Chi è inseguito vede l'avviso "⛈️ LA NUVOLA GIUSTIZIERA TI INSEGUE!"; la nuvola compare anche sulla minimappa.
+
 ## 13 dicembre 2026 — Star Pogo Rush rifatto da zero 🌀
 
 - Nuova corsa 3D sui pogo, due giri, con tre circuiti estratti a caso: Giardino Molleggiato (siepi, pozzanghere e funghi a molla), Tetti al Tramonto (muretti, catrame e trampolini tra i palazzi) e Ghiacciaio Aurora (notte polare, blocchi di ghiaccio e neve alta).
