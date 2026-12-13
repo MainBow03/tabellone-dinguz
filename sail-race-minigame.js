@@ -191,6 +191,12 @@ const css = `
 .sr-start{position:absolute;inset:0;display:grid;place-items:center;z-index:5;pointer-events:none}
 .sr-start span{font-size:clamp(5rem,16vw,10rem);font-weight:900}
 .sr-labels{position:absolute;inset:0;pointer-events:none;z-index:2}
+.sr-tag{position:absolute;display:flex;flex-direction:column;align-items:center;gap:3px;transform:translate(-50%,-100%)}
+.sr-tag .sr-label{position:static;transform:none}
+.sr-pic{position:relative;width:46px;height:46px;border-radius:50%;overflow:hidden;display:grid;place-items:center;font-size:1.4rem;background:radial-gradient(circle at 35% 30%,#fff,var(--ink,#fff) 75%);border:3px solid var(--ink,#fff);box-shadow:0 0 14px color-mix(in srgb,var(--ink,#fff) 55%,transparent),0 3px 10px rgba(0,0,0,.45)}
+.sr-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center top;background:rgba(255,255,255,.85)}
+.sr-tag.me .sr-pic{width:54px;height:54px;box-shadow:0 0 0 2px #fff,0 0 16px color-mix(in srgb,var(--ink,#fff) 60%,transparent)}
+@media(max-width:560px),(max-height:520px){.sr-pic{width:36px;height:36px;border-width:2px;font-size:1.05rem}.sr-tag.me .sr-pic{width:42px;height:42px}}
 .sr-label{position:absolute;transform:translate(-50%,-100%);padding:3px 10px;border-radius:999px;font-size:.72rem;font-weight:800;white-space:nowrap;color:#fff;background:linear-gradient(180deg,rgba(60,40,140,.85),rgba(24,14,64,.9));border:1px solid color-mix(in srgb,var(--ink,#fff) 70%,transparent);box-shadow:0 0 12px color-mix(in srgb,var(--ink,#fff) 40%,transparent)}
 .sr-arrow{position:absolute;left:50%;top:150px;width:46px;height:46px;margin-left:-23px;z-index:3;pointer-events:none;filter:drop-shadow(0 0 10px #ffd24a)}
 .sr-arrow::before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#fff3b0,#ffb12e);clip-path:polygon(50% 0,100% 60%,68% 60%,68% 100%,32% 100%,32% 60%,0 60%)}
@@ -577,14 +583,23 @@ void main(){
   let me = r.players[v.ctx.uid];
   v.boat = makeBoat(T, v.ctx.color(v.ctx.uid), v.ctx.roster[me?.char]?.icon || '⛵', me?.name || 'Tu');
   scene.add(v.boat.root);
+  // Ritratto del personaggio scelto sopra ogni barca.
+  const tagFor = (id, text, mine) => {
+    let p = r.players[id], ch = v.ctx.roster?.[p?.char], el = document.createElement('div');
+    el.className = 'sr-tag' + (mine ? ' me' : ''); el.style.setProperty('--ink', v.ctx.color(id));
+    let pic = document.createElement('div'); pic.className = 'sr-pic'; pic.textContent = ch?.icon || '⛵';
+    if (ch?.img) { let im = document.createElement('img'); im.alt = ch.name || ''; im.decoding = 'async'; im.referrerPolicy = 'no-referrer'; im.onerror = () => { if (ch.marbleImg && im.src !== ch.marbleImg) im.src = ch.marbleImg; else im.remove() }; im.src = ch.img; pic.append(im) }
+    let label = document.createElement('div'); label.className = 'sr-label'; label.textContent = text;
+    el.append(pic, label); world.querySelector('#sr-labels').append(el); return el;
+  };
+  v.meTag = tagFor(v.ctx.uid, 'Tu', true);
   v.wake = makeWake(T, scene); v.spray = makeSpray(T, scene);
   let lane = 0;
   for (let id of r.mini.sail.ids) {
     if (id === v.ctx.uid) continue;
     let p = r.players[id], b = makeBoat(T, v.ctx.color(id), v.ctx.roster[p?.char]?.icon || '⛵', p?.name || 'Concorrente');
     scene.add(b.root);
-    let label = document.createElement('div'); label.className = 'sr-label'; label.style.setProperty('--ink', v.ctx.color(id)); label.textContent = (p?.cpu && !/^CPU/.test(p?.name || '') ? 'CPU ' : '') + (p?.name || 'Equipaggio');
-    world.querySelector('#sr-labels').append(label);
+    let label = tagFor(id, (p?.cpu && !/^CPU/.test(p?.name || '') ? 'CPU ' : '') + (p?.name || 'Equipaggio'), false);
     v.ghosts.set(id, { boat: b, p: 0, shown: 0, lane: [-9, 9, -18, 18, -27, 27, -36][lane++ % 7], label, wake: makeWake(T, scene, .7) });
   }
 
@@ -1046,9 +1061,10 @@ function frame(v, dt) {
     vec.set(...g.pos).project(cam);
     let dd = Math.hypot(g.pos[0] - cam.position.x, g.pos[2] - cam.position.z);
     let visible = vec.z < 1 && Math.abs(vec.x) < 1.1 && Math.abs(vec.y) < 1.1 && dd < 220;
-    g.label.style.display = visible ? 'block' : 'none';
-    if (visible) { g.label.style.left = (vec.x * .5 + .5) * w + 'px'; g.label.style.top = (-vec.y * .5 + .5) * h + 'px'; g.label.style.opacity = clamp(1.4 - dd / 160, .3, 1) }
+    g.label.style.display = visible ? 'flex' : 'none';
+    if (visible) { g.label.style.left = (vec.x * .5 + .5) * w + 'px'; g.label.style.top = (-vec.y * .5 + .5) * h + 'px'; g.label.style.opacity = clamp(1.4 - dd / 160, .3, 1); g.label.style.zIndex = String(1000 - Math.round(dd)) }
   }
+  if (v.meTag) { vec.set(v.x, by + 3.2, v.z).project(cam); let ok = vec.z < 1 && Math.abs(vec.x) < 1.1 && Math.abs(vec.y) < 1.1; v.meTag.style.display = ok ? 'flex' : 'none'; if (ok) { v.meTag.style.left = (vec.x * .5 + .5) * w + Math.min(90, w * .13) + 'px'; v.meTag.style.top = (-vec.y * .5 + .5) * h + 'px'; v.meTag.style.zIndex = '1001' } }
   // Freccia verso la prossima boa
   let arrow = v.world.querySelector('#sr-arrow'), gate = v.gates[v.next];
   if (arrow) {
