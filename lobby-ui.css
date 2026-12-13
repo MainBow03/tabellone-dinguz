@@ -1,0 +1,111 @@
+/* Lobby stellare · nuova grafica (solo aspetto: markup e azioni invariati). */
+.lobby-v2{--lobby-gold:#ffd77a;--lobby-mint:#7cf3c8;--lobby-sky:#8fd8ff;--lobby-ink:#f6efff;counter-reset:lobbystep;max-width:1280px;margin:0 auto}
+
+/* Testata */
+.lobby-v2 .lobby-hero{position:relative;overflow:hidden;display:flex;justify-content:space-between;align-items:stretch;gap:20px;margin-bottom:20px;padding:22px 24px;border-radius:26px;border:2px solid #b49cff66;background:radial-gradient(circle at 12% 0,#ffd77a2e,transparent 38%),radial-gradient(circle at 92% 110%,#7cf3c833,transparent 42%),linear-gradient(130deg,#4b2f86,#2b1d5d 55%,#1f2a5c);box-shadow:0 8px 0 #160e3a9c,0 22px 40px #0e082f66}
+.lobby-v2 .lobby-hero::before{content:'✦ ★ ✦ ★';position:absolute;right:240px;top:-6px;font-size:76px;letter-spacing:22px;color:#ffffff0c;pointer-events:none;white-space:nowrap}
+.lobby-v2 .lobby-hero-main{position:relative;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.lobby-v2 .lobby-hero h1{margin:2px 0 0;font-size:clamp(2rem,4.4vw,3.3rem);line-height:1}
+.lobby-v2 .lobby-hero p.muted{margin:2px 0 4px;color:#d9ccff}
+.lobby-mode-badge{display:inline-flex;align-items:center;gap:8px;padding:5px 13px 5px 6px;border-radius:99px;background:#ffffff14;border:1px solid #ffffff2e;color:var(--lobby-ink);font-weight:800;font-size:.82rem;letter-spacing:.02em}
+.lobby-mode-badge i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#ffe49b,#f3b24f);font-style:normal;font-size:15px;box-shadow:0 2px 0 #9c6a2a}
+.lobby-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:4px}
+.lobby-chips span{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:12px;background:#140c37a6;border:1px solid #a58bff40;color:#dcd2f8;font-size:.8rem}
+.lobby-chips span i{font-style:normal}
+.lobby-chips span b{color:#fff;font-variant-numeric:tabular-nums}
+.lobby-chips span.ok{border-color:#7cf3c880;background:#0f3b3a99;color:#c9fbe8}
+.lobby-v2 .lobby-ticket{position:relative;flex:none;justify-content:center;min-width:220px;padding:16px 22px;gap:6px;border-radius:20px;border:2px dashed #ffe1a0aa;background:linear-gradient(160deg,#5d3a9e,#38246f);box-shadow:inset 0 0 0 5px #2a1a5a,0 6px 0 #1a1045}
+.lobby-v2 .lobby-ticket::before,.lobby-v2 .lobby-ticket::after{content:'';position:absolute;top:50%;width:20px;height:20px;margin-top:-10px;border-radius:50%;background:#2e1f63}
+.lobby-v2 .lobby-ticket::before{left:-12px}.lobby-v2 .lobby-ticket::after{right:-12px}
+.lobby-v2 .lobby-ticket strong{font-size:clamp(1.5rem,3vw,2.2rem);letter-spacing:.2em;color:var(--lobby-gold);text-shadow:0 3px 0 #6b3f12}
+.lobby-v2 .lobby-ticket small{font-size:.68rem;color:#cdbdf5}
+.lobby-v2 .lobby-ticket button{padding:7px 14px;font-size:.78rem;border-radius:11px}
+
+/* Griglia e passi numerati */
+.lobby-v2 .lobby-grid{grid-template-columns:minmax(0,1.35fr) minmax(300px,.65fr);gap:20px;align-items:start}
+.lobby-v2 .lobby-main{display:grid;gap:16px;min-width:0}
+.lobby-v2 .lobby-main>.panel{margin:0}
+.lobby-v2 .lobby-main>.panel>.section-kicker{display:flex;align-items:center;gap:9px}
+.lobby-v2 .lobby-main>.panel>.section-kicker::before{counter-increment:lobbystep;content:counter(lobbystep);display:grid;place-items:center;width:24px;height:24px;border-radius:8px;background:linear-gradient(135deg,#7cf3c8,#45b8d8);color:#16123b;font-size:.75rem;letter-spacing:0;box-shadow:0 2px 0 #1f6c7c}
+.lobby-v2 .panel h2{margin-top:4px}
+
+/* Colonna partecipanti */
+.lobby-v2 .participants{position:sticky;top:12px;padding:20px;border-color:#c3a8ff88;background:radial-gradient(circle at 100% 0,#7cf3c81f,transparent 40%),linear-gradient(160deg,#47327c,#271b55)}
+.lobby-party-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.lobby-party-head h2{margin:4px 0 12px}
+.lobby-ready-ring{--p:0;flex:none;display:grid;place-content:center;justify-items:center;width:70px;height:70px;border-radius:50%;background:radial-gradient(closest-side,#2a1d5c 76%,transparent 78%),conic-gradient(var(--lobby-mint) calc(var(--p)*1%),#ffffff1f 0);line-height:1.05}
+.lobby-ready-ring b{font-size:1rem;color:#fff;font-variant-numeric:tabular-nums}
+.lobby-ready-ring small{font-size:.58rem;color:#bfeedd;text-transform:uppercase;letter-spacing:.1em}
+.lobby-party-list{display:grid;gap:8px}
+.lobby-v2 .participant{position:relative;margin:0;padding:9px 10px 9px 9px;gap:11px;border:1px solid #ffffff14;border-left:4px solid var(--player);border-radius:15px;background:linear-gradient(95deg,color-mix(in srgb,var(--player) 22%,#2b1e5c),#2a1f55 70%);box-shadow:0 3px 0 #160e3a80;animation:lobbyIn .35s ease both}
+.lobby-v2 .participant-me{box-shadow:0 0 0 2px #ffe3a2aa,0 3px 0 #160e3a80}
+.lobby-v2 .participant .avatar{width:50px;height:50px;border-radius:14px;border:2px solid color-mix(in srgb,var(--player) 70%,#fff)}
+.lobby-v2 .participant strong{font-size:.95rem}
+.lobby-v2 .participant strong em{font-style:normal;color:var(--lobby-gold);font-size:.75rem}
+.lobby-v2 .participant small{margin-top:2px;color:#cbbdf0}
+.participant-seat{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:7px;background:#ffffff14;color:#cfc2f5;font-size:.7rem;font-weight:900;font-variant-numeric:tabular-nums}
+.lobby-tag{flex:none;padding:4px 8px;border-radius:8px;font-size:.62rem;font-weight:900;letter-spacing:.08em}
+.lobby-tag-host{background:linear-gradient(135deg,#ffe49b,#f0ae4a);color:#4b2a07}
+.lobby-tag-cpu{background:#8fd8ff26;color:#a9e3ff;border:1px solid #8fd8ff55}
+.lobby-tag-ready{background:#7cf3c826;color:#9ff7d6;border:1px solid #7cf3c866}
+.lobby-tag-wait{background:#ff9fb626;color:#ffc0cf;border:1px solid #ff9fb655}
+.lobby-v2 .participant .ready-dot{margin:0 4px 0 0}
+.lobby-v2 .participant button.ghost{width:32px;height:32px;padding:0;border-radius:10px;flex:none}
+.lobby-v2 .empty-slot{display:flex;align-items:center;gap:11px;margin:0;padding:10px;border:2px dashed #ffffff22;border-radius:15px;color:#b6a6e6;font-size:.8rem;background:#ffffff06}
+.lobby-actions{display:grid;gap:9px;margin-top:14px;padding-top:14px;border-top:1px solid #ffffff17}
+.lobby-v2 .cpu-add{margin:0}
+.lobby-v2 .cpu-add select{flex:1;min-width:0}
+.lobby-v2 .lobby-actions .wide{margin:0;padding:15px;font-size:1.02rem}
+.lobby-v2 .lobby-actions small{text-align:center}
+@keyframes lobbyIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* Partita libera: schede minigioco più compatte e leggibili */
+.lobby-v2 .free-games{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.lobby-v2 .free-game{position:relative;display:grid;grid-template-columns:42px minmax(0,1fr);grid-template-rows:auto auto;align-items:center;column-gap:10px;row-gap:1px;padding:10px 12px;text-align:left;border-radius:14px;background:linear-gradient(140deg,#3d2f72,#2c2259)}
+.lobby-v2 .free-game span{grid-row:1/3;display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:#ffffff12;font-size:26px}
+.lobby-v2 .free-game strong{font-size:.82rem;line-height:1.15}
+.lobby-v2 .free-game small{font-size:.58rem;line-height:1.2;letter-spacing:.03em}
+.lobby-v2 .free-game:not(:disabled):hover{transform:translateY(-2px);border-color:#d7c6ff}
+.lobby-v2 .free-game.selected{border:2px solid var(--lobby-gold);background:linear-gradient(140deg,#7a55c9,#5a3c9f);box-shadow:0 0 0 3px #ffd77a33,0 6px 18px #ffd77a33}
+.lobby-v2 .free-game.selected::after{content:'✓';position:absolute;top:-7px;right:-7px;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--lobby-gold);color:#3b2406;font-weight:900;font-size:.75rem;box-shadow:0 2px 0 #9c6a2a}
+.lobby-v2 .free-picker{margin:0}
+
+/* Tablet e telefono: i partecipanti (e il pulsante di avvio) salgono in cima */
+@media(max-width:900px){
+  .lobby-v2 .lobby-grid{grid-template-columns:1fr}
+  .lobby-v2 .participants{position:static;order:-1}
+  .lobby-v2 .lobby-party-list{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+  .lobby-v2 .lobby-hero::before{display:none}
+}
+@media(max-width:600px){
+  .lobby-v2 .lobby-hero{flex-direction:column;padding:16px;gap:14px;border-radius:20px}
+  .lobby-v2 .lobby-ticket{flex-direction:row;flex-wrap:wrap;justify-content:space-between;min-width:0;padding:10px 16px}
+  .lobby-v2 .lobby-ticket strong{font-size:1.35rem}
+  .lobby-v2 .lobby-ticket small{display:none}
+  .lobby-chips span{padding:6px 9px;font-size:.74rem}
+  .lobby-v2 .participants{padding:14px}
+  .lobby-v2 .lobby-party-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .lobby-v2 .lobby-party-list .participant{grid-column:1/-1}
+  .lobby-v2 .participant{padding:7px 8px}
+  .lobby-v2 .participant .avatar{width:42px;height:42px}
+  .lobby-v2 .empty-slot{padding:6px 8px;font-size:.72rem}
+  .lobby-ready-ring{width:58px;height:58px}
+  .lobby-v2 .free-games{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .lobby-v2 .free-game{grid-template-columns:34px minmax(0,1fr);column-gap:8px;padding:8px}
+  .lobby-v2 .free-game span{width:34px;height:34px;font-size:21px;border-radius:10px}
+  .lobby-v2 .free-game strong{font-size:.74rem}
+  .lobby-v2 .free-game small{font-size:.52rem}
+}
+/* Telefono in orizzontale: testata compatta */
+@media(pointer:coarse) and (orientation:landscape) and (max-height:700px){
+  .lobby-v2 .lobby-hero{padding:12px 16px;margin-bottom:12px}
+  .lobby-v2 .lobby-hero h1{font-size:1.7rem}
+  .lobby-v2 .lobby-hero .eyebrow,.lobby-v2 .lobby-hero p.muted,.lobby-v2 .lobby-ticket small{display:none}
+  .lobby-v2 .lobby-hero-main{gap:7px}
+  .lobby-v2 .lobby-ticket{align-self:center;min-width:170px;padding:10px 16px}
+  .lobby-v2 .lobby-ticket strong{font-size:1.35rem}
+  .lobby-chips span{padding:5px 9px;font-size:.72rem}
+  .lobby-v2 .lobby-party-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .lobby-v2 .free-games{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:reduce){.lobby-v2 .participant{animation:none}}
