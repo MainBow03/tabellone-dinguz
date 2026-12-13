@@ -257,7 +257,7 @@ const marika={
 const bedroom={
  clear:'#160806',sky:'#ffb48a',groundLight:'#3a1208',hemi:.85,sun:'#ffd6b0',sunI:2.6,rim:'#ff6a2a',rimI:.9,tileH:1.45,tileR:2.5,tileBase:'#2a2024',post:{strength:.7,warm:.15,sat:1.1},
  path:{style:'cobble',main:'#7a6d74',alt:'#8a6f86',edge:'#2a2024',width:40,border:5,arrow:'#ffc27a',arrowGlow:.9,arrowGap:56},
- water:{lava:true,level:-.35,emissive:'#ff4a12',ei:.3},
+ water:{lava:true,level:-.35,emissive:'#ff4a12',ei:.16},
  shop:{stripeA:'#ff6a2a',stripeB:'#ffe2b0',wall:'#f1e2d6',sign:'#3a1410',base:'#6a5050'},
  pits:[[900,90],[480,290],[1090,280],[1320,390],[480,470],[900,550],[650,660],[1150,660],[900,890],[700,170],[1290,580]],
  land(px,py,d){let s=ell(px,py,885,455,650,440)+(N(px,py,80)-.5)*40;if(d<50)s=Math.min(s,d-50);return s},
