@@ -1,5 +1,10 @@
 # Registro aggiornamenti — Star Party
 
+## 13 dicembre 2026 — Star Kart: due circuiti nuovi 🛝🏔️
+- **Baia Tropicale** resta com'è, ma la tribuna è stata girata: prima metà dei posti finiva sopra la pista, ora il pubblico è tutto fuori.
+- **Parco Giochi 🛝** (nuovo, al posto del Vulcano): prato con alberi, siepi, aiuole e panchine; lungo la pista scivoli, altalene e dondoli che si muovono, giostre che girano, cavallini a molla, sabbiere, cupole per arrampicarsi, fontane e palloncini. Due archi arcobaleno scavalcano la pista.
+- **Picco di Cristallo 🏔️** (nuovo, al posto della Vetta Ghiacciata): montagna di notte con l'aurora boreale e il cielo stellato, tracciato diverso con un grande tornante, una galleria illuminata scavata nella roccia, pareti innevate, pini, cristalli luminosi, baite con le finestre accese, lampioni e una seggiovia in movimento.
+
 ## 13 dicembre 2026 — Tronchi Rotanti: modalità spettatore 👁️
 - Quando tagli il traguardo compare in basso la barra **SPETTATORE**: toccandola scegli quale concorrente guardare e vedi la gara con la sua stessa visuale (solo guardando).
 - Posizione, zona e percentuale in alto diventano quelle del concorrente osservato; joystick e pulsanti spariscono.
