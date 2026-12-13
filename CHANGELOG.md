@@ -1,5 +1,14 @@
 # Registro aggiornamenti — Star Party
 
+## 13 dicembre 2026 — La Scalinata del Destino rifatta da zero ⛰️
+
+- Grafica nuova: tempio al tramonto con scalinata in prospettiva, tappeti colorati per ogni corsia, lanterne che tremolano, portale dorato in vetta, lucciole e nuvole. I personaggi usano i PNG del roster.
+- Carte numero grandi (tasti 1–5 su PC), il numero scelto resta evidenziato. Allo svelamento le carte si girano: verde se unico (+gradini), rossa se doppio.
+- Salita gradino per gradino con saltelli e scintille; classifica sempre visibile con avanzamento.
+- Chi arriva in vetta conquista la posizione e la partita continua finché arriva anche il penultimo: poi schermata **CONCLUSIONE** e classifica finale.
+- CPU un po' più furbe (puntano alla vetta, evitano i numeri appena affollati) ma battibili.
+- Layout adattato a iPhone in verticale e in orizzontale.
+
 ## 13 dicembre 2026 — Star Kart rifatto da zero 🏎️
 
 - Nuovo modulo `star-kart.js`: grafica, guida, oggetti e CPU riscritti completamente.
