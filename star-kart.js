@@ -37,14 +37,14 @@ const CIRCUITS = [
     boxes: [.12, .37, .62, .85], pads: [.055, .3, .53, .78], ramps: [.69]
   },
   {
-    id: 'vulcano', name: 'Vulcano Ardente', icon: '🌋', sub: 'Curve strette tra fiumi di lava',
-    pts: [[0, 0], [80, 0], [140, -26], [198, -10], [222, 44], [196, 94], [150, 102], [130, 140], [158, 186], [130, 230], [64, 236], [22, 198], [-20, 150], [-80, 150], [-120, 110], [-108, 52], [-60, 22]],
-    boxes: [.1, .34, .58, .83], pads: [.04, .27, .47, .72], ramps: [.4]
+    id: 'parco', name: 'Parco Giochi', icon: '🛝', sub: 'Scivoli, altalene e giostre',
+    pts: [[0, 0], [64, 0], [118, -11], [161, -43], [214, -32], [235, 11], [214, 54], [161, 64], [128, 96], [139, 150], [107, 193], [43, 203], [0, 171], [-32, 128], [-86, 118], [-118, 75], [-96, 32], [-53, 11]],
+    boxes: [.07, .27, .55, .88], pads: [.03, .2, .6, .94], ramps: [.66]
   },
   {
-    id: 'ghiaccio', name: 'Vetta Ghiacciata', icon: '🏔️', sub: 'Pini innevati e lago ghiacciato',
-    pts: [[0, 0], [92, 12], [160, -14], [226, 10], [250, 72], [216, 124], [160, 120], [112, 150], [96, 206], [40, 232], [-26, 214], [-58, 160], [-44, 114], [-86, 68], [-112, 22], [-70, -8]],
-    boxes: [.1, .33, .6, .84], pads: [.05, .25, .48, .74], ramps: [.92]
+    id: 'montagna', name: 'Picco di Cristallo', icon: '🏔️', sub: 'Tornanti nella notte, galleria e aurora',
+    pts: [[0, 0], [79, 0], [141, -9], [176, 26], [158, 62], [106, 70], [62, 88], [62, 123], [106, 141], [167, 150], [194, 194], [158, 229], [88, 233], [18, 220], [-35, 185], [-53, 132], [-88, 97], [-97, 53], [-62, 13]],
+    boxes: [.08, .26, .45, .66], pads: [.03, .57, .7, .95], ramps: [.39], tunnel: [.58, .71]
   }
 ];
 const tracks = new Map();
@@ -734,15 +734,15 @@ const THEMES = {
     hemi: ['#e3f3ff', '#c9ad7c', 1.25], sunC: '#fff0d4', sunI: 2.7, ground: ['#ecd59d', ['#f6e3b2', '#dcc287', '#e9cf93']], infield: ['#6cbf55', ['#7fd164', '#5aa847', '#8bd66e']],
     shoulder: ['#e7d09a', ['#f3dfaa', '#d9bf84']], wall: ['#ff7a3d', '#ffffff', '#1d4f8f'], kerb: ['#ff3d4d', '#ffffff'], road: '#666d78', line: '#ffffff', sea: 'water', accent: ['#ff5a7a', '#ffd04a', '#2fb7ff', '#7dff8a']
   },
-  vulcano: {
-    top: [.1, .03, .08], mid: [.5, .14, .1], hor: [1, .5, .22], sun: [.5, .22, -.6], cloud: .7, cloudTint: [.35, .2, .2], fog: '#5d2f2a', fogN: 110, fogF: 520,
-    hemi: ['#ffb08a', '#3a1f1f', 1.05], sunC: '#ffb47a', sunI: 2.2, ground: ['#3a3333', ['#463d3c', '#2d2727', '#53302a']], infield: ['#2f2a2a', ['#3b3332', '#262121', '#5a2a1d']],
-    shoulder: ['#4a3d38', ['#56463f', '#3a302c']], wall: ['#2a2a33', '#ffae1f', '#ff4d1f'], kerb: ['#ffae1f', '#1d1d22'], road: '#5a5450', line: '#ffc23a', sea: 'lava', accent: ['#ff4d1f', '#ffae1f', '#ffd36b', '#ff7a5a']
+  parco: {
+    top: [.2, .5, .92], mid: [.55, .8, .98], hor: [1, .95, .82], sun: [-.3, .55, .5], cloud: .8, cloudTint: [1, 1, 1], fog: '#d4ecf7', fogN: 150, fogF: 620,
+    hemi: ['#eaf6ff', '#7fae5a', 1.3], sunC: '#fff3d6', sunI: 2.6, ground: ['#62b34c', ['#6fc257', '#58a443', '#7acb60']], infield: ['#74c45a', ['#82d067', '#66b64f', '#8bd66e']],
+    shoulder: ['#ddd2b8', ['#e8dec6', '#cfc2a4']], wall: ['#ffd04a', '#ffffff', '#2f7dff'], kerb: ['#2f7dff', '#ffd04a'], road: '#676c78', line: '#ffffff', sea: 'flat', accent: ['#ff5a7a', '#ffd04a', '#2fb7ff', '#7dff8a']
   },
-  ghiaccio: {
-    top: [.26, .47, .86], mid: [.66, .83, .98], hor: [.94, .97, 1], sun: [.35, .5, .55], cloud: .75, cloudTint: [1, 1, 1], fog: '#e3f0fb', fogN: 140, fogF: 600,
-    hemi: ['#eef8ff', '#9fb6cc', 1.4], sunC: '#ffffff', sunI: 2.4, ground: ['#f3f7fd', ['#ffffff', '#e3ecf7', '#f8fbff']], infield: ['#cfeaff', ['#e3f4ff', '#b7dcf7', '#d6eeff']],
-    shoulder: ['#eef4fb', ['#ffffff', '#dde8f4']], wall: ['#2f6dff', '#ffffff', '#ff4d6d'], kerb: ['#2f6dff', '#ffffff'], road: '#59637a', line: '#ffffff', sea: 'snow', accent: ['#2f6dff', '#ff4d6d', '#ffd04a', '#7de3ff']
+  montagna: {
+    top: [.01, .015, .06], mid: [.03, .07, .2], hor: [.18, .26, .5], sun: [.35, .5, -.6], cloud: .3, cloudTint: [.4, .45, .6], night: 1, fog: '#16233f', fogN: 120, fogF: 540,
+    hemi: ['#a8c2ff', '#2a3550', 1.15], sunC: '#d6e4ff', sunI: 1.9, ground: ['#e3ecf9', ['#ffffff', '#d3dff0', '#edf3ff']], infield: ['#8fcdf0', ['#a4dcf7', '#7cbfe6', '#b8e6ff']],
+    shoulder: ['#e8eff9', ['#ffffff', '#d6e2f1']], wall: ['#1b2a4a', '#7de3ff', '#b06bff'], kerb: ['#7de3ff', '#ffffff'], road: '#4c5468', line: '#cfeeff', sea: 'flat', accent: ['#7de3ff', '#b06bff', '#5aff9a', '#ffffff']
   }
 };
 function canvasTex(T, w, h, draw, rx = 1, ry = 1) {
@@ -769,14 +769,14 @@ function makeTextures(T, th, id) {
   tx.ground = canvasTex(T, 512, 512, (g, w, h) => {
     speckle(g, w, h, th.ground[0], th.ground[1], 9000, 5);
     if (id === 'baia') { g.strokeStyle = 'rgba(180,150,90,.25)'; g.lineWidth = 3; for (let i = 0; i < 26; i++) { let y = rnd() * h; g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= w; x += 16)g.lineTo(x, y + Math.sin(x / 40 + i) * 5); g.stroke() } }
-    if (id === 'vulcano') { g.strokeStyle = 'rgba(255,110,30,.55)'; g.lineWidth = 2; g.shadowColor = '#ff6a1a'; g.shadowBlur = 8; for (let i = 0; i < 18; i++) { let x = rnd() * w, y = rnd() * h; g.beginPath(); g.moveTo(x, y); for (let j = 0; j < 6; j++) { x += (rnd() - .5) * 60; y += (rnd() - .5) * 60; g.lineTo(x, y) } g.stroke() } g.shadowBlur = 0 }
-    if (id === 'ghiaccio') { for (let i = 0; i < 300; i++) { g.fillStyle = 'rgba(160,200,240,' + (rnd() * .4) + ')'; g.beginPath(); g.arc(rnd() * w, rnd() * h, rnd() * 9, 0, 7); g.fill() } }
+    if (id === 'parco') { for (let i = 0; i < 1400; i++) { g.strokeStyle = ['#4f9a3c', '#9be07a', '#3f8a32'][i % 3]; g.globalAlpha = .5; let x = rnd() * w, y = rnd() * h; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rnd() - .5) * 4, y - 5 - rnd() * 6); g.stroke() } g.globalAlpha = 1; for (let i = 0; i < 70; i++) { g.fillStyle = ['#ffffff', '#ffd04a', '#ff7ab0', '#b48bff'][i % 4]; g.beginPath(); g.arc(rnd() * w, rnd() * h, 2 + rnd() * 2, 0, 7); g.fill() } }
+    if (id === 'montagna') { for (let i = 0; i < 300; i++) { g.fillStyle = 'rgba(150,180,230,' + (rnd() * .35) + ')'; g.beginPath(); g.arc(rnd() * w, rnd() * h, rnd() * 9, 0, 7); g.fill() } }
   }, 90, 90);
   tx.infield = canvasTex(T, 512, 512, (g, w, h) => {
     speckle(g, w, h, th.infield[0], th.infield[1], 12000, 4);
     if (id === 'baia') { for (let i = 0; i < 900; i++) { g.strokeStyle = ['#4f9a3c', '#9be07a', '#6cbf55'][i % 3]; g.globalAlpha = .6; let x = rnd() * w, y = rnd() * h; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rnd() - .5) * 4, y - 6 - rnd() * 6); g.stroke() } g.globalAlpha = 1 }
-    if (id === 'vulcano') { for (let i = 0; i < 26; i++) { let x = rnd() * w, y = rnd() * h, r = 6 + rnd() * 22, grd = g.createRadialGradient(x, y, 0, x, y, r); grd.addColorStop(0, 'rgba(255,170,40,.9)'); grd.addColorStop(.5, 'rgba(255,70,10,.5)'); grd.addColorStop(1, 'rgba(255,40,0,0)'); g.fillStyle = grd; g.fillRect(x - r, y - r, r * 2, r * 2) } }
-    if (id === 'ghiaccio') { g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1.5; for (let i = 0; i < 40; i++) { let x = rnd() * w, y = rnd() * h; g.beginPath(); g.moveTo(x, y); for (let j = 0; j < 4; j++) { x += (rnd() - .5) * 70; y += (rnd() - .5) * 70; g.lineTo(x, y) } g.stroke() } }
+    if (id === 'parco') { g.fillStyle = 'rgba(255,255,255,.07)'; for (let i = 0; i < 8; i += 2) g.fillRect(i * w / 8, 0, w / 8, h) }
+    if (id === 'montagna') { g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1.5; for (let i = 0; i < 40; i++) { let x = rnd() * w, y = rnd() * h; g.beginPath(); g.moveTo(x, y); for (let j = 0; j < 4; j++) { x += (rnd() - .5) * 70; y += (rnd() - .5) * 70; g.lineTo(x, y) } g.stroke() } }
   }, 40, 40);
   tx.shoulder = canvasTex(T, 128, 128, (g, w, h) => speckle(g, w, h, th.shoulder[0], th.shoulder[1], 2000, 4), 1, 1);
   tx.wall = canvasTex(T, 1024, 64, (g, w, h) => {
@@ -834,11 +834,14 @@ function build(v, T) {
   scene.add(sun, sun.target);
   // Cielo
   v.sky = new T.Mesh(new T.SphereGeometry(1500, 32, 16), new T.ShaderMaterial({
-    side: T.BackSide, depthWrite: false, fog: false, uniforms: { sun: { value: sd }, time: { value: 0 }, cTop: { value: new T.Vector3(...th.top) }, cMid: { value: new T.Vector3(...th.mid) }, cHor: { value: new T.Vector3(...th.hor) }, cCloud: { value: new T.Vector3(...th.cloudTint) }, amount: { value: th.cloud } },
+    side: T.BackSide, depthWrite: false, fog: false, uniforms: { sun: { value: sd }, time: { value: 0 }, cTop: { value: new T.Vector3(...th.top) }, cMid: { value: new T.Vector3(...th.mid) }, cHor: { value: new T.Vector3(...th.hor) }, cCloud: { value: new T.Vector3(...th.cloudTint) }, amount: { value: th.cloud }, night: { value: th.night || 0 } },
     vertexShader: 'varying vec3 vP;void main(){vP=normalize(position);vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p.xyww;}',
-    fragmentShader: `varying vec3 vP;uniform vec3 sun,cTop,cMid,cHor,cCloud;uniform float time,amount;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n(p);p*=2.02;a*=.5;}return s;}
+    fragmentShader: `varying vec3 vP;uniform vec3 sun,cTop,cMid,cHor,cCloud;uniform float time,amount,night;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n(p);p*=2.02;a*=.5;}return s;}
 void main(){float y=vP.y;vec3 c=mix(cHor,cMid,smoothstep(-.02,.22,y));c=mix(c,cTop,smoothstep(.2,.8,y));float sd=max(dot(vP,sun),0.);c+=cHor*pow(sd,5.)*.35+vec3(1.,.96,.85)*pow(sd,600.)*3.;
 if(y>0.){vec2 uv=vP.xz/(y+.12)*1.3+vec2(time*.01,0.);float cl=smoothstep(.5,.85,fbm(uv))*amount;float sh=smoothstep(.5,.95,fbm(uv+vec2(.06,.03)));vec3 cc=mix(cCloud,cCloud*.72,sh*.7);c=mix(c,cc,cl*smoothstep(0.,.14,y));}
+if(night>.5&&y>0.){vec2 sp=vP.xz/(y+.35)*260.;float st=step(.9965,h(floor(sp)))*smoothstep(.05,.3,y);c+=vec3(st)*(.6+.4*sin(time*3.+h(floor(sp))*40.));
+float ax=vP.x*3.+vP.z*1.2;float band=smoothstep(.08,.22,y)*smoothstep(.75,.3,y);float cur=n(vec2(ax*1.5+time*.05,time*.1))*n(vec2(ax*6.,y*3.-time*.2));float rib=pow(max(0.,sin(ax*2.+n(vec2(ax,time*.07))*5.)),3.);
+c+=mix(vec3(.1,1.,.55),vec3(.6,.25,1.),smoothstep(.15,.5,y))*band*(rib*.9+cur*.6)*.75;}
 if(y<0.)c=cHor*.85;gl_FragColor=vec4(pow(c,vec3(2.2)),1.);}`
   }));
   v.sky.frustumCulled = false; v.sky.renderOrder = -10; scene.add(v.sky);
@@ -848,8 +851,8 @@ if(y<0.)c=cHor*.85;gl_FragColor=vec4(pow(c,vec3(2.2)),1.);}`
   for (let i = 0; i < TR.N; i++) { minX = Math.min(minX, TR.px[i]); maxX = Math.max(maxX, TR.px[i]); minZ = Math.min(minZ, TR.pz[i]); maxZ = Math.max(maxZ, TR.pz[i]) }
   let cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2, rad = Math.max(maxX - minX, maxZ - minZ) / 2;
   v.center = { x: cx, z: cz, r: rad };
-  const groundMat = M('ground', { map: tx.ground, roughness: id === 'ghiaccio' ? .65 : .95 });
-  if (th.sea === 'snow') { let gr = add(new T.PlaneGeometry(3200, 3200), groundMat, cx, -.02, cz, scene, false); gr.rotation.x = -Math.PI / 2; tx.ground.repeat.set(180, 180) }
+  const groundMat = M('ground', { map: tx.ground, roughness: id === 'montagna' ? .65 : .95 });
+  if (th.sea === 'flat') { let gr = add(new T.PlaneGeometry(3200, 3200), groundMat, cx, -.02, cz, scene, false); gr.rotation.x = -Math.PI / 2; tx.ground.repeat.set(180, 180) }
   else {
     let isl = add(new T.CircleGeometry(rad + 95, 96), groundMat, cx, -.02, cz, scene, false); isl.rotation.x = -Math.PI / 2; tx.ground.repeat.set(30, 30);
     // bordo dell'isola che scende verso il mare
@@ -867,7 +870,7 @@ gl_FragColor=vec4(c,1.);\n#include <fog_fragment>\n}`
   }
   // Prato / lago all'interno del circuito
   let shape = new T.Shape(); for (let i = 0; i < TR.N; i += 3) { let p = kartWorld(TR, i * TR.step, 0); i ? shape.lineTo(p.x, -p.z) : shape.moveTo(p.x, -p.z) }
-  let inf = add(new T.ShapeGeometry(shape, 2), M('infield', { map: tx.infield, roughness: id === 'ghiaccio' ? .18 : .95, metalness: id === 'ghiaccio' ? .15 : 0 }), 0, .005, 0, scene, false);
+  let inf = add(new T.ShapeGeometry(shape, 2), M('infield', { map: tx.infield, roughness: id === 'montagna' ? .12 : .95, metalness: id === 'montagna' ? .25 : 0 }), 0, .005, 0, scene, false);
   inf.rotation.x = -Math.PI / 2; let uv = inf.geometry.attributes.uv, pos = inf.geometry.attributes.position; for (let i = 0; i < uv.count; i++)uv.setXY(i, pos.getX(i) / 24, pos.getY(i) / 24); tx.infield.repeat.set(1, 1);
 
   // ---------------- Pista ----------------
@@ -922,7 +925,7 @@ gl_FragColor=vec4(c,1.);\n#include <fog_fragment>\n}`
   instanced(new T.CylinderGeometry(.07, .09, 5.4, 6), M('pole', { color: '#e8e8f0', metalness: .5, roughness: .3 }), flagPts, (d, p) => d.position.set(p.x, 2.7, p.z));
   v.flags = flagPts.map((p, i) => { let f = add(new T.PlaneGeometry(1.8, 1.1, 6, 1), new T.MeshStandardMaterial({ color: th.accent[i % th.accent.length], side: T.DoubleSide, roughness: .7 }), p.x, 4.75, p.z, scene, false); f.rotation.y = Math.atan2(-p.tx, -p.tz) + Math.PI / 2; f.geometry.translate(.9, 0, 0); f.userData.base = f.geometry.attributes.position.array.slice(); return f });
   // Tribuna con il pubblico vicino al via
-  let gs = kartWorld(TR, 30, -(WALL + 9)), gyaw = Math.atan2(-gs.tx, -gs.tz), stand = new T.Group(); stand.position.set(gs.x, 0, gs.z); stand.rotation.y = gyaw; scene.add(stand);
+  let gs = kartWorld(TR, 30, -(WALL + 2.6)), gyaw = Math.atan2(-gs.tz, gs.tx), stand = new T.Group(); stand.position.set(gs.x, 0, gs.z); stand.rotation.y = gyaw; scene.add(stand);
   for (let i = 0; i < 5; i++) add(new T.BoxGeometry(44, .7, 2.2), M('tier', { color: i % 2 ? '#d8dbe6' : '#b9bdcc' }), 0, .35 + i * .75, -i * 2.2 - 2, stand).scale.y = 1 + i * 0;
   add(new T.BoxGeometry(46, .4, 14), M('roof', { color: th.wall[2], roughness: .5 }), 0, 8.2, -6, stand);
   for (let sg of [-1, 1]) add(new T.BoxGeometry(.4, 8, .4), M('pole', {}), sg * 22.5, 4, 0, stand);
@@ -934,13 +937,13 @@ gl_FragColor=vec4(c,1.);\n#include <fog_fragment>\n}`
   let tires = []; for (let i = 0; i < TR.N; i += 9) { let kk = TR.k[i]; if (Math.abs(kk) > .028) { let p = kartWorld(TR, i * TR.step, -Math.sign(kk) * (WALL + 1.4)); for (let h = 0; h < 3; h++)tires.push({ x: p.x, z: p.z, y: .25 + h * .42 }) } }
   instanced(new T.TorusGeometry(.42, .2, 8, 16), M('tire', { color: '#1c1d22', roughness: .9 }), tires, (d, p, i) => { d.position.set(p.x, p.y, p.z); d.rotation.x = Math.PI / 2; d.rotation.z = i });
   // Montagne lontane
-  let mts = [], lowH = id === 'baia'; for (let i = 0; i < 26; i++) { let a = i / 26 * Math.PI * 2 + rnd() * .2, d = rad + (th.sea === 'snow' ? 260 : 420) + rnd() * 200; mts.push({ x: cx + Math.cos(a) * d, z: cz + Math.sin(a) * d, h: lowH ? 30 + rnd() * 60 : 70 + rnd() * 120, r: lowH ? 70 + rnd() * 60 : 80 + rnd() * 70 }) }
-  let mtCol = { baia: '#3f8f4f', vulcano: '#2b2224', ghiaccio: '#8fa6c4' }[id];
+  let mts = [], lowH = id === 'baia'; for (let i = 0; i < 26; i++) { let a = i / 26 * Math.PI * 2 + rnd() * .2, d = rad + (id === 'montagna' ? 150 : id === 'parco' ? 380 : 420) + rnd() * (id === 'montagna' ? 120 : 200); mts.push({ x: cx + Math.cos(a) * d, z: cz + Math.sin(a) * d, h: lowH ? 30 + rnd() * 60 : id === 'montagna' ? 120 + rnd() * 160 : 40 + rnd() * 50, r: lowH ? 70 + rnd() * 60 : id === 'montagna' ? 70 + rnd() * 60 : 110 + rnd() * 70 }) }
+  let mtCol = { baia: '#3f8f4f', parco: '#5d9a5a', montagna: '#41506e' }[id];
   instanced(new T.ConeGeometry(1, 1, 7), M('mt', { color: mtCol, roughness: 1, flatShading: true }), mts, (d, p) => { d.position.set(p.x, p.h / 2 - 4, p.z); d.scale.set(p.r, p.h, p.r) }, false);
-  if (id !== 'baia') instanced(new T.ConeGeometry(1, 1, 7), M('mtcap', { color: id === 'ghiaccio' ? '#ffffff' : '#ff6a1a', emissive: id === 'vulcano' ? '#ff3a0a' : '#000000', emissiveIntensity: id === 'vulcano' ? .6 : 0, roughness: .9, flatShading: true }), mts, (d, p) => { d.position.set(p.x, p.h - 4 - p.h * .14, p.z); d.scale.set(p.r * .3, p.h * .3, p.r * .3) }, false);
+  if (id === 'montagna') instanced(new T.ConeGeometry(1, 1, 7), M('mtcap', { color: '#f4f8ff', roughness: .9, flatShading: true }), mts, (d, p) => { d.position.set(p.x, p.h - 4 - p.h * .2, p.z); d.scale.set(p.r * .42, p.h * .42, p.r * .42) }, false);
   // Rocce
-  let rocks = scatter(70, 2, 40);
-  instanced(new T.DodecahedronGeometry(1, 0), M('rock', { color: { baia: '#a89a86', vulcano: '#2a2424', ghiaccio: '#9aa8b8' }[id], roughness: 1, flatShading: true }), rocks, (d, p) => { let s = .8 + rnd() * 2.6; d.position.set(p.x, s * .35, p.z); d.scale.set(s, s * (.6 + rnd() * .5), s * (.8 + rnd() * .4)); d.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3) });
+  let rocks = scatter(id === 'parco' ? 20 : 70, 2, 40);
+  instanced(new T.DodecahedronGeometry(1, 0), M('rock', { color: { baia: '#a89a86', parco: '#9a958c', montagna: '#5a6478' }[id], roughness: 1, flatShading: true }), rocks, (d, p) => { let s = .8 + rnd() * 2.6; d.position.set(p.x, s * .35, p.z); d.scale.set(s, s * (.6 + rnd() * .5), s * (.8 + rnd() * .4)); d.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3) });
   if (id === 'baia') {
     let palms = scatter(110, 3, 55);
     instanced(new T.CylinderGeometry(.2, .34, 7, 7), M('trunk', { color: '#9a6b3f', roughness: .95 }), palms, (d, p) => { d.position.set(p.x, 3.5, p.z); d.rotation.z = (rnd() - .5) * .25 });
@@ -958,38 +961,169 @@ gl_FragColor=vec4(c,1.);\n#include <fog_fragment>\n}`
     add(new T.CylinderGeometry(1.3, 1.3, 2, 12), new T.MeshBasicMaterial({ color: '#fff3a0', toneMapped: false }), 0, 20.2, 0, lh, false); add(new T.ConeGeometry(1.8, 1.8, 12), M('lhroof', { color: '#22252e' }), 0, 22, 0, lh);
     v.boats = []; for (let i = 0; i < 6; i++) { let a = rnd() * Math.PI * 2, d = rad + 150 + rnd() * 200, b = new T.Group(); b.position.set(cx + Math.cos(a) * d, -2.4, cz + Math.sin(a) * d); b.rotation.y = rnd() * 6; add(new T.BoxGeometry(2.6, 1.2, 7), M('hull', { color: '#ffffff' }), 0, .4, 0, b); let sail = add(new T.ConeGeometry(2.2, 7, 3), M('sail' + i % 2, { color: i % 2 ? '#ff7a3d' : '#f3f6ff' }), 0, 4.6, 0, b); sail.scale.z = .15; scene.add(b); v.boats.push(b) }
   }
-  if (id === 'vulcano') {
-    let va = Math.PI * 1.25, vd = rad + 230, vol = new T.Group(); vol.position.set(cx + Math.cos(va) * vd, -3, cz + Math.sin(va) * vd); scene.add(vol);
-    add(new T.CylinderGeometry(26, 120, 150, 28, 4, true), M('volc', { color: '#2a1f1f', roughness: 1, flatShading: true }), 0, 75, 0, vol, false);
-    add(new T.CircleGeometry(25, 24), new T.MeshBasicMaterial({ color: '#ff7a1a', toneMapped: false }), 0, 149, 0, vol, false).rotation.x = -Math.PI / 2;
-    v.volcano = vol; v.smoke = [];
-    let smokeMat = new T.MeshStandardMaterial({ color: '#3a3030', transparent: true, opacity: .55, roughness: 1, depthWrite: false });
-    for (let i = 0; i < 16; i++) { let s = add(new T.IcosahedronGeometry(1, 1), smokeMat, 0, 150, 0, vol, false); s.userData.ph = i / 16; v.smoke.push(s) }
-    // Laghetti di lava e cristalli
-    let pools = scatter(18, 6, 40);
-    v.poolMat = new T.MeshBasicMaterial({ color: '#ff6a1a', toneMapped: false });
-    instanced(new T.CircleGeometry(1, 18), v.poolMat, pools, (d, p) => { let s = 2 + rnd() * 5; d.position.set(p.x, .06, p.z); d.rotation.x = -Math.PI / 2; d.scale.set(s, s * (.6 + rnd() * .4), 1) }, false);
-    let crys = scatter(40, 3, 35);
-    instanced(new T.OctahedronGeometry(1, 0), new T.MeshStandardMaterial({ color: '#ff8a3a', emissive: '#ff4a0a', emissiveIntensity: 1.6, roughness: .3 }), crys, (d, p) => { let s = .6 + rnd() * 1.5; d.position.set(p.x, s, p.z); d.scale.set(s * .6, s * 1.6, s * .6); d.rotation.set(rnd() * .4, rnd() * 3, rnd() * .4) });
-    let dead = scatter(30, 4, 40);
-    instanced(new T.CylinderGeometry(.12, .28, 5, 5), M('deadtree', { color: '#1a1414' }), dead, (d, p) => { d.position.set(p.x, 2.5, p.z); d.rotation.set((rnd() - .5) * .3, 0, (rnd() - .5) * .3) });
+  // Punti fuori pista per le attrazioni (lontani da ogni tratto del tracciato)
+  const spot = (fr, side, off) => { for (let k = 0; k < 14; k++) { let p = kartWorld(TR, (fr + k * .013) * TR.L, side * (WALL + off)); if (free(p.x, p.z, WALL + off - 3)) return { ...p, yaw: Math.atan2(-p.tx, -p.tz) } } return null };
+  const tint = (im, list, fn) => { let c = new T.Color(); list.forEach((p, i) => im.setColorAt(i, c.set(fn(p, i)))); if (im.instanceColor) im.instanceColor.needsUpdate = true; return im };
+  const archAt = (fr, cols) => {
+    let p = kartWorld(TR, fr * TR.L, 0), g = new T.Group(); g.position.set(p.x, 0, p.z); g.rotation.y = Math.atan2(-p.nz, p.nx); scene.add(g);
+    cols.forEach((c, i) => { let a = add(new T.TorusGeometry(WALL + 1.6 + i * .9, .45, 10, 48, Math.PI), M('arch' + c, { color: c, roughness: .35 }), 0, 0, 0, g); a.castShadow = false });
+    for (let sg of [-1, 1]) add(new T.CylinderGeometry(1.1, 1.3, .6, 16), M('archbase', { color: '#ffffff' }), sg * (WALL + 2.5), .3, 0, g);
+    return g;
+  };
+  if (id === 'parco') {
+    v.anim = [];
+    // Alberi con chiome tonde (alcuni già autunnali)
+    let trees = scatter(130, 3, 60);
+    instanced(new T.CylinderGeometry(.26, .38, 3.4, 7), M('ptrunk', { color: '#7a5235' }), trees, (d, p) => d.position.set(p.x, 1.7, p.z));
+    let blobs = []; trees.forEach(p => { let s = 1.7 + rnd() * 1.3, c = rnd() < .2 ? ['#e8a23a', '#d9622b'][Math.floor(rnd() * 2)] : ['#4fa83a', '#5cb845', '#3f9433'][Math.floor(rnd() * 3)]; for (let i = 0; i < 3; i++)blobs.push({ x: p.x + (rnd() - .5) * s, z: p.z + (rnd() - .5) * s, y: 3.9 + i * s * .55, r: s * (1 - i * .25), c }) });
+    tint(instanced(new T.IcosahedronGeometry(1, 1), M('canopy', { color: '#ffffff', roughness: .85, flatShading: true }), blobs, (d, p) => { d.position.set(p.x, p.y, p.z); d.scale.setScalar(p.r) }), blobs, p => p.c);
+    // Siepi, aiuole, panchine e lampioni
+    let hedges = []; for (let sv = 70; sv < TR.L - 20; sv += 5.5) { let i = Math.floor(sv / TR.step); if (Math.abs(TR.k[i]) > .02) continue; for (let sg of [-1, 1]) { let p = kartWorld(TR, sv, sg * (WALL + 2.4)); if (free(p.x, p.z, WALL + 1.6)) hedges.push({ ...p }) } }
+    instanced(new T.BoxGeometry(1.3, 1.1, 5.6), M('hedge', { color: '#3f8f35', roughness: .95, flatShading: true }), hedges, (d, p) => { d.position.set(p.x, .55, p.z); d.rotation.y = Math.atan2(p.tx, p.tz) });
+    let flowers = []; scatter(26, 4, 30).forEach(p => { let c = ['#ff5a7a', '#ffd04a', '#b48bff', '#ffffff', '#ff8a3d'][Math.floor(rnd() * 5)]; for (let i = 0; i < 9; i++)flowers.push({ x: p.x + (rnd() - .5) * 3.4, z: p.z + (rnd() - .5) * 3.4, c }) });
+    tint(instanced(new T.IcosahedronGeometry(.32, 0), M('flower', { color: '#ffffff', roughness: .6 }), flowers, (d, p) => d.position.set(p.x, .35, p.z)), flowers, p => p.c);
+    let benches = scatter(26, 2.5, 8);
+    instanced(new T.BoxGeometry(2.2, .14, .6), M('bench', { color: '#b0773f' }), benches, (d, p) => { d.position.set(p.x, .55, p.z); d.rotation.y = Math.atan2(p.tx, p.tz) + Math.PI / 2 });
+    instanced(new T.BoxGeometry(2.2, .5, .1), M('bench', {}), benches, (d, p) => { let a = Math.atan2(p.tx, p.tz) + Math.PI / 2; d.position.set(p.x + Math.sin(a + Math.PI / 2) * .28, .85, p.z + Math.cos(a + Math.PI / 2) * .28); d.rotation.y = a });
+    let lamps = []; for (let sv = 40; sv < TR.L; sv += 38) { let p = kartWorld(TR, sv, (sv / 38 % 2 ? 1 : -1) * (WALL + 1.5)); if (free(p.x, p.z, WALL + 1)) lamps.push(p) }
+    instanced(new T.CylinderGeometry(.08, .12, 4.4, 6), M('lamppole', { color: '#2f3a33', metalness: .4, roughness: .4 }), lamps, (d, p) => d.position.set(p.x, 2.2, p.z));
+    instanced(new T.SphereGeometry(.34, 12, 8), new T.MeshStandardMaterial({ color: '#fff6d8', emissive: '#ffe7a8', emissiveIntensity: .6 }), lamps, (d, p) => d.position.set(p.x, 4.5, p.z));
+    // Archi arcobaleno che scavalcano la pista
+    archAt(.13, ['#ff4d6d', '#ffd04a', '#2fb7ff']); archAt(.5, ['#7dff8a', '#ffffff', '#b06bff']);
+    // Scivoli
+    const slideAt = (p, c) => {
+      let g = new T.Group(); g.scale.setScalar(1.6); g.position.set(p.x, 0, p.z); g.rotation.y = p.yaw + Math.PI / 2; scene.add(g);
+      for (let x of [-.9, .9]) for (let z of [-.9, .9]) add(new T.CylinderGeometry(.09, .09, 3.2, 6), M('pgpole', { color: '#2f7dff', metalness: .3, roughness: .4 }), x, 1.6, z, g);
+      add(new T.BoxGeometry(2, .2, 2), M('pgdeck', { color: '#ffd04a' }), 0, 3.1, 0, g);
+      add(new T.ConeGeometry(1.6, 1.3, 4), M('pgroof', { color: c }), 0, 4.6, 0, g).rotation.y = Math.PI / 4;
+      for (let x of [-.95, .95]) add(new T.CylinderGeometry(.06, .06, 3.3, 6), M('pgpole', {}), x * .5, 1.6, -1.25, g);
+      for (let i = 0; i < 6; i++) add(new T.BoxGeometry(1, .08, .08), M('pgdeck', {}), 0, .4 + i * .5, -1.25, g);
+      let sl = add(new T.BoxGeometry(1.1, .12, 5), M('slide' + c, { color: c, roughness: .25, metalness: .1 }), 0, 1.6, 3.05, g); sl.rotation.x = .62;
+      for (let x of [-.6, .6]) { let r = add(new T.BoxGeometry(.1, .35, 5), M('slide' + c, {}), x, 1.8, 3.05, g); r.rotation.x = .62 }
+    };
+    // Altalene
+    const swingAt = p => {
+      let g = new T.Group(); g.scale.setScalar(1.6); g.position.set(p.x, 0, p.z); g.rotation.y = p.yaw; scene.add(g);
+      for (let sg of [-1, 1]) for (let lg of [-1, 1]) { let l = add(new T.CylinderGeometry(.08, .08, 3.6, 6), M('swpole', { color: '#ff5a7a', metalness: .3, roughness: .4 }), sg * 2.6, 1.7, lg * .55, g); l.rotation.x = lg * .3 }
+      add(new T.CylinderGeometry(.1, .1, 5.4, 8), M('swpole', {}), 0, 3.45, 0, g).rotation.z = Math.PI / 2;
+      for (let i = 0; i < 2; i++) {
+        let piv = new T.Group(); piv.position.set(-1.1 + i * 2.2, 3.4, 0); g.add(piv);
+        for (let sx of [-.35, .35]) add(new T.CylinderGeometry(.02, .02, 2.6, 4), M('rope', { color: '#d8d8d8' }), sx, -1.3, 0, piv, false);
+        add(new T.BoxGeometry(.9, .1, .45), M('swseat', { color: i ? '#2fb7ff' : '#ffd04a' }), 0, -2.6, 0, piv);
+        let ph = rnd() * 6; v.anim.push(wt => { piv.rotation.x = Math.sin(wt * 2.1 + ph) * .65 });
+      }
+    };
+    // Altalena a dondolo
+    const seesawAt = p => {
+      let g = new T.Group(); g.scale.setScalar(1.6); g.position.set(p.x, 0, p.z); g.rotation.y = p.yaw; scene.add(g);
+      add(new T.ConeGeometry(.45, .8, 4), M('pgdeck', {}), 0, .4, 0, g);
+      let plank = new T.Group(); plank.position.y = .8; g.add(plank);
+      add(new T.BoxGeometry(5, .14, .5), M('plank', { color: '#7dff8a' }), 0, 0, 0, plank);
+      for (let sg of [-1, 1]) add(new T.CylinderGeometry(.05, .05, .6, 6), M('pgpole', {}), sg * 2.1, .3, 0, plank).rotation.x = Math.PI / 2;
+      let ph = rnd() * 6; v.anim.push(wt => { plank.rotation.z = Math.sin(wt * 1.6 + ph) * .26 });
+    };
+    // Giostra che gira
+    const carouselAt = p => {
+      let g = new T.Group(); g.scale.setScalar(1.5); g.position.set(p.x, 0, p.z); scene.add(g);
+      add(new T.CylinderGeometry(3.2, 3.4, .3, 24), M('carbase', { color: '#e8e2d4' }), 0, .15, 0, g);
+      let top = new T.Group(); g.add(top);
+      add(new T.CylinderGeometry(3, 3, .2, 24), M('cardisc', { color: '#ff5a7a' }), 0, .4, 0, top);
+      add(new T.CylinderGeometry(.18, .18, 2.2, 8), M('pgpole', {}), 0, 1.5, 0, top);
+      add(new T.ConeGeometry(3.2, 1.2, 12), M('carroof', { color: '#ffd04a' }), 0, 3.2, 0, top);
+      for (let i = 0; i < 6; i++) { let a = i / 6 * Math.PI * 2; add(new T.CylinderGeometry(.05, .05, 2.4, 6), M('pgpole', {}), Math.cos(a) * 2.3, 1.6, Math.sin(a) * 2.3, top); add(new T.BoxGeometry(.7, .5, .9), M('carseat' + i % 3, { color: ['#2fb7ff', '#7dff8a', '#b06bff'][i % 3] }), Math.cos(a) * 2.3, .8, Math.sin(a) * 2.3, top).rotation.y = -a }
+      v.anim.push(wt => { top.rotation.y = wt * .9 });
+    };
+    // Cavallini a molla, sabbiera, cupola per arrampicarsi e fontana
+    const springAt = p => {
+      let g = new T.Group(); g.scale.setScalar(1.6); g.position.set(p.x, 0, p.z); g.rotation.y = p.yaw; scene.add(g);
+      add(new T.CylinderGeometry(.18, .18, .7, 8), M('spring', { color: '#9aa0aa', metalness: .7, roughness: .3 }), 0, .35, 0, g);
+      let body = new T.Group(); body.position.y = .75; g.add(body);
+      add(new T.CapsuleGeometry(.32, .8, 4, 8), M('horse', { color: '#ff8a3d' }), 0, .2, 0, body).rotation.z = Math.PI / 2;
+      add(new T.SphereGeometry(.28, 10, 8), M('horse', {}), .55, .55, 0, body);
+      let ph = rnd() * 6; v.anim.push(wt => { body.rotation.z = Math.sin(wt * 3.2 + ph) * .2 });
+    };
+    const sandAt = p => {
+      let g = new T.Group(); g.scale.setScalar(1.6); g.position.set(p.x, 0, p.z); g.rotation.y = p.yaw; scene.add(g);
+      add(new T.BoxGeometry(6, .12, 6), M('sand', { color: '#f1d9a0', roughness: 1 }), 0, .1, 0, g);
+      for (let sg of [-1, 1]) { add(new T.BoxGeometry(6.4, .4, .3), M('wood', { color: '#b0773f' }), 0, .2, sg * 3.1, g); add(new T.BoxGeometry(.3, .4, 6.4), M('wood', {}), sg * 3.1, .2, 0, g) }
+      add(new T.ConeGeometry(.9, .8, 10), M('sand', {}), -1.2, .4, .8, g); add(new T.CylinderGeometry(.3, .22, .5, 10), M('bucket', { color: '#ff4d6d' }), 1.1, .35, -.9, g);
+    };
+    const domeAt = p => { let d = add(new T.IcosahedronGeometry(3.6, 1), new T.MeshStandardMaterial({ color: '#ff8a3d', wireframe: true }), p.x, 0, p.z); d.scale.y = 1.1 };
+    const fountainAt = p => {
+      add(new T.CylinderGeometry(4, 4.3, .8, 28), M('stone', { color: '#d6d2c8' }), p.x, .4, p.z);
+      let w = add(new T.CylinderGeometry(3.6, 3.6, .1, 28), new T.MeshStandardMaterial({ color: '#5ad1ff', roughness: .1, metalness: .2, transparent: true, opacity: .85 }), p.x, .78, p.z, scene, false);
+      add(new T.CylinderGeometry(.5, .7, 2, 12), M('stone', {}), p.x, 1.5, p.z);
+      let jet = add(new T.ConeGeometry(1.2, 3.2, 16, 1, true), new T.MeshStandardMaterial({ color: '#bfeaff', transparent: true, opacity: .55, side: T.DoubleSide, depthWrite: false }), p.x, 3.4, p.z, scene, false); jet.rotation.x = Math.PI;
+      v.anim.push(wt => { jet.scale.set(1 + Math.sin(wt * 5) * .08, 1 + Math.sin(wt * 3) * .12, 1 + Math.sin(wt * 5) * .08); w.position.y = .78 + Math.sin(wt * 2) * .02 });
+    };
+    const kinds = [slideAt, swingAt, carouselAt, seesawAt, slideAt, springAt, sandAt, swingAt, domeAt, seesawAt, carouselAt, slideAt, springAt, swingAt, slideAt, carouselAt, seesawAt, swingAt, domeAt, slideAt];
+    kinds.forEach((fn, i) => { let p = spot(.06 + i * .047, i % 2 ? 1 : -1, 7.5 + (i % 3) * 2.5); if (p) fn(p, ['#ff4d6d', '#2fb7ff', '#7dff8a'][i % 3]) });
+    for (let i = 0; i < 2; i++) { let p = spot(.33 + i * .42, i ? -1 : 1, 26); if (p) fountainAt(p) }
+    // Palloncini che fluttuano nel cielo
+    let balloons = []; for (let i = 0; i < 24; i++) { let p = kartWorld(TR, rnd() * TR.L, (rnd() < .5 ? -1 : 1) * (WALL + 6 + rnd() * 30)); balloons.push({ x: p.x, z: p.z, y: 12 + rnd() * 18, ph: rnd() * 6, c: th.accent[i % 4] }) }
+    let bim = tint(instanced(new T.SphereGeometry(.9, 12, 10), M('balloon', { color: '#ffffff', roughness: .3 }), balloons, (d, p) => { d.position.set(p.x, p.y, p.z); d.scale.set(1, 1.2, 1) }, false), balloons, p => p.c);
+    v.anim.push(wt => { balloons.forEach((p, i) => { dummy.position.set(p.x + Math.sin(wt * .3 + p.ph) * 2, p.y + Math.sin(wt * .7 + p.ph) * 1.2, p.z); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1.2, 1); dummy.updateMatrix(); bim.setMatrixAt(i, dummy.matrix) }); bim.instanceMatrix.needsUpdate = true });
   }
-  if (id === 'ghiaccio') {
-    let pines = scatter(150, 3, 60);
-    instanced(new T.CylinderGeometry(.22, .3, 2.2, 6), M('ptrunk', { color: '#6b4a2f' }), pines, (d, p) => d.position.set(p.x, 1.1, p.z));
-    let cones = []; pines.forEach(p => { let s = .8 + rnd() * .6; for (let i = 0; i < 3; i++)cones.push({ x: p.x, z: p.z, y: 2.2 + i * 1.6 * s, r: (2.4 - i * .6) * s, h: 2.6 * s }) });
-    instanced(new T.ConeGeometry(1, 1, 8), M('pine', { color: '#2f6b4a', roughness: .9, flatShading: true }), cones, (d, p) => { d.position.set(p.x, p.y, p.z); d.scale.set(p.r, p.h, p.r) });
+  if (id === 'montagna') {
+    v.anim = [];
+    // Pini innevati
+    let pines = scatter(170, 3, 60);
+    instanced(new T.CylinderGeometry(.22, .3, 2.2, 6), M('ptrunk', { color: '#5a3e28' }), pines, (d, p) => d.position.set(p.x, 1.1, p.z));
+    let cones = []; pines.forEach(p => { let s = .9 + rnd() * .8; for (let i = 0; i < 3; i++)cones.push({ x: p.x, z: p.z, y: 2.2 + i * 1.6 * s, r: (2.4 - i * .6) * s, h: 2.6 * s }) });
+    instanced(new T.ConeGeometry(1, 1, 8), M('pine', { color: '#1f4a3a', roughness: .9, flatShading: true }), cones, (d, p) => { d.position.set(p.x, p.y, p.z); d.scale.set(p.r, p.h, p.r) });
     instanced(new T.ConeGeometry(1, 1, 8), M('pinesnow', { color: '#ffffff', roughness: .7, flatShading: true }), cones, (d, p) => { d.position.set(p.x, p.y + p.h * .22, p.z); d.scale.set(p.r * .62, p.h * .55, p.r * .62) });
-    let snowmen = scatter(8, 5, 20);
-    instanced(new T.SphereGeometry(1, 14, 10), M('snowman', { color: '#ffffff', roughness: .6 }), snowmen.flatMap(p => [{ ...p, y: .9, s: 1 }, { ...p, y: 2.1, s: .7 }, { ...p, y: 3, s: .48 }]), (d, p) => { d.position.set(p.x, p.y, p.z); d.scale.setScalar(p.s) });
-    let ice = scatter(30, 3, 30);
-    instanced(new T.OctahedronGeometry(1, 0), new T.MeshStandardMaterial({ color: '#bfeaff', emissive: '#5ad1ff', emissiveIntensity: .5, roughness: .1, metalness: .2, transparent: true, opacity: .85 }), ice, (d, p) => { let s = .5 + rnd() * 1.3; d.position.set(p.x, s, p.z); d.scale.set(s * .5, s * 1.8, s * .5); d.rotation.set(rnd() * .5, rnd() * 3, rnd() * .5) });
+    // Pareti di roccia con la neve in cima
+    let cliffs = scatter(70, 16, 80);
+    instanced(new T.DodecahedronGeometry(1, 0), M('cliff', { color: '#4a5468', roughness: 1, flatShading: true }), cliffs, (d, p, i) => { let s = 6 + rnd() * 11; p.s2 = s; d.position.set(p.x, s * .55, p.z); d.scale.set(s, s * (1 + rnd() * .9), s * .9); d.rotation.set(0, rnd() * 3, 0); p.h2 = d.scale.y });
+    instanced(new T.DodecahedronGeometry(1, 0), M('cliffsnow', { color: '#f2f6ff', roughness: .8, flatShading: true }), cliffs, (d, p) => { d.position.set(p.x, p.s2 * .55 + p.h2 * .62, p.z); d.scale.set(p.s2 * .7, p.h2 * .45, p.s2 * .62) });
+    // Cristalli di ghiaccio luminosi
+    let ice = scatter(46, 3, 30);
+    tint(instanced(new T.OctahedronGeometry(1, 0), new T.MeshStandardMaterial({ color: '#ffffff', emissive: '#4ab8ff', emissiveIntensity: .9, roughness: .1, metalness: .2, transparent: true, opacity: .88 }), ice, (d, p) => { let s = .6 + rnd() * 1.5; d.position.set(p.x, s, p.z); d.scale.set(s * .5, s * 1.9, s * .5); d.rotation.set(rnd() * .5, rnd() * 3, rnd() * .5) }), ice, (p, i) => i % 3 ? '#bfeaff' : '#e0c8ff');
+    // Lampioni lungo la pista
+    let lamps = []; for (let sv = 15; sv < TR.L; sv += 24) { let p = kartWorld(TR, sv, (Math.round(sv / 24) % 2 ? 1 : -1) * (WALL + 1.4)); if (free(p.x, p.z, WALL + 1)) lamps.push(p) }
+    instanced(new T.CylinderGeometry(.08, .12, 5, 6), M('lamppole', { color: '#2a3148', metalness: .5, roughness: .4 }), lamps, (d, p) => d.position.set(p.x, 2.5, p.z));
+    instanced(new T.SphereGeometry(.36, 12, 8), new T.MeshBasicMaterial({ color: '#ffe2a0', toneMapped: false }), lamps, (d, p) => d.position.set(p.x, 5.1, p.z), false);
+    let pools = instanced(new T.CircleGeometry(1, 20), new T.MeshBasicMaterial({ color: '#ffd98a', transparent: true, opacity: .16, depthWrite: false }), lamps, (d, p) => { d.position.set(p.x, .09, p.z); d.rotation.x = -Math.PI / 2; d.scale.setScalar(5) }, false); pools.receiveShadow = false;
+    // Baite con le finestre accese
+    for (let i = 0; i < 4; i++) {
+      let p = spot(.1 + i * .24, i % 2 ? 1 : -1, 14); if (!p) continue;
+      let g = new T.Group(); g.scale.setScalar(1.6); g.position.set(p.x, 0, p.z); g.rotation.y = p.yaw + (i % 2 ? Math.PI / 2 : -Math.PI / 2); scene.add(g);
+      add(new T.BoxGeometry(7, 3.6, 5.5), M('chalet', { color: '#6b4a2f', roughness: .9 }), 0, 1.8, 0, g);
+      let roof = add(new T.CylinderGeometry(.01, 4.6, 2.6, 4, 1), M('roof2', { color: '#3a2a20' }), 0, 4.9, 0, g); roof.rotation.y = Math.PI / 4; roof.scale.set(1.15, 1, .9);
+      let rs = add(new T.CylinderGeometry(.01, 4.4, 2.2, 4, 1), M('roofsnow', { color: '#ffffff', roughness: .7 }), 0, 5.25, 0, g); rs.rotation.y = Math.PI / 4; rs.scale.set(1.15, 1, .9);
+      for (let x of [-2, 0, 2]) add(new T.PlaneGeometry(1, 1.1), new T.MeshBasicMaterial({ color: '#ffc85a', toneMapped: false }), x, 2, 2.76, g, false);
+      add(new T.BoxGeometry(.7, 2, .7), M('chim', { color: '#5a5a62' }), 2, 6, -.8, g);
+    }
+    // Seggiovia che sale verso le vette
+    let a0 = kartWorld(TR, .3 * TR.L, -(WALL + 30)), ang = Math.atan2(a0.z - cz, a0.x - cx), A = { x: a0.x, y: 6, z: a0.z }, B = { x: cx + Math.cos(ang) * (rad + 170), y: 90, z: cz + Math.sin(ang) * (rad + 170) };
+    let towers = []; for (let i = 0; i <= 8; i++) { let u = i / 8; towers.push({ x: A.x + (B.x - A.x) * u, z: A.z + (B.z - A.z) * u, y: A.y + (B.y - A.y) * u }) }
+    instanced(new T.CylinderGeometry(.25, .35, 1, 6), M('tower', { color: '#9aa4b8', metalness: .5 }), towers, (d, p) => { d.position.set(p.x, p.y / 2, p.z); d.scale.set(1, p.y + 1.5, 1) });
+    let cab = new T.BufferGeometry().setFromPoints([new T.Vector3(A.x, A.y + 1, A.z), new T.Vector3(B.x, B.y + 1, B.z)]); scene.add(new T.Line(cab, new T.LineBasicMaterial({ color: '#202634' })));
+    let chairs = []; for (let i = 0; i < 14; i++) chairs.push({ u: i / 14 });
+    let cim = tint(instanced(new T.BoxGeometry(1.2, 1, .9), M('chair', { color: '#ffffff' }), chairs, d => d.position.set(0, -99, 0), false), chairs, (p, i) => ['#ff4d6d', '#ffd04a', '#7de3ff'][i % 3]);
+    v.anim.push(wt => { chairs.forEach((c, i) => { let u = (c.u + wt * .012) % 1; dummy.position.set(A.x + (B.x - A.x) * u, A.y + (B.y - A.y) * u - .6, A.z + (B.z - A.z) * u); dummy.rotation.set(0, ang, Math.sin(wt * 1.5 + i) * .05); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); cim.setMatrixAt(i, dummy.matrix) }); cim.instanceMatrix.needsUpdate = true });
+  }
+  // Galleria scavata nella montagna
+  if (TR.def.tunnel) {
+    let s0 = TR.def.tunnel[0] * TR.L, s1 = TR.def.tunnel[1] * TR.L, tw = WALL + .9, H = 7.2;
+    let tm = M('tunnel', { color: '#5d667e', roughness: .95, side: T.DoubleSide });
+    for (let sg of [-1, 1]) ribbon(sg * tw, sg * tw, 0, H, tm, 6, s0, s1, 2, true);
+    ribbon(-tw, tw, H, H, tm, 6, s0, s1, 2, true);
+    let tl = []; for (let sv = s0 + 3; sv < s1; sv += 6) for (let sg of [-1, 1]) tl.push(kartWorld(TR, sv, sg * (tw - .15)));
+    instanced(new T.BoxGeometry(.2, .35, 2.2), new T.MeshBasicMaterial({ color: '#ffd88a', toneMapped: false }), tl, (d, p) => { d.position.set(p.x, H - .9, p.z); d.rotation.y = Math.atan2(p.tx, p.tz) }, false);
+    for (let sv = s0; sv <= s1; sv += 10) { let p = kartWorld(TR, sv, 0), sy = 7 + rnd() * 6; add(new T.DodecahedronGeometry(1, 0), M('cliff', {}), p.x, H + sy + .4, p.z).scale.set(18 + rnd() * 6, sy, 15); add(new T.DodecahedronGeometry(1, 0), M('cliffsnow', {}), p.x, H + sy * 1.7 + .4, p.z).scale.set(13, sy * .5, 11) }
+    for (let sv of [s0, s1]) {
+      let p = kartWorld(TR, sv, 0), g = new T.Group(); g.position.set(p.x, 0, p.z); g.rotation.y = Math.atan2(-p.tx, -p.tz); scene.add(g);
+      add(new T.BoxGeometry(2 * tw + 3, 1.6, 1.4), M('portal', { color: '#2a3148' }), 0, H + .8, 0, g);
+      for (let sg of [-1, 1]) add(new T.BoxGeometry(1.5, H, 1.4), M('portal', {}), sg * (tw + .75), H / 2, 0, g);
+      if (sv === s0) add(new T.PlaneGeometry(2 * tw - 2, 1), new T.MeshBasicMaterial({ map: bannerTex(T, ['GALLERIA DI CRISTALLO'], ['#1b2a4a', '#0b1226'], '#7de3ff', 1024, 96), toneMapped: false, side: T.DoubleSide }), 0, H + .8, .71, g, false);
+    }
   }
   // Fiocchi di neve o braci che fluttuano
-  if (id !== 'baia') {
+  if (id === 'montagna') {
     let n = MOBILE ? 500 : 1100, g = new T.BufferGeometry(), arr = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++)arr[i] = (rnd() - .5) * 120;
     g.setAttribute('position', new T.BufferAttribute(arr, 3));
-    v.flakes = new T.Points(g, new T.PointsMaterial({ color: id === 'ghiaccio' ? '#ffffff' : '#ffb347', size: id === 'ghiaccio' ? .28 : .2, transparent: true, opacity: .9, depthWrite: false, toneMapped: id === 'ghiaccio' }));
+    v.flakes = new T.Points(g, new T.PointsMaterial({ color: '#ffffff', size: .28, transparent: true, opacity: .9, depthWrite: false }));
     v.flakes.frustumCulled = false; scene.add(v.flakes); v.flakeKind = id;
   }
 
@@ -1137,8 +1271,7 @@ function frame(v, dt) {
   for (let f of v.flags) { let p = f.geometry.attributes.position, base = f.userData.base; for (let i = 0; i < p.count; i++) { let x = base[i * 3]; p.setZ(i, Math.sin(wt * 6 + x * 2.2 + f.id) * .16 * x / 1.8) } p.needsUpdate = true }
   if ((v.fc = (v.fc || 0) + 1) % 2 === 0) { let { mesh, list } = v.crowd, d = v.dm, excite = recap || s.karts.some(k => k.finish) ? 2 : 1; list.forEach((p, i) => { d.position.set(p.x, p.y + Math.max(0, Math.sin(wt * 7 * excite + i * 1.7)) * .18 * excite, p.z); d.rotation.set(0, 0, 0); d.scale.set(1, 1, 1); d.updateMatrix(); mesh.setMatrixAt(i, d.matrix) }); mesh.instanceMatrix.needsUpdate = true }
   v.boats?.forEach((b, i) => { b.position.y = -2.4 + Math.sin(wt * 1.3 + i) * .25; b.rotation.z = Math.sin(wt * 1.1 + i) * .06 });
-  v.smoke?.forEach(o => { let u = (wt * .06 + o.userData.ph) % 1; o.position.set(Math.sin(u * 9 + o.userData.ph * 20) * 8 * u, 150 + u * 90, Math.cos(u * 7) * 6 * u); o.scale.setScalar(8 + u * 34); o.material.opacity = .55 * (1 - u) });
-  if (v.poolMat) v.poolMat.color.setRGB(1, .35 + Math.sin(wt * 2) * .1, .08);
+  if (v.anim) for (let fn of v.anim) fn(wt, dt);
   // Kart
   let me = s.karts.find(k => k.id === ctx.uid), ranks = order(s), focus = me && playing(v) ? me : ranks[0];
   let W = v.world.clientWidth, Hh = v.world.clientHeight, cam = v.camera, vec = v.tmp || (v.tmp = new T.Vector3());
@@ -1172,7 +1305,7 @@ function frame(v, dt) {
     let near = Math.abs(kv.s - (focus ? focus.s : 0)) < 60, rx = w.x - dx * 1.1, rz = w.z - dz * 1.1, rate = dt * 60;
     if (near && k.star > 0 && Math.random() < rate * .7) burst(v, w.x, 1 + Math.random(), w.z, 1, '#' + new T.Color().setHSL(Math.random(), 1, .6).getHexString(), 2, 2, .4, 1.2, 2);
     if (near && k.drift && Math.random() < rate * .9) { let c = k.charge >= 2.3 ? '#ff8a1f' : k.charge >= 1.15 ? '#3fa4ff' : '#fff6c0'; for (let sg of [-1, 1]) burst(v, rx + sg * w.nx * .9, .2, rz + sg * w.nz * .9, k.charge >= 1.15 ? 2 : 1, c, 2.5, 2, .28, k.charge >= 2.3 ? 1.5 : 1) }
-    if (near && k.off && k.v > 6 && Math.random() < rate * .5) burst(v, rx, .3, rz, 1, v.C.id === 'ghiaccio' ? '#ffffff' : v.C.id === 'vulcano' ? '#5a4a44' : '#e0c48a', 1.5, 2, .5, 1.3, 4);
+    if (near && k.off && k.v > 6 && Math.random() < rate * .5) burst(v, rx, .3, rz, 1, v.C.id === 'montagna' ? '#ffffff' : v.C.id === 'parco' ? '#6fae4a' : '#e0c48a', 1.5, 2, .5, 1.3, 4);
     if (near && fl && Math.random() < rate * .6) burst(v, rx, .65, rz, 1, '#ffd36b', 1, 1, .25, 1.2, 0);
     // Eventi
     let sn = v.seen.get(k.id), lapNow = k.s < 0 ? 0 : k.lap;
@@ -1244,7 +1377,7 @@ function frame(v, dt) {
   } else if (v.boltSeen === undefined) v.boltSeen = s.bolt?.tick ?? null;
   updateParticles(v, dt);
   // Neve / braci
-  if (v.flakes) { let p = v.flakes.geometry.attributes.position, a = p.array, fall = v.flakeKind === 'ghiaccio' ? -4 : 2.5; for (let i = 0; i < a.length; i += 3) { a[i + 1] += fall * dt * (.6 + (i % 7) * .1); a[i] += Math.sin(wt + i) * dt * .6; if (a[i + 1] < -5) a[i + 1] += 60; if (a[i + 1] > 55) a[i + 1] -= 60 } p.needsUpdate = true; v.flakes.position.set(Math.round(cam.position.x / 4) * 4, 0, Math.round(cam.position.z / 4) * 4) }
+  if (v.flakes) { let p = v.flakes.geometry.attributes.position, a = p.array, fall = -4; for (let i = 0; i < a.length; i += 3) { a[i + 1] += fall * dt * (.6 + (i % 7) * .1); a[i] += Math.sin(wt + i) * dt * .6; if (a[i + 1] < -5) a[i + 1] += 60; if (a[i + 1] > 55) a[i + 1] -= 60 } p.needsUpdate = true; v.flakes.position.set(Math.round(cam.position.x / 4) * 4, 0, Math.round(cam.position.z / 4) * 4) }
   // Telecamera
   let pre = now < m.startsAt, tourEnd = m.startsAt - 3200, f = focus ? v.karts.get(focus.id) : null;
   if (f) {
