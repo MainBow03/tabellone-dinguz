@@ -1,5 +1,14 @@
 # Registro aggiornamenti — Star Party
 
+## 13 dicembre 2026 — Tabellone Party in 3D 🗺️
+
+- Tutte e sette le mappe della modalità Party sono ora in 3D, nello stile dell'Isola dei Dadi: terreno con rilievi, acqua animata con schiuma sulle rive, ombre, luci e bagliori.
+- **Star City XL**: strade con strisce, palazzi colorati, grattacieli al neon, hotel, fontana con stella d'oro, fiume e lungomare. **Spiaggia Tropicale**: due isole con palme, angurie e meloni giganti, ombrelloni e ponti di legno sulla laguna. **Foresta Incantata**: bosco fitto, casette, funghi, anello delle fate e lucciole. **Alberi Zzzz**: notte con passerelle di legno illuminate dalle lanterne, alberi giganti, case sugli alberi, luna e liana. **Dinguz Imprenditori**: salone di marmo con tappeto rubino, colonne d'oro, tende e la grande ruota al centro. **Bazar di Marika**: tende del mercato, tappeti, lanterne, fontana e le tre porte magiche. **Vulcano**: isola di basalto in un mare di lava, vulcani fumanti, pozze di lava e cristalli.
+- Caselle 3D con icona e numero, che si abbassano e si illuminano quando qualcuno ci arriva; frecce del senso di marcia sui sentieri.
+- Negozi 3D con tettoia a strisce, merce e insegna. Stella 3D d'oro che ruota sul piedistallo con fascio di luce (anche le stelle extra degli eventi stellari).
+- Regole, percorsi, pedine, telecamera (Segui, Panoramica, Stella) e pannelli non cambiano. Se il 3D non è disponibile resta il tabellone di prima.
+- Su telefono il disegno è più leggero (30 fotogrammi al secondo, ombre calcolate una volta sola, oggetti raggruppati).
+
 ## 13 dicembre 2026 — Flipper fortunato rifatto da zero 🎱
 
 - Nuova corsa di biglie giù per un flipper gigante visto di lato, con grafica nuova: zone colorate, pareti cromate, bumper luminosi, flipper rossi, ruote a pale, corsie turbo con frecce, coriandoli al traguardo.
