@@ -1,5 +1,11 @@
 # Registro aggiornamenti — Star Party
 
+## 13 dicembre 2026 — Una musica per ogni minigioco 🎵
+
+- Tutti i minigiochi ora hanno la loro musica di sottofondo, ognuna diversa e nel tono del gioco: quiz da studio TV per La maggioranza, giallo misterioso per Il quadro scomparso, canzone marinara per Tempesta in porto, organo spettrale per Hotel Fantasmagorico, rock da corsa per Star Kart, chiptune per Flipper e Pogo, bossa nova per Pasticceria, western per Duelli fortunati e così via (35 brani).
+- La musica parte quando inizia il minigioco e sfuma quando si torna al tabellone. Segue il volume degli effetti in alto: abbassandolo o premendo 🔇 si abbassa o tace anche la musica.
+- Arena delle Gemme tiene la sua musica; il gioco del ritmo usa la propria canzone.
+
 ## 13 dicembre 2026 — Star Kart: Nuvola giustiziera ⛈️
 - Nuovo oggetto **Nuvola giustiziera**: una nuvola temporalesca con gli occhi arrabbiati vola lungo la pista, più veloce dei kart, fino a chi è primo. Gli gira sopra la testa per poco più di un secondo caricandosi di luce, poi scarica un fulmine che lo ribalta (e colpisce anche chi gli sta attaccato).
 - Esce soprattutto a chi è a metà classifica, un po' meno agli ultimi posti e mai al primo. Scudo e stella proteggono dal fulmine.
