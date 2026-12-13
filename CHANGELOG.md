@@ -11,6 +11,16 @@
 - Barra in alto con cuori a pillole che scendono, cronometro che lampeggia negli ultimi 10 secondi e arma attiva.
 - iPhone in verticale: l'arena viene ruotata in altezza così i personaggi sono molto più grandi; pad sotto l'arena. In orizzontale i pad stanno ai lati. I pad usano la stessa sensibilità degli altri minigiochi (touch-pad.js).
 - Codice della grafica nel nuovo file duel-minigame.js. Regole Firebase: nessuna modifica.
+## 13 dicembre 2026 — Nascondino al parco: grafica tutta nuova 🛝
+
+- Le regole non cambiano: un cercatore a turno, 15 secondi per nascondersi, tante ispezioni quanti sono gli avversari, +1 per ogni trovato e +0,5 a chi resta nascosto.
+- Nuovo **parco illustrato in 2D** (al posto della vecchia scena 3D): prato, vialetti, aiuole, panchine, lampioni, staccionata, arco d'ingresso e alberi tutt'intorno.
+- Le **10 attrazioni ridisegnate e animate**: scivolo arcobaleno, altalene che dondolano, cavallucci che molleggiano, tunnel, casetta sull'albero, giostra che gira, ponte di corda, castello di sabbia, piramide di corda e trenino con il fumo.
+- **Personaggi che camminano** (con i loro PNG): entrano dal cancello, vanno a nascondersi accucciati dietro un cespuglio accanto alla struttura, il cercatore conta al centro (🙈) e poi va con la lente d'ingrandimento a controllare.
+- **Ispezione**: la visuale si avvicina, la struttura trema, poi chi viene trovato salta fuori tra le stelline ("TROVATO!") e cammina fino al cerchio dei trovati; se non c'è nessuno, nuvoletta di polvere.
+- **Nuova interfaccia**: segnalini numerati sopra le strutture (verde = puoi sceglierla, oro = il tuo nascondiglio, grigio = già controllata), tempo ad anello, scheda del cercatore con le lenti rimaste, classifica live, pulsanti delle strutture (anche tasti 1-9 e 0) e riepilogo a fine round.
+- Pensata anche per iPhone in verticale e in orizzontale: il parco si ridispone in verticale sui telefoni.
+- Regole Firebase: nessuna modifica necessaria.
 ## 13 dicembre 2026 — Star Kart: due circuiti nuovi 🛝🏔️
 - **Baia Tropicale** resta com'è, ma la tribuna è stata girata: prima metà dei posti finiva sopra la pista, ora il pubblico è tutto fuori.
 - **Parco Giochi 🛝** (nuovo, al posto del Vulcano): prato con alberi, siepi, aiuole e panchine; lungo la pista scivoli, altalene e dondoli che si muovono, giostre che girano, cavallini a molla, sabbiere, cupole per arrampicarsi, fontane e palloncini. Due archi arcobaleno scavalcano la pista.
