@@ -6,6 +6,11 @@
 - La musica parte quando inizia il minigioco e sfuma quando si torna al tabellone. Segue il volume degli effetti in alto: abbassandolo o premendo 🔇 si abbassa o tace anche la musica.
 - Arena delle Gemme tiene la sua musica; il gioco del ritmo usa la propria canzone.
 
+## 13 dicembre 2026 — Star Kart: Nuvola giustiziera ⛈️
+- Nuovo oggetto **Nuvola giustiziera**: una nuvola temporalesca con gli occhi arrabbiati vola lungo la pista, più veloce dei kart, fino a chi è primo. Gli gira sopra la testa per poco più di un secondo caricandosi di luce, poi scarica un fulmine che lo ribalta (e colpisce anche chi gli sta attaccato).
+- Esce soprattutto a chi è a metà classifica, un po' meno agli ultimi posti e mai al primo. Scudo e stella proteggono dal fulmine.
+- Chi è inseguito vede l'avviso "⛈️ LA NUVOLA GIUSTIZIERA TI INSEGUE!"; la nuvola compare anche sulla minimappa.
+
 ## 13 dicembre 2026 — Nuove statistiche, nuovi achievement e lobby rinnovata 🏅
 
 - Lobby ridisegnata (stesse azioni di prima): testata con modalità, giocatori, pronti e minigiochi attivi; codice stanza a forma di biglietto; elenco partecipanti con posto numerato, etichette HOST/CPU/PRONTO e anello "pronti"; sezioni numerate; schede dei minigiochi più compatte in Partita libera.
