@@ -8,6 +8,14 @@
 - Negozi 3D con tettoia a strisce, merce e insegna. Stella 3D d'oro che ruota sul piedistallo con fascio di luce (anche le stelle extra degli eventi stellari).
 - Regole, percorsi, pedine, telecamera (Segui, Panoramica, Stella) e pannelli non cambiano. Se il 3D non è disponibile resta il tabellone di prima.
 - Su telefono il disegno è più leggero (30 fotogrammi al secondo, ombre calcolate una volta sola, oggetti raggruppati).
+## 13 dicembre 2026 — Flipper fortunato rifatto da zero 🎱
+
+- Nuova corsa di biglie giù per un flipper gigante visto di lato, con grafica nuova: zone colorate, pareti cromate, bumper luminosi, flipper rossi, ruote a pale, corsie turbo con frecce, coriandoli al traguardo.
+- Fisica vera delle biglie: gravità, rimbalzi, attrito e rotolamento di una sfera piena. Le biglie si urtano tra loro in base a velocità e direzione e si passano la rotazione.
+- Ogni biglia contiene il PNG del suo personaggio, che gira insieme alla biglia (il riflesso del vetro resta fermo, come una biglia vera).
+- Il percorso cambia ogni partita: sette zone (Pioggia di chiodi, Scivoli a zig-zag, Circo dei bumper, Fabbrica dei flipper, Ruote rotanti, Scivolo turbo, Buche fortunate) in ordine casuale e a volte specchiate, poi il Gran finale.
+- Prima si sceglie la corsia di partenza (12 secondi), poi conto alla rovescia. Unico comando: la SCOSSA a sinistra o a destra (A/D o frecce, pulsanti su mobile, ricarica 2 s). Le biglie ferme per più di un secondo si liberano da sole.
+- La corsa finisce quando arriva il penultimo, con schermata CONCLUSIONE. Online tutti vedono la stessa identica corsa.
 
 ## 13 dicembre 2026 — Una musica per ogni minigioco 🎵
 
