@@ -291,3 +291,21 @@ html body button.sr-boost-btn {
 }
 html body button.sr-boost-btn:active:not(:disabled) { transform: translateY(4px); }
 html body button.sr-boost-btn:disabled { filter: grayscale(.7) brightness(.7); }
+
+/* ── Schermata CONCLUSIONE (corse 3D: regata, tronchi) ─────────────────────────────── */
+.sp-conclude{position:absolute;inset:0;z-index:30;display:grid;place-items:center;padding:14px;background:radial-gradient(circle at 50% 40%,rgba(30,16,70,.35),rgba(6,4,20,.82));backdrop-filter:blur(3px);animation:sp-conclude-in .45s ease both}
+.sp-conclude-card{width:min(520px,94%);max-height:94%;overflow:auto;text-align:center;padding:22px 22px 16px;border-radius:26px;background:linear-gradient(180deg,rgba(64,40,150,.94),rgba(20,12,54,.96));border:1px solid rgba(255,226,150,.55);box-shadow:0 0 0 6px rgba(255,214,110,.08),0 20px 70px rgba(0,0,0,.6),0 0 60px rgba(255,190,80,.25)}
+.sp-conclude-card .eyebrow{letter-spacing:.22em;color:#ffe7a8;opacity:.9}
+.sp-conclude-card h2{margin:4px 0 12px;font-size:clamp(1.9rem,6.2vw,3.3rem);font-weight:1000;letter-spacing:.03em;line-height:1.05;white-space:nowrap;padding:0 4px;background:linear-gradient(180deg,#fff6cf,#ffc94a 55%,#ff8f3a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 rgba(90,40,0,.55)) drop-shadow(0 0 18px rgba(255,190,80,.5));animation:sp-conclude-stamp .7s cubic-bezier(.2,1.6,.4,1) .1s both}
+.sp-conclude-card ol{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.sp-conclude-card li{display:grid;grid-template-columns:42px 1fr auto;align-items:center;gap:8px;padding:8px 12px;border-radius:14px;background:rgba(255,255,255,.07);border-left:4px solid var(--ink,#fff);text-align:left;animation:sp-conclude-row .45s ease var(--d,600ms) both}
+.sp-conclude-card li:first-child{background:linear-gradient(90deg,rgba(255,214,90,.28),rgba(255,255,255,.06));box-shadow:0 0 22px rgba(255,200,80,.25)}
+.sp-conclude-card li.me{outline:2px solid rgba(127,243,255,.7)}
+.sp-conclude-card li span{font-size:1.35rem;text-align:center;font-weight:900}
+.sp-conclude-card li b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sp-conclude-card li em{font-style:normal;font-variant-numeric:tabular-nums;color:#ffe7a8;font-size:.85rem;white-space:nowrap}
+.sp-conclude-next{margin:12px 0 0;font-size:.8rem;opacity:.85}
+@keyframes sp-conclude-in{from{opacity:0}to{opacity:1}}
+@keyframes sp-conclude-stamp{from{transform:scale(2.4);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes sp-conclude-row{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.sp-conclude,.sp-conclude-card h2,.sp-conclude-card li{animation:none}}

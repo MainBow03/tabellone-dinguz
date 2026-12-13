@@ -1,5 +1,24 @@
 # Registro aggiornamenti — Star Party
 
+## 13 dicembre 2026 — Tronchi Rotanti rifatto da zero 🪵 e regata più combattuta
+
+### Tronchi Rotanti
+- Tutti i giocatori corrono **nella stessa mappa** e si vedono in tempo reale (simulazione deterministica sincronizzata, come Star Kart).
+- Nuova mappa varia in 7 zone: piazza di partenza, rampa dei tronchi rotolanti, spazzatrici rotanti, fiume con tronchi galleggianti, mulino con martelli a pendolo, canyon con massi, voragine con piattaforme mobili e rettilineo dorato fino all'arco del traguardo.
+- Grafica nuova: personaggi chibi colorati con nome, cielo, alberi, fiori, cascata, acqua animata, coriandoli, effetti sonori.
+- Collisioni geometriche precise: vieni respinto solo se tocchi davvero un ostacolo. Chi cade rinasce all'ultimo checkpoint.
+- Nuovo pulsante **SPINTONA** (tasto E su PC, sopra SALTA su mobile): se sei attaccato a un giocatore lo afferri per un secondo e lo lanci un po' indietro. Ricarica 8 secondi.
+- CPU che saltano, aspettano i martelli e scelgono la corsia libera: competitive ma battibili.
+- Quando arriva anche il penultimo giocatore compare la schermata **CONCLUSIONE** e poi la classifica finale.
+
+### Tempesta in porto
+- CPU molto più veloci (giro in circa 50–70 secondi), ma battibili.
+- All'arrivo del penultimo concorrente compare la schermata **CONCLUSIONE**, poi la classifica finale.
+- Risultati: mostrato il tempo d'arrivo o la percentuale di percorso (prima appariva "NaN").
+
+⚠️ Per il multiplayer online di Tronchi Rotanti vanno pubblicate le regole aggiornate (`database.rules.json` e `firestore.rules`) nella console Firebase.
+
+
 ## 13 dicembre 2026 — Nuovo minigioco: Tempesta in porto ⛵
 
 - Regata di barche a vela in 3D nella baia al tramonto, per 2–8 giocatori con CPU.

@@ -22,7 +22,10 @@ const ROCKS = [[95, -95, 5], [150, -60, 4], [75, 55, 4.5], [-60, 45, 5.5], [-50,
   }
   return [x, z, s];
 });
-const cpuPace = (id, key) => 1 / (100000 + (hash(id + key) % 100) / 100 * 35000);
+// CPU: tempi tra 50 e 72 secondi. Un buon timoniere che usa bene le raffiche chiude intorno ai 45-55 s,
+// quindi la CPU più forte è un avversario vero ma battibile.
+const cpuPace = (id, key) => 1 / (50000 + (hash(id + key) % 100) / 100 * 22000);
+const SAIL_RECAP = 6500;
 
 // ---------------------------------------------------------------------------------------------
 // Logica condivisa (eseguita dall'host / dal server della stanza)
@@ -57,13 +60,46 @@ export function sailFinish(r, actor, a, now) {
     d.finish[actor] = complete ? Math.max(1, Math.min(SAIL_MS, Number(a.elapsed) || now - m.startsAt)) : SAIL_MS + 1;
   }
   advanceCpu(r, m, d, now);
-  if (d.ids.every(id => d.finish[id] || now >= m.deadline)) {
-    m.results = d.ids.map(id => {
-      let done = !!d.finish[id] && d.finish[id] <= SAIL_MS;
-      return { id, score: done ? Math.max(1, SAIL_MS - d.finish[id]) : Math.round((d.progress[id] || 0) * SAIL_MS * .7), time: done ? d.finish[id] : null, progress: d.progress[id] || 0 };
-    }).sort((a, b) => a.time !== null && b.time !== null ? a.time - b.time : a.time !== null ? -1 : b.time !== null ? 1 : b.progress - a.progress).map((v, i) => ({ ...v, place: i + 1 }));
-    r.phase = 'results'; r.nextAt = now + 7000;
+}
+// Tempo d'arrivo di ogni barca (ms dalla partenza) oppure null.
+function arrivals(r, now) {
+  let m = r.mini, d = m.sail, out = {};
+  for (let id of d.ids) {
+    let f = d.finish[id];
+    if (!f && r.players[id]?.cpu) { let t = Math.round(1 / cpuPace(id, m.sailKey)); if (m.startsAt + t <= now) f = t }
+    out[id] = f && f <= SAIL_MS && m.startsAt + f <= now + 50 ? f : null;
   }
+  return out;
+}
+// La regata termina quando è arrivato anche il penultimo (o allo scadere del tempo).
+export function sailComplete(r, now) {
+  let m = r.mini, d = m?.sail;
+  if (r.phase !== 'mini' || m?.stage !== 'sailRacePlay' || !d || now < m.startsAt) return false;
+  if (now >= m.deadline + 2500) return true;
+  let a = arrivals(r, now), times = d.ids.map(id => a[id]).filter(t => t !== null).sort((x, y) => x - y);
+  let need = Math.max(1, d.ids.length - 1);
+  if (times.length >= d.ids.length) return now >= m.startsAt + times.at(-1) + 1200;
+  return times.length >= need && now >= m.startsAt + times[need - 1] + 1800;
+}
+function sailRows(r, now) {
+  let m = r.mini, d = m.sail, a = arrivals(r, now);
+  return d.ids.map(id => {
+    let time = a[id], p = time !== null ? 1 : r.players[id]?.cpu ? Math.min(.999, Math.max(0, now - m.startsAt) * cpuPace(id, m.sailKey)) : Math.min(.999, d.progress[id] || 0);
+    return { id, score: time !== null ? SAIL_MS - time + 1000 : Math.round(p * 999), time, progress: p, arrived: time !== null };
+  }).sort((x, y) => x.time !== null && y.time !== null ? x.time - y.time : x.time !== null ? -1 : y.time !== null ? 1 : y.progress - x.progress).map((v, i) => ({ ...v, place: i + 1 }));
+}
+export function sailEnd(r, now) {
+  let m = r.mini;
+  check(sailComplete(r, now), 'Regata ancora in corso.');
+  advanceCpu(r, m, m.sail, Math.min(now, m.deadline));
+  m.revealRows = sailRows(r, Math.min(now, m.deadline + 2500));
+  m.stage = 'sailRecap'; m.revealAt = now; r.nextAt = now + SAIL_RECAP;
+}
+export function sailRecapDone(r, now) {
+  let m = r.mini;
+  check(r.phase === 'mini' && m?.stage === 'sailRecap' && now >= r.nextAt, 'Premiazione in corso.');
+  m.results = m.revealRows.map(v => ({ ...v }));
+  r.phase = 'results'; r.nextAt = now + 6000;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -812,7 +848,14 @@ function thunder(a, dist) {
 // Ciclo di gioco
 // ---------------------------------------------------------------------------------------------
 function frame(v, dt) {
-  let r = v.r, ctx = v.ctx, m = r.mini, now = ctx.now(), started = now >= m.startsAt, active = started && !v.done;
+  let r = v.r, ctx = v.ctx, m = r.mini, now = ctx.now(), started = now >= m.startsAt;
+  if (m.stage === 'sailRecap' && !v.concluded) {
+    v.concluded = true;
+    if (!v.done) { v.done = true; v.finishAt = Math.min(now, m.deadline) }
+    v.world.querySelector('.sr-finish')?.remove();
+    showConclusion(v.world, m.revealRows || [], r, ctx, SAIL_MS, m.revealAt + SAIL_RECAP);
+  }
+  let active = started && !v.done;
   if (!v.ready3d) { hud(v); return }
   const T = v.T, t = (performance.now() - v.t0) / 1000, elapsed = Math.max(0, now - m.startsAt);
   // Temporale: arriva a metà gara (o dopo 65 secondi).
@@ -1050,7 +1093,17 @@ function finishRace(v, now, complete) {
   if (complete) { v.progress = 1; v.fireworksLeft = 9; v.nextWork = 0; v.works = v.works || [] }
   let el = document.createElement('div'); el.className = 'sr-finish';
   el.innerHTML = `<div><small class="eyebrow">${complete ? 'TRAGUARDO RAGGIUNTO' : 'TEMPO SCADUTO'}</small><h2>${complete ? 'CHE REGATA!' : 'REGATA CONCLUSA'}</h2><strong>${fmt(elapsed)}</strong><p>Tempo registrato · attendi gli altri equipaggi</p></div>`;
-  setTimeout(() => { if (view === v) v.world.append(el) }, complete ? 1800 : 0);
+  setTimeout(() => { if (view === v && !v.concluded) v.world.append(el) }, complete ? 1800 : 0);
+}
+
+// Schermata "CONCLUSIONE" condivisa: appare quando arriva il penultimo, poi si passa alla classifica.
+function showConclusion(world, rows, r, ctx, limit, until) {
+  world.querySelector('.sp-conclude')?.remove();
+  let el = document.createElement('div'); el.className = 'sp-conclude';
+  let medal = ['🥇', '🥈', '🥉'];
+  el.innerHTML = `<div class="sp-conclude-card"><small class="eyebrow">REGATA TERMINATA</small><h2>CONCLUSIONE</h2><ol>${rows.slice(0, 8).map((x, i) => `<li class="${x.id === ctx.uid ? 'me' : ''}" style="--ink:${ctx.color(x.id)};--d:${600 + i * 160}ms"><span>${medal[i] || (i + 1) + '°'}</span><b>${esc(r.players[x.id]?.name || 'Equipaggio')}${x.id === ctx.uid ? ' (tu)' : ''}</b><em>${x.time !== null && x.time <= limit ? fmt(x.time) : 'Non arrivato · ' + Math.round((x.progress || 0) * 100) + '%'}</em></li>`).join('')}</ol><p class="sp-conclude-next">Classifica finale tra <b data-until="${until}">…</b></p></div>`;
+  world.append(el);
+  let tick = () => { if (!el.isConnected) return; let b = el.querySelector('[data-until]'); if (b) b.textContent = Math.max(0, Math.ceil((until - ctx.now()) / 1000)) + ' s'; setTimeout(tick, 250) }; tick();
 }
 
 function showBanner(v, text, ms, storm) {
