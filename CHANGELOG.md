@@ -1,5 +1,11 @@
 # Registro aggiornamenti — Star Party
 
+## 13 dicembre 2026 — L'orologio matto: colori di giorno, schermo intero, salto più rapido
+
+- Nuovi colori: cielo azzurro con nuvole bianche, quadrante avorio con fascia delle ore color ottanio e numeri dorati, torre in pietra calda, lancette rossa e blu. Interfaccia blu e oro.
+- Su telefono la partita occupa tutto lo schermo (niente barra in alto né classifica sotto), il quadrante è più grande e i personaggi più alti.
+- La ricarica del salto passa da 1,15 s a 0,8 s: puoi risaltare appena atterri.
+
 ## 13 dicembre 2026 — L'orologio matto rifatto in 3D 🕰️
 
 - Regole invariate: due lancette che accelerano e invertono la marcia, 3 vite, 60 secondi, salto con ricarica, stesse CPU.
