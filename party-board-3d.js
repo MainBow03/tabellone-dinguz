@@ -360,7 +360,7 @@ function injectCSS(){if(document.getElementById('board3dCSS'))return;let st=docu
 .board3d>#cityWorld{z-index:1}
 .board3d .city-art{visibility:hidden!important}
 .board3d .flat-map,.board3d .flat-scene{background:transparent!important}
-.board3d #cityWorld{transform:none!important;transition:none!important}
+.board3d #cityWorld{transform:none!important;transition:none!important;pointer-events:none}
 .b3d-layout{position:relative;display:block!important}
 .b3d-layout>.board-panel{padding:0!important;background:none!important;border:0!important;box-shadow:none!important;overflow:visible!important}
 .b3d-layout .board-controls{display:contents}
@@ -392,7 +392,7 @@ function injectCSS(){if(document.getElementById('board3dCSS'))return;let st=docu
 @media (max-height:520px) and (orientation:landscape){
  .b3d-layout .camera-viewport{height:calc(100svh - 24px);min-height:300px}
  .b3d-layout .b3d-title{display:none}
- .b3d-layout .camera-hud{top:10px}
+ .b3d-layout .camera-hud{top:10px;bottom:auto;height:auto}
 }
 .board3d #starMarker,.board3d .stellar-extra-star,.board3d #bananaMarkers>*,.board3d #forkMarkers>*,.board3d #taxiLayer>*,.board3d #pawns>*,.board3d #boardFx>*{transform-origin:0 0}
 .board3d .flat-map .tile{background:transparent!important;border-color:transparent!important;box-shadow:none!important;outline:none!important;animation:none!important}

@@ -233,7 +233,7 @@ const marika={
  clear:'#1e0b24',sky:'#ffe9f4',groundLight:'#4a2440',hemi:1.0,sun:'#ffe4c8',sunI:3,rim:'#ff9ad8',rimI:.6,tileH:1.15,tileR:2.5,tileBase:'#5a3248',post:{strength:.6,sat:1.1},terrainDetail:false,
  path:{style:'cobble',main:'#f7e7c9',alt:'#e6cdf0',edge:'#b98a4a',width:38,border:4,arrow:'#a8742f',arrowGap:56},
  shop:{stripeA:'#7a3cc2',stripeB:'#ffe2a0',wall:'#fff0e4',sign:'#4a1a5a',base:'#d9b88a'},
- field(px,py,d){let inside=px>-10&&px<1810&&py>-10&&py<910;if(inside)return {h:0,c:0x5a2a4a};let n=N(px,py,140);return {h:-.2+HILL(px,py,220,4)*sstep(60,260,Math.max(-px,px-1800,-py,py-900)),c:mix(0xd9a868,0xc48a50,n)}},
+ field(px,py,d){let inside=px>-10&&px<1810&&py>-10&&py<910;if(inside)return {h:0,c:0x5a2a4a};let n=N(px,py,140);return {h:-.2+HILL(px,py,220,4)*sstep(60,260,Math.max(-px,px-1800,-py,py-900)),c:mix(0x9a6a58,0x7a4a50,n)}},
  build(o){
   const T=o.T;
   let floor=canvasTex(o,256,256,(c,w,h)=>{c.fillStyle='#9a4f78';c.fillRect(0,0,w,h);c.strokeStyle='rgba(255,210,170,.28)';c.lineWidth=4;for(let k=-4;k<8;k++){c.beginPath();c.moveTo(k*64,0);c.lineTo(k*64+256,256);c.stroke();c.beginPath();c.moveTo(k*64+256,0);c.lineTo(k*64,256);c.stroke()}c.fillStyle='rgba(255,220,170,.35)';for(let y=0;y<4;y++)for(let x=0;x<4;x++){c.beginPath();c.arc(x*64+32,y*64,4,0,6.283);c.fill()}},[14,7/SIN]);
