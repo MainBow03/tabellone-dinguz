@@ -1,0 +1,23 @@
+/* Profilo: nuove statistiche e achievement raggruppati. */
+.career-kpis article.career-kpi-text strong{font-size:clamp(.95rem,2vw,1.15rem);line-height:1.2;overflow-wrap:anywhere}
+.career-records{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.career-record{min-width:0;border:1px solid #b6b0de44;border-radius:15px;padding:12px;background:linear-gradient(150deg,#423d63,#272842)}
+.career-record .career-record-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.career-record .career-record-head>span{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:12px;background:#1d1f36;font-size:24px}
+.career-record .career-record-head div{min-width:0}
+.career-record .career-record-head strong,.career-record .career-record-head small{display:block}
+.career-record .career-record-head strong{font-size:.92rem;color:#fff0c4}
+.career-record .career-record-head small{font-size:.7rem;color:#c9c4e0}
+.career-record dl{margin:0;display:grid;gap:4px}
+.career-record dl>div{display:flex;justify-content:space-between;gap:10px;padding:6px 9px;border-radius:8px;background:#1d2036;font-size:.78rem}
+.career-record dt{color:#d8d2ec;min-width:0}
+.career-record dd{margin:0;color:#f5dc9a;font-weight:800;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.career-ach-section{margin-top:6px}
+.career-ach-section>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;list-style:none;border-bottom:1px solid #ffffff17;margin-bottom:10px}
+.career-ach-section>summary::-webkit-details-marker{display:none}
+.career-ach-section>summary h2{flex:1;margin:18px 0 9px}
+.career-ach-section>summary b{padding:4px 10px;border-radius:99px;background:#1f233c;color:#f6dfa3;font-size:.78rem;white-space:nowrap}
+.career-ach-section>summary::after{content:'⌄';color:#cfc6ee;font-weight:900;transition:transform .2s}
+.career-ach-section[open]>summary::after{transform:rotate(180deg)}
+.career-ach-next .career-ach{border-color:#7cf3c866;background:linear-gradient(145deg,#2f4a5a,#252a44)}
+@media(max-width:600px){.career-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.career-ach-grid{grid-template-columns:1fr}.career-records{grid-template-columns:1fr}}

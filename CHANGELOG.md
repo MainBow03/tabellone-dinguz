@@ -1,5 +1,13 @@
 # Registro aggiornamenti — Star Party
 
+## 13 dicembre 2026 — Nuove statistiche, nuovi achievement e lobby rinnovata 🏅
+
+- Lobby ridisegnata (stesse azioni di prima): testata con modalità, giocatori, pronti e minigiochi attivi; codice stanza a forma di biglietto; elenco partecipanti con posto numerato, etichette HOST/CPU/PRONTO e anello "pronti"; sezioni numerate; schede dei minigiochi più compatte in Partita libera.
+- Telefono: i partecipanti e il pulsante di avvio/pronto salgono in cima; testata compatta in orizzontale.
+- Statistiche: secondi e terzi posti, minigioco preferito e una nuova sezione "Record dei minigiochi" (Star Kart con miglior tempo per ognuno dei 3 circuiti, Tronchi Rotanti, Pesca della fortuna, Duelli fortunati, L'orologio matto, L'ultimo iceberg, L'Isola dei Dadi, più Museo, Pogo, Puzzle e Torre del caos).
+- 27 nuovi achievement (ora 100 in tutto), divisi in Carriera, Modalità, Tabellone Party, Sfide dei minigiochi e Assi; sezione "Quasi tuoi" con i tre più vicini e data di sblocco.
+- I record contano dalle partite giocate da ora in poi; i progressi già salvati restano.
+
 ## 13 dicembre 2026 — L'orologio matto rifatto in 3D 🕰️
 
 - Regole invariate: due lancette che accelerano e invertono la marcia, 3 vite, 60 secondi, salto con ricarica, stesse CPU.
