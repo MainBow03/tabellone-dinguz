@@ -1,5 +1,10 @@
 # Registro aggiornamenti — Star Party
 
+## 13 dicembre 2026 — Tronchi Rotanti: modalità spettatore 👁️
+- Quando tagli il traguardo compare in basso la barra **SPETTATORE**: toccandola scegli quale concorrente guardare e vedi la gara con la sua stessa visuale (solo guardando).
+- Posizione, zona e percentuale in alto diventano quelle del concorrente osservato; joystick e pulsanti spariscono.
+- Se chi stai guardando arriva al traguardo, si passa da solo al primo ancora in gara (a meno che l'abbia scelto tu).
+
 ## 13 dicembre 2026 — Pesca della fortuna: ritmo più calmo
 
 - Ritmo un po' più lento: lancio, pesci che nuotano e inseguono l'esca, gabbiani (6,8 s per attraversare), bolle e bottiglie sono più calmi.
