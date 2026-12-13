@@ -1,5 +1,20 @@
 # Registro aggiornamenti — Star Party
 
+## 13 dicembre 2026 — Nuovo minigioco: Tempesta in porto ⛵
+
+- Regata di barche a vela in 3D nella baia al tramonto, per 2–8 giocatori con CPU.
+- Oceano realistico: onde di Gerstner animate, riflessi del cielo, riflesso del sole sull'acqua, luce che attraversa le creste, schiuma sulle onde e attorno agli scogli.
+- Cielo al tramonto con nuvole volumetriche, isole all'orizzonte, faro con fasci di luce rotanti.
+- Barche a vela con scafo laccato, ponte in teak, vele che si gonfiano con il vento e portano icona e nome del giocatore, scia di schiuma e spruzzi a prua. Le barche galleggiano davvero sulle onde.
+- Vento che cambia direzione: al traverso si va al massimo, controvento si rallenta. Indicatore del vento e della resa della vela nell'HUD.
+- Pulsante RAFFICA per uno scatto (si ricarica nel tempo e a ogni boa).
+- A metà gara arriva il temporale: cielo nero, pioggia, fulmini con tuoni, onde più alte e vento instabile.
+- Audio d'ambiente (mare, vento, pioggia, tuoni) che rispetta il volume degli effetti del gioco.
+- Classifica live, minimappa con boe e vento, barche "fantasma" degli avversari, fuochi d'artificio all'arrivo.
+- Comandi: frecce o A/D per il timone, SPAZIO per la raffica; su mobile timone virtuale e pulsante RAFFICA.
+- Implementazione separata in `sail-race-minigame.js`.
+
+
 ## 12 dicembre 2026 — Stellar FX: nuova grafica per tutti i minigiochi 3D
 
 ### Grafica 3D (nuovo modulo `three-fx.js`)
