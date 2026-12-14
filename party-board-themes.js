@@ -1,6 +1,6 @@
 // Star Party — ambienti 3D delle mappe Party. Solo grafica: forme e oggetti attorno ai sentieri.
 // Ogni tema descrive terreno (field), sentieri, acqua/lava e le decorazioni (build).
-import {at,ground,MAP_W,MAP_H,SIN,COS} from './party-board-3d.js';
+import {at,ground,MAP_W,MAP_H,SIN,COS} from './party-board-geo.js';
 
 // ---------- utilità ----------
 const H=(x,y)=>{let s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floor(s)};
@@ -293,3 +293,5 @@ const bedroom={
 };
 
 export const THEMES={city,tropical,forest,sleepy,dinguz,marika,bedroom};
+// usati dalle mappe realistiche (party-board-real.js)
+export {H,noise,fbm,N,mix,sstep,ell,rrect,segD,HILL,hex,free,scatter,G,roundTree,pine,palm,rock,house,mushroom,lamp,flowerPatch,crystal,label,canvasTex,floorRect,smoke,fireflies};

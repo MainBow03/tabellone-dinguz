@@ -1,5 +1,14 @@
 # Registro aggiornamenti — Star Party
 
+## 14 dicembre 2026 — Star City XL e Alberi Zzzz diventano mondi veri 🏙️🌲
+
+- **Visuale alle spalle del personaggio**: su Star City XL e Alberi Zzzz la telecamera sta dietro a chi tira e guarda avanti lungo il percorso, come all'Isola dei Dadi. Trascinando in orizzontale si ruota la visuale (sul telefono basta scorrere), con la rotellina si fa zoom, doppio clic per tornare dritti. Gli edifici e gli alberi che coprono la pedina diventano trasparenti.
+- **Star City XL**: una città vera con palazzi di altezze diverse (finestre, vetrate, negozi al piano terra con le tende, tetti in coppi o terrazze), marciapiedi con lampioni e alberelli, strisce pedonali, giardinetti tra i palazzi, il Parco Centrale con laghetto, giostra e fontana della stella, un viale costiero con le auto che girano, lungomare con palme e ombrelloni e i grattacieli lontani oltre il mare.
+- **Alberi Zzzz**: bosco notturno con alberi giganti addormentati (occhi chiusi e «Zzz» che salgono), casette sugli alberi con le finestre accese e lanterne, felci, rocce col muschio, tronchi caduti, funghi luminosi, lucciole, nebbiolina, cielo stellato con la luna.
+- **Chi inizia lo decide il dado a 12 facce**: all'inizio della partita tutti tirano un D12 e nessuno può fare lo stesso numero di un altro. Chi fa di più gioca per primo; i numeri restano visibili nella presentazione dei concorrenti.
+- La scritta «★ STELLA · 20» sopra la stella è ora un'etichetta scura e tranquilla, senza bagliore né lampeggio; anche il raggio di luce della stella è più tenue.
+- Le altre mappe restano come prima. Regole, turni e stelle non cambiano.
+
 ## 13 dicembre 2026 — Tabellone Party: visuale da vicino come all'Isola 🎥
 
 - La telecamera ora è in prospettiva, vicina al terreno, e segue chi tira il dado come all'Isola dei Dadi. In Panoramica sale in alto e mostra tutta la mappa. I tasti Segui, Panoramica e Stella funzionano come prima.
