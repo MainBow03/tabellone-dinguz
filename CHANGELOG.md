@@ -1,5 +1,13 @@
 # Registro aggiornamenti — Star Party
 
+## 14 dicembre 2026 — Nuovo minigioco: Palloncini-scontro 🎈🚗
+
+- **Autoscontro nel garage**: ogni concorrente guida un piccolo kart da autoscontro del proprio colore (rosso, blu, verde, giallo, viola, arancione, rosa, azzurro), con il proprio personaggio al volante e la bandierina sull'asta.
+- **Scoppia i palloncini del tuo colore**: ne spunta uno alla volta e, appena lo scoppi, il prossimo appare dall'altra parte dell'arena, così i kart si incrociano di continuo. I palloncini degli altri rimbalzano via (e si possono spingere per dare fastidio). Vince chi li scoppia tutti per primo; si gioca finché ha finito anche il penultimo, al massimo 90 secondi.
+- **TURBO** (SPAZIO o tasto TURBO, ricarica 3 s): chi urti forte va in testacoda.
+- **Telecamera dall'alto fissa** che mostra tutta l'arena; sul telefono in verticale l'arena gira per riempire lo schermo. Interfaccia minima: un gettone colorato per concorrente con i palloncini che gli restano.
+- Due garage (Garage Neon e Officina del Sole) e tre disposizioni di ostacoli; CPU, partite online, anteprima, musica, statistiche e 3 nuovi achievement.
+
 ## 14 dicembre 2026 — Spiaggia Tropicale realistica e zona di partenza 🏝️🎲
 
 - **Zona di partenza**: prima del via c'è una piazzetta con l'arco «★ PARTENZA ★» dove si radunano tutti i personaggi. Il D12 per l'ordine di turno non parte più da solo: ogni giocatore lo lancia **premendo SPAZIO o toccando/cliccando lo schermo**. Sopra ogni personaggio gira un dado a 12 facce del suo colore che si ferma sul numero uscito; alla fine compaiono le posizioni (1°, 2°…). Le CPU tirano da sole; chi non tira entro 30 secondi tira in automatico.
