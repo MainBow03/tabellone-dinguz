@@ -1,5 +1,16 @@
 # Registro aggiornamenti — Star Party
 
+## 14 dicembre 2026 — Nuovo minigioco: Star Card 🃏⭐
+
+- **Tutti al tavolo delle stelle**: i concorrenti arrivano e si siedono attorno a un tavolo rotondo, il mazzo si mescola e una stellina mazziere distribuisce 9 Star Card a testa, poi si scopre la prima carta.
+- **Quattro colori originali**: Cometa, Sole, Pianeta e Luna, ognuno con il suo simbolo. Gioca una carta dello stesso colore o dello stesso valore.
+- **Carte speciali**: Eclissi (il prossimo salta il turno), Orbita inversa (cambia il giro), Pioggia di meteore (+2), Supernova (scegli il colore) e Buco nero (+4 e scegli il colore).
+- **Pesca**: se non puoi o non vuoi giocare peschi una carta; se va bene puoi giocarla subito, altrimenti passi.
+- **STAR!**: con 2 carte in mano premi STAR! prima di giocare la penultima, altrimenti peschi 2 carte di penalità.
+- **Fino all'ultimo**: chi finisce le carte prende la posizione e la partita continua finché resta un solo giocatore con le carte, che arriva ultimo.
+- **Grafica realistica**: salotto con pavimento in legno, tappeto e lampada, tavolo in legno venato con panno verde, carte in cartoncino con bordo bianco e riflessi.
+- 2–8 giocatori, CPU e online, PC e telefono (in verticale e in orizzontale). Categoria Mente e strategia, musica propria, anteprima nella scheda.
+
 ## 14 dicembre 2026 — Nuovo minigioco: L'Ultimo nell'Ombra 🔦🌙
 
 - **Labirinto della Luna** in 3D visto dall'alto: corridoi stretti, angoli ciechi, nicchie, vicoli e percorsi alternativi, al buio sotto la luna (misterioso ma allegro, con lucciole e funghi luminosi).
