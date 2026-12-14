@@ -948,6 +948,8 @@ float foam=smoothstep(.9,.97,vS)*smoothstep(.45,.7,n(vU*1.4+vec2(time*.5,-time*.
     for (let k = 0; k < 8; k++) { let l = add(new T.PlaneGeometry(3.4, .85), leafM, 0, 0, 0, crown); l.geometry.translate(1.7, 0, 0); l.rotation.set(-Math.PI / 2, k / 8 * Math.PI * 2, -.38 - (k % 2) * .15, 'YZX') }
     for (let k = 0; k < 3; k++) add(new T.SphereGeometry(.16, 8, 6), M('coco', { color: '#5a3a1e' }), Math.cos(k * 2.1) * .3, -.25, Math.sin(k * 2.1) * .3, crown);
     g.rotation.y = c.x * 1.3; v.palms.push(crown);
+    g.updateMatrixWorld(true); let cw = crown.getWorldPosition(new T.Vector3());
+    fadeGroup([cw.x - 3.3, cw.x + 3.3, cw.y - 1.6, cw.y + .9, cw.z - 3.3, cw.z + 3.3], [crown]);
   }
   for (let [x, z, col] of [[-1.5, 16.5, '#ff5a7a'], [10.5, 20.8, '#4ad0ff'], [16.6, 16.6, '#ffd04a']]) {
     add(new T.CylinderGeometry(.05, .05, 2.4, 6), M('upole', { color: '#f4f4f4' }), x, 1.2, z);
@@ -971,8 +973,8 @@ float foam=smoothstep(.9,.97,vS)*smoothstep(.45,.7,n(vU*1.4+vec2(time*.5,-time*.
 
   // ---------------- Rocce, alberi, cespugli e fiori ----------------
   for (let c of CYLS.filter(c => c.k === 'rock')) { let o = add(boulderGeo, bigRock, c.x, c.t * .45, c.z); o.scale.set(c.r * 1.05, c.t * .6, c.r * 1.05); o.rotation.y = c.x }
-  const pine = (x, z, k) => { let y = groundAt(x, z) ?? 0; add(new T.CylinderGeometry(.25 * k, .35 * k, 2 * k, 7), M('trunk', { color: '#6b4428' }), x, y + k, z); for (let j = 0; j < 3; j++) add(new T.ConeGeometry((1.9 - j * .45) * k, 2.2 * k, 9), M('pine' + j, { color: ['#3f8f3a', '#4ea444', '#5cb850'][j] }), x, y + (2.4 + j * 1.1) * k, z) };
-  for (let c of CYLS.filter(c => c.k === 'tree')) pine(c.x, c.z, 1.15);
+  const pine = (x, z, k) => { let y = groundAt(x, z) ?? 0; add(new T.CylinderGeometry(.25 * k, .35 * k, 2 * k, 7), M('trunk', { color: '#6b4428' }), x, y + k, z); let cones = []; for (let j = 0; j < 3; j++) cones.push(add(new T.ConeGeometry((1.9 - j * .45) * k, 2.2 * k, 9), M('pine' + j, { color: ['#3f8f3a', '#4ea444', '#5cb850'][j] }), x, y + (2.4 + j * 1.1) * k, z)); return { cones, y } };
+  for (let c of CYLS.filter(c => c.k === 'tree')) { let t = pine(c.x, c.z, 1.15), r = 1.9 * 1.15; fadeGroup([c.x - r, c.x + r, t.y + 1.3 * 1.15, t.y + 5.7 * 1.15, c.z - r, c.z + r], t.cones) }
   // Alberelli e cespugli decorativi lontano da sentieri e stelle.
   let freeSpot = (x, z, r) => { if (landDist(x, z) < 1.6) return false; if (x * x + z * z < 70) return false; for (let s2 of SPOTS) { let dx = s2.x - x, dz = s2.z - z; if (dx * dx + dz * dz < r * r) return false } for (let p of s2paths) { if (Math.abs(x - p[0]) < 2 && Math.abs(z - p[1]) < 2) return false } columns(x, z, COL); return COL.length === 0 && !blocked(x + 1, z, 0) && !blocked(x - 1, z, 0) && !blocked(x, z + 1, 0) && !blocked(x, z - 1, 0) };
   let s2paths = SPOTS.flatMap(sp => sp.path.map(w => [w.x, w.z]));
