@@ -1,5 +1,11 @@
 # Registro aggiornamenti — Star Party
 
+## 14 dicembre 2026 — Minigiochi divisi per categorie 🗂️
+
+- Nella **scelta del minigioco** (partita libera e rivincita) i minigiochi sono divisi in sei categorie: 🏁 Corse, ⚔️ Risse e scontri, 🧊 Sopravvivenza ed esplorazione, ⚡ Riflessi e abilità, 🧠 Mente e strategia, 🍀 Fortuna. In alto ci sono i bottoni delle categorie per vederne una sola.
+- Nel pannello **Minigiochi della partita** (attiva/disattiva) le schede sono raggruppate allo stesso modo, ogni categoria mostra quanti giochi sono attivi e ha un **interruttore per attivarla o disattivarla tutta** (giallo se è attiva solo in parte).
+- I nuovi minigiochi si assegnano a una categoria in `mini-categories.js`; se manca, finiscono in «Altri».
+
 ## 14 dicembre 2026 — Palloncini-scontro: tutti i palloncini in pista 🎈
 
 - **Tutti i palloncini in campo** fin dal via, di tutti i colori. Devi scoppiare solo i tuoi: se tocchi quelli degli altri scoppiano lo stesso e **contano per loro**, quindi li aiuti a vincere («Ops! Palloncino sbagliato»).
