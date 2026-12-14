@@ -1,5 +1,17 @@
 # Registro aggiornamenti — Star Party
 
+## 14 dicembre 2026 — Isola dei Dadi: eventi nuovi e mappa ribilanciata 🧰🐒
+
+- **Forziere del pirata** (16, 63, 104): scegli tu. Lo apri (d6: 1-2 trappola −5, 3-4 +4, 5-6 +9) o tiri dritto con +2 sicuri.
+- **Teleferica** (41, 65, 99): ti porta subito dietro al giocatore più vicino davanti a te (da +3 a +18). Se sei primo, solo +3.
+- **Scimmia dispettosa** (33, 87): ruba l'oggetto del primo in classifica e lo porta a te; se il primo non ha oggetti, lo fa arretrare di 5. Se il primo sei tu, tocca a te.
+- **Braccio di ferro** (44, 79, 108): d6 contro d6 con il rivale più vicino; chi vince ruba 3 passi all'altro.
+- **Messaggio in bottiglia** (11, 58, 91): trovi un oggetto. 🐚 Conchiglia scudo (annulla il prossimo passo indietro), 🪢 Corda (supera da sola la prossima prova), 🌟 Dado d'oro (un D6 in più al prossimo lancio). Un oggetto alla volta, visibile in classifica.
+- **Prove con bivio**: a ogni prova scegli se rischiare il dado (se passi: movimento rimanente +2) o prendere il giro lungo (passi sicuro, ma ti fermi lì e al lancio dopo niente dado bonus).
+- **Mappa**: meno caselle "avanti/indietro" (blu 15→10, rosse 14→12 spostate di più verso la seconda metà), statue più leggere (−16 → −14, −19/−20 → −17), scorciatoie di 65 e 99 diventate teleferiche. UFO 69 e Psichico 53 invariati.
+- Ogni evento ha il suo oggetto 3D accanto alla casella (forziere che si apre, teleferica con cabina, scimmia sul tronco, masso della sfida, bottiglia nella sabbia) e la sua animazione; nuove voci nelle statistiche finali e nell'Atlante.
+- Bilanciamento verificato con 3000 partite simulate: durata simile (4 giocatori: 18,8 → 18,0 round), prove fallite quasi dimezzate (14,7 → 7,6 a partita), chi è primo a metà partita vince meno spesso (45% → 40%) e l'ultimo rimonta di più (10% → 14%).
+
 ## 14 dicembre 2026 — Star Card: suoni delle carte 🔊
 
 - Suono di carta quando una carta viene lanciata sul tavolo (fruscio in volo e colpo all'arrivo), quando si pesca (uno per ogni carta, anche con +2 e +4), quando il mazzo si mescola, durante la distribuzione e quando si scopre la prima carta.
@@ -20,18 +32,6 @@
 - **Fino all'ultimo**: chi finisce le carte prende la posizione e la partita continua finché resta un solo giocatore con le carte, che arriva ultimo.
 - **Grafica realistica**: salotto con pavimento in legno, tappeto e lampada, tavolo in legno venato con panno verde, carte in cartoncino con bordo bianco e riflessi.
 - 2–8 giocatori, CPU e online, PC e telefono (in verticale e in orizzontale). Categoria Mente e strategia, musica propria, anteprima nella scheda.
-
-## 14 dicembre 2026 — Isola dei Dadi: eventi nuovi e mappa ribilanciata 🧰🐒
-
-- **Forziere del pirata** (16, 63, 104): scegli tu. Lo apri (d6: 1-2 trappola −5, 3-4 +4, 5-6 +9) o tiri dritto con +2 sicuri.
-- **Teleferica** (41, 65, 99): ti porta subito dietro al giocatore più vicino davanti a te (da +3 a +18). Se sei primo, solo +3.
-- **Scimmia dispettosa** (33, 87): ruba l'oggetto del primo in classifica e lo porta a te; se il primo non ha oggetti, lo fa arretrare di 5. Se il primo sei tu, tocca a te.
-- **Braccio di ferro** (44, 79, 108): d6 contro d6 con il rivale più vicino; chi vince ruba 3 passi all'altro.
-- **Messaggio in bottiglia** (11, 58, 91): trovi un oggetto. 🐚 Conchiglia scudo (annulla il prossimo passo indietro), 🪢 Corda (supera da sola la prossima prova), 🌟 Dado d'oro (un D6 in più al prossimo lancio). Un oggetto alla volta, visibile in classifica.
-- **Prove con bivio**: a ogni prova scegli se rischiare il dado (se passi: movimento rimanente +2) o prendere il giro lungo (passi sicuro, ma ti fermi lì e al lancio dopo niente dado bonus).
-- **Mappa**: meno caselle "avanti/indietro" (blu 15→10, rosse 14→12 spostate di più verso la seconda metà), statue più leggere (−16 → −14, −19/−20 → −17), scorciatoie di 65 e 99 diventate teleferiche. UFO 69 e Psichico 53 invariati.
-- Ogni evento ha il suo oggetto 3D accanto alla casella (forziere che si apre, teleferica con cabina, scimmia sul tronco, masso della sfida, bottiglia nella sabbia) e la sua animazione; nuove voci nelle statistiche finali e nell'Atlante.
-- Bilanciamento verificato con 3000 partite simulate: durata simile (4 giocatori: 18,8 → 18,0 round), prove fallite quasi dimezzate (14,7 → 7,6 a partita), chi è primo a metà partita vince meno spesso (45% → 40%) e l'ultimo rimonta di più (10% → 14%).
 
 ## 14 dicembre 2026 — Nuovo minigioco: L'Ultimo nell'Ombra 🔦🌙
 
