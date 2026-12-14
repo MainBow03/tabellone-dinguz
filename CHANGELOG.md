@@ -1,5 +1,13 @@
 # Registro aggiornamenti — Star Party
 
+## 14 dicembre 2026 — Party: Star City XL rifatta da zero 🌆
+
+- **Un solo tabellone Party**: le sette mappe precedenti sono state tolte; resta Star City XL, ricostruita da capo in 3D realistico (stesse regole, stesse 88 caselle e gli stessi 4 bivi).
+- **Città a terrazze**: tre livelli collegati da rampe, muri in pietra con l'edera e ringhiere, un fiume che scende con due cascate e passa sotto ponti ad arco, lungomare con palme, banchina, pontile, barche a vela e faro.
+- **Percorsi a curve** in mattoncini integrati nel terreno, caselle a filo della strada che seguono le rampe, lampioni, panchine e alberi lungo i viali.
+- **Palazzi nuovi**: grattacieli di vetro nella città alta, condomini colorati con balconi e giardini pensili in quella di mezzo, casette con il tetto in coppi e negozi con le tende sul lungomare.
+- **Monumenti**: parco centrale con laghetto, gazebo e ruota panoramica illuminata, piazza della fontana, piazza della stella dorata, osservatorio e torre panoramica sulla collina, mongolfiere in cielo.
+- **Zona di partenza** su una piazza rotonda sul mare con l'arco «★ PARTENZA ★»: il D12 si lancia sempre a mano con SPAZIO o un tocco. Visuale alle spalle, Panoramica e Stella come prima.
 ## 14 dicembre 2026 — Nuovo minigioco: Lancia-bombe a tradimento 💣👑
 
 - **Tutti giù nel cortile del castello**: sul camminamento in alto Re Miccione, il Re Bomba, cammina a destra e a sinistra, prende di mira un concorrente (mirino sopra la testa) e gli lancia una bomba.
