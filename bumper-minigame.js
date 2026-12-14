@@ -10,7 +10,7 @@ export const BUMPER_MS = 90000;
 export const BUMPER_DT = 50;
 const DT = BUMPER_DT, TICKS = BUMPER_MS / DT, H = DT / 1000;
 const TOUR = 6500, GRACE = 4000, END_SHOW = 2800;
-const R = .56, BR = .5, SPEED = 4.2, ACCEL = 10.5, GRIP = .78, DRAG = .975, TURN = .2;
+const R = .56, BR = .5, SPEED = 3.8, ACCEL = 9.5, GRIP = .78, DRAG = .975, TURN = .2;
 const BOOST_T = 12, BOOST_CD = 60, BOOST_K = 1.65, SPIN_T = 15, SPIN_V = 4.2;
 const check = (v, msg) => { if (!v) throw Error(msg) };
 
@@ -62,7 +62,7 @@ function free(A, x, y, rad) {
   for (let o of A.obs) { let dx = x - o.x, dy = y - o.y, rr = o.r + rad; if (dx * dx + dy * dy < rr * rr) return false }
   return true;
 }
-function ballCount(n) { return n <= 2 ? 16 : n <= 3 ? 14 : n <= 4 ? 12 : n <= 6 ? 10 : 9 }
+function ballCount(n) { return n <= 2 ? 12 : n <= 3 ? 10 : n <= 4 ? 9 : n <= 6 ? 8 : 7 }
 const SPAWN_T = 10;
 export function bumperArena(key, n, kind, layout) {
   let id = key + '|' + n + '|' + kind + '|' + layout; if (arenas.has(id)) return arenas.get(id);

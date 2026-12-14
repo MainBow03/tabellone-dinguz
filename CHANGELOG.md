@@ -8,6 +8,7 @@
 
 ## 14 dicembre 2026 — Palloncini-scontro: tutti i palloncini in pista 🎈
 
+- Ritocco: qualche palloncino in meno (12 a testa in 2, 9 in 4, 7 in 8) e autoscontri un po' più lenti.
 - **Tutti i palloncini in campo** fin dal via, di tutti i colori. Devi scoppiare solo i tuoi: se tocchi quelli degli altri scoppiano lo stesso e **contano per loro**, quindi li aiuti a vincere («Ops! Palloncino sbagliato»).
 - **Pista più grande e con meno ostacoli**: pista libera, una sola pila di pneumatici al centro oppure due pilastri.
 - Kart un po' più lenti e palloncini più grandi; le CPU schivano i palloncini degli altri (quelle meno brave ogni tanto sbagliano).
