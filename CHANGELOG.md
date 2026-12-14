@@ -6,6 +6,16 @@
 - **Gufi nascosti**: i Guardiani non si vedono finché non sono vicini o in vista lungo il corridoio; prima si intravede solo la luce della torcia che si avvicina.
 - **Mini-mappa** in basso a destra: muri, te e gli altri Fuggitivi, ma non i Guardiani.
 - Se vieni catturato, segui un altro giocatore ancora in gioco.
+## 14 dicembre 2026 — Nuovo minigioco: Star Card 🃏⭐
+
+- **Tutti al tavolo delle stelle**: i concorrenti arrivano e si siedono attorno a un tavolo rotondo, il mazzo si mescola e una stellina mazziere distribuisce 9 Star Card a testa, poi si scopre la prima carta.
+- **Quattro colori originali**: Cometa, Sole, Pianeta e Luna, ognuno con il suo simbolo. Gioca una carta dello stesso colore o dello stesso valore.
+- **Carte speciali**: Eclissi (il prossimo salta il turno), Orbita inversa (cambia il giro), Pioggia di meteore (+2), Supernova (scegli il colore) e Buco nero (+4 e scegli il colore).
+- **Pesca**: se non puoi o non vuoi giocare peschi una carta; se va bene puoi giocarla subito, altrimenti passi.
+- **STAR!**: con 2 carte in mano premi STAR! prima di giocare la penultima, altrimenti peschi 2 carte di penalità.
+- **Fino all'ultimo**: chi finisce le carte prende la posizione e la partita continua finché resta un solo giocatore con le carte, che arriva ultimo.
+- **Grafica realistica**: salotto con pavimento in legno, tappeto e lampada, tavolo in legno venato con panno verde, carte in cartoncino con bordo bianco e riflessi.
+- 2–8 giocatori, CPU e online, PC e telefono (in verticale e in orizzontale). Categoria Mente e strategia, musica propria, anteprima nella scheda.
 
 ## 14 dicembre 2026 — Nuovo minigioco: L'Ultimo nell'Ombra 🔦🌙
 
