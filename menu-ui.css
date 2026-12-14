@@ -171,3 +171,6 @@
  .pm-wall-row,.pm-emblem,.pm-trophy,.free-game.mg-card.selected .mg-frame,.mg-spot-frame .mg-frame,.mg-card .mg-stamp{animation:none}
  .pm-scene,.mg-card .mg-frame img{transition:none}
 }
+
+/* Sette modalità: l'ultima (Isola dei Dadi) occupa due colonne e chiude la griglia */
+@media(min-width:621px){.party-menu .party-mode-island{grid-column:span 2}.party-menu .party-mode-island .party-mode-actions{grid-template-columns:1fr 1fr;max-width:520px}}
