@@ -1,5 +1,13 @@
 # Registro aggiornamenti — Star Party
 
+## 14 dicembre 2026 — Spiaggia Tropicale realistica e zona di partenza 🏝️🎲
+
+- **Zona di partenza**: prima del via c'è una piazzetta con l'arco «★ PARTENZA ★» dove si radunano tutti i personaggi. Il D12 per l'ordine di turno non parte più da solo: ogni giocatore lo lancia **premendo SPAZIO o toccando/cliccando lo schermo**. Sopra ogni personaggio gira un dado a 12 facce del suo colore che si ferma sul numero uscito; alla fine compaiono le posizioni (1°, 2°…). Le CPU tirano da sole; chi non tira entro 30 secondi tira in automatico.
+- **Spiaggia Tropicale** diventa un mondo vero con visuale alle spalle: giungla di palme e banani, palafitte sull'acqua con i pontili, asciugamani, tavole da surf, castelli di sabbia, chiosco sulla spiaggia, gabbiani, isole lontane e un faro.
+- **Caselle incastonate nel terreno**: niente più dischi sospesi, ora sono a filo della strada con un bordo in pietra, come all'Isola dei Dadi.
+- **Palazzi più belli** a Star City XL: colori pastello più caldi, finestre con cornici bianche e persiane, vetri che riflettono il cielo, balconi con ringhiere e vasi di fiori, zoccolo in pietra e cornicione. Ombre più nitide vicino alla pedina e colori più vivi.
+- **Nuove interfacce**: pannello del dado con il dado 3D e il tasto dorato, classifica con medaglie oro/argento/bronzo e colori dei giocatori, menu delle reazioni in vetro e fumetti delle reazioni grandi e rotondi.
+
 ## 14 dicembre 2026 — Menu principale e scelta minigiochi nuovi 🎨
 
 - Le schede delle modalità hanno immagini vere prese dal gioco: il tabellone 3D per Party, lo stadio per Punti a non finire, l'isola delle stelle per Star Survival, il laboratorio per Energia Critica e il vulcano per L'Isola dei Dadi. Partita libera mostra un muro di anteprime dei minigiochi che scorre, la Scalata delle Vittorie una scalinata di minigiochi con il trofeo in cima.
