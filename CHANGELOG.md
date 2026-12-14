@@ -1,5 +1,14 @@
 # Registro aggiornamenti — Star Party
 
+## 14 dicembre 2026 — Menu principale e scelta minigiochi nuovi 🎨
+
+- Le schede delle modalità hanno immagini vere prese dal gioco: il tabellone 3D per Party, lo stadio per Punti a non finire, l'isola delle stelle per Star Survival, il laboratorio per Energia Critica e il vulcano per L'Isola dei Dadi. Partita libera mostra un muro di anteprime dei minigiochi che scorre, la Scalata delle Vittorie una scalinata di minigiochi con il trofeo in cima.
+- Nome della modalità sopra l'immagine, medaglione con l'icona, riflesso al passaggio del mouse. L'Isola dei Dadi occupa due colonne e chiude la griglia.
+- Pulsanti nuovi a "caramella" con profondità: **Online · con amici** e **Locale · con le CPU** affiancati, si abbassano quando li premi. Nuovi anche Unisciti, Statistiche, Achievement e il cast.
+- Scelta del minigioco (Partita libera): ogni minigioco è una scheda con il nome sopra e l'anteprima in cornice. Quello scelto ha la cornice arcobaleno che gira, il timbro "✓ SCELTO" e un riquadro grande in alto con anteprima e regole in breve.
+- Attiva/disattiva minigiochi: stesse schede con l'anteprima e un interruttore; quelli spenti diventano in bianco e nero.
+- Il riquadro di anteprima che compariva in alto a destra nella lobby non serve più ed è stato tolto (resta quello dell'estrazione casuale).
+
 ## 14 dicembre 2026 — Star City XL e Alberi Zzzz diventano mondi veri 🏙️🌲
 
 - **Visuale alle spalle del personaggio**: su Star City XL e Alberi Zzzz la telecamera sta dietro a chi tira e guarda avanti lungo il percorso, come all'Isola dei Dadi. Trascinando in orizzontale si ruota la visuale (sul telefono basta scorrere), con la rotellina si fa zoom, doppio clic per tornare dritti. Gli edifici e gli alberi che coprono la pedina diventano trasparenti.
