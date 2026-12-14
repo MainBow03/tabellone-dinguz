@@ -8,6 +8,28 @@
 - **Palazzi nuovi**: grattacieli di vetro nella città alta, condomini colorati con balconi e giardini pensili in quella di mezzo, casette con il tetto in coppi e negozi con le tende sul lungomare.
 - **Monumenti**: parco centrale con laghetto, gazebo e ruota panoramica illuminata, piazza della fontana, piazza della stella dorata, osservatorio e torre panoramica sulla collina, mongolfiere in cielo.
 - **Zona di partenza** su una piazza rotonda sul mare con l'arco «★ PARTENZA ★»: il D12 si lancia sempre a mano con SPAZIO o un tocco. Visuale alle spalle, Panoramica e Stella come prima.
+## 14 dicembre 2026 — Nuovo minigioco: Lancia-bombe a tradimento 💣👑
+
+- **Tutti giù nel cortile del castello**: sul camminamento in alto Re Miccione, il Re Bomba, cammina a destra e a sinistra, prende di mira un concorrente (mirino sopra la testa) e gli lancia una bomba.
+- **Muro a pioli come un flipper**: le bombe rimbalzano tra i pioli d’ottone e i pioli a molla rosa, quindi non cadono mai dritte. Quando toccano terra (o un concorrente) esplodono: chi è sotto o troppo vicino salta in aria ed è fuori. Ombra e zona rossa a terra mostrano dove sta per cadere.
+- **Arrivano i rinforzi reali**: a 0:45 dalla fine entra la Regina Scintilla, a 0:25 il Principino Botto: tre bombe in campo insieme.
+- **Vince l’ultimo rimasto** (dura al massimo 1:30; se allo scadere restano in più, vince chi ha fatto più schivate al pelo).
+- Comandi: A/D o frecce ← → (pad o frecce touch sul telefono), SCATTO con SPAZIO o il tasto SCATTO (ricarica 2,5 s).
+- Intro animata (il Re piomba sul camminamento, Regina e Principino sbirciano dalle torri), due ambientazioni (Bastione al tramonto e Cortile di mezzanotte), CPU, partite online, anteprima, musica, statistiche e 3 nuovi achievement. Categoria: Sopravvivenza.
+
+## 14 dicembre 2026 — Minigiochi divisi per categorie 🗂️
+
+- Nella **scelta del minigioco** (partita libera e rivincita) i minigiochi sono divisi in sei categorie: 🏁 Corse, ⚔️ Risse e scontri, 🧊 Sopravvivenza ed esplorazione, ⚡ Riflessi e abilità, 🧠 Mente e strategia, 🍀 Fortuna. In alto ci sono i bottoni delle categorie per vederne una sola.
+- Nel pannello **Minigiochi della partita** (attiva/disattiva) le schede sono raggruppate allo stesso modo, ogni categoria mostra quanti giochi sono attivi e ha un **interruttore per attivarla o disattivarla tutta** (giallo se è attiva solo in parte).
+- I nuovi minigiochi si assegnano a una categoria in `mini-categories.js`; se manca, finiscono in «Altri».
+
+## 14 dicembre 2026 — Palloncini-scontro: tutti i palloncini in pista 🎈
+
+- Ritocco: qualche palloncino in meno (12 a testa in 2, 9 in 4, 7 in 8) e autoscontri un po' più lenti.
+- **Tutti i palloncini in campo** fin dal via, di tutti i colori. Devi scoppiare solo i tuoi: se tocchi quelli degli altri scoppiano lo stesso e **contano per loro**, quindi li aiuti a vincere («Ops! Palloncino sbagliato»).
+- **Pista più grande e con meno ostacoli**: pista libera, una sola pila di pneumatici al centro oppure due pilastri.
+- Kart un po' più lenti e palloncini più grandi; le CPU schivano i palloncini degli altri (quelle meno brave ogni tanto sbagliano).
+- Nella conclusione si vede quanti palloncini sbagliati ha scoppiato ognuno.
 
 ## 14 dicembre 2026 — Nuovo minigioco: Palloncini-scontro 🎈🚗
 

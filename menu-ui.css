@@ -174,3 +174,68 @@
 
 /* Sette modalità: l'ultima (Isola dei Dadi) occupa due colonne e chiude la griglia */
 @media(min-width:621px){.party-menu .party-mode-island{grid-column:span 2}.party-menu .party-mode-island .party-mode-actions{grid-template-columns:1fr 1fr;max-width:520px}}
+
+/* ---------- Impostazioni: comandi touch ---------- */
+.party-menu .party-extras-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.party-menu .party-extra:nth-child(3){--x-ink:#9ff0c0;--x-deep:#2a8c5e}
+@media(max-width:820px){.party-menu .party-extras-grid{grid-template-columns:1fr}}
+.sp-settings{display:grid;gap:16px;max-width:980px;margin:0 auto;padding:6px 0 30px}
+.sp-set-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding:18px 20px;border-radius:22px;border:2px solid #b8a6e2;background:radial-gradient(circle at 100% 0,#9ff0c033,transparent 55%),linear-gradient(160deg,#3a2a6e,#1c1736);box-shadow:0 6px 0 #120b25}
+.sp-set-head h1{margin:4px 0 6px;font-size:clamp(1.7rem,4vw,2.4rem);color:#fff}
+.sp-set-head p{margin:0;color:#d9cff5;max-width:560px}
+.sp-set-block{padding:16px 18px;border-radius:20px;border:2px solid #b8a6e255;background:#1d1839d9}
+.sp-set-block h2{margin:0 0 12px;font-size:1.2rem;color:#fff}
+.sp-pad-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.sp-pad-option{display:grid;gap:6px;justify-items:center;text-align:center;padding:14px 12px;border-radius:18px;border:2px solid #b8a6e266;background:linear-gradient(170deg,#2e2459,#1c1736);color:#fff;cursor:pointer;box-shadow:0 5px 0 #120b25;transition:transform .12s,border-color .12s}
+.sp-pad-option:hover{transform:translateY(-2px)}
+.sp-pad-option.sel{border-color:#ffd77a;background:radial-gradient(circle at 50% 0,#ffd77a33,transparent 60%),linear-gradient(170deg,#3e2f73,#1f1840);box-shadow:0 5px 0 #9c6a2a,0 0 0 3px #ffd77a33}
+.sp-pad-option strong{font-size:1.05rem}
+.sp-pad-option small{color:#d3c6f3;line-height:1.3}
+.sp-pad-option em{font-style:normal;font-weight:900;font-size:.8rem;padding:4px 12px;border-radius:99px;background:#ffffff22;color:#e8defd}
+.sp-pad-option.sel em{background:#ffd77a;color:#5a3a00}
+.sp-pad-preview{display:flex;gap:14px;align-items:center;justify-content:center;padding:10px;width:100%;box-sizing:border-box;border-radius:14px;background:radial-gradient(ellipse at 50% 30%,#3b6fa8,#16294a);pointer-events:none}
+.sp-demo-pad{position:relative;width:96px;height:96px;border-radius:50%;background:radial-gradient(circle,#ffffff2a,#ffffff10 65%);border:2px solid #ffffff66;box-shadow:inset 0 0 18px #0006;touch-action:none;flex:none}
+.sp-demo-pad.x{width:84px;height:84px}
+.sp-demo-stick{position:absolute;left:50%;top:50%;width:42%;height:42%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#d8c6ff 45%,#7a52c8);box-shadow:0 4px 12px #0007;pointer-events:none}
+.sp-demo-pad.big{width:150px;height:150px}
+.sp-demo-pad.x.big{width:130px;height:130px}
+.sp-try-area{position:relative;height:170px;border-radius:16px;overflow:hidden;background:radial-gradient(circle at 20% 30%,#ffffff22 2px,transparent 3px) 0 0/38px 38px,linear-gradient(180deg,#2b5c96,#163057);border:2px solid #ffffff33}
+.sp-try-star{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:2.2rem;filter:drop-shadow(0 4px 6px #0008);transition:transform .15s}
+.sp-try-star.go{transform:translate(-50%,-50%) scale(1.15) rotate(-8deg)}
+.sp-try-pads{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 8px 4px;user-select:none;-webkit-user-select:none}
+@media(max-width:700px){.sp-pad-options{grid-template-columns:1fr}.sp-pad-option{grid-template-columns:auto 1fr;justify-items:start;text-align:left;align-items:center}.sp-pad-option .sp-pad-preview{grid-row:span 3;width:auto;padding:8px;gap:8px}.sp-pad-option .sp-demo-pad{width:72px;height:72px}.sp-pad-option .sp-demo-pad.x{width:60px;height:60px}.sp-set-head{flex-direction:column}}
+.sp-set-block>p.small{margin:12px 0 0}
+
+/* Categorie dei minigiochi (scelta in partita libera e pannello attiva/disattiva) */
+.mg-cat-chips{width:0;min-width:100%;box-sizing:border-box;display:flex;gap:7px;overflow-x:auto;margin:14px 0 4px;padding:3px 2px 7px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.mg-cat-chip{flex:none;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:99px;border:2px solid #7d68d8;background:#2a1f5a;color:#e9e2ff;font-size:.76rem;font-weight:900;white-space:nowrap;cursor:pointer;box-shadow:0 3px 0 #170f38}
+.mg-cat-chip small{padding:1px 7px;border-radius:99px;background:#ffffff22;font-size:.66rem}
+.mg-cat-chip.on{background:linear-gradient(180deg,#ffe9a6,#ffc552);border-color:#fff3c9;color:#4a2606;box-shadow:0 3px 0 #6b3f12}
+.mg-cat-chip.on small{background:#4a260622}
+.mg-cat[hidden]{display:none!important}
+.mg-cat+.mg-cat{margin-top:6px}
+.mg-cat-head{position:sticky;top:0;z-index:4;display:flex;align-items:center;gap:9px;margin:10px 0 0;padding:8px 10px;border-radius:12px;background:linear-gradient(90deg,#3a2b78f2,#241a55e6);border:1px solid #a891ff55;font-size:.95rem;font-weight:900;color:#fff5da;backdrop-filter:blur(4px)}
+.mg-cat-ico{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#e3d8ff 45%,#9d86f0);border:2px solid #fff;font-size:16px;box-shadow:0 2px 0 #2d1d64}
+.mg-cat-title{display:flex;flex-direction:column;min-width:0;line-height:1.1}
+.mg-cat-title small{font-size:.64rem;font-weight:700;color:#c9bcf2;letter-spacing:.02em}
+.mg-cat-count{margin-left:auto;flex:none;padding:3px 9px;border-radius:99px;background:#ffffff1c;font-size:.72rem;font-weight:900}
+.free-games-cats .free-games.mg-grid{margin:12px 0 6px}
+/* pannello attiva/disattiva */
+.mini-pool .mini-pool-cats{max-height:min(640px,70vh);overflow:auto;margin:12px 0;padding:0 4px 6px}
+.mini-pool .mini-pool-cats .mini-pool-grid{max-height:none;overflow:visible;margin:10px 0 4px}
+.pool-cat .mg-cat-head{background:linear-gradient(90deg,#1f5a52f2,#173f3ce6);border-color:#7cf3c855}
+.pool-cat .mg-cat-ico{background:radial-gradient(circle at 35% 30%,#fff,#d9fff0 45%,#5fd6b0)}
+.pool-cat .mg-cat-count{margin-left:auto}
+.pool-cat-toggle{position:relative;flex:none;display:inline-flex;align-items:center;gap:7px;padding:5px 9px 5px 5px;border-radius:99px;border:1px solid #ffffff33;background:#00000033;color:#e8fff6;font-size:.66rem;font-weight:900;cursor:pointer}
+.pool-cat-toggle .mg-switch{position:relative;right:auto;bottom:auto;display:block;flex:none;width:40px;height:22px;border-radius:99px;background:#2fbf93;border:2px solid #fff;box-shadow:0 2px 0 #0006;transition:background .2s}
+.pool-cat-toggle .mg-switch::after{content:'';position:absolute;top:2px;left:20px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px #0006;transition:left .2s}
+.pool-cat-toggle.some .mg-switch{background:#d9a53a}
+.pool-cat-toggle.some .mg-switch::after{left:11px}
+.pool-cat-toggle.off .mg-switch{background:#6d6890}
+.pool-cat-toggle.off .mg-switch::after{left:2px}
+@media(max-width:620px){
+ .mg-cat-head{font-size:.85rem;padding:7px 8px;gap:7px}
+ .mg-cat-title small{display:none}
+ .pool-cat-toggle span{display:none}
+ .pool-cat-toggle{padding:4px}
+}

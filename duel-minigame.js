@@ -2,7 +2,7 @@
 // Le regole del torneo (sorteggio con le palline, coppie, gironi, 10 cuori, sfere magiche e spada di luce)
 // restano in index.html (startDuel, duelPick, duelStep, duelSim, duelFinish...). Qui c'è solo come si vede e
 // come si comanda: la simulazione condivisa e il formato dei comandi inviati sono invariati.
-import { bindPad } from './touch-pad.js?v=1';
+import { bindPad } from './touch-pad.js?v=2';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -411,7 +411,7 @@ function buildPlay(r, ctx) {
     for (let t of ['pointerup', 'pointercancel', 'lostpointercapture']) on(canvas, t, () => v.fire = false);
     let mp = root.querySelector('#dfMove'), ap = root.querySelector('#dfAim'), sw = root.querySelector('#dfSwap');
     if (mp) bindPad({ pad: mp, stick: mp.firstElementChild, on, set: (x, y) => { v.move = { x, y } } });
-    if (ap) bindPad({
+    if (ap) bindPad({ arrows: false,
       pad: ap, stick: ap.firstElementChild, on, tuning: { dead: .12, curve: 1 }, set: (x, y) => {
         v.aimFire = Math.hypot(x, y) > 0; if (v.aimFire) { let [lx, ly] = toLogical(v, x, y); v.aim = Math.atan2(ly, lx); v.aimAt = ctx.now() }
         ap.classList.toggle('on', v.aimFire); capture(v);

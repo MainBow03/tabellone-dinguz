@@ -5,11 +5,12 @@
 // La simulazione gira a passo fisso (50 ms) ed è identica su ogni dispositivo: ciascuno simula la stessa partita
 // dai comandi di tutti (solo + - * / sqrt floor, niente Math.random). I comandi viaggiano come quelli di Ruba Corona
 // (campi crownKey / crownInputs, azione crownInput, stream Realtime 'crown'), quindi le regole Firebase non cambiano.
+import { bindPad as sharedPad } from './touch-pad.js?v=2';
 export const BUMPER_MS = 90000;
 export const BUMPER_DT = 50;
 const DT = BUMPER_DT, TICKS = BUMPER_MS / DT, H = DT / 1000;
 const TOUR = 6500, GRACE = 4000, END_SHOW = 2800;
-const R = .56, BR = .46, SPEED = 5.4, ACCEL = 15, GRIP = .78, DRAG = .975, TURN = .2;
+const R = .56, BR = .5, SPEED = 3.8, ACCEL = 9.5, GRIP = .78, DRAG = .975, TURN = .2;
 const BOOST_T = 12, BOOST_CD = 60, BOOST_K = 1.65, SPIN_T = 15, SPIN_V = 4.2;
 const check = (v, msg) => { if (!v) throw Error(msg) };
 
@@ -54,45 +55,47 @@ export const ARENAS = [
   { id: 'neon', name: 'Garage Neon', icon: '🌃', sub: 'pista notturna tra luci al neon' },
   { id: 'sole', name: 'Officina del Sole', icon: '🔧', sub: 'officina assolata tra pneumatici e attrezzi' }
 ];
-const LAYOUTS = ['Pila centrale', 'Due pilastri', 'Quattro pile'];
+const LAYOUTS = ['Pista libera', 'Pila centrale', 'Due pilastri'];
 const arenas = new Map();
 function free(A, x, y, rad) {
   if (x < rad || y < rad || x > A.w - rad || y > A.h - rad) return false;
   for (let o of A.obs) { let dx = x - o.x, dy = y - o.y, rr = o.r + rad; if (dx * dx + dy * dy < rr * rr) return false }
   return true;
 }
-function ballCount(n) { return n <= 4 ? 12 : n <= 6 ? 10 : 9 }
-const ACTIVE = 1, SPAWN_T = 10;
-export function bumperSpot(A, j, o) { let q = A.seq[j], b = q.a + o * TAU / A.n; return { x: A.cx + dcos(b) * (A.cx - 1.3) * q.rr, y: A.cy + dsin(b) * (A.cy - 1.3) * q.rr, ph: q.ph + o } }
+function ballCount(n) { return n <= 2 ? 12 : n <= 3 ? 10 : n <= 4 ? 9 : n <= 6 ? 8 : 7 }
+const SPAWN_T = 10;
 export function bumperArena(key, n, kind, layout) {
   let id = key + '|' + n + '|' + kind + '|' + layout; if (arenas.has(id)) return arenas.get(id);
-  let seed = hash(id), w = 16 + Math.floor(n * 1.6), h = 11 + Math.floor(n * 1.1), cx = w / 2, cy = h / 2;
-  let A = { id, kind, layout, theme: ARENAS[kind].id, w, h, cx, cy, n, obs: [], spawns: [], seq: [], K: ballCount(n) };
-  if (layout === 0) A.obs.push({ x: cx, y: cy, r: 1.15, hgt: 1.1, kind: 'tires' });
-  else if (layout === 1) for (let s of [-1, 1]) A.obs.push({ x: cx + s * w * .2, y: cy, r: .72, hgt: 1.9, kind: 'pillar' });
-  else for (let sx of [-1, 1]) for (let sy of [-1, 1]) A.obs.push({ x: cx + sx * w * .21, y: cy + sy * h * .2, r: .6, hgt: .9, kind: 'tires' });
+  let seed = hash(id), w = Math.min(34, 22 + 2 * n), h = Math.min(24, 15 + Math.floor(n * 1.5)), cx = w / 2, cy = h / 2;
+  let A = { id, kind, layout, theme: ARENAS[kind].id, w, h, cx, cy, n, obs: [], spawns: [], anchors: [], K: ballCount(n) };
+  // Pochi ostacoli: pista libera, una pila di pneumatici al centro, oppure due pilastri.
+  if (layout === 1) A.obs.push({ x: cx, y: cy, r: 1.1, hgt: 1.1, kind: 'tires' });
+  else if (layout === 2) for (let s of [-1, 1]) A.obs.push({ x: cx + s * w * .26, y: cy, r: .62, hgt: 1.7, kind: 'pillar' });
   A.obs.forEach((o, i) => o.i = i);
   let off = roll(seed, 3) * TAU;
   for (let i = 0; i < n; i++) { let a = off + i * TAU / n; A.spawns.push({ x: cx + dcos(a) * (cx - 1.7), y: cy + dsin(a) * (cy - 1.6), a }) }
-  // Palloncini: ne sono in campo due per colore alla volta; quando ne scoppi uno, il prossimo spunta dall'altra parte
-  // dell'arena. La sequenza di posizioni è la stessa per tutti (ruotata attorno al centro), così nessuno è avvantaggiato.
-  let K = A.K, ang = roll(seed, 5) * TAU, tries = 0;
-  while (A.seq.length < K + ACTIVE && tries++ < 2000) {
-    let a = A.seq.length < ACTIVE ? off + (A.seq.length ? PI * .9 : PI * .35) + (roll(seed, tries, 1) - .5) * .6 : ang + PI + (roll(seed, tries, 1) - .5) * 1.6 + (tries > 600 ? roll(seed, tries, 4) * TAU : 0);
-    let rr = .3 + roll(seed, tries, 2) * .62, ok = true;
-    for (let i = 0; i < n && ok; i++) {
-      let b = a + i * TAU / n, x = cx + dcos(b) * (cx - 1.3) * rr, y = cy + dsin(b) * (cy - 1.3) * rr;
-      if (!free(A, x, y, BR + .5)) ok = false;
-      for (let sp of A.spawns) if (A.seq.length < ACTIVE && len2(sp.x - x, sp.y - y) < 2.4) ok = false;
+  // Tutti i palloncini in campo dall'inizio: le stesse posizioni relative per ognuno (ruotate attorno al centro),
+  // così nessuno è avvantaggiato. Tra un palloncino e l'altro resta spazio per passare con il kart.
+  let K = A.K, tries = 0, gap = 2.25;
+  const okAll = pts => {
+    for (let q of pts) {
+      if (!free(A, q.x, q.y, BR + .8)) return false;
+      for (let sp of A.spawns) if (len2(sp.x - q.x, sp.y - q.y) < 2.3) return false;
+      for (let o of A.anchors) if (len2(o.x - q.x, o.y - q.y) < gap) return false;
     }
-    if (!ok) continue;
-    let prev = A.seq.at(-1), last2 = A.seq.at(-2);
-    if (prev && A.seq.length >= ACTIVE && rr * prev.rr > .2 && dcos(a - prev.a) > .2 && tries < 1500) continue; // lontano dal precedente
-    if (last2 && A.seq.length >= ACTIVE && dcos(a - last2.a) > .85 && absN(rr - last2.rr) < .2 && tries < 1500) continue;
-    A.seq.push({ a, rr, ph: roll(seed, tries, 7) * TAU }); ang = a;
+    for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) if (len2(pts[i].x - pts[j].x, pts[i].y - pts[j].y) < gap) return false;
+    return true;
+  };
+  let got = 0;
+  while (got < K && tries++ < 4000) {
+    if (tries % 800 === 0) gap -= .15;
+    let a = roll(seed, tries, 1) * TAU, rr = .15 + roll(seed, tries, 2) * .8;
+    let pts = []; for (let i = 0; i < n; i++) { let b = a + i * TAU / n; pts.push({ x: cx + dcos(b) * (cx - 1.4) * rr, y: cy + dsin(b) * (cy - 1.4) * rr, owner: i }) }
+    if (!okAll(pts)) continue;
+    got++; for (let q of pts) A.anchors.push({ ...q, ph: roll(seed, tries, 7) * TAU });
   }
-  while (A.seq.length < K + ACTIVE) A.seq.push({ ...A.seq[A.seq.length % Math.max(1, A.seq.length)] });
-  // Rete per le CPU (celle da 1) per aggirare gli ostacoli.
+  A.K = got;
+// Rete per le CPU (celle da 1) per aggirare gli ostacoli.
   A.gw = w; A.gh = h; A.walk = new Uint8Array(w * h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) A.walk[y * w + x] = free(A, x + .5, y + .5, R + .05) ? 1 : 0;
   A.fields = new Map();
@@ -130,31 +133,39 @@ function skillOf(r, id) { let p = r.players[id]; return clampN(p?.cpuSkill ?? (.
 function initial(r) {
   let A = arenaOf(r), list = ids(r), seed = hash(r.mini.crownKey || 'x');
   let s = { tick: 0, seed, end: 0, done: 0, pops: [], spins: [] };
-  s.players = list.map((id, i) => { let sp = A.spawns[i], hx = A.cx - sp.x, hy = A.cy - sp.y, l = len2(hx, hy) || 1; return { id, i, x: sp.x, y: sp.y, vx: 0, vy: 0, hx: hx / l, hy: hy / l, popped: 0, finAt: 0, place: 0, lastPop: 0, spinUntil: 0, spinDir: 1, boostUntil: 0, cd: 0, mask: 0, prev: 0, last: 0, hits: 0, spun: 0, bump: 0, goal: -1, goalAt: 0, skill: skillOf(r, id) } });
-  s.balloons = []; s.bseq = 0;
-  for (let j = 0; j < ACTIVE; j++) for (let p of s.players) addBalloon(A, s, p, j, 0);
-  for (let p of s.players) p.nextJ = ACTIVE;
+  s.players = list.map((id, i) => { let sp = A.spawns[i], hx = A.cx - sp.x, hy = A.cy - sp.y, l = len2(hx, hy) || 1; return { id, i, x: sp.x, y: sp.y, vx: 0, vy: 0, hx: hx / l, hy: hy / l, popped: 0, self: 0, gift: 0, finAt: 0, place: 0, lastPop: 0, spinUntil: 0, spinDir: 1, boostUntil: 0, cd: 0, mask: 0, prev: 0, last: 0, hits: 0, spun: 0, bump: 0, goal: -1, goalAt: 0, skill: skillOf(r, id) } });
+  s.balloons = A.anchors.map((q, i) => ({ i, o: q.owner, x: q.x, y: q.y, at: 0, popAt: 0, by: '' }));
   return s;
 }
-function addBalloon(A, s, p, j, t) { let q = bumperSpot(A, j, p.i); s.balloons.push({ i: s.bseq++, o: p.i, j, ax: q.x, ay: q.y, ph: q.ph, x: q.x, y: q.y, vx: 0, vy: 0, at: t, popAt: 0 }) }
-function anchorAt(b, t) { return [b.ax + dcos(t * .045 + b.ph) * .32, b.ay + dsin(t * .06 + b.ph * 1.3) * .24] }
 function cpuCmd(r, s, A, p, t) {
   let sk = p.skill, out = { dx: 0, dy: 0, boost: false, k: 1 };
   if (roll(s.seed ^ hash(p.id), Math.floor(t / 30), 3) < .04 + (1 - sk) * .16) out.k = .6;
   // Palloncino proprio più vicino (lungo il percorso), con un po' di indecisione per le CPU meno brave.
-  let gb = p.goal >= 0 ? s.balloons.find(b => b.i === p.goal) : null;
+  let gb = p.goal >= 0 ? s.balloons[p.goal] : null;
   if (t >= p.goalAt || !gb || gb.popAt) {
     let F = field(A, cellOf(A, p.x, p.y)), best = -1, bs = 1e9;
     for (let b of s.balloons) {
-      if (b.o !== p.i || b.popAt || b.at > t + 6) continue;
+      if (b.o !== p.i || b.popAt) continue;
       let d = F[cellOf(A, b.x, b.y)]; d = d < 0 ? 99 : d; d += roll(s.seed ^ hash(p.id), b.i, Math.floor(t / 60)) * (1 - sk) * 4;
       if (d < bs) { bs = d; best = b.i }
     }
     p.goal = best; p.goalAt = t + 16 + Math.floor((1 - sk) * 16);
   }
-  let b = s.balloons.find(q => q.i === p.goal);
+  let b = s.balloons[p.goal];
   if (!b || b.popAt) return out;
-  let [dx, dy] = steer(A, p, b.x, b.y); out.dx = dx; out.dy = dy;
+  let [dx, dy] = steer(A, p, b.x, b.y);
+  // Schiva i palloncini degli altri (le CPU meno brave ogni tanto ne prendono uno)
+  let care = .55 + sk * .9, crowd = 0, bx = dx, by = dy, ax = 0, ay = 0;
+  for (let q of s.balloons) {
+    if (q.popAt || q.o === p.i) continue;
+    let ex = q.x - p.x, ey = q.y - p.y, e = len2(ex, ey); if (e > 3 || e < .01) continue;
+    let along = (ex * bx + ey * by) / e; if (along < -.2) continue;
+    let side = ex * -by + ey * bx, sg = side >= 0 ? -1 : 1, wgt = (3 - e) / 3 * care * (.4 + along);
+    ax += -by * sg * wgt - ex / e * wgt * .5; ay += bx * sg * wgt - ey / e * wgt * .5; crowd += wgt;
+  }
+  dx = bx + ax; dy = by + ay;
+  { let l = len2(dx, dy) || 1; dx /= l; dy /= l }
+  out.dx = dx; out.dy = dy; if (crowd > 1.2) out.k = Math.min(out.k, .7);
   let d = len2(b.x - p.x, b.y - p.y), dot = p.hx * dx + p.hy * dy;
   // Avversario proprio davanti? Una botta col turbo lo manda in testacoda.
   if (t >= p.cd) {
@@ -245,38 +256,21 @@ function step(r, s, A, maps) {
     }
     for (let p of live) bounceWalls(A, p, R, .75);
   }
-  // Palloncini: tornano piano verso il loro punto (che ondeggia), si spingono tra loro e contro i kart
-  let alive = s.balloons.filter(b => !b.popAt && t >= b.at);
-  for (let b of alive) {
-    let [ax, ay] = anchorAt(b, t);
-    b.vx += ((ax - b.x) * 3.2 - b.vx * 1.6) * H; b.vy += ((ay - b.y) * 3.2 - b.vy * 1.6) * H;
-    b.x += b.vx * H; b.y += b.vy * H; bounceWalls(A, b, BR, .6);
-  }
-  for (let i = 0; i < alive.length; i++) for (let j = i + 1; j < alive.length; j++) {
-    let a = alive[i], b = alive[j], dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy, rr = 2 * BR;
-    if (d2 >= rr * rr) continue; let d = Math.sqrt(d2), nx = 1, ny = 0; if (d > 1e-6) { nx = dx / d; ny = dy / d }
-    let pen = (rr - d) / 2; a.x -= nx * pen; a.y -= ny * pen; b.x += nx * pen; b.y += ny * pen;
-  }
+  // Palloncini: chi li tocca li scoppia, qualunque colore abbiano; contano sempre per il loro padrone.
   for (let p of live) {
-    for (let b of alive) {
+    if (p.finAt) continue;
+    for (let b of s.balloons) {
       if (b.popAt) continue;
       let dx = b.x - p.x, dy = b.y - p.y, d2 = dx * dx + dy * dy, rr = R + BR; if (d2 >= rr * rr) continue;
-      if (b.o === p.i) { // il tuo colore: POP!
-        b.popAt = t; p.popped++; p.lastPop = t; s.pops.push({ t, i: b.i, id: p.id, x: b.x, y: b.y }); if (s.pops.length > 40) s.pops.shift();
-        if (p.popped >= A.K) { finish(s, p, t, n); break }
-        if (p.goal === b.i) p.goal = -1;
-        if (p.nextJ < A.K) addBalloon(A, s, p, p.nextJ++, t + SPAWN_T);
-        continue;
-      }
-      // palloncino altrui: rimbalza via leggero, il kart quasi non rallenta
-      let d = Math.sqrt(d2), nx = 1, ny = 0; if (d > 1e-6) { nx = dx / d; ny = dy / d }
-      b.x = p.x + nx * rr; b.y = p.y + ny * rr;
-      let vn = (p.vx - b.vx) * nx + (p.vy - b.vy) * ny; if (vn > 0) { b.vx += nx * vn * 1.5; b.vy += ny * vn * 1.5; p.vx -= nx * vn * .06; p.vy -= ny * vn * .06 }
-      bounceWalls(A, b, BR, .6);
+      let o = s.players[b.o]; b.popAt = t; b.by = p.id;
+      if (o === p) p.self++; else p.gift++;
+      s.pops.push({ t, i: b.i, id: o.id, by: p.id, x: b.x, y: b.y }); if (s.pops.length > 40) s.pops.shift();
+      if (o.finAt) continue;
+      o.popped++; o.lastPop = t;
+      if (o.popped >= A.K) { finish(s, o, t, n); if (s.end) break }
     }
     if (s.end) break;
   }
-  if (s.balloons.length > 3 * n * ACTIVE) s.balloons = s.balloons.filter(b => !b.popAt || t - b.popAt < 40);
   if (!s.end && t >= TICKS) s.end = t;
 }
 
@@ -332,7 +326,7 @@ export function bumperInput(r, actor, a, now) {
 }
 function rowsOf(s, K) {
   return [...s.players].sort((a, b) => (a.finAt ? 0 : 1) - (b.finAt ? 0 : 1) || (a.finAt && b.finAt ? a.finAt - b.finAt : 0) || b.popped - a.popped || (a.lastPop || 1e9) - (b.lastPop || 1e9) || a.i - b.i)
-    .map((p, i) => ({ id: p.id, score: p.popped, of: K, arrived: !!p.finAt, time: (p.finAt || p.lastPop) * DT, spins: p.hits, spun: p.spun, place: i + 1 }));
+    .map((p, i) => ({ id: p.id, score: p.popped, of: K, arrived: !!p.finAt, time: (p.finAt || p.lastPop) * DT, spins: p.hits, spun: p.spun, self: p.self, gift: p.gift, place: i + 1 }));
 }
 export function bumperRows(r, now) { let m = r.mini; return rowsOf(bumperSim(r, Math.min(now, m.deadline)), arenaOf(r).K) }
 export function bumperComplete(r, now) {
@@ -342,7 +336,7 @@ export function bumperComplete(r, now) {
   let s = bumperSim(r, Math.min(now, m.deadline));
   return !!s.end && now >= m.startsAt + s.end * DT + END_SHOW;
 }
-export const __bumperTest = { initial, step, arenaOf, bumperArena, cpuCmd, rowsOf, TICKS, DT, R, BR, ACTIVE };
+export const __bumperTest = { initial, step, arenaOf, bumperArena, cpuCmd, rowsOf, TICKS, DT, R, BR };
 
 // =============================================================================================
 // Vista (canvas 2D): garage visto dall'alto con un filo di prospettiva, kart colorati con i PNG dei
@@ -436,11 +430,11 @@ export function bumperView(r, ctx) {
     ctx.app.innerHTML = `<section class="bb-wrap"><header class="bb-head"><div><small class="eyebrow">STAR PARTY · ${esc(AR.name.toUpperCase())}</small><h1>Palloncini-scontro!</h1><p>Scoppia tutti i palloncini <b>del tuo colore</b> prima degli altri · ${AR.icon} ${esc(AR.name)}</p></div><div class="bb-clock"><small>TEMPO</small><b id="bb-clock">00:00</b></div></header>
 <div class="bb-stage" id="bb-stage"><canvas class="bb-cv" id="bb-cv"></canvas>
 <div class="bb-top" id="bb-top"></div><div class="bb-timer" id="bb-timer">1:30</div>
-<div class="bb-intro" id="bb-intro" style="--ink:${mine?.ink || '#ffe14a'}"><small>STAR PARTY · MINIGIOCO</small><h2>🎈 PALLONCINI-SCONTRO!</h2>${mine ? `<span class="bb-mine">🎈 Il tuo colore: ${mine.name}</span>` : ''}<p>Guida il tuo kart da autoscontro e <b>scoppia tutti i palloncini del tuo colore</b> (${A.K} a testa). Quelli degli altri rimbalzano via.</p><p>Vince chi finisce per primo! <b>TURBO</b> con SPAZIO: chi urti forte va in testacoda.</p><span class="bb-arena">${AR.icon} ${esc(AR.name)} · ${LAYOUTS[A.layout]}</span></div>
+<div class="bb-intro" id="bb-intro" style="--ink:${mine?.ink || '#ffe14a'}"><small>STAR PARTY · MINIGIOCO</small><h2>🎈 PALLONCINI-SCONTRO!</h2>${mine ? `<span class="bb-mine">🎈 Il tuo colore: ${mine.name}</span>` : ''}<p>Guida il tuo kart da autoscontro e <b>scoppia tutti i palloncini del tuo colore</b> (${A.K} a testa).</p><p>⚠️ <b>Non toccare quelli degli altri</b>: scoppiano lo stesso e contano per loro! <b>TURBO</b> con SPAZIO: chi urti forte va in testacoda.</p><span class="bb-arena">${AR.icon} ${esc(AR.name)} · ${LAYOUTS[A.layout]}</span></div>
 <div class="bb-count" id="bb-count"><span>3</span></div><div class="bb-banner" id="bb-banner"></div>
 <div class="bb-pad" id="bb-pad" role="application" aria-label="Sterzo" style="--ink:${mine?.ink || '#ffd0f0'}"><div class="bb-stick" id="bb-stick"></div></div>
 <button class="bb-boost" id="bb-boost" aria-label="Turbo"><b>TURBO<small>SPAZIO</small></b></button>
-<p class="bb-help">WASD / frecce per guidare · SPAZIO turbo · scoppia i palloncini del tuo colore</p>
+<p class="bb-help">WASD / frecce per guidare · SPAZIO turbo · scoppia solo i palloncini del tuo colore</p>
 </div></section>`;
     let stage = ctx.app.querySelector('#bb-stage'), canvas = stage.querySelector('#bb-cv');
     let v = view = { key: m.crownKey, r, ctx, stage, canvas, g: canvas.getContext('2d'), A, theme: THEME[A.theme], imgs: {}, listeners: [], pending: [], sending: false, lastSend: 0, lastTick: 0, lastMask: 0, keys: new Set(), padX: 0, padY: 0, boostUntil: 0, raf: 0, lastFrame: 0, cam: null, disp: new Map(), bdisp: new Map(), fx: [], parts: [], popsSeen: 0, spinsSeen: 0, doneSeen: 0, count: -1, shake: 0, hudAt: 0, w: 0, h: 0, dpr: 1, bot: /bbbot/.test(location.hash), time: 0, recapShown: false, myI };
@@ -483,17 +477,7 @@ export function bumperView(r, ctx) {
 // Comandi
 // ---------------------------------------------------------------------------------------------
 function bindPad(v, on) {
-  let pad = v.stage.querySelector('#bb-pad'), stick = v.stage.querySelector('#bb-stick'), pid = null;
-  const move = e => {
-    if (pid !== e.pointerId) return; e.preventDefault();
-    let b = pad.getBoundingClientRect(), dx = e.clientX - (b.left + b.width / 2), dy = e.clientY - (b.top + b.height / 2), max = b.width * .42, l = Math.hypot(dx, dy);
-    if (l > max) { dx = dx / l * max; dy = dy / l * max; l = max }
-    stick.style.left = 50 + dx / b.width * 80 + '%'; stick.style.top = 50 + dy / b.height * 80 + '%';
-    let k = l < max * .14 ? 0 : 1 / max; v.padX = dx * k; v.padY = dy * k;
-  };
-  const up = e => { if (pid !== e.pointerId) return; pid = null; v.padX = v.padY = 0; stick.style.left = stick.style.top = '50%' };
-  on(pad, 'pointerdown', e => { e.preventDefault(); unlockAudio(v); pid = e.pointerId; pad.setPointerCapture?.(e.pointerId); move(e) }, { passive: false });
-  on(pad, 'pointermove', move, { passive: false }); on(pad, 'pointerup', up); on(pad, 'pointercancel', up); on(pad, 'lostpointercapture', up);
+  sharedPad({ pad: v.stage.querySelector('#bb-pad'), stick: v.stage.querySelector('#bb-stick'), on, tuning: { travel: .42, look: .336, dead: .14, curve: 1 }, set: (x, y) => { v.padX = x; v.padY = y }, onDown: () => unlockAudio(v) });
 }
 function pressBoost(v) {
   if (!racing(v)) return;
@@ -552,6 +536,7 @@ function sfx(v, kind, k = 1) {
   const noise = (type, f0, f1, dur, gain, delay = 0, q = .7) => { let s = c.createBufferSource(); s.buffer = a.noise; let fl = c.createBiquadFilter(); fl.type = type; fl.Q.value = q; fl.frequency.setValueAtTime(f0, t + delay); fl.frequency.exponentialRampToValueAtTime(f1, t + delay + dur); let g = c.createGain(); g.gain.setValueAtTime(.0001, t + delay); g.gain.linearRampToValueAtTime(gain * vol, t + delay + .005); g.gain.exponentialRampToValueAtTime(.0001, t + delay + dur); s.connect(fl).connect(g).connect(out); s.start(t + delay, Math.random() * .5); s.stop(t + delay + dur + .05) };
   if (kind === 'pop') { noise('highpass', 2400, 900, .09, 1.1); noise('bandpass', 1400, 500, .16, .5, .01, 1.5); tone('triangle', 900, 1500, .12, .25, .05) }
   else if (kind === 'popOther') { noise('highpass', 2000, 900, .07, .45) }
+  else if (kind === 'oops') { noise('highpass', 2400, 900, .09, .9); tone('square', 420, 140, .45, .12, .06) }
   else if (kind === 'bump') { tone('sine', 170, 70, .18, .55); noise('lowpass', 900, 200, .12, .35) }
   else if (kind === 'boing') { tone('sine', 300, 120, .15, .18); tone('sine', 120, 260, .12, .12, .05) }
   else if (kind === 'spin') { tone('sawtooth', 700, 180, .5, .12); noise('bandpass', 3000, 600, .45, .2, 0, 2) }
@@ -638,7 +623,7 @@ function sx(v, x) { return v.w / 2 + (x - v.cam.x) * v.cam.z + v.shx }
 function sy(v, y, h = 0) { return v.h / 2 + (y - v.cam.y) * v.cam.z * TILT - h * v.cam.z * HK + v.shy }
 // Telecamera fissa dall'alto: tutta l'arena sempre in vista.
 function camera(v) {
-  let A = v.VA, top = v.w < 560 ? (v.rot ? 92 : 64) : 54, bottom = v.rot ? 150 : 18;
+  let A = v.VA, top = v.w < 560 ? (v.rot ? 92 : 64) : 54, bottom = v.rot ? 105 : 18;
   let z = Math.min(v.w / (A.w + 1.6), (v.h - top - bottom) / (A.h * TILT + 2.4 * HK + .9));
   v.cam = { x: A.cx, y: A.cy - ((top - bottom) / 2) / (z * TILT) - (1.2 * HK) / TILT / 2, z };
 }
@@ -694,7 +679,11 @@ function events(v, s, me, now) {
   if (now < v.r.mini.startsAt) return;
   let pops = s.pops.filter(q => q.t > (v.popT || 0));
   for (let q of pops) {
-    if (s.tick - q.t < 20) { popFx(v, q); sfx(v, q.id === ctx.uid ? 'pop' : 'popOther', q.id === ctx.uid ? 1 : .6) }
+    if (s.tick - q.t >= 20) continue;
+    popFx(v, q);
+    if (q.by === ctx.uid && q.id !== ctx.uid) { sfx(v, 'oops'); banner(v, '😱 Ops! Palloncino sbagliato', 'Hai aiutato ' + name(q.id) + '!', 1300, 'spin') }
+    else if (q.id === ctx.uid && q.by !== ctx.uid) { sfx(v, 'pop', .7); banner(v, '🎁 Regalo!', name(q.by) + ' ha scoppiato un tuo palloncino', 1100, 'good') }
+    else sfx(v, q.by === ctx.uid ? 'pop' : 'popOther', q.by === ctx.uid ? 1 : .6);
   }
   if (s.pops.length) v.popT = Math.max(v.popT || 0, s.pops.at(-1).t);
   let spins = s.spins.filter(q => q.t > (v.spinT || 0));
@@ -812,7 +801,7 @@ function kart(v, g, p, s) {
 }
 function balloon(v, g, b, d, s) {
   let z = v.cam.z, ink = inkOf(b.o), mine = b.o === v.myI, bob = Math.sin(v.time * 2.2 + b.i * 1.7) * .08, h = 1.4 + bob, grow = clamp(1 - (b.at - v.sim.tick) / SPAWN_T, 0, 1), sc = grow < 1 ? .2 + .6 * grow : 1;
-  let X = sx(v, d.x), Yg = sy(v, d.y), Y = sy(v, d.y, h), rx = z * .58 * sc, ry = z * .7 * sc;
+  let X = sx(v, d.x), Yg = sy(v, d.y), Y = sy(v, d.y, h), rx = z * .64 * sc, ry = z * .76 * sc;
   if (grow < 1) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = .7; let s2 = z * (1.4 - grow * .6); g.drawImage(v.spr.spark, X - s2 / 2, Y - s2 / 2, s2, s2); g.restore() }
   g.drawImage(v.spr.shadow, X - z * .42, Yg - z * .14, z * .84, z * .28);
   // peso e filo
@@ -836,9 +825,9 @@ function balloon(v, g, b, d, s) {
 function popFx(v, q) {
   let [qx, qy] = wv(v, q.x, q.y); q = { ...q, x: qx, y: qy };
   let ink = inkOf(v.sim.players.find(p => p.id === q.id)?.i ?? 0);
-  v.fx.push({ k: 'pop', x: q.x, y: q.y, t0: v.time, dur: .5, ink, mine: q.id === v.ctx.uid });
+  v.fx.push({ k: 'pop', x: q.x, y: q.y, t0: v.time, dur: .5, ink, mine: q.id === v.ctx.uid && q.by === v.ctx.uid, oops: q.by === v.ctx.uid && q.id !== v.ctx.uid });
   for (let i = 0; i < 18; i++) { let a = rnd() * TAU, sp = 2 + rnd() * 5; v.parts.push({ x: q.x, y: q.y, h: 1.25, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * .8, vh: 1 + rnd() * 4, life: .7 + rnd() * .5, max: 1.2, col: i % 3 ? ink : '#ffffff', k: 'shred', rot: rnd() * 6, vr: (rnd() - .5) * 20, s: .1 + rnd() * .1 }) }
-  if (q.id === v.ctx.uid) v.shake = Math.max(v.shake, .2);
+  if (q.by === v.ctx.uid) v.shake = Math.max(v.shake, .2);
 }
 function spinFx(v, q) {
   let [qx, qy] = wv(v, q.x, q.y); q = { ...q, x: qx, y: qy };
@@ -860,7 +849,7 @@ function drawFx(v, g, dt) {
       let Y = sy(v, f.y, 1.25), rr = z * (.4 + k * 1.1);
       g.save(); g.globalAlpha = 1 - k; g.strokeStyle = f.ink; g.lineWidth = Math.max(2, z * .14 * (1 - k)); g.beginPath(); g.arc(X, Y, rr, 0, TAU); g.stroke();
       g.strokeStyle = '#fff'; g.lineWidth = 2; for (let i = 0; i < 8; i++) { let a = i / 8 * TAU; g.beginPath(); g.moveTo(X + Math.cos(a) * rr * .6, Y + Math.sin(a) * rr * .6); g.lineTo(X + Math.cos(a) * rr * 1.1, Y + Math.sin(a) * rr * 1.1); g.stroke() }
-      g.globalAlpha = k < .7 ? 1 : (1 - k) / .3; g.font = `1000 ${z * (f.mine ? .55 : .4) * (1 + (1 - k) * .3)}px system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 4; g.strokeStyle = '#3a0c4a'; g.strokeText('POP!', X, Y - z * .5 - k * z * .6); g.fillStyle = f.mine ? '#ffe14a' : '#fff'; g.fillText('POP!', X, Y - z * .5 - k * z * .6);
+      g.globalAlpha = k < .7 ? 1 : (1 - k) / .3; g.font = `1000 ${z * (f.mine ? .55 : .4) * (1 + (1 - k) * .3)}px system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 4; g.strokeStyle = '#3a0c4a'; let word = f.oops ? 'OPS!' : 'POP!'; g.strokeText(word, X, Y - z * .5 - k * z * .6); g.fillStyle = f.oops ? '#ff8fc4' : f.mine ? '#ffe14a' : '#fff'; g.fillText(word, X, Y - z * .5 - k * z * .6);
       g.restore();
     } else if (f.k === 'bam') {
       let Y = sy(v, f.y, .6), s2 = z * (.5 + k * .8); g.save(); g.translate(X, Y); g.rotate(k * .6); g.globalAlpha = 1 - k; g.fillStyle = '#fff7b0'; g.strokeStyle = '#ff4fa3'; g.lineWidth = 3; g.beginPath(); for (let i = 0; i < 16; i++) { let a = i / 16 * TAU, rr = i % 2 ? s2 * .45 : s2; i ? g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : g.moveTo(Math.cos(a) * rr, Math.sin(a) * rr) } g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#c8186a'; g.font = `1000 ${z * .34}px system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('BAM!', 0, 1); g.restore();
@@ -913,7 +902,7 @@ function showConclusion(v, rows) {
   let r = v.r, ctx = v.ctx, until = (r.mini.revealAt || ctx.now()) + (ctx.recapMs || 5000), medal = ['🥇', '🥈', '🥉'], list = ids(r);
   v.stage.querySelector('.sp-conclude')?.remove();
   let el = document.createElement('div'); el.className = 'sp-conclude';
-  el.innerHTML = `<div class="sp-conclude-card"><small class="eyebrow">SFIDA TERMINATA · PALLONCINI-SCONTRO</small><h2>CONCLUSIONE</h2><ol>${rows.slice(0, 8).map((x, i) => `<li class="${x.id === ctx.uid ? 'me' : ''}" style="--ink:${inkOf(list.indexOf(x.id))};--d:${600 + i * 160}ms"><span>${medal[i] || (i + 1) + '°'}</span><b>${esc(r.players[x.id]?.name || 'Concorrente')}${x.id === ctx.uid ? ' (tu)' : ''}</b><em>${x.arrived ? '🏁 ' + fmtS(x.time) : '🎈 ' + x.score + '/' + x.of} · 💥 ${x.spins}</em></li>`).join('')}</ol><p class="sp-conclude-next">Classifica finale tra <b data-until>…</b></p></div>`;
+  el.innerHTML = `<div class="sp-conclude-card"><small class="eyebrow">SFIDA TERMINATA · PALLONCINI-SCONTRO</small><h2>CONCLUSIONE</h2><ol>${rows.slice(0, 8).map((x, i) => `<li class="${x.id === ctx.uid ? 'me' : ''}" style="--ink:${inkOf(list.indexOf(x.id))};--d:${600 + i * 160}ms"><span>${medal[i] || (i + 1) + '°'}</span><b>${esc(r.players[x.id]?.name || 'Concorrente')}${x.id === ctx.uid ? ' (tu)' : ''}</b><em>${x.arrived ? '🏁 ' + fmtS(x.time) : '🎈 ' + x.score + '/' + x.of} · 😱 ${x.gift || 0} sbagliati</em></li>`).join('')}</ol><p class="sp-conclude-next">Classifica finale tra <b data-until>…</b></p></div>`;
   v.stage.append(el); try { ctx.sfx?.('win') } catch { }
   let tick = () => { if (!el.isConnected) return; let b = el.querySelector('[data-until]'); if (b) b.textContent = Math.max(0, Math.ceil((until - ctx.now()) / 1000)) + ' s'; setTimeout(tick, 250) }; tick();
 }
