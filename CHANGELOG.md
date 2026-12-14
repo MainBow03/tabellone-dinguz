@@ -1,5 +1,9 @@
 # Registro aggiornamenti — Star Party
 
+## 14 dicembre 2026 — Star Card: suoni delle carte 🔊
+
+- Suono di carta quando una carta viene lanciata sul tavolo (fruscio in volo e colpo all'arrivo), quando si pesca (uno per ogni carta, anche con +2 e +4), quando il mazzo si mescola, durante la distribuzione e quando si scopre la prima carta.
+
 ## 14 dicembre 2026 — L'Ultimo nell'Ombra: ora sei dentro il labirinto 🔦
 
 - **Visuale nuova**: la telecamera sta bassa dietro di te, dentro un labirinto di cubi giganti colorati. Vedi solo i dintorni, il resto sparisce nel buio.

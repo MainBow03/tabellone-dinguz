@@ -729,9 +729,12 @@ function frame(v) {
     let f = (t - FLIP0) / FLIP_MS, sc = Math.cos(f * Math.PI), id = sc > 0 ? -1 : d.pile[0];
     blitCard(g, id, lerp(G.deckX, G.pileX, ease(f)), G.cy - Math.sin(f * Math.PI) * G.ch * .5, G.cw, G.ch, 0, v.dpr, 1, Math.max(.05, Math.abs(sc)));
   }
+  if (intro && t >= SHUF0 && t < SHUF0 + 400 && !v.shufSfx) { v.shufSfx = true; ctx.sfx?.('cardShuffle') }
+  if (intro && t >= FLIP0 && t < FLIP0 + 400 && !v.flipSfx) { v.flipSfx = true; ctx.sfx?.('cardSlap', 30) }
   // Carte distribuite (intro)
   if (intro && t >= DEAL0 && t < DEAL0 + DEAL_SPAN + FLY_MS) {
-    let step = DEAL_SPAN / (CARDS_HAND * n);
+    let step = DEAL_SPAN / (CARDS_HAND * n), dealt = Math.floor((t - DEAL0) / step);
+    if (dealt !== v.dealSfx && dealt < CARDS_HAND * n) { v.dealSfx = dealt; ctx.sfx?.('cardDeal', 70) }
     for (let k = 0; k < CARDS_HAND * n; k++) {
       let st = DEAL0 + k * step, f = (t - st) / FLY_MS; if (f < 0 || f >= 1) continue;
       let to = seatXY(v, G, d.ids[k % n]), e = ease(f);
@@ -776,13 +779,12 @@ function events(v, now) {
     if (e.t === 'play') {
       v.fly.push({ from: e.by, to: 'pile', card: e.card, t0: now, dur: FLY_MS, rot0: (pr() - .5) * 2, rot1: (pr() - .5) * .5 });
       v.pile.push({ id: e.card, rot: (pr() - .5) * .5, dx: (pr() - .5) * 10, dy: (pr() - .5) * 8, at: now + FLY_MS }); if (v.pile.length > 6) v.pile.shift();
-      let x = cardOf(e.card); ctx.sfx?.(x.c < 0 ? 'magic' : 'flip');
+      let x = cardOf(e.card); ctx.sfx?.('cardSlide', 30); setTimeout(() => { if (view === v) { ctx.sfx?.('cardSlap', 30); if (x.c < 0) ctx.sfx?.('magic') } }, FLY_MS - 40);
       if (x.c < 0) banner(v, (x.v === V_FOUR ? '🕳️ Buco nero! ' : '💥 Supernova! ') + 'Ora: ' + SC_COLORS[e.color].name, 'star', now + 200);
     } else if (e.t === 'draw' || e.t === 'pen' || e.t === 'forgot') {
-      for (let i = 0; i < (e.n || 0); i++) v.fly.push({ from: 'deck', to: e.by, card: -1, t0: now + i * 140, dur: FLY_MS, rot0: 0, rot1: (pr() - .5) });
+      for (let i = 0; i < (e.n || 0); i++) { v.fly.push({ from: 'deck', to: e.by, card: -1, t0: now + i * 140, dur: FLY_MS, rot0: 0, rot1: (pr() - .5) }); setTimeout(() => { if (view === v) ctx.sfx?.('cardDraw', 30) }, i * 140) }
       if (e.t === 'pen') { banner(v, (e.by === me ? 'Peschi ' : name(e.by) + ' pesca ') + e.n + ' carte!', 'bad', now); ctx.sfx?.('wrong') }
       else if (e.t === 'forgot') { banner(v, (e.by === me ? 'Non hai detto' : name(e.by) + ' non ha detto') + ' STAR! +2', 'bad', now, 1800); ctx.sfx?.('wrong') }
-      else ctx.sfx?.('select');
     } else if (e.t === 'skip') { banner(v, '🌑 Eclissi: ' + (e.by === me ? 'salti il turno!' : name(e.by) + ' salta il turno!'), '', now); ctx.sfx?.('stun') }
     else if (e.t === 'rev') { banner(v, '🔄 Orbita inversa!', '', now); ctx.sfx?.('swap') }
     else if (e.t === 'star') { banner(v, '⭐ STAR! ' + (e.by === me ? 'Ti resta una carta!' : name(e.by) + ' ha una carta sola!'), 'star', now); ctx.sfx?.('perfect') }
