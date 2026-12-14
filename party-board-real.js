@@ -244,4 +244,47 @@ const sleepy={
  }
 };
 
-export const REAL={city,sleepy};
+// ====================== SPIAGGIA TROPICALE ======================
+const tropical={
+ ...THEMES.tropical,chase:true,chaseDist:29,chasePitch:27,pawnK:.62,occR:5.5,overviewElev:66,
+ clear:'#bfe6f6',fog:'#c4e8f6',sky:'#eaf8ff',groundLight:'#7a9a7a',hemi:1.1,sun:'#fff0cf',sunI:4.2,rim:'#cdeaff',rimI:.5,post:{strength:.34,vignette:.18,sat:1.1},
+ skyDome:{top:'#2f8de0',horizon:'#cdeefa',bottom:'#5fb9d6',sun:[-.5,.55,.67],sunColor:'#fff3cf'},
+ water:{level:0,deep:'#0f6fb8',shallow:'#41e0d6',foam:'#f6fffd'},
+ field(px,py,d){let s=this.land(px,py,d),n=N(px,py,110),n2=N(px+300,py,40);
+  if(s>0)return {h:-.35-Math.min(5,s/18),c:mix(0xf2e2a8,0x1f8fb5,sstep(0,60,s))};
+  if(s>-16)return {h:.15+sstep(0,-16,s)*.25,c:mix(0xd9c088,0xe9d39c,n2)};
+  if(s>-48)return {h:.4+sstep(-16,-48,s)*.5,c:mix(0xf6e6b4,0xeedaa6,n)};
+  let jungle=sstep(-60,-170,s),c=mix(mix(0x7fca5e,0x5fb24e,n),0x3f8f3e,jungle*.7);c=mix(0xd8c08a,c,sstep(20,48,d));
+  return {h:.9+n*.6*sstep(30,90,d)+jungle*HILL(px,py,d,9),c}},
+ build(o){
+  const T=o.T,th=this,M=o.mobile,landAt=(x,y)=>th.land(x,y,o.dist(x,y));
+  THEMES.tropical.build.call(this,o);
+  // giungla: palme alte, cespugli, banani e fiori di ibisco nell'interno delle isole
+  scatter(o,{n:M?50:90,spacing:34,clear:40,tall:30,ok:(x,y)=>landAt(x,y)<-70},(x,y,k)=>k%3===0?palm(o,x,y,1.1+o.rand()*.4):k%3===1?bush(o,x,y):banana(o,x,y));
+  scatter(o,{n:M?24:44,spacing:40,clear:30,tall:8,ok:(x,y)=>landAt(x,y)<-50},(x,y)=>flowerPatch(o,x,y,['#ff4f6d','#ff9a3d','#ffd23d','#ff6fb5','#ffffff']));
+  // palafitte sull'acqua con pontili
+  const hut=(x,y,ry)=>{let b=ground(x,y,0);for(let a of [[-1,-1],[1,-1],[-1,1],[1,1]])o.batch.add('cyl','#7a5534',[b[0]+a[0]*2,1,b[2]+a[1]*1.7],[.22,4,.22]);
+   o.batch.add('box','#b98b5a',[b[0],2.9,b[2]],[5.4,.3,4.6],ry);o.batch.add('box','#e9d3a8',[b[0],4.3,b[2]],[4.2,2.6,3.4],ry);o.batch.add('cone4','#c9a25a',[b[0],6.6,b[2]],[4.4,2.4,3.8],ry+Math.PI/4);
+   o.batch.add('box','#5a3a22',[b[0]+Math.sin(ry)*1.71,3.9,b[2]+Math.cos(ry)*1.71],[1,1.8,.1],ry,{noShadow:true});o.batch.add('box','#8fd8ff',[b[0]+Math.sin(ry+1.57)*2.11,4.5,b[2]+Math.cos(ry+1.57)*2.11],[.9,.8,.08],ry+1.57,{noShadow:true})};
+  let huts=0;for(let k=0;k<200&&huts<(M?7:12);k++){let x=-150+o.rand()*2100,y=-150+o.rand()*1200,s=landAt(x,y);if(s<40||s>130||o.tileNear(x,y)<80||o.dist(x,y)<60)continue;hut(x,y,o.rand()*TAU);huts++;
+   // pontile verso la riva
+   let best=null;for(let a=0;a<12;a++){let ang=a/12*TAU,l=0;while(l<200&&landAt(x+Math.cos(ang)*l,y+Math.sin(ang)*l)>-6)l+=8;if(l<200&&(!best||l<best.l))best={ang,l}}
+   if(best)for(let l=30;l<best.l+6;l+=9){let p=ground(x+Math.cos(best.ang)*l,y+Math.sin(best.ang)*l,0);o.batch.add('box','#b98b5a',[p[0],.55,p[2]],[2.2,.2,1.2],-best.ang+Math.PI/2);if(l%27<9){o.batch.add('cyl','#7a5534',[p[0],.1,p[2]],[.16,1.2,.16])}}}
+  // spiaggia: amache, teli, tavole da surf, castello di sabbia, chiringuito
+  scatter(o,{n:M?12:22,spacing:70,clear:34,tall:8,ok:(x,y)=>{let s=landAt(x,y);return s<-18&&s>-46}},(x,y,k)=>{let b=G(o,x,y),r=o.rand()*TAU;
+   if(k%4===0){o.batch.add('box',['#ff6f7d','#4fc3f7','#ffd54f','#81c784'][k%4],[b[0],b[1]+.06,b[2]],[1.4,.06,3],r,{noShadow:true})}
+   else if(k%4===1){for(let j=0;j<3;j++)o.batch.add('box',['#ffffff','#ff7043','#29b6f6'][j],[b[0]+Math.cos(r)*j*.9,b[1]+1.3,b[2]-Math.sin(r)*j*.9],[.7,2.8,.18],r,{rz:.15})}
+   else if(k%4===2){o.batch.add('cone4','#e7cf96',[b[0],b[1]+.7,b[2]],[1.2,1.4,1.2],r);for(let j=0;j<4;j++)o.batch.add('cyl6','#e7cf96',[b[0]+Math.cos(j*1.57)*1.2,b[1]+.5,b[2]+Math.sin(j*1.57)*1.2],[.35,1,.35])}
+   else{o.batch.add('box','#a8743f',[b[0],b[1]+1.1,b[2]],[3,2.2,1.8],r);o.batch.add('cone4','#d9b45a',[b[0],b[1]+2.9,b[2]],[2.8,1.4,2.2],r+Math.PI/4);o.batch.add('box','#ffe08a',[b[0],b[1]+1.6,b[2]],[2.6,.25,2],r,{em:'#ffcf5a',ei:.3})}});
+  // gabbiani in volo
+  {let n=M?6:12,gm=new T.InstancedMesh(o.batch.geos.octa,o.mat('#ffffff',{noOcc:true}),n),d=new T.Object3D(),seed=Array.from({length:n},()=>[o.rand()*TAU,30+o.rand()*60,14+o.rand()*10,(o.rand()-.5)*120,(o.rand()-.5)*60]);gm.frustumCulled=false;o.scene.add(gm);
+   o.anim.push(t=>{seed.forEach(([ph,r,h,cx,cz],i)=>{let a=t*.18+ph;d.position.set(cx+Math.cos(a)*r,h+Math.sin(t*2+ph),cz+Math.sin(a)*r*.6);d.rotation.set(0,-a,Math.sin(t*6+ph)*.35);d.scale.set(.5,.08,1.6);d.updateMatrix();gm.setMatrixAt(i,d.matrix)});gm.instanceMatrix.needsUpdate=true})}
+  // isole lontane con monti e un faro
+  for(let [x,y,r,hh] of [[-900,-200,90,30],[2700,250,120,42],[900,-1250,150,55],[2400,-900,80,26],[-700,1300,110,36],[2600,1450,90,28]]){let b=ground(x,y,0);o.batch.add('cone','#4f8f4a',[b[0],hh/2-2,b[2]],[r/10,hh,r/10*.8],o.rand()*TAU);o.batch.add('cyl','#e9d7a6',[b[0],-.6,b[2]],[r/10*1.15,1.2,r/10*.95])}
+  {let b=ground(2050,-120,0);o.batch.add('cyl','#ffffff',[b[0],5,b[2]],[1.1,10,1.1]);for(let k=0;k<3;k++)o.batch.add('cyl','#e53935',[b[0],1.5+k*3.2,b[2]],[1.15,1.1,1.15]);o.batch.add('cyl','#fff3b0',[b[0],10.6,b[2]],[.8,1.2,.8],0,{em:'#ffe27a',ei:1.5});o.batch.add('cone','#c62828',[b[0],11.8,b[2]],[1.1,1.2,1.1])}
+ }
+};
+function bush(o,x,y){let b=G(o,x,y),s=.8+o.rand()*.5;o.batch.add('ico',['#3f9a43','#2f7f3a','#56b04c'][Math.floor(o.rand()*3)],[b[0],b[1]+.8*s,b[2]],[1.6*s,1.2*s,1.6*s],o.rand()*6,{foliage:.15})}
+function banana(o,x,y){let b=G(o,x,y),s=.9+o.rand()*.4;o.batch.add('cyl','#8aa04a',[b[0],b[1]+1.4*s,b[2]],[.3*s,2.8*s,.3*s]);for(let k=0;k<6;k++){let a=k/6*TAU+o.rand();o.batch.add('octa',k%2?'#5cb84a':'#7fcf5a',[b[0]+Math.cos(a)*1.3*s,b[1]+2.8*s,b[2]+Math.sin(a)*1.3*s],[1.9*s,.12*s,.55*s],-a,{rz:-.45,foliage:.25})}}
+
+export const REAL={city,sleepy,tropical};
