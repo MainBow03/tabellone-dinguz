@@ -1,5 +1,12 @@
 # Registro aggiornamenti — Star Party
 
+## 14 dicembre 2026 — Palloncini-scontro: tutti i palloncini in pista 🎈
+
+- **Tutti i palloncini in campo** fin dal via, di tutti i colori. Devi scoppiare solo i tuoi: se tocchi quelli degli altri scoppiano lo stesso e **contano per loro**, quindi li aiuti a vincere («Ops! Palloncino sbagliato»).
+- **Pista più grande e con meno ostacoli**: pista libera, una sola pila di pneumatici al centro oppure due pilastri.
+- Kart un po' più lenti e palloncini più grandi; le CPU schivano i palloncini degli altri (quelle meno brave ogni tanto sbagliano).
+- Nella conclusione si vede quanti palloncini sbagliati ha scoppiato ognuno.
+
 ## 14 dicembre 2026 — Nuovo minigioco: Palloncini-scontro 🎈🚗
 
 - **Autoscontro nel garage**: ogni concorrente guida un piccolo kart da autoscontro del proprio colore (rosso, blu, verde, giallo, viola, arancione, rosa, azzurro), con il proprio personaggio al volante e la bandierina sull'asta.
