@@ -205,3 +205,37 @@
 .sp-try-pads{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 8px 4px;user-select:none;-webkit-user-select:none}
 @media(max-width:700px){.sp-pad-options{grid-template-columns:1fr}.sp-pad-option{grid-template-columns:auto 1fr;justify-items:start;text-align:left;align-items:center}.sp-pad-option .sp-pad-preview{grid-row:span 3;width:auto;padding:8px;gap:8px}.sp-pad-option .sp-demo-pad{width:72px;height:72px}.sp-pad-option .sp-demo-pad.x{width:60px;height:60px}.sp-set-head{flex-direction:column}}
 .sp-set-block>p.small{margin:12px 0 0}
+
+/* Categorie dei minigiochi (scelta in partita libera e pannello attiva/disattiva) */
+.mg-cat-chips{width:0;min-width:100%;box-sizing:border-box;display:flex;gap:7px;overflow-x:auto;margin:14px 0 4px;padding:3px 2px 7px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.mg-cat-chip{flex:none;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:99px;border:2px solid #7d68d8;background:#2a1f5a;color:#e9e2ff;font-size:.76rem;font-weight:900;white-space:nowrap;cursor:pointer;box-shadow:0 3px 0 #170f38}
+.mg-cat-chip small{padding:1px 7px;border-radius:99px;background:#ffffff22;font-size:.66rem}
+.mg-cat-chip.on{background:linear-gradient(180deg,#ffe9a6,#ffc552);border-color:#fff3c9;color:#4a2606;box-shadow:0 3px 0 #6b3f12}
+.mg-cat-chip.on small{background:#4a260622}
+.mg-cat[hidden]{display:none!important}
+.mg-cat+.mg-cat{margin-top:6px}
+.mg-cat-head{position:sticky;top:0;z-index:4;display:flex;align-items:center;gap:9px;margin:10px 0 0;padding:8px 10px;border-radius:12px;background:linear-gradient(90deg,#3a2b78f2,#241a55e6);border:1px solid #a891ff55;font-size:.95rem;font-weight:900;color:#fff5da;backdrop-filter:blur(4px)}
+.mg-cat-ico{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#e3d8ff 45%,#9d86f0);border:2px solid #fff;font-size:16px;box-shadow:0 2px 0 #2d1d64}
+.mg-cat-title{display:flex;flex-direction:column;min-width:0;line-height:1.1}
+.mg-cat-title small{font-size:.64rem;font-weight:700;color:#c9bcf2;letter-spacing:.02em}
+.mg-cat-count{margin-left:auto;flex:none;padding:3px 9px;border-radius:99px;background:#ffffff1c;font-size:.72rem;font-weight:900}
+.free-games-cats .free-games.mg-grid{margin:12px 0 6px}
+/* pannello attiva/disattiva */
+.mini-pool .mini-pool-cats{max-height:min(640px,70vh);overflow:auto;margin:12px 0;padding:0 4px 6px}
+.mini-pool .mini-pool-cats .mini-pool-grid{max-height:none;overflow:visible;margin:10px 0 4px}
+.pool-cat .mg-cat-head{background:linear-gradient(90deg,#1f5a52f2,#173f3ce6);border-color:#7cf3c855}
+.pool-cat .mg-cat-ico{background:radial-gradient(circle at 35% 30%,#fff,#d9fff0 45%,#5fd6b0)}
+.pool-cat .mg-cat-count{margin-left:auto}
+.pool-cat-toggle{position:relative;flex:none;display:inline-flex;align-items:center;gap:7px;padding:5px 9px 5px 5px;border-radius:99px;border:1px solid #ffffff33;background:#00000033;color:#e8fff6;font-size:.66rem;font-weight:900;cursor:pointer}
+.pool-cat-toggle .mg-switch{position:relative;right:auto;bottom:auto;display:block;flex:none;width:40px;height:22px;border-radius:99px;background:#2fbf93;border:2px solid #fff;box-shadow:0 2px 0 #0006;transition:background .2s}
+.pool-cat-toggle .mg-switch::after{content:'';position:absolute;top:2px;left:20px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px #0006;transition:left .2s}
+.pool-cat-toggle.some .mg-switch{background:#d9a53a}
+.pool-cat-toggle.some .mg-switch::after{left:11px}
+.pool-cat-toggle.off .mg-switch{background:#6d6890}
+.pool-cat-toggle.off .mg-switch::after{left:2px}
+@media(max-width:620px){
+ .mg-cat-head{font-size:.85rem;padding:7px 8px;gap:7px}
+ .mg-cat-title small{display:none}
+ .pool-cat-toggle span{display:none}
+ .pool-cat-toggle{padding:4px}
+}
