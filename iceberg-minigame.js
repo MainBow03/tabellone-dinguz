@@ -2,7 +2,7 @@
 // Le regole restano in index.html (startIce, iceStep, iceSim, iceRows, iceWind, iceRadius): qui c'è solo la vista,
 // con i comandi (tastiera e pad touch condiviso) e la grafica nello stile di Tronchi Rotanti.
 // Niente oggetti: si scivola, si spingono gli avversari giù dai pilastri e si resiste al vento.
-import { bindPad } from './touch-pad.js?v=1';
+import { bindPad } from './touch-pad.js?v=2';
 
 const MOBILE = typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches;
 const BREAK = 200, WARN = 60;              // tick tra un crollo e l'altro, tick di preavviso (crepe)

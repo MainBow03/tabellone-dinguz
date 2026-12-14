@@ -1,7 +1,7 @@
 // Star Party · Tempesta in porto — regata di barche a vela in 3D.
 // Ogni giocatore guida la propria barca nella baia al tramonto: passa tra le boe nell'ordine giusto
 // sfruttando il vento. A metà gara arriva il temporale: cielo nero, pioggia, fulmini e onde alte.
-import { bindPad } from './touch-pad.js?v=1';
+import { bindPad } from './touch-pad.js?v=2';
 export const SAIL_MS = 150000;
 const check = (v, m) => { if (!v) throw Error(m) };
 const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++)h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0 };
