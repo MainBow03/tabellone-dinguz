@@ -1,5 +1,16 @@
 # Registro aggiornamenti — Star Party
 
+## 14 dicembre 2026 — Nuovo minigioco: L'Ultimo nell'Ombra 🔦🌙
+
+- **Labirinto della Luna** in 3D visto dall'alto: corridoi stretti, angoli ciechi, nicchie, vicoli e percorsi alternativi, al buio sotto la luna (misterioso ma allegro, con lucciole e funghi luminosi).
+- **Tutti Fuggitivi**: nessun giocatore fa il Guardiano. I cinque Guardiani sono gufi-lanterna con il berretto (Gufo Lumo, Gufa Brilla, Gufo Faro, Gufa Stellina, Gufo Lampo), controllati dal gioco.
+- **Arrivi**: il 1° Guardiano subito, poi uno nuovo a 0:20, 0:40, 1:00 e 1:20; quelli già arrivati restano. La partita dura esattamente 1:30.
+- **Torce vere**: il fascio si ferma sui muri e illumina solo le zone che raggiunge. Chi ci finisce dentro viene visto (❗) e inseguito; se il Guardiano lo raggiunge è catturato ed eliminato, poi guarda la partita. Chi sparisce dalla vista fa perdere le tracce (❓): il Guardiano va all'ultimo punto in cui l'ha visto e cerca nei dintorni.
+- **Guardiani intelligenti**: pattugliano controllando angoli, incroci e vicoli ciechi non visitati da un po', si dividono le zone e non sanno dove sono i giocatori nascosti.
+- **Presentazione**: intro con giro della telecamera e scheda dei Guardiani, conto alla rovescia, timer sempre visibile, annuncio con suono a ogni nuovo Guardiano, bordo che pulsa e battito del cuore quando un Guardiano è vicino, cattura con flash e stelline, conclusione con i sopravvissuti.
+- **Classifica**: prima i sopravvissuti (conta chi è rimasto più a lungo fuori dalla luce), poi i catturati dall'ultimo al primo. Statistiche, record e 3 achievement nuovi.
+- PC (WASD/frecce) e mobile (pad o frecce touch), CPU, online senza nuove regole Firebase, musica e anteprima. Categoria Sopravvivenza ed esplorazione.
+
 ## 14 dicembre 2026 — Party: torna Alberi Zzzz, rifatta da zero 🌙
 
 - **Seconda mappa Party**: nella lobby si sceglie tra Star City XL e Alberi Zzzz (stesse 59 caselle, 4 bivi e regole di prima, liane comprese).
