@@ -373,7 +373,7 @@ export function shadowInput(r, actor, a, now) {
 function rowsOf(s) {
   let end = s.end || s.tick;
   return [...s.players].sort((a, b) => (a.out ? 1 : 0) - (b.out ? 1 : 0) || (b.out || 0) - (a.out || 0) || b.shadow - a.shadow || a.spotted - b.spotted || a.i - b.i)
-    .map((p, i) => ({ id: p.id, place: i + 1, arrived: !p.out, time: (p.out || end) * DT, score: Math.floor(p.shadow * DT / 1000), spotted: p.spotted, by: p.by }));
+    .map((p, i) => ({ id: p.id, place: i + 1, arrived: !p.out, time: (p.out || end) * DT, score: Math.floor(p.shadow * DT / 1000), shadowT: p.shadow, spotted: p.spotted, by: p.by }));
 }
 export function shadowRows(r, now) { let m = r.mini; return rowsOf(shadowSim(r, Math.min(now, m.deadline))) }
 export function shadowComplete(r, now) {
@@ -453,7 +453,7 @@ const css = `
 .uo-banner.guard{background:linear-gradient(180deg,#fffdf0,var(--ink,#ffe46a));color:#1a0c3a}
 .uo-banner.good{background:linear-gradient(180deg,#f0ffe6,#8ff0a4);color:#0c3d1a}
 @keyframes uo-pop{from{transform:translate(-50%,-50%) scale(.6);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
-.uo-intro{position:absolute;left:50%;bottom:5%;transform:translateX(-50%);z-index:6;width:min(640px,95%);padding:12px 16px;border-radius:22px;text-align:center;background:linear-gradient(180deg,#2a1c5af2,#0e0826f2);border:3px solid #ffe46a;box-shadow:0 18px 50px #000a;pointer-events:none;display:none;animation:uo-rise .5s cubic-bezier(.2,1.4,.4,1) both}
+.uo-intro{position:absolute;left:50%;bottom:5%;transform:translateX(-50%);z-index:8;width:min(640px,95%);padding:12px 16px;border-radius:22px;text-align:center;background:linear-gradient(180deg,#2a1c5af2,#0e0826f2);border:3px solid #ffe46a;box-shadow:0 18px 50px #000a;pointer-events:none;display:none;animation:uo-rise .5s cubic-bezier(.2,1.4,.4,1) both}
 @keyframes uo-rise{from{transform:translate(-50%,30px);opacity:0}to{transform:translateX(-50%);opacity:1}}
 .uo-intro small{letter-spacing:.2em;font-weight:900;color:#ffe46a;font-size:.62rem}
 .uo-intro h2{margin:2px 0;font-size:clamp(1.4rem,5vw,2.3rem);font-weight:1000;font-style:italic;color:#fff;text-shadow:0 3px 0 #22104a}
@@ -907,7 +907,7 @@ function frame(v, dt) {
 function camera(v, s, me, now, dt, w, h) {
   let m = v.r.mini, cam = v.camera, asp = w / Math.max(1, h), tf = Math.tan(cam.fov * Math.PI / 360);
   let mw = COLS * S + 3, md = ROWS * S + 3, tilt = .34;
-  let dAll = Math.max((md + 7) / 2 / tf, mw / 2 / (tf * asp)) * 1.1;
+  let dAll = Math.max((md + 4) / 2 / tf, mw / 2 / (tf * asp)) * 1.05;
   let cellPx = w / (2 * dAll * tf * asp / S), follow = cellPx < 21;
   let dFollow = Math.min(dAll, Math.max(7 * S / (tf * asp), 5 * S / tf));
   let target = null;
@@ -952,7 +952,7 @@ function events(v, s, me, now) {
       sfx(v, 'arrive');
       banner(v, '🔦 Arriva il ' + ORD[a.k] + ' Guardiano: ' + D.name + '!', a.k === 0 ? 'Nasconditi subito!' : 'Ora sono ' + (a.k + 1) + ' · mancano ' + fmtT(left * 1000), 2300, 'guard', guardPortrait(a.k), D.ink);
       let gv = v.gviews[a.k]; if (gv && v.ready) burst(v, WX(HATCH[0] + .5), .5, WZ(HATCH[1] + .5), 26, D.ink, 5, 6, 1.1);
-      flash(v, .35);
+      flash(v, .18);
     }
   }
   v.arrSeen = s.arrivals.length;

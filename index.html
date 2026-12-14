@@ -830,7 +830,7 @@ function tieMetric(type,v){
  case 'crown':return k('score','steals');
  case 'tnt':return k('arrived','time','passes');
  case 'bombs':return k('arrived','time','dodges');
- case 'shadow':return k('arrived','time','score');
+ case 'shadow':return k('arrived','time','shadowT');
  case 'bumper':return v.arrived?k('arrived','time'):k('arrived','score','time');
  case 'ice':return k('arrived','time','outDist','pushes');
  case 'clock':return k('arrived','time','lives','dodges');
