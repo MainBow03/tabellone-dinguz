@@ -1,18 +1,18 @@
 // Star Party · Caccia alle stelle — un'isoletta 3D aperta, con la stessa grafica, gli stessi movimenti
 // e la stessa visuale di Tronchi Rotanti. Una stella cadente si frantuma sulla fontana della piazza e
 // le stelline finiscono in giro per l'isola: tetti, grotta, collina del faro, spiaggia e molo.
-// Chi ne raccoglie di più in 90 secondi vince. Spintonare un avversario gli fa cadere delle stelle.
+// Chi ne raccoglie di più in 60 secondi vince. Spintonare un avversario gli fa cadere delle stelle.
 // Come in Tronchi Rotanti ogni dispositivo riceve i comandi di tutti (tick + maschera) e simula la
 // stessa identica partita in modo deterministico.
 import { bindPad } from './touch-pad.js?v=1';
-export const STARHUNT_MS = 90000;
+export const STARHUNT_MS = 60000;
 export const STARHUNT_DT = 50;
 const DT = STARHUNT_DT, TICKS = STARHUNT_MS / DT, SUB = 2, SDT = DT / 1000 / SUB;
 const GRAV = 26, JUMP_V = 9.6, RUN = 7.4, R = .42, H = 1.7, STEP = .45;
 export const STARHUNT_INTRO = 12500;
 const INTRO_ONLINE = 2000, GRACE = 4000, RECAP = 7000;
 const SHOVE_RANGE = 1.8, SHOVE_HOLD = 14, SHOVE_CD = 100, SHOVE_IMMUNE = 50;
-const RAIN_TICKS = 400, RAIN_AT = TICKS - RAIN_TICKS;           // ultimi 20 secondi: pioggia di stelle
+const RAIN_TICKS = 300, RAIN_AT = TICKS - RAIN_TICKS;           // ultimi 15 secondi: pioggia di stelle
 const STAR_PICK = .95, STAR_RESPAWN = 30, DROP_LIFE = 180, DROP_ARM = 12, DROP_MAX = 40, FALL_RESPAWN = 20;
 // Momenti dell'introduzione (ms dall'inizio): giro dell'isola, il guardiano vede la stella, schianto, stelline in volo.
 const I_KEEPER = 3200, I_COMET = 4300, I_IMPACT = 6300, I_SPREAD = 6300, I_SPREAD_END = 8900, I_FOLLOW = 9200;
@@ -314,7 +314,7 @@ function step(r, s, maps) {
 }
 function stars(s, t) {
   let P = s.players;
-  // Pioggia di stelle: negli ultimi 20 secondi compaiono altre stelle e più stelle d'oro.
+  // Pioggia di stelle: negli ultimi 15 secondi compaiono altre stelle e più stelle d'oro.
   if (t >= RAIN_AT && !s.rain) {
     s.rain = true;
     for (let st of s.stars) if (!st.on && st.at === 0) { st.on = true; st.spot = pickSpot(s, s.seed, t, st.k, null); st.val = roll(s.seed, t, 700 + st.k) < .3 ? 3 : 1; st.born = t }
@@ -626,7 +626,7 @@ export function starhuntView(r, ctx) {
   if (!view || view.key !== m.starhuntKey || !view.world.isConnected) {
     starhuntDispose();
     if (!document.getElementById('sh-style')) { let st = document.createElement('style'); st.id = 'sh-style'; st.textContent = css; document.head.append(st) }
-    ctx.app.innerHTML = `<section class="sh-wrap"><header class="sh-head"><div><small class="eyebrow">STAR PARTY · ISOLETTA 3D</small><h1>Caccia alle <em>stelle</em></h1><p>Una stella cadente si è frantumata sull'isola: raccogli più stelline di tutti!</p></div><div class="sh-clock" id="sh-clockbox"><small>TEMPO</small><b id="sh-clock">1:30</b><small id="sh-note">PREPARATI</small></div></header>
+    ctx.app.innerHTML = `<section class="sh-wrap"><header class="sh-head"><div><small class="eyebrow">STAR PARTY · ISOLETTA 3D</small><h1>Caccia alle <em>stelle</em></h1><p>Una stella cadente si è frantumata sull'isola: raccogli più stelline di tutti!</p></div><div class="sh-clock" id="sh-clockbox"><small>TEMPO</small><b id="sh-clock">1:00</b><small id="sh-note">PREPARATI</small></div></header>
 <div class="sh-layout"><div class="sh-world" id="sh-world">
 <div class="sh-labels" id="sh-labels"></div>
 <div class="sh-letterbox"></div>
@@ -643,7 +643,7 @@ export function starhuntView(r, ctx) {
 <div class="sh-spec" id="sh-spec"><button id="sh-spec-bar" aria-label="Cambia concorrente da guardare"><span>👁️</span><span><small>SPETTATORE · TOCCA PER CAMBIARE</small><b id="sh-spec-name">—</b></span></button></div>
 <p class="sh-help">WASD / frecce per correre · SPAZIO salta · E spintona e fa cadere le stelle all'avversario</p>
 <div class="sh-fallback" id="sh-fallback"><div><h2>Grafica 3D non disponibile</h2><p>Il dispositivo non supporta WebGL.</p></div></div>
-</div><aside class="sh-side"><h2>Classifica stelle</h2><p>90 secondi sull'isoletta. Negli ultimi 20 arriva la pioggia di stelle!</p><div id="sh-ranks"></div>
+</div><aside class="sh-side"><h2>Classifica stelle</h2><p>60 secondi sull'isoletta. Negli ultimi 15 arriva la pioggia di stelle!</p><div id="sh-ranks"></div>
 <div class="sh-keys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> o frecce · corri</span><span><kbd>SPAZIO</kbd> salta (su panchine, casse, tetti)</span><span><kbd>E</kbd> spintona: chi viene lanciato perde delle stelle</span><span>⭐ 1 punto · 🌟 stella d'oro 3 punti · 🌊 in mare perdi una stella</span></div></aside></div></section>`;
     let world = ctx.app.querySelector('#sh-world');
     let v = view = { bot: /shbot/.test(location.hash), key: m.starhuntKey, r, ctx, world, keys: new Set(), listeners: [], raf: 0, lastFrame: 0, pending: [], lastTick: 0, lastMask: 0, sending: false, lastSend: 0, shoveUntil: 0, jumpHeld: false, padX: 0, padY: 0, runners: new Map(), seen: new Map(), once: new Set(), camInit: false, hudAt: 0, watch: null, botMem: {} };
