@@ -747,7 +747,7 @@ import {duelView as duelModuleView,duelDispose as duelModuleDispose} from "./due
 import {clockView,clockDispose as clockViewDispose} from "./clock-minigame.js?v=2";
 import {iceView as iceModuleView,iceDispose as iceModuleDispose} from "./iceberg-minigame.js?v=3";
 import {STAIR_MS,stairStart,stairPick,stairDue,stairAdvance,stairView,stairDispose} from "./stairs-minigame.js";
-import {CARDS_MS,cardsStart,cardsAct,cardsDue,cardsDetail,cardsView,cardsDispose} from "./star-card-minigame.js?v=2";
+import {CARDS_MS,cardsStart,cardsAct,cardsDue,cardsDetail,cardsView,cardsDispose} from "./star-card-minigame.js?v=3";
 import {LOG_RACE_MS,logRaceStart,logsInput,logRaceComplete,logRaceEnd,logRaceRecapDone,logRaceView,logRaceDispose} from "./log-race-minigame.js?v=13";
 import {KART_MS,KART_GRACE,kartStart,kartInput,kartComplete,kartFinish,kartRecapDone,kartRows,kartView,kartDispose,kartCircuitName} from "./star-kart.js?v=6";
 import {parkView,parkDispose} from "./park-minigame.js?v=1";
@@ -2069,6 +2069,7 @@ function getName(){let n=$('#nickname')?.value.trim()||'';if(!n)throw Error('Sce
 let spSfxVolume=(()=>{let v=resumeRead('sp-sfx-volume');return v===null?.55:Math.max(0,Math.min(1,Number(v)||0))})(),spSfxContext=null,spSfxMaster=null,spSfxNoise=null,spSfxMutedBefore=.55;
 const spSfxRecent=new Map(),spSfxStates=new Map();
 const SP_SFX={islandWood:[[175,85,.30,'noise',.085],[270,110,.20,'triangle',.05,.08],[190,110,.18,'noise',.06,.24]],islandStone:[[130,54,.43,'noise',.11],[100,65,.4,'triangle',.07,.08]],islandFalls:[[520,210,.48,'noise',.10],[350,180,.28,'noise',.065,.3]],islandLava:[[150,70,.6,'noise',.1],[95,45,.48,'triangle',.08,.1]],islandRune:[[460,770,.24,'sine',.085],[690,1150,.31,'triangle',.065,.12]],ceramicBrush:[[380,290,.09,'noise',.035]],
+ cardSlide:[[1500,650,.13,'noise',.045]],cardSlap:[[1900,420,.06,'noise',.15],[170,90,.05,'triangle',.06]],cardDraw:[[1300,850,.09,'noise',.06],[2100,1500,.035,'noise',.04,.06]],cardDeal:[[1600,800,.045,'noise',.055]],cardShuffle:[[1500,900,.03,'noise',.055,0.000],[1700,1050,.03,'noise',.055,0.045],[1900,900,.03,'noise',.055,0.090],[1500,1050,.03,'noise',.055,0.135],[1700,900,.03,'noise',.055,0.180],[1900,1050,.03,'noise',.055,0.225],[1500,900,.03,'noise',.055,0.270],[1700,1050,.03,'noise',.055,0.315],[1900,900,.03,'noise',.055,0.360],[1500,1050,.03,'noise',.055,0.405],[1700,900,.03,'noise',.055,0.450],[1900,1050,.03,'noise',.055,0.495],[1500,900,.03,'noise',.055,0.540],[1700,1050,.03,'noise',.055,0.585],[1700,380,.07,'noise',.11,.68],[150,85,.05,'triangle',.05,.68]],
  pointsClap:[[560,360,.11,'noise',.085],[380,220,.15,'noise',.07,.08],[620,330,.09,'noise',.065,.16],[470,280,.13,'noise',.075,.23],[560,350,.09,'noise',.065,.36],[420,250,.12,'noise',.075,.45]],pointsOvation:[[440,180,.55,'noise',.035],[720,380,.1,'noise',.085,.02],[460,230,.12,'noise',.085,.09],[610,330,.11,'noise',.075,.17],[540,250,.10,'noise',.08,.24],[690,300,.12,'noise',.08,.32],[500,260,.10,'noise',.075,.41],[610,310,.11,'noise',.065,.49]],
  count:[[540,540,.085,'sine',.09]],go:[[660,880,.13,'triangle',.13],[990,1320,.18,'sine',.1,.10]],
  warning:[[440,410,.10,'triangle',.065]],end:[[550,370,.22,'triangle',.10],[370,240,.22,'sine',.07,.15]],
