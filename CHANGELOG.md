@@ -11,6 +11,12 @@
 - **Classifica**: prima i sopravvissuti (conta chi è rimasto più a lungo fuori dalla luce), poi i catturati dall'ultimo al primo. Statistiche, record e 3 achievement nuovi.
 - PC (WASD/frecce) e mobile (pad o frecce touch), CPU, online senza nuove regole Firebase, musica e anteprima. Categoria Sopravvivenza ed esplorazione.
 
+## 14 dicembre 2026 — Party: torna Alberi Zzzz, rifatta da zero 🌙
+
+- **Seconda mappa Party**: nella lobby si sceglie tra Star City XL e Alberi Zzzz (stesse 59 caselle, 4 bivi e regole di prima, liane comprese).
+- **Bosco di notte in 3D**: alberi giganti addormentati con la faccia che russa e le Zzz, casette sugli alberi con le finestre accese, lago con le ninfee e il riflesso della luna, villaggio dei gufi con i ponti di corda, santuario della Luna, funghi luminosi, lanterne e lucciole.
+- **Sentieri in pietra** integrati nel terreno, caselle luminose, zona di partenza con l'arco «★ PARTENZA ★» e D12 a mano; in Panoramica le chiome alte diventano trasparenti per vedere tutto il percorso.
+- **Correzione online**: al D12 di partenza Firebase rifiutava il lancio («Firebase ha rifiutato il comando») perché le regole non permettevano di riordinare i turni. Serve pubblicare il nuovo `firestore.rules`.
 ## 14 dicembre 2026 — Party: Star City XL rifatta da zero 🌆
 
 - **Un solo tabellone Party**: le sette mappe precedenti sono state tolte; resta Star City XL, ricostruita da capo in 3D realistico (stesse regole, stesse 88 caselle e gli stessi 4 bivi).

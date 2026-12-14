@@ -13,15 +13,15 @@ const MAIN_CTRL=[[22,80],[46,81.5],[71,79.5],[96,81.5],[121,79.5],[144,81],[162,
 // Viali interni: casella del bivio, casella di arrivo, spinta verso l'interno.
 const BRANCHES=[[4,14,[0,-15]],[19,25,[-30,2]],[30,40,[0,15]],[45,51,[29,0]]];
 
-function catmull(pts,closed,seg=24){
+export function catmull(pts,closed,seg=24){
  const n=pts.length,out=[];const P=i=>closed?pts[(i+n)%n]:pts[Math.max(0,Math.min(n-1,i))];
  for(let i=0;i<(closed?n:n-1);i++){const p0=P(i-1),p1=P(i),p2=P(i+1),p3=P(i+2);
   for(let k=0;k<seg;k++){const t=k/seg,t2=t*t,t3=t2*t;out.push([0,1].map(j=>.5*(2*p1[j]+(-p0[j]+p2[j])*t+(2*p0[j]-5*p1[j]+4*p2[j]-p3[j])*t2+(-p0[j]+3*p1[j]-3*p2[j]+p3[j])*t3)))}}
  if(!closed)out.push(pts[n-1].slice());else out.push(out[0].slice());return out;
 }
-function arcLen(poly){const L=[0];for(let i=1;i<poly.length;i++)L.push(L[i-1]+Math.hypot(poly[i][0]-poly[i-1][0],poly[i][1]-poly[i-1][1]));return L}
-function sampleAt(poly,L,s){let lo=0,hi=L.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(L[m]<=s)lo=m;else hi=m}const t=(s-L[lo])/Math.max(1e-6,L[hi]-L[lo]);return [poly[lo][0]+(poly[hi][0]-poly[lo][0])*t,poly[lo][1]+(poly[hi][1]-poly[lo][1])*t]}
-function resample(poly,n,closed){const L=arcLen(poly),T=L[L.length-1],out=[];for(let i=0;i<n;i++)out.push(sampleAt(poly,L,T*i/(closed?n:n-1)));return out}
+export function arcLen(poly){const L=[0];for(let i=1;i<poly.length;i++)L.push(L[i-1]+Math.hypot(poly[i][0]-poly[i-1][0],poly[i][1]-poly[i-1][1]));return L}
+export function sampleAt(poly,L,s){let lo=0,hi=L.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(L[m]<=s)lo=m;else hi=m}const t=(s-L[lo])/Math.max(1e-6,L[hi]-L[lo]);return [poly[lo][0]+(poly[hi][0]-poly[lo][0])*t,poly[lo][1]+(poly[hi][1]-poly[lo][1])*t]}
+export function resample(poly,n,closed){const L=arcLen(poly),T=L[L.length-1],out=[];for(let i=0;i<n;i++)out.push(sampleAt(poly,L,T*i/(closed?n:n-1)));return out}
 
 const mainDense=catmull(MAIN_CTRL,true,40);
 const mainTiles=resample(mainDense,52,true);
@@ -67,25 +67,28 @@ export const LIGHTHOUSE={x:170,z:98};
 export const PLAZAS=[{x:152,z:44,r:5,kind:"fountain"},{x:21,z:51,r:4,kind:"statue"}];
 
 // ---------- campo delle strade (per terreno, case e alberi) ----------
-/** Griglia con distanza dalla strada più vicina e altezza della strada in quel punto. */
-export function buildField(res=.5,x0=-40,z0=-46,x1=220,z1=128){
+/** Griglia con distanza dalla strada più vicina e altezza della strada in quel punto (generica). */
+export function makeField(spec,res=.5,x0=-40,z0=-46,x1=220,z1=128){
+ const {roads:ROADS_,terrace:TER,river}=spec;
  const nx=Math.ceil((x1-x0)/res)+1,nz=Math.ceil((z1-z0)/res)+1,dist=new Float32Array(nx*nz).fill(99),ph=new Float32Array(nx*nz);
  // profilo d'altezza di ogni strada: terrazza campionata e lisciata lungo l'arco (rampe)
- const roads=ROADS.map((r,k)=>{const L=arcLen(r),T=L[L.length-1],step=.5,N=Math.ceil(T/step)+1,raw=[],pts=[];for(let i=0;i<N;i++){const p=sampleAt(r,L,Math.min(T,i*step));pts.push(p);raw.push(terrace(p[0],p[1]))}
-  const sm=[],K=Math.round(8/step),closed=k===0;for(let i=0;i<N;i++){let a=0,w=0;for(let j=-K;j<=K;j++){let q=i+j;if(closed)q=(q+N)%N;else q=Math.max(0,Math.min(N-1,q));const g=Math.exp(-(j*j)/(K*K*.35));a+=raw[q]*g;w+=g}sm.push(a/w)}
+ const roads=ROADS_.map((r,k)=>{const L=arcLen(r),T=L[L.length-1],step=.5,N=Math.ceil(T/step)+1,raw=[],pts=[];for(let i=0;i<N;i++){const p=sampleAt(r,L,Math.min(T,i*step));pts.push(p);raw.push(TER(p[0],p[1]))}
+  const sm=[],K=Math.round(8/step),closed=k===0;for(let i=0;i<N;i++){let a=0,w=0;for(let j=-K;j<=K;j++){let q=i+j;if(closed)q=(q+N)%N;else q=Math.max(0,Math.min(N-1,q));const g=Math.exp(-(j*j)/(K*K*.35));a+=raw[q]*g;w+=g}sm.push(a/w+(spec.roadLift?spec.roadLift(pts[i][0],pts[i][1]):0))}
   return {pts,h:sm}});
  for(const r of roads){const R=9,cr=Math.ceil(R/res);for(let i=0;i<r.pts.length;i++){const [px,pz]=r.pts[i],cx=Math.round((px-x0)/res),cz=Math.round((pz-z0)/res);
   for(let dz=-cr;dz<=cr;dz++)for(let dx=-cr;dx<=cr;dx++){const gx=cx+dx,gz=cz+dz;if(gx<0||gz<0||gx>=nx||gz>=nz)continue;const d=Math.hypot(x0+gx*res-px,z0+gz*res-pz),k=gz*nx+gx;if(d<dist[k]){dist[k]=d;ph[k]=r.h[i]}}}}
  const sample=(arr,x,z)=>{const fx=Math.max(0,Math.min(nx-1.001,(x-x0)/res)),fz=Math.max(0,Math.min(nz-1.001,(z-z0)/res)),ix=fx|0,iz=fz|0,tx=fx-ix,tz=fz-iz,k=iz*nx+ix;return (arr[k]*(1-tx)+arr[k+1]*tx)*(1-tz)+(arr[k+nx]*(1-tx)+arr[k+nx+1]*tx)*tz};
- // altezza finale: terrazze + fiume scavato + strade che si raccordano
  const H=new Float32Array(nx*nz);
- for(let gz=0;gz<nz;gz++)for(let gx=0;gx<nx;gx++){const x=x0+gx*res,z=z0+gz*res,k=gz*nx+gx;let h=terrace(x,z);
+ for(let gz=0;gz<nz;gz++)for(let gx=0;gx<nx;gx++){const x=x0+gx*res,z=z0+gz*res,k=gz*nx+gx;let h=TER(x,z);
   const d=dist[k];if(d<7.5){const w=1-sstep(4.4,7.5,d);h=h+(ph[k]-.02-h)*w}
-  const rd=Math.abs(x-riverX(z));if(z<b0(x)+1&&z>-30){const bed=waterLevel(z)-1.3;if(rd<RIVER_W+1.6)h=Math.min(h,bed+(h-bed)*sstep(RIVER_W-.6,RIVER_W+1.6,rd))}
+  if(river&&river.on(x,z)){const rd=Math.abs(x-river.x(z)),bed=river.level(z)-1.3;if(rd<river.w+1.6)h=Math.min(h,bed+(h-bed)*sstep(river.w-.6,river.w+1.6,rd))}
+  if(spec.carve)h=spec.carve(x,z,h,d);
   H[k]=h}
  return {res,x0,z0,nx,nz,dist,ph,H,roads,
   heightAt:(x,z)=>sample(H,x,z),distAt:(x,z)=>sample(dist,x,z),roadH:(x,z)=>sample(ph,x,z)};
 }
+export function buildField(res=.5){return makeField({roads:ROADS,terrace,river:{x:riverX,w:RIVER_W,level:waterLevel,on:(x,z)=>z<b0(x)+1&&z>-30}},res)}
+export const WALLS=[[b1,LEVELS[0],LEVELS[1]],[b2,LEVELS[1],LEVELS[2]]];
 
 // ---------- disegno 2D (anteprima nella lobby e tabellone senza WebGL) ----------
 export function cityXLArt(){
