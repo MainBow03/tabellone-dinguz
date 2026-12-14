@@ -49,7 +49,11 @@ service cloud.firestore {
           || old().phase != 'lobby' && next().phase != 'lobby'
              && next().players.keys().hasOnly(old().players.keys())
              && next().players.keys().hasAll(old().players.keys())
-             && next().order == old().order
+             && (next().order == old().order
+               // D12 di partenza: l'ordine dei turni si riordina una sola volta, a inizio partita
+               || old().phase == 'roll' && old().round == 1 && old().turn == 0
+                  && next().order.size() == old().order.size()
+                  && next().order.toSet() == old().order.toSet())
              && next().min == old().min && next().max == old().max && next().rounds == old().rounds);
       }
       allow get: if signed();
