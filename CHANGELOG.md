@@ -1,5 +1,14 @@
 # Registro aggiornamenti — Star Party
 
+## 14 dicembre 2026 — Nuovo minigioco: Lancia-bombe a tradimento 💣👑
+
+- **Tutti giù nel cortile del castello**: sul camminamento in alto Re Miccione, il Re Bomba, cammina a destra e a sinistra, prende di mira un concorrente (mirino sopra la testa) e gli lancia una bomba.
+- **Muro a pioli come un flipper**: le bombe rimbalzano tra i pioli d’ottone e i pioli a molla rosa, quindi non cadono mai dritte. Quando toccano terra (o un concorrente) esplodono: chi è sotto o troppo vicino salta in aria ed è fuori. Ombra e zona rossa a terra mostrano dove sta per cadere.
+- **Arrivano i rinforzi reali**: a 0:45 dalla fine entra la Regina Scintilla, a 0:25 il Principino Botto: tre bombe in campo insieme.
+- **Vince l’ultimo rimasto** (dura al massimo 1:30; se allo scadere restano in più, vince chi ha fatto più schivate al pelo).
+- Comandi: A/D o frecce ← → (pad o frecce touch sul telefono), SCATTO con SPAZIO o il tasto SCATTO (ricarica 2,5 s).
+- Intro animata (il Re piomba sul camminamento, Regina e Principino sbirciano dalle torri), due ambientazioni (Bastione al tramonto e Cortile di mezzanotte), CPU, partite online, anteprima, musica, statistiche e 3 nuovi achievement. Categoria: Sopravvivenza.
+
 ## 14 dicembre 2026 — Minigiochi divisi per categorie 🗂️
 
 - Nella **scelta del minigioco** (partita libera e rivincita) i minigiochi sono divisi in sei categorie: 🏁 Corse, ⚔️ Risse e scontri, 🧊 Sopravvivenza ed esplorazione, ⚡ Riflessi e abilità, 🧠 Mente e strategia, 🍀 Fortuna. In alto ci sono i bottoni delle categorie per vederne una sola.
