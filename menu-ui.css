@@ -1,0 +1,176 @@
+/* Menu principale e scelta minigiochi · grafica v3 (solo aspetto). */
+
+/* ---------- Schede modalità ---------- */
+.party-menu .party-mode-grid{gap:16px}
+.party-menu .party-mode{border-radius:24px;border:2px solid color-mix(in srgb,var(--mode-ink) 80%,#fff);background:linear-gradient(175deg,color-mix(in srgb,var(--mode-deep) 55%,#1d1839),#1c1736 62%);box-shadow:0 7px 0 color-mix(in srgb,var(--mode-deep) 60%,#120b25),0 16px 30px #0b062a66,inset 0 1px 0 #ffffff30}
+.party-menu .party-mode-art{height:clamp(150px,15.5vw,200px);border-bottom:0;background:var(--mode-deep)}
+.party-menu .party-mode-art::after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,#0000 38%,color-mix(in srgb,var(--mode-deep) 40%,#1a1534d0) 78%,color-mix(in srgb,var(--mode-deep) 55%,#1d1839) 100%),radial-gradient(ellipse at 50% -20%,color-mix(in srgb,var(--mode-ink) 30%,transparent),transparent 60%)}
+.pm-scene{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.04);transition:transform 1.2s cubic-bezier(.2,.7,.2,1),filter .4s;filter:saturate(1.12) contrast(1.04)}
+.party-menu .party-mode-art h3{position:absolute;z-index:3;left:14px;right:60px;bottom:10px;margin:0;font-size:clamp(1.25rem,2.05vw,1.7rem);line-height:1.05;color:#fff;letter-spacing:-.03em;text-shadow:0 2px 0 color-mix(in srgb,var(--mode-deep) 70%,#000),0 0 18px #000a}
+.party-menu .party-mode-ribbon{z-index:3;top:10px;left:10px;padding:5px 9px;border-radius:99px;background:linear-gradient(180deg,var(--mode-light),var(--mode-ink));border:1px solid #fff9;color:color-mix(in srgb,var(--mode-deep) 75%,#000);font-size:.58rem;letter-spacing:.09em;box-shadow:0 2px 0 color-mix(in srgb,var(--mode-deep) 80%,#000)}
+.pm-emblem{position:absolute;z-index:3;right:10px;bottom:8px;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;font-size:24px;background:radial-gradient(circle at 35% 28%,#fff,var(--mode-light) 38%,var(--mode-ink) 70%,var(--mode-deep));border:2px solid #fff;box-shadow:0 3px 0 color-mix(in srgb,var(--mode-deep) 70%,#000),0 0 18px color-mix(in srgb,var(--mode-ink) 70%,transparent);animation:pmBob 3.2s ease-in-out infinite}
+.pm-shine{position:absolute;z-index:2;inset:-20% auto -20% -60%;width:40%;transform:skewX(-20deg);background:linear-gradient(90deg,#fff0,#ffffff55,#fff0);opacity:0;pointer-events:none}
+@keyframes pmBob{50%{transform:translateY(-4px) rotate(-6deg)}}
+@keyframes pmShine{from{left:-60%;opacity:1}to{left:130%;opacity:1}}
+
+/* Partita libera: muro di anteprime che scorre */
+.pm-wall{position:absolute;inset:-30% -20%;display:grid;gap:7px;align-content:center;transform:rotate(-11deg)}
+.pm-wall-row{display:flex;gap:7px;width:max-content;animation:pmWall 46s linear infinite}
+.pm-wall-row:nth-child(2){animation-direction:reverse;animation-duration:54s;margin-left:-60px}
+.pm-wall-row:nth-child(3){animation-duration:62s}
+.pm-wall img{width:118px;height:66px;object-fit:cover;border-radius:9px;border:2px solid #ffffffb0;box-shadow:0 3px 0 #0005;background:#ffffff22}
+@keyframes pmWall{to{transform:translateX(-50%)}}
+
+/* Scalata: gradini fatti di minigiochi con il trofeo in cima */
+.pm-stairs{position:absolute;inset:0;background:radial-gradient(circle at 85% 12%,#fff6c560,transparent 35%),repeating-conic-gradient(from 20deg at 85% 0,#ffffff14 0 10deg,transparent 10deg 22deg),linear-gradient(160deg,#e48a4f,#9c4a2e)}
+.pm-step{position:absolute;left:calc(5% + var(--s)*21%);bottom:calc(8% + var(--s)*15%);width:34%;aspect-ratio:16/9;border-radius:10px;overflow:hidden;border:2px solid #fff;box-shadow:0 5px 0 #6f2f17,0 8px 16px #3b160866;transform:rotate(calc(-4deg + var(--s)*2deg));z-index:var(--s)}
+.pm-step img{width:100%;height:100%;object-fit:cover;display:block}
+.pm-step b{position:absolute;left:5px;top:4px;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#ffe08a;color:#6b3410;font-size:.7rem;box-shadow:0 2px 0 #9b5a1c}
+.pm-trophy{position:absolute;z-index:5;right:6%;top:4%;font-size:clamp(34px,4vw,48px);filter:drop-shadow(0 0 14px #ffd75e) drop-shadow(0 3px 0 #7b3d12);animation:pmBob 2.6s ease-in-out infinite}
+.party-mode-stepup .party-mode-art h3{right:14px}
+.party-mode-stepup .pm-emblem{display:none}
+
+.party-menu .party-mode-content{padding:12px 14px 15px}
+.party-menu .party-mode p{font-size:.82rem;color:#e7e0f8;margin:0 0 10px}
+.party-menu .party-mode-meta{display:inline-flex;align-self:flex-start;border:1px solid color-mix(in srgb,var(--mode-ink) 50%,transparent);background:color-mix(in srgb,var(--mode-deep) 35%,#0000);border-radius:99px;padding:5px 10px;margin:auto 0 12px;font-size:.68rem}
+
+/* Pulsanti "caramella" con profondità */
+.party-menu .party-mode-actions{grid-template-columns:1fr 1fr;gap:9px}
+.party-menu .party-mode-actions button{position:relative;overflow:hidden;gap:8px;padding:9px 9px 9px 8px;border-radius:15px;min-height:52px;font-size:.92rem;line-height:1.05;transition:transform .12s,box-shadow .12s,filter .15s}
+.party-menu .party-mode-actions button .pm-ico{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:11px;font-size:1.05rem}
+.party-menu .pm-lbl{display:flex;flex-direction:column;min-width:0;font-weight:900}
+.party-menu .pm-lbl small{font-size:.66rem;font-weight:800;opacity:.78;margin-top:2px;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.party-menu .party-mode-actions button>b{font-size:.85rem;margin-left:auto;transition:transform .2s}
+.party-menu .party-online{color:color-mix(in srgb,var(--mode-deep) 72%,#000);background:linear-gradient(180deg,#fff 0,var(--mode-light) 18%,var(--mode-ink) 100%);border:2px solid #ffffffd0;box-shadow:0 5px 0 color-mix(in srgb,var(--mode-deep) 85%,#000),0 8px 14px #0005,inset 0 -3px 0 #0000001f}
+.party-menu .party-online .pm-ico{background:#ffffffa8;box-shadow:inset 0 -2px 0 #0002}
+.party-menu .party-online::before{content:'';position:absolute;left:8%;right:8%;top:3px;height:38%;border-radius:12px;background:linear-gradient(#ffffff90,#fff0);pointer-events:none}
+.party-menu .party-offline{color:#fff;background:linear-gradient(180deg,#ffffff1e,#ffffff08),color-mix(in srgb,var(--mode-deep) 45%,#1b1535);border:2px solid color-mix(in srgb,var(--mode-ink) 75%,#fff);box-shadow:0 5px 0 #0e0920,0 8px 14px #0004}
+.party-menu .party-offline .pm-ico{background:color-mix(in srgb,var(--mode-ink) 28%,#0000);border:1px solid color-mix(in srgb,var(--mode-ink) 55%,#0000)}
+.party-menu .party-mode-actions button:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 color-mix(in srgb,var(--mode-deep) 85%,#000),0 2px 4px #0004}
+.party-menu .party-mode-actions button:disabled{filter:grayscale(.6);opacity:.5}
+
+@media(hover:hover){
+ .party-menu .party-mode:hover{transform:translateY(-5px) rotate(-.3deg);box-shadow:0 11px 0 color-mix(in srgb,var(--mode-deep) 60%,#120b25),0 24px 36px #0b062a88,0 0 0 3px color-mix(in srgb,var(--mode-ink) 35%,transparent)}
+ .party-menu .party-mode:hover .pm-scene{transform:scale(1.13)}
+ .party-menu .party-mode:hover .pm-shine{animation:pmShine .9s ease-out}
+ .party-menu .party-mode-actions button:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.08)}
+ .party-menu .party-mode-actions button:hover:not(:disabled)>b{transform:translateX(3px)}
+ .party-menu .party-mode-actions button:active:not(:disabled){transform:translateY(4px)}
+}
+
+/* ---------- Barra nome/codice e pulsanti extra ---------- */
+.party-menu .party-quickbar{border:2px solid #b9a5ff66;border-radius:20px;background:radial-gradient(circle at 0 0,#ffe0911c,transparent 40%),linear-gradient(120deg,#33285f,#272552);box-shadow:0 6px 0 #1a1238,0 12px 24px #0b062a44}
+.party-menu .party-quickbar input{height:48px;border:2px solid #8f78df;border-radius:14px;background:#17113a;box-shadow:inset 0 3px 0 #0003;font-weight:700}
+.party-menu .party-quickbar input:focus{border-color:#ffe091;box-shadow:inset 0 3px 0 #0003,0 0 0 4px #ffe09133}
+.party-menu .party-join-button{position:relative;height:48px;padding:0 18px;border-radius:14px;border:2px solid #fff6d6;color:#4a2a05;background:linear-gradient(180deg,#fff5c8,#ffd36b 45%,#f5a93c);box-shadow:0 5px 0 #a8631d,0 8px 14px #0005;font-size:.95rem;transition:transform .12s,box-shadow .12s}
+.party-menu .party-join-button:hover:not(:disabled){background:linear-gradient(180deg,#fffbe2,#ffdf86 45%,#f7b453);transform:translateY(-2px)}
+.party-menu .party-join-button:active{transform:translateY(4px);box-shadow:0 1px 0 #a8631d}
+
+.party-menu .party-extras-grid{gap:12px}
+.party-menu .party-extra,.party-menu .party-roster-drawer summary{position:relative;overflow:hidden;gap:14px;padding:13px 16px;border-radius:18px;border:2px solid var(--x-ink,#b8a6e2);background:radial-gradient(circle at 100% 0,color-mix(in srgb,var(--x-ink,#b8a6e2) 25%,transparent),transparent 55%),linear-gradient(120deg,color-mix(in srgb,var(--x-deep,#55328f) 70%,#1d1839),#241d47);box-shadow:0 5px 0 color-mix(in srgb,var(--x-deep,#55328f) 60%,#0d0820),0 10px 20px #0b062a44;transition:transform .14s,box-shadow .14s}
+.party-menu .party-extra:nth-child(1){--x-ink:#8fd8ff;--x-deep:#2a5e9c}
+.party-menu .party-extra:nth-child(2){--x-ink:#ffd77a;--x-deep:#9c6a2a}
+.party-menu .party-roster-drawer{--x-ink:#ff9fd0;--x-deep:#8a3270;border:0;background:none;border-radius:18px;overflow:visible}
+.party-menu .party-roster-drawer[open]{background:#2a2050;border-radius:18px}
+.party-menu .party-extra-icon{width:50px;height:50px;border-radius:16px;font-size:1.7rem;background:radial-gradient(circle at 35% 28%,#fff,var(--x-ink,#d3b9ff) 45%,var(--x-deep,#55328f));border:2px solid #fff;box-shadow:0 3px 0 color-mix(in srgb,var(--x-deep,#55328f) 70%,#000)}
+.party-menu .party-extra strong,.party-menu .party-roster-drawer strong{font-size:1.02rem;color:#fff}
+.party-menu .party-extra small,.party-menu .party-roster-drawer small{color:color-mix(in srgb,var(--x-ink,#d3b9ff) 55%,#fff)}
+.party-menu .party-extra b,.party-menu .party-drawer-arrow{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--x-ink,#d3b9ff);color:color-mix(in srgb,var(--x-deep,#55328f) 70%,#000);font-weight:900;box-shadow:0 3px 0 color-mix(in srgb,var(--x-deep,#55328f) 80%,#000);transition:transform .2s}
+.party-menu .party-extra:active,.party-menu .party-roster-drawer summary:active{transform:translateY(4px);box-shadow:0 1px 0 color-mix(in srgb,var(--x-deep,#55328f) 60%,#0d0820)}
+@media(hover:hover){
+ .party-menu .party-extra:hover,.party-menu .party-roster-drawer summary:hover{transform:translateY(-3px);background:radial-gradient(circle at 100% 0,color-mix(in srgb,var(--x-ink,#b8a6e2) 38%,transparent),transparent 60%),linear-gradient(120deg,color-mix(in srgb,var(--x-deep,#55328f) 80%,#1d1839),#2a2152)}
+ .party-menu .party-extra:hover b{transform:translateX(4px)}
+}
+
+/* ---------- Scelta minigiochi: schede con anteprima ---------- */
+.mg-grid{counter-reset:mg}
+.lobby-v2 .free-games.mg-grid,.free-games.mg-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px 12px;margin:14px 0 10px;padding:4px 2px}
+.free-game.mg-card,.lobby-v2 .free-game.mg-card,.mini-pool-item.mg-card{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:0;min-width:0;padding:0;text-align:center;border:0;border-radius:16px;background:none;box-shadow:none;color:#fff;cursor:pointer;opacity:1;transition:transform .16s}
+.mg-card .mg-name{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;min-height:34px;margin:0 6px -9px;padding:6px 8px 11px;border-radius:12px 12px 0 0;background:linear-gradient(180deg,#5a42a8,#3a2b78);border:2px solid #a891ff;border-bottom:0;font-size:.78rem;font-weight:900;line-height:1.1;letter-spacing:-.01em;color:#fff5da;text-shadow:0 1px 0 #1d1240;overflow-wrap:anywhere}
+.mg-card .mg-frame{position:relative;z-index:1;display:block;aspect-ratio:16/9;padding:4px;border-radius:14px;background:linear-gradient(140deg,#e8dcff,#a891ff 40%,#6c54c9);box-shadow:0 5px 0 #24174f,0 9px 16px #0b062a66}
+.mg-card .mg-frame img{display:block;width:100%;height:100%;object-fit:cover;border-radius:10px;background:#140d33;transition:transform .35s,filter .3s}
+.mg-card .mg-frame::after{content:'';position:absolute;inset:4px;border-radius:10px;box-shadow:inset 0 0 0 1px #ffffff40,inset 0 -18px 22px -14px #0009;pointer-events:none}
+.mg-card .mg-icon{position:absolute;z-index:2;left:-6px;bottom:-8px;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;font-size:18px;background:radial-gradient(circle at 35% 30%,#fff,#e3d8ff 45%,#9d86f0);border:2px solid #fff;box-shadow:0 3px 0 #2d1d64}
+.mg-card .mg-tag{display:block;margin:10px 4px 0;font-size:.56rem;font-weight:800;line-height:1.2;letter-spacing:.05em;color:#c9bcf2}
+.free-game.mg-card:not(:disabled):hover,.lobby-v2 .free-game.mg-card:not(:disabled):hover,.mini-pool-item.mg-card:hover{transform:translateY(-4px) rotate(-.6deg);border-color:transparent}
+.mg-card:not(:disabled):hover .mg-frame img{transform:scale(1.07)}
+.free-game.mg-card:active:not(:disabled){transform:translateY(2px)}
+.free-game.mg-card:disabled{cursor:default}
+
+/* Selezionato: cornice arcobaleno che gira + timbro */
+.free-game.mg-card.selected,.lobby-v2 .free-game.mg-card.selected{border:0;background:none;box-shadow:none;transform:translateY(-3px)}
+.lobby-v2 .free-game.mg-card.selected::after{display:none}
+.free-game.mg-card.selected .mg-name,.lobby-v2 .free-game.mg-card.selected .mg-name{background:linear-gradient(180deg,#ffe9a6,#ffc552);border-color:#fff3c9;color:#4a2606;text-shadow:none}
+.free-game.mg-card.selected .mg-frame,.lobby-v2 .free-game.mg-card.selected .mg-frame{background:conic-gradient(from var(--mg-a,0deg),#ffcf5c,#ff5fa8,#7b6dff,#3fe0ff,#7cf3c8,#ffcf5c);box-shadow:0 5px 0 #6b3f12,0 0 0 3px #ffd77a55,0 0 26px #ffcf5c88;animation:mgSpin 3s linear infinite}
+.mg-card .mg-stamp{position:absolute;z-index:3;right:-6px;top:-8px;padding:5px 9px;border-radius:9px;background:linear-gradient(180deg,#7cf3c8,#2fbf93);border:2px solid #fff;color:#0d3a2e;font-size:.62rem;font-weight:900;letter-spacing:.06em;transform:rotate(6deg);box-shadow:0 3px 0 #146a52;animation:mgStamp .35s cubic-bezier(.2,1.6,.4,1) both}
+@property --mg-a{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes mgSpin{to{--mg-a:360deg}}
+@keyframes mgStamp{from{transform:rotate(-20deg) scale(1.8);opacity:0}to{transform:rotate(6deg) scale(1);opacity:1}}
+
+/* Riflettore sul minigioco scelto */
+.mg-spotlight{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:18px;align-items:center;margin:6px 0 4px;padding:16px;border-radius:22px;border:2px solid #ffd77a99;background:#1b1340;box-shadow:0 6px 0 #120b2e,0 14px 30px #0b062a66}
+.mg-spotlight::before{content:'';position:absolute;inset:-30px;z-index:-2;background:var(--spot) center/cover;filter:blur(22px) saturate(1.4);opacity:.55;transform:scale(1.1)}
+.mg-spotlight::after{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(circle at 20% 50%,#0000,#1b1340cc 70%),linear-gradient(90deg,#1b134030,#1b1340e6 60%)}
+.mg-spot-frame .mg-frame{padding:5px;border-radius:16px;background:conic-gradient(from var(--mg-a,0deg),#ffcf5c,#ff5fa8,#7b6dff,#3fe0ff,#7cf3c8,#ffcf5c);animation:mgSpin 4s linear infinite;box-shadow:0 6px 0 #0d0824,0 0 30px #ffcf5c55}
+.mg-spot-frame .mg-frame img{border-radius:12px}
+.mg-spot-frame .mg-icon{width:46px;height:46px;font-size:24px;left:-8px;bottom:-10px}
+.mg-spot-copy{min-width:0}
+.mg-spot-kicker{display:inline-block;padding:4px 9px;border-radius:99px;background:#ffd77a;color:#4a2606;font-size:.6rem;font-weight:900;letter-spacing:.12em}
+.mg-spotlight h3{margin:8px 0 4px;font-size:clamp(1.3rem,2.6vw,2rem);line-height:1.05;color:#fff;text-shadow:0 3px 0 #0006}
+.mg-spot-tag{display:block;font-size:.66rem;font-weight:900;letter-spacing:.08em;color:#9ff7d6}
+.mg-spotlight p{margin:8px 0 0;font-size:.8rem;line-height:1.4;color:#ddd3f5;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+
+/* Pannello attiva/disattiva */
+.mini-pool .mini-pool-grid{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:14px 10px;max-height:min(620px,70vh);padding:6px 4px 10px}
+.mini-pool-item.mg-card input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.mini-pool-item.mg-card .mg-name{min-height:32px;font-size:.72rem;background:linear-gradient(180deg,#2c7d6f,#1d5650);border-color:#7cf3c8}
+.mini-pool-item.mg-card .mg-frame{background:linear-gradient(140deg,#d9fff0,#7cf3c8 45%,#2fae8c);box-shadow:0 5px 0 #123f37,0 9px 16px #0b062a55}
+.mini-pool-item.mg-card .mg-icon{width:30px;height:30px;font-size:16px}
+.mg-card .mg-switch{position:absolute;z-index:2;right:7px;bottom:7px;width:40px;height:22px;border-radius:99px;background:#2fbf93;border:2px solid #fff;box-shadow:0 2px 0 #0006;transition:background .2s}
+.mg-card .mg-switch::after{content:'';position:absolute;top:2px;left:20px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px #0006;transition:left .2s}
+.mini-pool-item.mg-card.off{opacity:1;background:none}
+.mini-pool-item.mg-card.off .mg-frame img{filter:grayscale(1) brightness(.55)}
+.mini-pool-item.mg-card.off .mg-frame{background:linear-gradient(140deg,#8c86a8,#4d4770);box-shadow:0 5px 0 #1c1838}
+.mini-pool-item.mg-card.off .mg-name{background:linear-gradient(180deg,#4a4568,#34304f);border-color:#8c86a8;color:#c9c4e0}
+.mini-pool-item.mg-card.off .mg-icon{filter:grayscale(1)}
+.mini-pool-item.mg-card.off .mg-switch{background:#6d6890}
+.mini-pool-item.mg-card.off .mg-switch::after{left:2px}
+.mini-pool-item.mg-card:has(input:focus-visible) .mg-frame{outline:3px solid #fff1a7;outline-offset:2px}
+.mini-pool-item.mg-card:has(input:disabled){cursor:default}
+
+/* ---------- Telefono ---------- */
+@media(max-width:940px) and (min-width:621px){.party-menu .party-mode-art{height:clamp(150px,24vw,210px)}}
+@media(max-width:620px){
+ .party-menu .party-mode-grid{grid-template-columns:1fr;gap:14px}
+ .party-menu .party-mode{display:flex;flex-direction:column;border-radius:20px}
+ .party-menu .party-mode-art{height:auto;min-height:0;aspect-ratio:16/7;border-right:0}
+ .party-menu .party-mode-ribbon{left:9px;right:auto;top:9px;font-size:.55rem;padding:4px 8px;text-align:left}
+ .party-menu .party-mode-art h3{font-size:1.45rem;left:12px}
+ .pm-emblem{width:40px;height:40px;font-size:20px}
+ .party-menu .party-mode-content{padding:10px 11px 12px}
+ .party-menu .party-mode p{font-size:.78rem;margin-bottom:8px}
+ .party-menu .party-mode-meta{margin-bottom:10px}
+ .party-menu .party-mode-actions button{min-height:50px;font-size:.88rem;padding:8px 7px}
+ .party-menu .party-mode-actions button .pm-ico{width:28px;height:28px}
+ .pm-wall img{width:96px;height:54px}
+ .party-menu .party-join-button{height:46px;padding:0 13px}
+ .party-menu .party-quickbar input{height:46px}
+ .lobby-v2 .free-games.mg-grid,.free-games.mg-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 10px}
+ .mg-card .mg-name{font-size:.72rem;min-height:30px}
+ .mg-card .mg-tag{font-size:.5rem}
+ .mg-spotlight{grid-template-columns:1fr;gap:12px;padding:12px}
+ .mg-spotlight p{-webkit-line-clamp:3;font-size:.76rem}
+ .mini-pool .mini-pool-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(pointer:coarse) and (orientation:landscape) and (max-height:700px){
+ .lobby-v2 .free-games.mg-grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+ .mg-spotlight{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);padding:12px}
+ .mg-spotlight p{-webkit-line-clamp:2}
+}
+@media(prefers-reduced-motion:reduce){
+ .pm-wall-row,.pm-emblem,.pm-trophy,.free-game.mg-card.selected .mg-frame,.mg-spot-frame .mg-frame,.mg-card .mg-stamp{animation:none}
+ .pm-scene,.mg-card .mg-frame img{transition:none}
+}
+
+/* Sette modalità: l'ultima (Isola dei Dadi) occupa due colonne e chiude la griglia */
+@media(min-width:621px){.party-menu .party-mode-island{grid-column:span 2}.party-menu .party-mode-island .party-mode-actions{grid-template-columns:1fr 1fr;max-width:520px}}

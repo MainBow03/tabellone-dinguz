@@ -971,7 +971,20 @@ export function buildHero(T, h, opts = {}) {
   let legL = pivot(.17, .52), legR = pivot(-.17, .52), armL = pivot(.38, 1.0), armR = pivot(-.38, 1.0);
   const legs = (m, foot) => { for (let L of [legL, legR]) { add(L, Ca(.12, .2), m, 0, -.2, 0); add(L, Bx(.22, .14, .3), foot, 0, -.44, .05) } };
   const arms = (m, hand) => { for (let A of [armL, armR]) { add(A, Ca(.095, .24), m, 0, -.18, 0); add(A, S(.11), hand, 0, -.38, 0) } };
-  const eyes = (z = .37, y = .02, sp = .14, r = .07, mat = black) => { for (let k of [-1, 1]) { add(head, S(r), mat, k * sp, y, z); add(head, S(r * .38), white, k * sp + .02, y + .025, z + r * .8) } };
+  // Occhi grandi in stile cartone: bianco, iride colorata, pupilla, doppio riflesso, sopracciglia e bocca.
+  const FIERCE = ['zanna', 'brace', 'roccia', 'saetta'].includes(hero.key), IRIS = { zanna: '#4a2a14', vela: '#1f8a7a', saetta: '#7a3a10', freccia: '#2f6a1f', lumina: '#c08a1a', brina: '#2a78c8', brace: '#ffb11a', miccia: '#5a3ab0', ampolla: '#3aa82a', nova: '#e0408a' };
+  const eyes = (z = .37, y = .02, sp = .14, r = .07, mat = null) => {
+    let iris = mat && mat !== black ? mat : M(IRIS[hero.key] || '#3a2a6a'), pup = new T.MeshBasicMaterial({ color: '#0d0818' });
+    for (let k of [-1, 1]) {
+      add(head, S(r * 1.25), white, k * sp, y, z - .02, 0, 0, 0, 1, 1.22, .55);
+      add(head, S(r * .86), iris, k * sp, y - .008, z + .012, 0, 0, 0, 1, 1.15, .5);
+      add(head, S(r * .46), pup, k * sp, y - .008, z + .03, 0, 0, 0, 1, 1.1, .5);
+      add(head, S(r * .26), white, k * sp + r * .32, y + r * .38, z + .05);
+      add(head, S(r * .13), white, k * sp - r * .28, y - r * .32, z + .05);
+      add(head, Bx(r * 1.7, r * .34, .035), dark, k * sp, y + r * 2.05, z - .03, 0, 0, FIERCE ? k * .38 : -k * .12);
+    }
+    add(head, To(r * .62, .014, PI), dark, 0, y - r * 2.15, z - .015, 0, 0, FIERCE ? 0 : PI);
+  };
   const cheeks = () => { let m = new T.MeshBasicMaterial({ color: '#ff8fa0', transparent: true, opacity: .55 }); for (let k of [-1, 1]) add(head, S(.06), m, k * .25, -.1, .32, 0, 0, 0, 1, .6, .4) };
   let weapon = new T.Group(); armR.add(weapon); weapon.position.set(0, -.4, .05);
   switch (hero.key) {
@@ -1092,6 +1105,9 @@ export function buildHero(T, h, opts = {}) {
       break;
     }
   }
+  heroExtras(T, hero, { rig, head, armL, armR, legL, legR, weapon, add, M, S, Cy, Co, Bx, Ca, To, Oc, Ic, col, acc, dark, white, opts });
+  head.scale.setScalar(1.12);
+  addOutlines(T, g);
   g.scale.setScalar(opts.scale || 1);
   return { g, rig, head, armL, armR, legL, legR, weapon, mats };
 }
@@ -1340,8 +1356,134 @@ function pickDemoFrame(p, ts, e) {
     }
   }
 }
+// Contorno cartoon (scafo invertito nero) sulle parti grandi: si legge bene anche senza post-processing.
+const OUTLINE_MAT = new WeakMap();
+function addOutlines(T, root) {
+  let m = OUTLINE_MAT.get(T); if (!m) { m = new T.MeshBasicMaterial({ color: '#160f26', side: T.BackSide }); OUTLINE_MAT.set(T, m) }
+  let list = []; root.traverse(o => { if (o.isMesh && o.material?.isMeshToonMaterial && !o.userData.noOutline) list.push(o) });
+  for (let o of list) {
+    let gm = o.geometry; if (!gm.boundingSphere) gm.computeBoundingSphere();
+    let sc = Math.max(o.scale.x, o.scale.y, o.scale.z), r = gm.boundingSphere.radius * sc; if (r < .085) continue;
+    let h = new T.Mesh(gm, m); h.scale.setScalar(1 + .028 / Math.max(.06, r) / 1); h.userData.outline = true; h.castShadow = false; o.add(h);
+  }
+}
+// Dettagli che rendono ogni campione riconoscibile: mantelli, cristalli, ali di luce, schegge che orbitano...
+function heroExtras(T, hero, k) {
+  let { rig, head, armL, armR, weapon, add, M, S, Cy, Co, Bx, To, Oc, Ic, col, acc, dark, white, opts } = k;
+  const glow = (c, o = 1) => new T.MeshBasicMaterial({ color: c, transparent: o < 1, opacity: o, depthWrite: o >= 1 });
+  const add2 = (...a) => { let o = add(...a); o.castShadow = false; return o };
+  const orbit = (o, speed, r, y, ph) => { o.userData.orbit = speed; o.userData.r = r; o.userData.y = y; o.userData.ph = ph; return o };
+  const float = (o, ph = 0) => { o.userData.float = ph + 1; o.userData.y0 = o.position.y; return o };
+  const cape = (mat, w, h, x, y, z, rx = .12) => { let geo = new T.PlaneGeometry(w, h, 1, 4); geo.translate(0, -h / 2, 0); let o = new T.Mesh(geo, mat); o.position.set(x, y, z); o.rotation.x = rx; o.userData.wave = 1; o.userData.rx0 = rx; o.castShadow = !opts.noShadow; o.userData.noOutline = true; rig.add(o); return o };
+  switch (hero.key) {
+    case 'roccia': {
+      let lava = glow('#ffb347'), lava2 = glow('#ff6a1a');
+      for (let [x, y, rz, l] of [[.12, .95, .4, .38], [-.16, .8, -.5, .3], [.02, .65, .1, .22]]) add2(rig, Bx(.045, l, .03), x > 0 ? lava : lava2, x, y, .5, 0, 0, rz);
+      let crown = new T.Group(); crown.position.set(0, .42, 0); head.add(crown);
+      for (let i = 0; i < 5; i++) { let a = i * TAU / 5; add2(crown, Oc(.09), acc, Math.cos(a) * .2, .05 + (i % 2) * .06, Math.sin(a) * .2, .3, a, 0, .8, 1.8, .8) }
+      crown.userData.spinY = .6;
+      for (let A of [armL, armR]) { add2(A, Bx(.05, .05, .2), lava, 0, -.42, .2); }
+      float(add2(rig, Oc(.07), glow('#ffcf8a'), .5, 1.7, -.2)); float(add2(rig, Oc(.05), glow('#ffcf8a'), -.45, 1.85, -.1), 2);
+      break;
+    }
+    case 'bastione': {
+      cape(M(hero.accent === '#ffd54a' ? '#c8333a' : hero.accent, { side: T.DoubleSide }), .72, .95, 0, 1.18, -.34);
+      for (let x of [.36, -.36]) { add(rig, S(.2), acc, x, 1.18, 0, 0, 0, 0, 1.1, .7, 1.05); add2(rig, Co(.05, .16, 6), M('#ffffff'), x * 1.15, 1.3, 0, 0, 0, x > 0 ? -.6 : .6) }
+      add2(head, Bx(.42, .035, .03), glow('#9ff0ff'), 0, .02, .43);
+      add2(rig, Oc(.08), glow('#ffe36a'), 0, .9, .43, 0, 0, 0, 1, 1.3, .5);
+      break;
+    }
+    case 'zanna': {
+      let ice = M('#bfeeff', { emissive: '#4ab8ff', emissiveIntensity: .25 }), scarf = M('#d83a4a');
+      for (let [x, y, z, s] of [[0, 1.35, -.45, 1.2], [.25, 1.22, -.42, .9], [-.25, 1.22, -.42, .9], [0, 1.1, -.55, .8]]) add(rig, Oc(.13 * s), ice, x, y, z, .2, .3, 0, .7, 1.6, .7);
+      add(rig, To(.36, .07), scarf, 0, 1.2, .05, HPI, 0, 0, 1, 1, .8); let tail = add(rig, Bx(.14, .32, .05), scarf, .22, 1.02, .36, .2, 0, .25); tail.userData.wave = 1; tail.userData.rx0 = .2;
+      add2(head, S(.12), M('#ffffff'), -.12, .4, .1, 0, 0, 0, 1.4, .5, 1.1); add2(head, S(.09), M('#ffffff'), .14, .42, .05, 0, 0, 0, 1.3, .5, 1);
+      break;
+    }
+    case 'vela': {
+      let scarf = M(hero.accent);
+      for (let k2 of [-1, 1]) { let t = add(rig, Bx(.12, .5, .04), scarf, k2 * .08, 1.05, -.32, .5, 0, k2 * .12); t.userData.wave = 1; t.userData.rx0 = .5; t.userData.noOutline = true }
+      add(rig, To(.27, .06), scarf, 0, 1.2, 0, HPI);
+      let gog = new T.Group(); gog.position.set(0, .3, .2); gog.rotation.x = -.5; head.add(gog);
+      for (let x of [-.12, .12]) { add(gog, To(.08, .025), dark, x, 0, .18); add2(gog, Cy(.07, .07, .02, 14), glow('#7ef3ff', .85), x, 0, .18, HPI) }
+      add2(weapon, S(.05), glow('#7ef3ff'), 0, .1, .95).userData.pulse = 1;
+      break;
+    }
+    case 'saetta': {
+      let gold = M('#ffd23a', { emissive: '#ffb000', emissiveIntensity: .3 });
+      add(rig, Oc(.11), gold, -.12, 1.05, .33, 0, 0, 0, 1, 1, .35);
+      add(rig, To(.36, .045), M('#5a3a20'), 0, .95, 0, HPI, .5, 0, 1, 1, 1);
+      for (let i = 0; i < 6; i++) { let a = i * .45 - 1.1; add2(rig, Cy(.025, .025, .09, 6), gold, Math.sin(a) * .36, .95 + Math.cos(a) * .05, Math.cos(a) * .36) }
+      add(head, To(.27, .07, PI), M('#d23b3b'), 0, -.12, .05, 0, 0, PI, 1, 1, 1.25);
+      add2(head, Co(.05, .3, 6), M('#ffffff'), .3, .55, -.1, 0, 0, -.6);
+      break;
+    }
+    case 'freccia': {
+      let leaf = M('#3f8a2a'), leaf2 = M('#6dbb3a');
+      for (let x of [.3, -.3]) for (let i = 0; i < 3; i++) add(rig, Co(.09, .3, 5), i % 2 ? leaf2 : leaf, x * (1 + i * .12), 1.15 - i * .12, -.05 - i * .05, PI * .9, 0, x > 0 ? -.8 : .8, 1, 1, .4);
+      add(head, Co(.06, .45, 6), M('#e2453c'), -.18, .5, -.2, -.5, 0, .5, 1, 1, .4);
+      let cp = cape(M('#2f6a1f', { side: T.DoubleSide }), .55, .7, 0, 1.15, -.3);
+      break;
+    }
+    case 'lumina': {
+      let wingM = new T.MeshBasicMaterial({ color: '#fff3b8', transparent: true, opacity: .7, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending });
+      for (let s of [-1, 1]) {
+        let shp = new T.Shape(); shp.moveTo(0, 0); shp.bezierCurveTo(s * .3, .5, s * .9, .6, s * .85, .15); shp.bezierCurveTo(s * .8, -.15, s * .4, -.2, 0, -.05);
+        let w = new T.Mesh(new T.ShapeGeometry(shp), wingM); w.position.set(s * .08, 1.15, -.28); w.rotation.y = -s * .5; w.userData.flap = s; w.userData.ry0 = -s * .5; w.userData.noOutline = true; rig.add(w);
+      }
+      for (let i = 0; i < 3; i++) orbit(add2(rig, S(.06), glow('#fff4b8'), 0, 0, 0), 1.6, .62, 1.0 + i * .25, i * 2.1);
+      break;
+    }
+    case 'brina': {
+      let ice = new T.MeshBasicMaterial({ color: '#c8f6ff', transparent: true, opacity: .9 });
+      for (let i = 0; i < 4; i++) orbit(add2(rig, Oc(.09), ice, 0, 0, 0, 0, 0, 0, .6, 1.6, .6), -1.3, .68, .7 + (i % 2) * .5, i * 1.57);
+      let flake = new T.Group(); flake.position.set(0, .92, -.25); head.add(flake);
+      for (let i = 0; i < 3; i++) add2(flake, Bx(.26, .035, .035), glow('#e8fbff'), 0, 0, 0, 0, 0, i * PI / 3);
+      flake.userData.pulse = 1;
+      cape(M('#2c4d9a', { side: T.DoubleSide }), .6, .8, 0, 1.12, -.3);
+      break;
+    }
+    case 'brace': {
+      for (let i = 0; i < 4; i++) add(rig, Co(.08 - i * .01, .2, 5), acc, 0, 1.2 - i * .17, -.36 - i * .03, -.6);
+      add2(head, Co(.06, .2, 5), acc, 0, .4, -.15, -.6);
+      let tl = rig.userData.tail; if (tl) { let fl = add2(tl, Co(.12, .35, 8), glow('#ffb11a', .9), 0, .2, -.85, -1.5); fl.userData.flicker = 1; let fl2 = add2(tl, Co(.07, .22, 8), glow('#fff0a0'), 0, .18, -.82, -1.5); fl2.userData.flicker = 2 }
+      for (let k2 of [-1, 1]) add2(head, S(.035), glow('#ff6a1a', .9), k2 * .1, -.08, .58);
+      break;
+    }
+    case 'miccia': {
+      let bomb = M('#2a2a34'), spark = glow('#ffcf4a');
+      for (let x of [-.26, .26]) { add(rig, S(.17), bomb, x, .95, -.42); let f = add2(rig, S(.04), spark, x, 1.15, -.45); f.userData.flicker = 1 }
+      for (let i = 0; i < 6; i++) { let a = -1.2 + i * .48; add(head, Co(.07, .22, 5), M('#ff8a3a'), Math.sin(a) * .3, .32 + Math.cos(a) * .08, -.1 - Math.abs(Math.cos(a)) * .05, -.4, 0, -a * .5) }
+      add(rig, Bx(.5, .08, .1), M('#5a3a20'), 0, .68, .3);
+      break;
+    }
+    case 'ampolla': {
+      let glass = new T.MeshBasicMaterial({ color: '#d6ffd0', transparent: true, opacity: .45, depthWrite: false }), goo = glow('#6dff4a');
+      add2(rig, Cy(.18, .22, .5, 14), glass, 0, 1.05, -.42); add2(rig, Cy(.16, .2, .3, 14), goo, 0, .92, -.42); add(rig, Cy(.07, .07, .14, 10), M('#a87a4a'), 0, 1.36, -.42);
+      for (let i = 0; i < 4; i++) float(add2(rig, S(.04 + (i % 2) * .02), goo, (i - 1.5) * .12, 1.55 + i * .12, -.42), i);
+      for (let k2 of [-1, 1]) add2(head, S(.05), glow('#b6ff9a', .8), k2 * .15, .02, .4);
+      break;
+    }
+    case 'nova': {
+      add(rig, Oc(.1), M(hero.accent, { emissive: hero.accent, emissiveIntensity: .5 }), 0, .95, .33, 0, 0, 0, 1, 1, .4);
+      for (let x of [.36, -.36]) add(rig, S(.16), col, x, 1.18, 0, 0, 0, 0, 1.2, .7, 1.1);
+      let hov = add2(rig, To(.32, .03), glow('#7ef3ff', .7), 0, .06, 0, HPI); hov.userData.pulse = 1;
+      for (let i = 0; i < 2; i++) orbit(add2(rig, Oc(.05), glow('#7ef3ff'), 0, 0, 0), 2.2, .55, 1.5 + i * .1, i * PI);
+      break;
+    }
+  }
+}
 function animAccessories(k, t) {
-  k.g.traverse(o => { if (o.userData.spin) o.rotation.z = t * 2; if (o.userData.pulse) o.scale.setScalar(1 + Math.sin(t * 8) * .15) });
+  k.g.traverse(o => {
+    let u = o.userData; if (u.outline) return;
+    if (u.spin) o.rotation.z = t * 2; if (u.pulse) o.scale.setScalar(1 + Math.sin(t * 8) * .15);
+    if (u.spinY) o.rotation.y = t * u.spinY;
+    if (u.orbit) { o.position.set(Math.cos(t * u.orbit + u.ph) * u.r, u.y + Math.sin(t * 2 + u.ph) * .06, Math.sin(t * u.orbit + u.ph) * u.r); o.rotation.y = t * 3 }
+    if (u.float) o.position.y = u.y0 + Math.sin(t * 3 + u.float) * .06;
+    if (u.wave) o.rotation.x = (u.rx0 || 0) + Math.sin(t * 5 + o.position.x * 3) * .14;
+    if (u.flap) o.rotation.y = u.ry0 + Math.sin(t * 4) * .3 * u.flap;
+    if (u.flicker) o.scale.setScalar(1 + Math.sin(t * 25 * u.flicker) * .15 + Math.sin(t * 13) * .1);
+  });
   let w = k.rig.userData.wings; if (w) { w[0].rotation.z = Math.sin(t * 6) * .25; w[1].rotation.z = -Math.sin(t * 6) * .25 }
   let tl = k.rig.userData.tail; if (tl) tl.rotation.y = Math.sin(t * 3) * .4;
 }
@@ -1638,7 +1780,18 @@ function build(v, T) {
   v.gemPool = Array.from({ length: 60 }, () => { let g = new T.Group(), m = new T.Mesh(gemG, v.gemMat); m.scale.set(1, 1.5, 1); m.castShadow = true; g.add(m); let sh = new T.Mesh(shadowG, shadowM); sh.rotation.x = -HPI; sh.position.y = .02; g.add(sh); g.visible = false; scene.add(g); return { g, m, sh } });
   // Proiettili (pool con scia)
   let coreG = new T.SphereGeometry(1, 12, 10), trailG = new T.CylinderGeometry(1, 0, 1, 10, 1, true); trailG.rotateX(HPI); trailG.translate(0, 0, -.5);
-  v.shotPool = Array.from({ length: 110 }, () => { let g = new T.Group(), core = new T.Mesh(coreG, new T.MeshBasicMaterial({ color: '#fff' })), trail = new T.Mesh(trailG, new T.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: .55, depthWrite: false, blending: T.AdditiveBlending })); g.add(core, trail); g.visible = false; scene.add(g); return { g, core, trail, k: '' } });
+  // Forme dei colpi: freccia vera, schegge di ghiaccio, scudo a disco, dardi allungati; alone luminoso pulsante.
+  let arrowG = new T.ConeGeometry(.5, 2.4, 6); arrowG.rotateX(HPI); let boltG = new T.CapsuleGeometry(.5, 2.2, 4, 8); boltG.rotateX(HPI);
+  v.shotGeo = { sphere: coreG, ice: new T.OctahedronGeometry(1, 0), shard: new T.IcosahedronGeometry(1, 0), disc: new T.CylinderGeometry(1, 1, .25, 20), arrow: arrowG, bolt: boltG };
+  let haloG = new T.SphereGeometry(1, 14, 10);
+  v.shotPool = Array.from({ length: 110 }, () => { let g = new T.Group(), core = new T.Mesh(coreG, new T.MeshBasicMaterial({ color: '#fff' })), trail = new T.Mesh(trailG, new T.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: .6, depthWrite: false, blending: T.AdditiveBlending })), halo = new T.Mesh(haloG, new T.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: .32, depthWrite: false, blending: T.AdditiveBlending })); g.add(core, trail, halo); g.visible = false; scene.add(g); return { g, core, trail, halo, k: '' } });
+  // Lampi alla bocca dell'arma e stelle d'impatto
+  v.flashPool = Array.from({ length: 16 }, () => { let m = new T.Mesh(haloG, new T.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: .9, depthWrite: false, blending: T.AdditiveBlending })); m.visible = false; scene.add(m); return { m, t: 0, life: 0, s: 1 } });
+  let starShape = new T.Shape(); for (let i = 0; i < 8; i++) { let a = i * TAU / 8, r = i % 2 ? .35 : 1; i ? starShape.lineTo(Math.cos(a) * r, Math.sin(a) * r) : starShape.moveTo(r, 0) }
+  let starG = new T.ShapeGeometry(starShape);
+  v.starPool = Array.from({ length: 14 }, () => { let m = new T.Mesh(starG, new T.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: 1, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending })); m.visible = false; scene.add(m); return { m, t: 0, life: 0, s: 1 } });
+  // Colonne di luce delle super
+  v.pillarPool = Array.from({ length: 4 }, () => { let m = new T.Mesh(new T.CylinderGeometry(.9, 1.2, 6, 20, 1, true), new T.MeshBasicMaterial({ color: '#ffd23a', transparent: true, opacity: .5, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending })); m.visible = false; scene.add(m); return { m, t: 0, life: 0 } });
   // Bombe a parabola + ombra del punto d'impatto
   let bombG = new T.SphereGeometry(.22, 14, 10), ringG = new T.RingGeometry(.85, 1, 40);
   v.lobPool = Array.from({ length: 20 }, () => { let b = new T.Mesh(bombG, TM('#2a2a34')); b.castShadow = true; let t = new T.Mesh(ringG, new T.MeshBasicMaterial({ color: '#ff5040', transparent: true, opacity: .6, depthWrite: false })); t.rotation.x = -HPI; let f = new T.Mesh(shadowG, shadowM); f.rotation.x = -HPI; scene.add(b, t, f); b.visible = t.visible = f.visible = false; return { b, t, f } });
@@ -1646,12 +1799,15 @@ function build(v, T) {
   let discG = new T.CircleGeometry(1, 40);
   v.zonePool = Array.from({ length: 20 }, () => { let d = new T.Mesh(discG, new T.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: .4, depthWrite: false })), e = new T.Mesh(ringG, new T.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: .8, depthWrite: false })); d.rotation.x = e.rotation.x = -HPI; d.position.y = .035; e.position.y = .04; let tree = new T.Group(); let tr = new T.Mesh(new T.CylinderGeometry(.14, .22, 1.3, 8), TM('#a77a4a')); tr.position.y = .65; let cr = new T.Mesh(new T.IcosahedronGeometry(.75, 1), new T.MeshToonMaterial({ color: '#b8ffb0', gradientMap: ramp, emissive: '#5dff6a', emissiveIntensity: .5 })); cr.position.y = 1.55; tree.add(tr, cr); scene.add(d, e, tree); d.visible = e.visible = tree.visible = false; return { d, e, tree } });
   // Onde d'urto, coni d'attacco e raggi
-  v.ringPool = Array.from({ length: 12 }, () => { let m = new T.Mesh(new T.RingGeometry(.8, 1, 48), new T.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: .8, depthWrite: false, side: T.DoubleSide })); m.rotation.x = -HPI; m.visible = false; scene.add(m); return { m, t: 0, life: 0, r: 1 } });
+  v.ringPool = Array.from({ length: 24 }, () => { let m = new T.Mesh(new T.RingGeometry(.8, 1, 48), new T.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: .8, depthWrite: false, side: T.DoubleSide })); m.rotation.x = -HPI; m.visible = false; scene.add(m); return { m, t: 0, life: 0, r: 1 } });
   v.conePool = Array.from({ length: 8 }, () => { let m = new T.Mesh(new T.CircleGeometry(1, 24, -.6, 1.2), new T.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: .6, depthWrite: false, side: T.DoubleSide })); m.visible = false; scene.add(m); return { m, t: 0, life: 0 } });
   v.beamPool = Array.from({ length: 4 }, () => { let m = new T.Mesh(new T.CylinderGeometry(.22, .22, 1, 12, 1, true), new T.MeshBasicMaterial({ color: '#b6fff4', transparent: true, opacity: .9, depthWrite: false, blending: T.AdditiveBlending })); m.visible = false; scene.add(m); return { m, t: 0, life: 0 } });
   // Particelle (pool istanziato) e coriandoli
   v.pfx = { mesh: new T.InstancedMesh(new T.IcosahedronGeometry(.09, 0), new T.MeshBasicMaterial({ color: '#fff' }), 700), list: [] };
   v.pfx.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage); v.pfx.mesh.count = 0; v.pfx.mesh.frustumCulled = false; v.pfx.mesh.setColorAt(0, new T.Color('#fff')); scene.add(v.pfx.mesh);
+  // Scintille luminose (additive): fuoco, magia, colpi
+  v.gfx = { mesh: new T.InstancedMesh(new T.IcosahedronGeometry(.11, 0), new T.MeshBasicMaterial({ color: '#fff', transparent: true, depthWrite: false, blending: T.AdditiveBlending }), 600), list: [] };
+  v.gfx.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage); v.gfx.mesh.count = 0; v.gfx.mesh.frustumCulled = false; v.gfx.mesh.setColorAt(0, new T.Color('#fff')); scene.add(v.gfx.mesh);
   v.dm = new T.Object3D(); v.col = new T.Color();
   // Indicatore di mira sul terreno
   let aim = v.aimG = new T.Group(); aim.visible = false; scene.add(aim);
@@ -1691,7 +1847,7 @@ function makeChar(v, p) {
   let stars = new T.Group(); stars.position.y = 2.05; for (let i = 0; i < 3; i++) { let st = new T.Mesh(new T.OctahedronGeometry(.1, 0), new T.MeshBasicMaterial({ color: '#ffe14a' })); st.position.set(dcos(i * 2.1) * .4, 0, dsin(i * 2.1) * .4); stars.add(st) } stars.visible = false; k.g.add(stars);
   let shadow = new T.Mesh(new T.CircleGeometry(.45, 20), new T.MeshBasicMaterial({ color: '#000', transparent: true, opacity: .3, depthWrite: false })); shadow.rotation.x = -HPI; shadow.position.y = .03; v.scene.add(shadow);
   for (let m of k.mats) { m.emissive = new T.Color('#000000') }
-  let anim = []; k.g.traverse(o => { if (o.userData.spin || o.userData.pulse) anim.push(o) });
+  let anim = []; k.g.traverse(o => { let u = o.userData; if (u.spin || u.pulse || u.spinY || u.orbit || u.float || u.wave || u.flap || u.flicker) anim.push(o) });
   v.scene.add(k.g);
   // Etichetta: ritratto Star Party, nome, vita, munizioni (solo le mie) e gemme.
   let mine = id === v.ctx.uid, ch = v.ctx.roster?.[v.r.players[id]?.char];
@@ -1703,11 +1859,17 @@ function makeChar(v, p) {
   let hp = document.createElement('div'); hp.className = 'bw-hp'; hp.innerHTML = '<i></i><b></b>';
   let ammo = document.createElement('div'); ammo.className = 'bw-ammo'; ammo.innerHTML = '<i></i><i></i><i></i>'; if (!mine) ammo.style.display = 'none';
   tag.append(carry, pic, name, hp, ammo); v.world.querySelector('#bw-labels').append(tag);
-  return { ...k, ring, glow, bubble, stars, shadow, anim, tag, carry, gemc: name.querySelector('.bw-gemc'), hpBar: hp.querySelector('i'), hpTxt: hp.querySelector('b'), ammoEls: [...ammo.children], x: p.x, z: p.z, y: 0, yaw: 0, phase: 0, flash: 0, shot: 0, pop: 1, seen: {}, transp: false, init: false };
+  let outlines = []; k.g.traverse(o => { if (o.userData.outline) outlines.push(o) });
+  return { ...k, outlines, ring, glow, bubble, stars, shadow, anim, tag, carry, gemc: name.querySelector('.bw-gemc'), hpBar: hp.querySelector('i'), hpTxt: hp.querySelector('b'), ammoEls: [...ammo.children], x: p.x, z: p.z, y: 0, yaw: 0, phase: 0, flash: 0, shot: 0, pop: 1, seen: {}, transp: false, init: false };
 }
 function burst(v, x, y, z, n, color, speed, up, life, size = 1, grav = 9) {
-  let L = v.pfx.list; for (let i = 0; i < n && L.length < 680; i++) { let a = Math.random() * TAU, s = speed * (.35 + Math.random() * .65); L.push({ x, y, z, vx: Math.cos(a) * s, vy: up * (.4 + Math.random()), vz: Math.sin(a) * s, life, max: life, size: size * (.6 + Math.random() * .8), color, grav }) }
+  // I colori chiari diventano scintille luminose, quelli scuri (fumo, legno, pietra) restano opachi.
+  let c = v.col.set(color), lum = c.r * .3 + c.g * .55 + c.b * .15, L = lum > .5 && v.gfx ? v.gfx.list : v.pfx.list, cap = L === v.pfx.list ? 680 : 590;
+  for (let i = 0; i < n && L.length < cap; i++) { let a = Math.random() * TAU, s = speed * (.35 + Math.random() * .65); L.push({ x, y, z, vx: Math.cos(a) * s, vy: up * (.4 + Math.random()), vz: Math.sin(a) * s, life, max: life, size: size * (.6 + Math.random() * .8), color, grav }) }
 }
+function flash(v, x, y, z, color, size = .5, life = .12) { let o = v.flashPool.find(q => q.life <= 0) || v.flashPool[0]; o.t = 0; o.life = life; o.s = size; o.m.position.set(x, y, z); o.m.material.color.set(color); o.m.visible = true }
+function star(v, x, y, z, color, size = .6, life = .22) { let o = v.starPool.find(q => q.life <= 0) || v.starPool[0]; o.t = 0; o.life = life; o.s = size; o.m.position.set(x, y, z); o.m.material.color.set(color); o.m.rotation.z = Math.random() * TAU; o.m.visible = true }
+function pillar(v, x, z, color) { let o = v.pillarPool.find(q => q.life <= 0) || v.pillarPool[0]; o.t = 0; o.life = .7; o.m.position.set(x, 3, z); o.m.material.color.set(color); o.m.visible = true }
 function ring(v, x, z, r, color, life = .45, y = .08) { let o = v.ringPool.find(q => q.life <= 0) || v.ringPool[0]; o.t = 0; o.life = life; o.r = r; o.m.position.set(x, y, z); o.m.material.color.set(color); o.m.visible = true }
 function swoosh(v, x, z, dx, dz, range, half, color) { let o = v.conePool.find(q => q.life <= 0) || v.conePool[0]; o.t = 0; o.life = .22; o.m.geometry.dispose(); o.m.geometry = new v.T.CircleGeometry(1, 24, -half, half * 2); o.m.scale.setScalar(range); o.m.position.set(x, .25, z); o.m.rotation.set(-HPI, 0, Math.atan2(-dz, dx)); o.m.material.color.set(color); o.m.visible = true }
 function num(v, x, z, text, cls, y = 2.1) {
@@ -1745,14 +1907,14 @@ function frame(v, dt) {
     let near = focus ? Math.hypot(e.x - focus.x, e.z - focus.z) < 16 : true, vol = focus ? clamp(1.2 - Math.hypot(e.x - focus.x, e.z - focus.z) / 16, .15, 1) : 1, P = s.players;
     let mineEv = e.b === me?.i;
     switch (e.k) {
-      case 'atk': { let p = P[e.b], c = v.chars.get(p.id); if (c) c.shot = 1; if (near) sfx(HERO_SFX[e.a], vol * (mineEv ? 1 : .6)); if (e.a === 0) swoosh(v, p.x, p.z, p.fx, p.fz, 2.8, .6, '#ffcf8a'); if (e.a === 8) { swoosh(v, p.x, p.z, p.fx, p.fz, 4.3, .45, '#ff7a2a'); for (let k = 0; k < 26; k++) { let d = .4 + Math.random() * 3.8, sp = (Math.random() - .5) * .8 * d / 4; let x = p.x + p.fx * d - p.fz * sp, z = p.z + p.fz * d + p.fx * sp; burst(v, x, .7 + Math.random() * .4, z, 1, ['#ff4a1a', '#ffb02e', '#ffe36a'][k % 3], 1.2, 1.5, .35 + Math.random() * .2, 1.6, -2) } } break }
-      case 'super': { let p = P[e.b]; if (near) sfx(e.a === 3 ? 'beam' : 'super', vol); ring(v, p.x, p.z, 1.8, '#ffd23a', .5); burst(v, p.x, 1, p.z, 18, '#ffe36a', 3, 3, .6); if (mineEv) showBanner(v, '⭐ ' + H[e.a].supName + '!', 900, 'gold'); break }
-      case 'hit': { let q = P[e.b], c = q && v.chars.get(q.id); if (c) c.flash = 1; let mineHit = e.b === me?.i, byMe = false; if (near || mineHit) num(v, e.x, e.z, String(e.a), mineHit ? 'me' + (e.a > 999 ? ' big' : '') : e.a > 999 ? 'big' : ''); burst(v, e.x, 1, e.z, 6, ['#ffffff', '#ffe36a', '#ff7a7a'][e.n % 3], 2.5, 2, .3); if (mineHit) { sfx('hurt'); v.shake = Math.min(.5, v.shake + e.a / 4000); let f = v.world.querySelector('#bw-flash'); f.style.transition = 'none'; f.style.opacity = '1'; void f.offsetWidth; f.style.transition = 'opacity .35s'; f.style.opacity = '0' } else if (near) sfx('hit', vol * .7); break }
+      case 'atk': { let p = P[e.b], c = v.chars.get(p.id); if (c) c.shot = 1; if (near) { flash(v, p.x + p.fx * .75, 1, p.z + p.fz * .75, H[e.a].accent, e.a === 8 ? .7 : .45); burst(v, p.x + p.fx * .8, 1, p.z + p.fz * .8, 4, H[e.a].accent, 2, 1, .2, .8, 0) } if (near) sfx(HERO_SFX[e.a], vol * (mineEv ? 1 : .6)); if (e.a === 0) swoosh(v, p.x, p.z, p.fx, p.fz, 2.8, .6, '#ffcf8a'); if (e.a === 8) { swoosh(v, p.x, p.z, p.fx, p.fz, 4.3, .45, '#ff7a2a'); for (let k = 0; k < 26; k++) { let d = .4 + Math.random() * 3.8, sp = (Math.random() - .5) * .8 * d / 4; let x = p.x + p.fx * d - p.fz * sp, z = p.z + p.fz * d + p.fx * sp; burst(v, x, .7 + Math.random() * .4, z, 1, ['#ff4a1a', '#ffb02e', '#ffe36a'][k % 3], 1.2, 1.5, .35 + Math.random() * .2, 1.6, -2) } } break }
+      case 'super': { let p = P[e.b]; if (near) sfx(e.a === 3 ? 'beam' : 'super', vol); pillar(v, p.x, p.z, H[e.a].accent); ring(v, p.x, p.z, 2.6, H[e.a].accent, .65); flash(v, p.x, 1, p.z, '#fff6c0', 1.2, .25); ring(v, p.x, p.z, 1.8, '#ffd23a', .5); burst(v, p.x, 1, p.z, 18, '#ffe36a', 3, 3, .6); if (mineEv) showBanner(v, '⭐ ' + H[e.a].supName + '!', 900, 'gold'); break }
+      case 'hit': { let q = P[e.b], c = q && v.chars.get(q.id); if (c) c.flash = 1; if (near || e.b === me?.i) { star(v, e.x, 1.1, e.z, e.b === me?.i ? '#ff7a7a' : '#fff3a0', e.a > 999 ? .95 : .6); flash(v, e.x, 1, e.z, '#ffffff', .35, .1) } let mineHit = e.b === me?.i, byMe = false; if (near || mineHit) num(v, e.x, e.z, String(e.a), mineHit ? 'me' + (e.a > 999 ? ' big' : '') : e.a > 999 ? 'big' : ''); burst(v, e.x, 1, e.z, 6, ['#ffffff', '#ffe36a', '#ff7a7a'][e.n % 3], 2.5, 2, .3); if (mineHit) { sfx('hurt'); v.shake = Math.min(.5, v.shake + e.a / 4000); let f = v.world.querySelector('#bw-flash'); f.style.transition = 'none'; f.style.opacity = '1'; void f.offsetWidth; f.style.transition = 'opacity .35s'; f.style.opacity = '0' } else if (near) sfx('hit', vol * .7); break }
       case 'heal': if (near && e.b === me?.i || near) { num(v, e.x, e.z, '+' + e.a, 'heal'); if (e.b === me?.i) sfx('heal', .6) } break;
       case 'block': { let q = P[e.b], c = q && v.chars.get(q.id); if (near) { sfx('block', vol); num(v, e.x, e.z, 'PARATO!', 'heal'); ring(v, e.x, e.z, 1.1, '#ffd54a', .3, 1) } break }
-      case 'boom': { if (near) sfx(e.c === 2 ? 'mega' : 'boom', vol); ring(v, e.x, e.z, e.a, e.c === 3 ? '#bdf4ff' : '#ffb02e', .5); ring(v, e.x, e.z, e.a * .6, '#ffffff', .3); burst(v, e.x, .6, e.z, e.c === 2 ? 70 : 34, e.c === 3 ? '#cdf6ff' : ['#ff5a1a', '#ffb02e', '#3a3a3a'][e.n % 3], e.a * 3, 5, .7, 1.6); burst(v, e.x, .6, e.z, 16, '#ffe36a', e.a * 2, 4, .5, 1.2); if (focus) v.shake = Math.max(v.shake, clamp((e.c === 2 ? 1 : .5) - Math.hypot(e.x - focus.x, e.z - focus.z) / 20, 0, 1)); break }
+      case 'boom': { if (near) sfx(e.c === 2 ? 'mega' : 'boom', vol); star(v, e.x, .8, e.z, '#ffd27a', e.a * .9, .3); flash(v, e.x, .6, e.z, '#ffb02e', e.a * .7, .22); ring(v, e.x, e.z, e.a, e.c === 3 ? '#bdf4ff' : '#ffb02e', .5); ring(v, e.x, e.z, e.a * .6, '#ffffff', .3); burst(v, e.x, .6, e.z, e.c === 2 ? 70 : 34, e.c === 3 ? '#cdf6ff' : ['#ff5a1a', '#ffb02e', '#3a3a3a'][e.n % 3], e.a * 3, 5, .7, 1.6); burst(v, e.x, .6, e.z, 16, '#ffe36a', e.a * 2, 4, .5, 1.2); if (focus) v.shake = Math.max(v.shake, clamp((e.c === 2 ? 1 : .5) - Math.hypot(e.x - focus.x, e.z - focus.z) / 20, 0, 1)); break }
       case 'slam': { if (near) sfx('slam', vol); ring(v, e.x, e.z, e.a, e.c ? '#ff5a1a' : '#d8c3a5', .55); burst(v, e.x, .3, e.z, 40, e.c ? '#ff7a2a' : '#b9a58a', 6, 5, .7, 1.5); if (focus) v.shake = Math.max(v.shake, clamp(.8 - Math.hypot(e.x - focus.x, e.z - focus.z) / 18, 0, 1)); break }
-      case 'splash': { if (near) sfx('splash', vol); ring(v, e.x, e.z, e.a, '#7dff6a', .5); burst(v, e.x, .4, e.z, 30, ['#6dff4a', '#b6ff9a', '#3aa82a'][e.n % 3], e.a * 2.5, 4, .6, 1.3); break }
+      case 'splash': { if (near) sfx('splash', vol); flash(v, e.x, .4, e.z, '#7dff6a', e.a * .6, .25); ring(v, e.x, e.z, e.a, '#7dff6a', .5); burst(v, e.x, .4, e.z, 30, ['#6dff4a', '#b6ff9a', '#3aa82a'][e.n % 3], e.a * 2.5, 4, .6, 1.3); break }
       case 'beam': { let p = P[e.b], o = v.beamPool.find(q => q.life <= 0) || v.beamPool[0]; o.t = 0; o.life = .45; o.m.scale.set(1, e.a, 1); o.m.position.set(p.x + p.fx * e.a / 2, 1, p.z + p.fz * e.a / 2); o.m.rotation.set(HPI, 0, -Math.atan2(p.fx, p.fz) + PI); o.m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(p.fx, 0, p.fz)); o.m.visible = true; for (let k = 0; k < 20; k++) { let d = Math.random() * e.a; burst(v, p.x + p.fx * d, 1, p.z + p.fz * d, 1, '#b6fff4', 1, 1, .4, 1.2, 0) } break }
       case 'spark': burst(v, e.x, .8, e.z, 5, e.c ? '#e9f6ff' : '#ffe9b0', 2, 1.5, .25); break;
       case 'bounce': burst(v, e.x, .8, e.z, 6, '#f6e27a', 2.5, 1.5, .3); break;
@@ -1781,7 +1943,7 @@ function frame(v, dt) {
     c.g.visible = show; c.shadow.visible = show;
     // Trasparente quando è nascosto in un cespuglio (visto da sé stesso o da chi lo può vedere).
     let tr = show && p.alive && inBush(s, p);
-    if (tr !== c.transp) { c.transp = tr; for (let mt of c.mats) { mt.transparent = tr || mt.userData.wasT; mt.opacity = tr ? .5 : (mt.userData.op ?? 1); mt.needsUpdate = true } }
+    if (tr !== c.transp) { c.transp = tr; for (let ol of c.outlines) ol.visible = !tr; for (let mt of c.mats) { mt.transparent = tr || mt.userData.wasT; mt.opacity = tr ? .5 : (mt.userData.op ?? 1); mt.needsUpdate = true } }
     let yy = 0;
     if (p.leap) { let k = clamp((s.tick + alpha - p.leap.t0) / p.leap.dur, 0, 1); yy = Math.sin(k * PI) * 3.2 }
     if (p.fly) yy = 1.7 + Math.sin(wt * 4) * .15;
@@ -1798,8 +1960,8 @@ function frame(v, dt) {
     if (p.leap) { c.armL.rotation.x = c.armR.rotation.x = -2.6; c.legL.rotation.x = -.6; c.legR.rotation.x = .4 }
     if (p.dash && moving) { c.rig.rotation.x = .35; if (Math.random() < .8) burst(v, c.x, .6, c.z, 1, H[p.h].accent, .5, .5, .3, 1.3, 0) }
     if (p.stun > 0) { c.rig.rotation.z = Math.sin(wt * 10) * .2 }
-    if (dying) { let k = (s.tick - p.dieT + alpha) / 14; c.rig.rotation.x = -k * 1.4; c.g.scale.setScalar(1.05 * (1 - k * .8)) }
-    else { c.pop = Math.min(1, c.pop + dt * 3); let scl = c.pop < 1 ? .4 + .6 * (1 - Math.pow(1 - c.pop, 3)) + Math.sin(c.pop * 9) * .08 * (1 - c.pop) : 1; c.g.scale.setScalar(1.05 * scl) }
+    if (dying) { let k = (s.tick - p.dieT + alpha) / 14; c.rig.rotation.x = -k * 1.4; c.g.scale.setScalar(1.15 * (1 - k * .8)) }
+    else { c.pop = Math.min(1, c.pop + dt * 3); let scl = c.pop < 1 ? .4 + .6 * (1 - Math.pow(1 - c.pop, 3)) + Math.sin(c.pop * 9) * .08 * (1 - c.pop) : 1; c.g.scale.setScalar(1.15 * scl) }
     animAccessories({ g: { traverse: f => c.anim.forEach(f) }, rig: c.rig }, wt);
     // Lampo bianco quando viene colpito
     c.flash = Math.max(0, c.flash - dt * 7); let fl = c.flash > 0 ? c.flash : 0, burnG = p.burnT > 0 ? .25 + Math.sin(wt * 20) * .1 : 0, slowB = p.slowT > 0 ? .25 : 0;
@@ -1837,12 +1999,16 @@ function frame(v, dt) {
   for (let sh of s.shots) {
     if (sh.delay > 0 || used >= v.shotPool.length) continue;
     let o = v.shotPool[used++], look = SHOT_LOOK[sh.k] || ['#fff', .12, .6];
-    if (o.k !== sh.k) { o.k = sh.k; o.core.material.color.set(look[0]); o.trail.material.color.set(look[0]); }
+    if (o.k !== sh.k) { o.k = sh.k; o.core.material.color.set(look[0]); o.trail.material.color.set(look[0]); o.halo.material.color.set(look[0]); o.core.geometry = v.shotGeo[{ arrow: 'arrow', frost: 'ice', hail: 'shard', shield: 'disc', laser: 'bolt', snipe: 'bolt', bullet: 'bolt' }[sh.k] || 'sphere'] }
     let x = sh.x + sh.dx * sh.v * alpha, z = sh.z + sh.dz * sh.v * alpha;
     o.g.visible = true; o.g.position.set(x, sh.k === 'wave' ? .5 : .95, z); o.g.rotation.set(0, Math.atan2(sh.dx, sh.dz), 0);
-    o.core.scale.setScalar(look[1]); if (sh.k === 'shield') { o.core.scale.set(.42, .12, .42); o.g.rotation.y = wt * 20 } else if (sh.k === 'arrow') o.core.scale.set(.06, .06, .4); else if (sh.k === 'wave') o.core.scale.set(1.3, .5, .35);
+    o.core.scale.setScalar(look[1]); o.core.rotation.set(0, 0, 0);
+    if (sh.k === 'shield') { o.core.scale.set(.4, .4, .4); o.g.rotation.y = wt * 20 } else if (sh.k === 'arrow') o.core.scale.set(.09, .09, .2); else if (sh.k === 'wave') o.core.scale.set(1.3, .5, .35);
+    else if (sh.k === 'laser' || sh.k === 'snipe' || sh.k === 'bullet') o.core.scale.set(look[1], look[1], look[1] * 1.2);
+    else if (sh.k === 'frost' || sh.k === 'hail') o.core.rotation.set(wt * 9, wt * 7, 0);
+    o.halo.scale.setScalar(look[1] * (sh.k === 'wave' ? 1.6 : sh.k === 'shield' ? 1.5 : 2.6) * (1 + Math.sin(wt * 30 + sh.id) * .12)); o.halo.material.opacity = sh.k === 'wave' ? .18 : .32;
     let tl = Math.min(look[2], sh.trav + .2); o.trail.scale.set(look[1] * .9, look[1] * .9, tl); o.trail.visible = sh.k !== 'shield';
-    if (sh.k === 'frost' || sh.k === 'seed' || sh.k === 'wave') { if (Math.random() < .5) burst(v, x, .9, z, 1, look[0], .3, .3, .3, 1, 0) }
+    if (sh.k === 'frost' || sh.k === 'seed' || sh.k === 'wave' || sh.k === 'laser' || sh.k === 'snipe') { if (Math.random() < .6) burst(v, x, sh.k === 'wave' ? .5 : .95, z, 1, look[0], .35, .3, .3, .9, 0) }
   }
   for (let i = used; i < v.shotPool.length; i++) v.shotPool[i].g.visible = false;
   // Bombe e pozioni a parabola
@@ -1879,7 +2045,7 @@ function frame(v, dt) {
   aimIndicator(v, s, me);
   // Telecamera a 3/4 (55°) che segue con un leggero anticipo verso la mira
   let portrait = Hh > W * 1.1, aspect = W / Math.max(1, Hh);
-  let dist = portrait ? 27 : aspect > 1.9 ? 20 : 22, f = focus ? v.chars.get(focus.id) : null;
+  let dist = portrait ? 25 : aspect > 1.9 ? 18.5 : 20, f = focus ? v.chars.get(focus.id) : null;
   if (v.aim?.sup) dist *= 1.12;
   let fx = f ? f.x : MAP_W / 2, fz = f ? f.z : MAP_H / 2;
   if (v.slow > 0 && v.slowAt) { fx = v.slowAt.x; fz = v.slowAt.z; dist *= .7 }
@@ -1920,9 +2086,16 @@ function setQuality(v, q) {
   if (!Q.fx) v.renderer.toneMapping = v.T.NeutralToneMapping;
 }
 function updateParticles(v, dt) {
-  let { mesh, list } = v.pfx, dm = v.dm, col = v.col, n = 0;
+  updateParticlePool(v, v.pfx, dt); if (v.gfx) updateParticlePool(v, v.gfx, dt, 1.25);
+  let cam = v.camera;
+  for (let o of v.flashPool) if (o.life > 0) { o.t += dt; let k = o.t / o.life; if (k >= 1) { o.life = 0; o.m.visible = false; continue } o.m.scale.setScalar(o.s * (.6 + k * .9)); o.m.material.opacity = (1 - k) * .95 }
+  for (let o of v.starPool) if (o.life > 0) { o.t += dt; let k = o.t / o.life; if (k >= 1) { o.life = 0; o.m.visible = false; continue } o.m.quaternion.copy(cam.quaternion); o.m.rotateZ(o.t * 4); o.m.scale.setScalar(o.s * (.5 + k * 1.1)); o.m.material.opacity = 1 - k * k }
+  for (let o of v.pillarPool) if (o.life > 0) { o.t += dt; let k = o.t / o.life; if (k >= 1) { o.life = 0; o.m.visible = false; continue } o.m.scale.set(1 - k * .6, .4 + k * 1.2, 1 - k * .6); o.m.material.opacity = (1 - k) * .55 }
+}
+function updateParticlePool(v, pool, dt, grow = 1) {
+  let { mesh, list } = pool, dm = v.dm, col = v.col, n = 0;
   for (let i = list.length - 1; i >= 0; i--) { let p = list[i]; p.life -= dt; if (p.life <= 0) { list[i] = list[list.length - 1]; list.pop(); continue } p.vy -= p.grav * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.y < .05) { p.y = .05; p.vy *= -.3; p.vx *= .7; p.vz *= .7 } p.vx *= .96; p.vz *= .96 }
-  for (let p of list) { let k = p.life / p.max; dm.position.set(p.x, p.y, p.z); dm.scale.setScalar(p.size * (.25 + k)); dm.rotation.set(0, 0, 0); dm.updateMatrix(); mesh.setMatrixAt(n, dm.matrix); mesh.setColorAt(n, col.set(p.color)); n++ }
+  for (let p of list) { let k = p.life / p.max; dm.position.set(p.x, p.y, p.z); dm.scale.setScalar(p.size * grow * (.25 + k)); dm.rotation.set(0, 0, 0); dm.updateMatrix(); mesh.setMatrixAt(n, dm.matrix); mesh.setColorAt(n, col.set(p.color)); n++ }
   mesh.count = n; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
 }
 function updateNums(v, dt, W, Hh) {
