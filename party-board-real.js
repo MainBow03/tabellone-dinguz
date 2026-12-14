@@ -24,7 +24,7 @@ function facadeMaterial(o,{night=0,base=.7}={}){
 varying vec3 vFW;varying vec3 vFN;varying vec2 vFS;uniform float uNight,uBase;float fWin=0.,fLit=0.;
 float fH(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}`).replace('#include <color_fragment>',`#include <color_fragment>
   if(abs(vFN.y)<.5){vec2 tn=normalize(vec2(-vFN.z,vFN.x));float u=dot(vFW.xz,tn);float y=vFW.y-uBase;float hs=fH(floor(vFS*3.17)+.5);
-   float fh=2.45+hs*.45,cw=1.55+fract(hs*7.13)*.95;float fx=fract(u/cw),fy=fract(y/fh);vec2 cell=floor(vec2(u/cw,y/fh));
+   float fh=2.7,cw=1.7+fract(hs*7.13)*.8;float shut=step(.55,fract(hs*5.31))*(1.-step(.66,fract(hs*13.7)));float fx=fract(u/cw),fy=fract(y/fh);vec2 cell=floor(vec2(u/cw,y/fh));
    float curtain=step(.66,fract(hs*13.7));
    float w=smoothstep(.15,.19,fx)*smoothstep(.85,.81,fx)*smoothstep(.2,.25,fy)*smoothstep(.88,.83,fy);
    float wc=smoothstep(.03,.05,fx)*smoothstep(.97,.95,fx)*smoothstep(.04,.07,fy)*smoothstep(.985,.955,fy);
@@ -32,10 +32,20 @@ float fH(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}`).r
    if(y<fh*1.05){float sx=fract(u/(cw*2.));w=smoothstep(.05,.08,sx)*smoothstep(.95,.92,sx)*smoothstep(.1,.16,y/fh)*smoothstep(.84,.78,y/fh);}
    w*=step(.12,y);
    float lit=step(.7,fH(cell+vFS*.37));fLit=lit*uNight;
-   vec3 glass=mix(vec3(.24,.34,.46),vec3(.62,.74,.86),smoothstep(.1,1.,fy))*mix(1.,.8,curtain)+vec3(.05)*fH(cell);
-   vec3 g=mix(glass,vec3(1.,.83,.52),fLit);fWin=w;
+   vec3 vd=normalize(vFW-cameraPosition);vec3 rf=reflect(vd,normalize(vFN));float fr=pow(clamp(1.-abs(dot(vd,normalize(vFN))),0.,1.),3.);
+   vec3 sky=mix(vec3(.55,.68,.78),vec3(.2,.42,.72),clamp(rf.y*1.6,0.,1.));sky=mix(sky,vec3(.36,.34,.3),step(rf.y,0.)*.7);
+   vec3 inside=mix(vec3(.16,.2,.26),vec3(.42,.3,.24),fH(cell*1.7))*(.7+.3*fy);
+   vec3 glass=mix(inside,sky,.45+fr*.45)*mix(1.,.85,curtain)+vec3(.04)*fH(cell);
+   vec3 g=mix(glass,vec3(1.,.83,.52),fLit);
+   // cornici bianche attorno alle finestre e persiane colorate
+   float fr2=smoothstep(.11,.15,fx)*smoothstep(.89,.85,fx)*smoothstep(.15,.2,fy)*smoothstep(.93,.88,fy)*(1.-curtain)*step(fh*1.05,y);
+   float sh=shut*(1.-curtain)*step(fh*1.05,y)*smoothstep(.2,.25,fy)*smoothstep(.88,.83,fy)*(smoothstep(.02,.05,fx)*smoothstep(.15,.12,fx)+smoothstep(.85,.88,fx)*smoothstep(.98,.95,fx));
+   vec3 shc=mix(vec3(.24,.5,.38),vec3(.25,.42,.62),step(.5,fract(hs*9.1)));
+   fWin=w;
    float band=(1.-w)*(smoothstep(.07,0.,fy)*.16+smoothstep(.93,1.,fy)*.06);
-   diffuseColor.rgb=mix(diffuseColor.rgb*(1.-band),g,w*.95);
+   float ao=mix(.78,1.,smoothstep(0.,3.5,y))*(.95+.05*fH(floor(vec2(u*2.,y*2.))));
+   vec3 wall=diffuseColor.rgb*(1.-band)*ao;wall=mix(wall,vec3(.97,.95,.9),(fr2-w)*.9*step(0.,fr2-w));wall=mix(wall,shc,sh);
+   diffuseColor.rgb=mix(wall,g,w*.95);
   }else{diffuseColor.rgb*=.72;}`).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.16,fWin);').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(1.,.76,.42)*fLit*fWin*1.4;')};
  m.needsUpdate=true;return o.occlude(m);
 }
@@ -65,7 +75,7 @@ function roundedLoop(cx,cy,hx,hy,r,n=160){let pts=[];const seg=[[cx+hx-r,cy+hy-r
 // ====================== STAR CITY XL ======================
 const city={
  ...THEMES.city,chase:true,chaseDist:30,chasePitch:30,pawnK:.62,occR:5.5,overviewElev:70,
- clear:'#c9def0',fog:'#c9def0',sky:'#e4f2ff',groundLight:'#7d8a80',hemi:1.05,sun:'#fff1d6',sunI:4,rim:'#cfe2ff',rimI:.55,tileH:1.2,tileR:2.5,tileBase:'#2e3442',post:{strength:.32,vignette:.2,sat:1.04},
+ clear:'#c9def0',fog:'#c9def0',sky:'#e4f2ff',groundLight:'#7d8a80',hemi:1.0,sun:'#ffe9c4',sunI:4.4,rim:'#cfe2ff',rimI:.6,tileH:1.2,tileR:2.5,tileBase:'#3a3f4c',post:{strength:.4,vignette:.22,sat:1.14,warm:.04},zoneStone:'#d9cdb8',
  skyDome:{top:'#3b7fd4',horizon:'#d4e7f5',bottom:'#9db9cc',sun:[-.5,.62,.6],sunColor:'#fff0c8'},
  path:{style:'road',main:'#43474f',alt:'#4a4d58',edge:'#d2ccbf',width:34,border:15,arrow:'#f6f6f2',arrowGlow:.08,arrowGap:66,bridgeRoad:true,bridgeEdge:'#a9a39a',railColor:'#8b929c'},
  water:{level:0,deep:'#13608f',shallow:'#3fb6c8',foam:'#eef9ff'},
@@ -94,7 +104,7 @@ const city={
   const P=lotPlanner(o,okLand);
   // spazio per i negozi e per le piazze
   o.map.tiles.forEach((t,i)=>{if(t==='shop'){let s=o.shopSpot(...o.coords[i]);P.reserve(s.x,s.y,62)}});
-  const pal=['#e6d9c4','#d8c0a4','#c9b6a2','#e3d1b4','#b8a389','#d9d1c6','#a6b4c2','#c5d1dc','#e5c8b3','#d4a78d','#bec8b4','#efe5d4','#a3b2c6','#8e9aa8','#cdb79a','#b9c3cf'];
+  const pal=['#f3dcbc','#f2c7a6','#e8a88a','#f6e6c6','#d7e6d2','#bfd8ea','#f2cfd6','#ecdca8','#dccbe8','#f8efe0','#cfe0b8','#f4bb93','#c9d6e6','#e9b9a4','#f0d9a0','#b9d3d6'];
   const roofPal=['#6d7078','#7b7f86','#5c6068','#8a8578'];
   const bodies=[],tops=[],parks=[];
   const downtown=(x,y)=>Math.exp(-((x-930)**2/(520**2)+(y-450)**2/(330**2)));
@@ -117,6 +127,12 @@ const city={
    // il lato verso la strada (front) è opposto a n
    let fn=worldBox(b.c,b.t,b.front,b.w,b.d,.7);fx=fn.nx;fz=fn.nz;
    add(g,B.W,b.h,B.D,B.ry,col);
+   // zoccolo in pietra, cornicione e balconi sul lato strada
+   o.batch.add('box','#b9ab98',[g[0],g[1]+.45,g[2]],[B.W+.12,.9,B.D+.12],B.ry);
+   o.batch.add('box',['#fff8ec','#e9dcc6','#f4efe6'][k%3],[g[0],g[1]+b.h-.25,g[2]],[B.W+.35,.5,B.D+.35],B.ry);
+   if(b.h<20&&o.rand()<.7){let rail=['#ffffff','#3c4250','#e9e2d2','#2f6b5a'][Math.floor(o.rand()*4)],fh=2.45+(((Math.floor(B.g[0]*3.17)*12.9898+Math.floor(B.g[2]*3.17)*78.233)%1+1)%1)*0;
+    let cols2=Math.max(1,Math.floor(B.W/4.2));for(let f=1;f*2.7+1.2<b.h-1.4;f++){if(f%1)continue;for(let cI=0;cI<cols2;cI++){if(o.rand()<.35)continue;let u=(cI-(cols2-1)/2)*(B.W/cols2),y=g[1]+f*2.7+.1,px=g[0]+B.tx*u+fx*(B.D/2+.55),pz=g[2]+B.tz*u+fz*(B.D/2+.55);
+     o.batch.add('box','#efe9de',[px,y,pz],[Math.min(3.2,B.W/cols2-.6),.18,1.1],B.ry);o.batch.add('box',rail,[px+fx*.5,y+.5,pz+fz*.5],[Math.min(3.2,B.W/cols2-.6),.8,.08],B.ry);if(o.rand()<.3)o.batch.add('ball',['#e8556d','#ffcf4a','#7cc463'][Math.floor(o.rand()*3)],[px-fx*.1,y+.4,pz-fz*.1],[.35,.3,.35])}}}
    let tall=b.h>17&&o.rand()<.6;
    if(tall){let h2=b.h*lerp(.18,.42,o.rand());add([g[0]-fx*B.D*.12,top,g[2]-fz*B.D*.12],B.W*.68,h2,B.D*.62,B.ry,pal[(k+3)%pal.length]);top+=h2;
     o.batch.add('box',roofPal[k%4],[g[0]-fx*B.D*.12,top+.2,g[2]-fz*B.D*.12],[B.W*.7,.4,B.D*.64],B.ry)}
@@ -247,7 +263,7 @@ const sleepy={
 // ====================== SPIAGGIA TROPICALE ======================
 const tropical={
  ...THEMES.tropical,chase:true,chaseDist:29,chasePitch:27,pawnK:.62,occR:5.5,overviewElev:66,
- clear:'#bfe6f6',fog:'#c4e8f6',sky:'#eaf8ff',groundLight:'#7a9a7a',hemi:1.1,sun:'#fff0cf',sunI:4.2,rim:'#cdeaff',rimI:.5,post:{strength:.34,vignette:.18,sat:1.1},
+ clear:'#bfe6f6',fog:'#c4e8f6',sky:'#eaf8ff',groundLight:'#7a9a7a',hemi:1.1,sun:'#fff0cf',sunI:4.2,rim:'#cdeaff',rimI:.5,post:{strength:.4,vignette:.2,sat:1.16,warm:.03},zoneStone:'#e6d4ad',
  skyDome:{top:'#2f8de0',horizon:'#cdeefa',bottom:'#5fb9d6',sun:[-.5,.55,.67],sunColor:'#fff3cf'},
  water:{level:0,deep:'#0f6fb8',shallow:'#41e0d6',foam:'#f6fffd'},
  field(px,py,d){let s=this.land(px,py,d),n=N(px,py,110),n2=N(px+300,py,40);

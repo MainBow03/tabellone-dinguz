@@ -1,5 +1,13 @@
 # Registro aggiornamenti — Star Party
 
+## 14 dicembre 2026 — Spiaggia Tropicale realistica e zona di partenza 🏝️🎲
+
+- **Zona di partenza**: prima del via c'è una piazzetta con l'arco «★ PARTENZA ★» dove si radunano tutti i personaggi. Il D12 per l'ordine di turno non parte più da solo: ogni giocatore lo lancia **premendo SPAZIO o toccando/cliccando lo schermo**. Sopra ogni personaggio gira un dado a 12 facce del suo colore che si ferma sul numero uscito; alla fine compaiono le posizioni (1°, 2°…). Le CPU tirano da sole; chi non tira entro 30 secondi tira in automatico.
+- **Spiaggia Tropicale** diventa un mondo vero con visuale alle spalle: giungla di palme e banani, palafitte sull'acqua con i pontili, asciugamani, tavole da surf, castelli di sabbia, chiosco sulla spiaggia, gabbiani, isole lontane e un faro.
+- **Caselle incastonate nel terreno**: niente più dischi sospesi, ora sono a filo della strada con un bordo in pietra, come all'Isola dei Dadi.
+- **Palazzi più belli** a Star City XL: colori pastello più caldi, finestre con cornici bianche e persiane, vetri che riflettono il cielo, balconi con ringhiere e vasi di fiori, zoccolo in pietra e cornicione. Ombre più nitide vicino alla pedina e colori più vivi.
+- **Nuove interfacce**: pannello del dado con il dado 3D e il tasto dorato, classifica con medaglie oro/argento/bronzo e colori dei giocatori, menu delle reazioni in vetro e fumetti delle reazioni grandi e rotondi.
+
 ## 14 dicembre 2026 — Star City XL e Alberi Zzzz diventano mondi veri 🏙️🌲
 
 - **Visuale alle spalle del personaggio**: su Star City XL e Alberi Zzzz la telecamera sta dietro a chi tira e guarda avanti lungo il percorso, come all'Isola dei Dadi. Trascinando in orizzontale si ruota la visuale (sul telefono basta scorrere), con la rotellina si fa zoom, doppio clic per tornare dritti. Gli edifici e gli alberi che coprono la pedina diventano trasparenti.
