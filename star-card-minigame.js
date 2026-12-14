@@ -221,54 +221,77 @@ function suit(g, s, x, y, r, col, bg) {
   g.restore();
 }
 const label = v => v <= 9 ? String(v) : v === V_SKIP ? '⊘' : v === V_REV ? '⇄' : v === V_TWO ? '+2' : v === V_FOUR ? '+4' : '✦';
+let noiseCv = null;
+function noise() {
+  if (noiseCv) return noiseCv;
+  noiseCv = document.createElement('canvas'); noiseCv.width = noiseCv.height = 128;
+  let g = noiseCv.getContext('2d'), im = g.createImageData(128, 128), a = 12345;
+  for (let i = 0; i < im.data.length; i += 4) { a = (Math.imul(a, 1664525) + 1013904223) >>> 0; let v = a >>> 24; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255 }
+  g.putImageData(im, 0, 0); return noiseCv;
+}
+function grainOver(g, x, y, w, h, alpha, mode = 'overlay') {
+  g.save(); g.globalAlpha = alpha; g.globalCompositeOperation = mode; g.fillStyle = g.createPattern(noise(), 'repeat'); g.fillRect(x, y, w, h); g.restore();
+}
 function paintFace(g, id, w, h) {
-  let { c, v } = cardOf(id), col = SC_COLORS[c] || null, r = w * .13, b = Math.max(1.5, w * .055);
-  rr(g, 0, 0, w, h, r); g.fillStyle = '#fffaf0'; g.fill();
-  g.save(); rr(g, b, b, w - b * 2, h - b * 2, r * .75); g.clip();
+  let { c, v } = cardOf(id), col = SC_COLORS[c] || null, r = w * .09, b = w * .07;
+  // Cartoncino bianco
+  let paper = g.createLinearGradient(0, 0, 0, h); paper.addColorStop(0, '#fdfcf8'); paper.addColorStop(1, '#e9e6dd');
+  rr(g, 0, 0, w, h, r); g.fillStyle = paper; g.fill();
+  g.lineWidth = Math.max(.6, w * .008); g.strokeStyle = 'rgba(60,50,40,.35)'; g.stroke();
+  // Pannello colorato
+  g.save(); rr(g, b, b, w - b * 2, h - b * 2, r * .6); g.clip();
   if (col) {
-    let gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, col.lt); gr.addColorStop(.45, col.hex); gr.addColorStop(1, col.dk); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    let gr = g.createLinearGradient(0, b, 0, h - b); gr.addColorStop(0, col.hex); gr.addColorStop(1, col.dk); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    let rad = g.createRadialGradient(w * .5, h * .42, 0, w * .5, h * .5, w * .75); rad.addColorStop(0, 'rgba(255,255,255,.22)'); rad.addColorStop(1, 'rgba(0,0,0,.18)'); g.fillStyle = rad; g.fillRect(0, 0, w, h);
   } else {
-    g.fillStyle = '#17123a'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#121019'; g.fillRect(0, 0, w, h);
     let cx = w / 2, cy = h / 2;
-    SC_COLORS.forEach((k, i) => { g.fillStyle = k.hex; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, h, -Math.PI / 2 + i * Math.PI / 2 + .45, -Math.PI / 2 + (i + 1) * Math.PI / 2 + .45); g.closePath(); g.globalAlpha = .9; g.fill() });
-    g.globalAlpha = 1; let gl = g.createRadialGradient(cx, cy, 0, cx, cy, w * .6); gl.addColorStop(0, v === V_FOUR ? 'rgba(10,6,30,.95)' : 'rgba(255,255,255,.75)'); gl.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gl; g.fillRect(0, 0, w, h);
+    SC_COLORS.forEach((k, i) => { let a0 = -Math.PI / 2 + i * Math.PI / 2 + .45; g.fillStyle = k.dk; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, h, a0, a0 + Math.PI / 2); g.closePath(); g.fill() });
+    let gl = g.createRadialGradient(cx, cy, 0, cx, cy, w * .7); gl.addColorStop(0, v === V_FOUR ? 'rgba(0,0,0,.85)' : 'rgba(255,255,255,.35)'); gl.addColorStop(1, 'rgba(0,0,0,.3)'); g.fillStyle = gl; g.fillRect(0, 0, w, h);
   }
-  // Puntini di stelle e scia diagonale
-  let a = (id * 2654435761) >>> 0;
-  for (let k = 0; k < 7; k++) { a = (Math.imul(a, 1664525) + 1013904223) >>> 0; let x = (a & 1023) / 1023 * w, y = (a >>> 10 & 1023) / 1023 * h; g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(x, y, w * .012 + (a >>> 20 & 3) * w * .005, 0, 7); g.fill() }
-  g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = w * .2; g.beginPath(); g.moveTo(-w * .2, h * .9); g.lineTo(w * 1.2, h * .15); g.stroke();
+  // Sottile motivo inciso
+  g.strokeStyle = 'rgba(255,255,255,.09)'; g.lineWidth = Math.max(.5, w * .006);
+  for (let k = 1; k < 7; k++) { g.beginPath(); g.ellipse(w / 2, h / 2, w * .09 * k, h * .07 * k, 0, 0, 7); g.stroke() }
   g.restore();
   // Stella centrale
-  let cx = w / 2, cy = h * .5, R = w * .4;
-  g.save(); g.shadowColor = 'rgba(0,0,0,.28)'; g.shadowBlur = w * .06; g.shadowOffsetY = w * .02;
-  starPath(g, cx, cy, R, R * .55); g.fillStyle = v === V_FOUR ? '#0d0a24' : '#fffdf6'; g.fill(); g.restore();
-  starPath(g, cx, cy, R, R * .55); g.lineWidth = Math.max(1, w * .025); g.strokeStyle = col ? col.dk : '#ffd56a'; g.stroke();
-  let txt = label(v), ink = col ? col.ink : v === V_FOUR ? '#ffe08a' : '#3a1d7a';
-  if (v === V_WILD) { suit(g, -1, cx, cy + h * .01, R * .55, '', '') }
-  else { g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 ' + (txt.length > 1 ? w * .27 : w * .34) + 'px system-ui,"Segoe UI",sans-serif'; g.fillText(txt, cx, cy + h * .02) }
+  let cx = w / 2, cy = h * .5, R = w * .36;
+  g.save(); g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = w * .05; g.shadowOffsetY = w * .015;
+  starPath(g, cx, cy, R, R * .55); let sg = g.createLinearGradient(0, cy - R, 0, cy + R); sg.addColorStop(0, v === V_FOUR ? '#1b1a22' : '#ffffff'); sg.addColorStop(1, v === V_FOUR ? '#050409' : '#e8e4da'); g.fillStyle = sg; g.fill(); g.restore();
+  let txt = label(v), ink = col ? col.dk : v === V_FOUR ? '#f3d27a' : '#2b2340';
+  if (v === V_WILD) suit(g, -1, cx, cy + h * .01, R * .5, '', '');
+  else { g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 ' + (txt.length > 1 ? w * .25 : w * .32) + 'px Georgia,"Times New Roman",serif'; g.fillText(txt, cx, cy + h * .02) }
   // Angoli
-  let cs = w * .17;
+  let cs = w * .15;
   for (let k = 0; k < 2; k++) {
     g.save(); if (k) { g.translate(w, h); g.rotate(Math.PI) }
-    g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 ' + cs * (txt.length > 1 ? .9 : 1.15) + 'px system-ui,sans-serif';
-    g.lineWidth = Math.max(1, w * .03); g.strokeStyle = col ? col.dk : '#1a1440'; g.strokeText(txt, b + cs * .78, b + cs * .8); g.fillText(txt, b + cs * .78, b + cs * .8);
-    suit(g, col ? c : -1, b + cs * .78, b + cs * 1.95, cs * .62, '#fff', col ? col.hex : '#17123a');
+    g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 ' + cs * (txt.length > 1 ? .85 : 1.1) + 'px Georgia,serif';
+    g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = w * .02; g.fillText(txt, b + cs * .8, b + cs * .85); g.shadowBlur = 0;
+    suit(g, col ? c : -1, b + cs * .8, b + cs * 1.95, cs * .55, '#fff', col ? col.dk : '#121019');
     g.restore();
   }
-  if (v >= 10 && w >= 46) { g.fillStyle = col ? 'rgba(255,255,255,.92)' : '#fff'; g.font = '800 ' + w * .085 + 'px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText(NAMES[v].toUpperCase(), cx, h * .87) }
+  if (v >= 10 && w >= 46) { g.fillStyle = 'rgba(255,255,255,.85)'; g.font = '700 ' + w * .075 + 'px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText(NAMES[v].toUpperCase(), cx, h * .86) }
+  // Lucentezza e grana della carta
+  g.save(); rr(g, 0, 0, w, h, r); g.clip();
+  let gloss = g.createLinearGradient(0, 0, w * .8, h * .6); gloss.addColorStop(0, 'rgba(255,255,255,.28)'); gloss.addColorStop(.45, 'rgba(255,255,255,.05)'); gloss.addColorStop(.46, 'rgba(255,255,255,0)'); g.fillStyle = gloss; g.fillRect(0, 0, w, h);
+  g.restore(); g.save(); rr(g, 0, 0, w, h, r); g.clip(); grainOver(g, 0, 0, w, h, .06); g.restore();
 }
 function paintBack(g, w, h) {
-  let r = w * .13, b = Math.max(1.5, w * .055);
-  rr(g, 0, 0, w, h, r); g.fillStyle = '#fff3d0'; g.fill();
-  g.save(); rr(g, b, b, w - b * 2, h - b * 2, r * .75); g.clip();
-  let gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#2a1b6e'); gr.addColorStop(1, '#120c34'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
-  g.strokeStyle = 'rgba(255,214,110,.22)'; g.lineWidth = Math.max(1, w * .02);
-  for (let k = -3; k < 6; k++) { g.beginPath(); g.moveTo(k * w * .3, 0); g.lineTo(k * w * .3 + h * .6, h); g.stroke() }
+  let r = w * .09, b = w * .07;
+  rr(g, 0, 0, w, h, r); g.fillStyle = '#f6f3ea'; g.fill(); g.lineWidth = Math.max(.6, w * .008); g.strokeStyle = 'rgba(60,50,40,.35)'; g.stroke();
+  g.save(); rr(g, b, b, w - b * 2, h - b * 2, r * .6); g.clip();
+  let gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#1d2a5c'); gr.addColorStop(1, '#0e1533'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.strokeStyle = 'rgba(214,180,98,.28)'; g.lineWidth = Math.max(.5, w * .007);
+  for (let k = -8; k < 16; k++) { g.beginPath(); g.moveTo(k * w * .12, 0); g.lineTo(k * w * .12 + h * .7, h); g.stroke(); g.beginPath(); g.moveTo(k * w * .12 + h * .7, 0); g.lineTo(k * w * .12, h); g.stroke() }
+  g.strokeStyle = 'rgba(214,180,98,.6)'; g.lineWidth = Math.max(.6, w * .012); rr(g, b * 1.8, b * 1.8, w - b * 3.6, h - b * 3.6, r * .4); g.stroke();
   g.restore();
-  let cx = w / 2, cy = h * .44;
-  let gl = g.createRadialGradient(cx, cy, 0, cx, cy, w * .5); gl.addColorStop(0, 'rgba(255,220,120,.55)'); gl.addColorStop(1, 'rgba(255,220,120,0)'); g.fillStyle = gl; g.fillRect(0, 0, w, h);
-  starPath(g, cx, cy, w * .3, w * .15); let sg = g.createLinearGradient(0, cy - w * .3, 0, cy + w * .3); sg.addColorStop(0, '#fff2b8'); sg.addColorStop(1, '#f0a628'); g.fillStyle = sg; g.fill();
-  if (w >= 30) { g.fillStyle = '#ffe08a'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 ' + w * .14 + 'px system-ui,sans-serif'; g.fillText('STAR', cx, h * .76); g.font = '800 ' + w * .1 + 'px system-ui,sans-serif'; g.fillText('CARD', cx, h * .86) }
+  let cx = w / 2, cy = h * .46;
+  g.fillStyle = '#0e1533'; g.beginPath(); g.ellipse(cx, cy, w * .3, w * .3, 0, 0, 7); g.fill();
+  g.strokeStyle = 'rgba(214,180,98,.7)'; g.lineWidth = Math.max(.6, w * .012); g.stroke();
+  starPath(g, cx, cy, w * .22, w * .1); let sg = g.createLinearGradient(cx - w * .2, cy - w * .2, cx + w * .2, cy + w * .2); sg.addColorStop(0, '#fff1c2'); sg.addColorStop(.5, '#d6a74a'); sg.addColorStop(1, '#8c6421'); g.fillStyle = sg; g.fill();
+  if (w >= 30) { g.fillStyle = '#d6b462'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 ' + w * .1 + 'px Georgia,serif'; g.fillText('STAR CARD', cx, h * .82) }
+  g.save(); rr(g, 0, 0, w, h, r); g.clip();
+  let gloss = g.createLinearGradient(0, 0, w * .8, h * .6); gloss.addColorStop(0, 'rgba(255,255,255,.2)'); gloss.addColorStop(.45, 'rgba(255,255,255,.03)'); gloss.addColorStop(.46, 'rgba(255,255,255,0)'); g.fillStyle = gloss; g.fillRect(0, 0, w, h);
+  grainOver(g, 0, 0, w, h, .06); g.restore();
 }
 const cache = new Map();
 function cardImage(id, w, h, dpr) {
@@ -316,12 +339,12 @@ const css = `
 .sc-hand button{position:relative;flex:none;padding:0;border:0;background:none;cursor:pointer;border-radius:10px;transition:transform .16s,filter .2s;margin-left:var(--ov,0px)}
 .sc-hand button:first-child{margin-left:0}
 .sc-hand button canvas{display:block;width:var(--cw);height:var(--ch);border-radius:calc(var(--cw)*.13);box-shadow:0 6px 14px rgba(0,0,0,.45)}
-.sc-hand.mine button.ok{transform:translateY(-12px)}
-.sc-hand.mine button.ok canvas{box-shadow:0 0 0 3px #fff6c9,0 0 20px rgba(255,230,140,.9),0 8px 16px rgba(0,0,0,.45)}
-.sc-hand.mine button.ok:hover{transform:translateY(-20px) scale(1.04);z-index:5}
-.sc-hand.mine button.no{filter:brightness(.55) saturate(.6)}
+.sc-hand.mine button.sc-ok{transform:translateY(-12px)}
+.sc-hand.mine button.sc-ok canvas{box-shadow:0 0 0 3px #fff6c9,0 0 20px rgba(255,230,140,.9),0 8px 16px rgba(0,0,0,.45)}
+.sc-hand.mine button.sc-ok:hover{transform:translateY(-20px) scale(1.04);z-index:5}
+.sc-hand.mine button.sc-no{filter:brightness(.62) saturate(.75)}
 .sc-hand button.new{animation:sc-new .5s ease-out}
-.sc-hand button:disabled{cursor:default}
+.sc-hand button:disabled{cursor:default;opacity:1;background:none}
 .sc-tag{pointer-events:none;padding:4px 12px;border-radius:12px;background:rgba(20,12,50,.7);font-weight:800;font-size:.8rem;border:1px solid rgba(255,220,160,.3)}
 .sc-tag:empty{display:none}
 .sc-banner{position:absolute;z-index:6;left:50%;top:40%;transform:translate(-50%,-50%);padding:12px 26px;border-radius:20px;background:linear-gradient(180deg,rgba(255,250,232,.97),rgba(255,214,128,.97));color:#3a1406;font-size:clamp(1.05rem,3.2vw,2rem);font-weight:1000;text-align:center;box-shadow:0 12px 36px rgba(0,0,0,.45);pointer-events:none;display:none;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis}
@@ -473,7 +496,7 @@ function hud(v) {
     v.btnKey = bk; btns.replaceChildren();
     if (inGame && place < 0 && !intro && d.phase !== 'recap') {
       if (d.phase === 'drawn' && mine) { let b = document.createElement('button'); b.className = 'pass'; b.textContent = '⏭ Passa'; b.onclick = () => send(v, { type: 'cardsPass' }); btns.append(b) }
-      else { let b = document.createElement('button'); b.className = 'draw'; b.textContent = '🃏 Pesca'; b.disabled = !mine || d.phase !== 'turn'; b.onclick = () => { if (myTurn(v) && d.phase === 'turn') send(v, { type: 'cardsDraw' }) }; btns.append(b) }
+      else { let b = document.createElement('button'); b.className = 'draw'; b.textContent = 'Pesca'; b.disabled = !mine || d.phase !== 'turn'; b.onclick = () => { if (myTurn(v) && d.phase === 'turn') send(v, { type: 'cardsDraw' }) }; btns.append(b) }
       if (canStar) { let b = document.createElement('button'); b.className = 'star' + (v.star ? ' on' : ''); b.textContent = v.star ? '⭐ STAR! detto' : '⭐ STAR!'; b.onclick = () => { v.star = true; v.btnKey = ''; v.msgKey = ''; hud(v) }; btns.append(b) }
     }
   }
@@ -492,7 +515,7 @@ function hud(v) {
     let prev = v.seenHand || new Set(); box.replaceChildren();
     for (let c of sorted) {
       let b = document.createElement('button'), ok = mine && cardsPlayable(d, c) && (d.phase !== 'drawn' || c === d.drawn);
-      b.className = ok ? 'ok' : mine ? 'no' : ''; if (v.seenHand && !prev.has(c)) b.classList.add('new');
+      b.className = ok ? 'sc-ok' : mine ? 'sc-no' : ''; if (v.seenHand && !prev.has(c)) b.classList.add('new');
       b.style.setProperty('--ov', Math.min(0, ov) + 'px'); b.disabled = !ok; b.setAttribute('aria-label', cardName(c));
       let cv = cardImage(c, cw, ch, Math.min(devicePixelRatio || 1, 2)), copy = document.createElement('canvas'); copy.width = cv.width; copy.height = cv.height; copy.getContext('2d').drawImage(cv, 0, 0);
       b.append(copy); b.onclick = () => tapCard(v, c); box.append(b);
@@ -538,35 +561,74 @@ function paintBackground(v) {
   let G = v.geo, cv = document.createElement('canvas'); cv.width = v.canvas.width; cv.height = v.canvas.height;
   let g = cv.getContext('2d'), W = v.w, H = v.h, rnd = rng(42);
   g.scale(v.dpr, v.dpr);
-  let bg = g.createRadialGradient(W / 2, G.cy, 10, W / 2, G.cy, Math.max(W, H) * .8);
-  bg.addColorStop(0, '#3b2585'); bg.addColorStop(.55, '#1d1250'); bg.addColorStop(1, '#0c0726'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
-  // Finestre a oblò con la galassia e stelle sullo sfondo
-  for (let i = 0; i < 120; i++) { let x = rnd() * W, y = rnd() * H, r = rnd() * 1.4 + .2; g.fillStyle = `rgba(255,245,220,${.15 + rnd() * .55})`; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill() }
-  for (let k = 0; k < 3; k++) { let x = rnd() * W, y = rnd() * H * .6, R = 60 + rnd() * 120, ng = g.createRadialGradient(x, y, 0, x, y, R); ng.addColorStop(0, ['rgba(255,110,170,.18)', 'rgba(90,200,255,.16)', 'rgba(255,200,90,.14)'][k]); ng.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = ng; g.fillRect(0, 0, W, H) }
-  // Lampadario a stella sopra il tavolo
-  let lg = g.createRadialGradient(G.cx, G.cy - G.ry * .2, 0, G.cx, G.cy, G.rx * 1.7); lg.addColorStop(0, 'rgba(255,225,150,.28)'); lg.addColorStop(1, 'rgba(255,225,150,0)'); g.fillStyle = lg; g.fillRect(0, 0, W, H);
+  let hz = clamp(G.cy - G.sy - G.size * 1.1, H * .08, H * .45);
+  // Parete: carta da parati a righe e boiserie in legno
+  let wall = g.createLinearGradient(0, 0, 0, hz); wall.addColorStop(0, '#1d2b2a'); wall.addColorStop(1, '#2e403a'); g.fillStyle = wall; g.fillRect(0, 0, W, hz);
+  for (let x = 0; x < W; x += 18) { g.fillStyle = 'rgba(255,240,200,.035)'; g.fillRect(x, 0, 8, hz) }
+  let pan = Math.min(hz * .45, 60), wood = g.createLinearGradient(0, hz - pan, 0, hz); wood.addColorStop(0, '#5a3a22'); wood.addColorStop(1, '#3a2414');
+  g.fillStyle = wood; g.fillRect(0, hz - pan, W, pan); g.fillStyle = 'rgba(255,220,170,.25)'; g.fillRect(0, hz - pan, W, 2);
+  for (let x = 20; x < W; x += 110) { g.strokeStyle = 'rgba(0,0,0,.3)'; g.lineWidth = 1.5; g.strokeRect(x, hz - pan + 8, 90, pan - 16) }
+  // Quadri alle pareti (cornici dorate con cielo stellato)
+  for (let k of [-1, 1]) {
+    let fw = Math.min(W * .14, 150), fh = Math.min(fw * .7, hz - pan - 18), fx = W / 2 + k * W * .32 - fw / 2, fy = Math.max(6, (hz - pan - fh) / 2);
+    if (fh > 24) { g.fillStyle = '#b08433'; g.fillRect(fx - 5, fy - 5, fw + 10, fh + 10); let sky = g.createLinearGradient(0, fy, 0, fy + fh); sky.addColorStop(0, '#0d1638'); sky.addColorStop(1, '#3d2a5e'); g.fillStyle = sky; g.fillRect(fx, fy, fw, fh); for (let i = 0; i < 25; i++) { g.fillStyle = 'rgba(255,245,220,' + (.3 + rnd() * .7) + ')'; g.fillRect(fx + rnd() * fw, fy + rnd() * fh, 1.2, 1.2) } }
+  }
+  grainOver(g, 0, 0, W, hz, .05);
+  // Pavimento a listoni in prospettiva
+  let fl = g.createLinearGradient(0, hz, 0, H); fl.addColorStop(0, '#4a2e1a'); fl.addColorStop(1, '#7a4c2a'); g.fillStyle = fl; g.fillRect(0, hz, W, H - hz);
+  let vx = W / 2, vy = hz - H * 1.2;
+  for (let i = -40; i <= 40; i++) { let xb = W / 2 + i * 46; g.strokeStyle = 'rgba(20,10,4,.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(vx + (xb - vx) * ((hz - vy) / (H - vy)), hz); g.lineTo(xb, H); g.stroke() }
+  for (let y = hz + 6, s = 6; y < H; s *= 1.18, y += s) { g.strokeStyle = 'rgba(20,10,4,.18)'; g.beginPath(); for (let x = (rnd() * 46) % 46; x < W; x += 92) { g.moveTo(x, y); g.lineTo(x + 40, y) } g.stroke() }
+  grainOver(g, 0, hz, W, H - hz, .07);
   // Tappeto
-  g.fillStyle = 'rgba(120,40,120,.35)'; g.beginPath(); g.ellipse(G.cx, G.cy + G.ry * .25, G.sx * 1.25, G.sy * 1.35, 0, 0, 7); g.fill();
-  g.strokeStyle = 'rgba(255,210,120,.25)'; g.lineWidth = 3; g.setLineDash([2, 9]); g.beginPath(); g.ellipse(G.cx, G.cy + G.ry * .25, G.sx * 1.18, G.sy * 1.27, 0, 0, 7); g.stroke(); g.setLineDash([]);
+  let rx = G.sx * 1.32, ry = G.sy * 1.42, ty = G.cy + G.ry * .2;
+  g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(G.cx, ty + 4, rx, ry, 0, 0, 7); g.fill();
+  let rug = g.createRadialGradient(G.cx, ty, 0, G.cx, ty, rx); rug.addColorStop(0, '#7a1f2b'); rug.addColorStop(1, '#4f1219'); g.fillStyle = rug; g.beginPath(); g.ellipse(G.cx, ty, rx, ry, 0, 0, 7); g.fill();
+  g.strokeStyle = 'rgba(214,170,90,.55)'; g.lineWidth = 3; g.beginPath(); g.ellipse(G.cx, ty, rx * .94, ry * .92, 0, 0, 7); g.stroke();
+  g.lineWidth = 1; g.beginPath(); g.ellipse(G.cx, ty, rx * .9, ry * .87, 0, 0, 7); g.stroke();
+  g.save(); g.beginPath(); g.ellipse(G.cx, ty, rx, ry, 0, 0, 7); g.clip(); grainOver(g, 0, 0, W, H, .18); g.restore();
+  // Tavolo
+  paintTable(v, g, G);
+  // Lampada a sospensione e luce calda
+  let ly = G.cy - G.sy - G.size * 1.25;
+  if (ly > G.t + 24) {
+    g.strokeStyle = '#1a1410'; g.lineWidth = 2; g.beginPath(); g.moveTo(G.cx, 0); g.lineTo(G.cx, ly - 14); g.stroke();
+    let sh = g.createLinearGradient(G.cx - 50, 0, G.cx + 50, 0); sh.addColorStop(0, '#2a3b30'); sh.addColorStop(.5, '#4f6b58'); sh.addColorStop(1, '#22322a');
+    g.fillStyle = sh; g.beginPath(); g.moveTo(G.cx - 16, ly - 16); g.lineTo(G.cx + 16, ly - 16); g.lineTo(G.cx + 46, ly + 6); g.lineTo(G.cx - 46, ly + 6); g.closePath(); g.fill();
+    g.fillStyle = '#fff1c6'; g.beginPath(); g.ellipse(G.cx, ly + 6, 44, 5, 0, 0, 7); g.fill();
+  }
+  g.save(); g.globalCompositeOperation = 'lighter';
+  let pool = g.createRadialGradient(G.cx, G.cy - G.ry * .15, 0, G.cx, G.cy, G.rx * 1.25); pool.addColorStop(0, 'rgba(255,200,120,.22)'); pool.addColorStop(.6, 'rgba(255,170,90,.07)'); pool.addColorStop(1, 'rgba(255,170,90,0)');
+  g.fillStyle = pool; g.fillRect(0, 0, W, H); g.restore();
+  // Vignettatura
+  let vg = g.createRadialGradient(W / 2, G.cy, Math.min(W, H) * .3, W / 2, G.cy, Math.max(W, H) * .75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.55)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
   v.bg = cv;
 }
 function paintTable(v, g, G) {
-  let { cx, cy, rx, ry } = G, depth = ry * .2;
-  // Gamba e ombra
-  g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(cx, cy + depth + ry * .25, rx * 1.02, ry * .9, 0, 0, 7); g.fill();
-  // Bordo in legno dorato
-  g.fillStyle = '#5a2c12'; g.beginPath(); g.ellipse(cx, cy + depth, rx * 1.06, ry * 1.06, 0, 0, 7); g.fill();
-  g.fillRect(cx - rx * 1.06, cy, rx * 2.12, depth);
-  let rim = g.createLinearGradient(cx - rx, cy - ry, cx + rx, cy + ry); rim.addColorStop(0, '#ffe1a0'); rim.addColorStop(.5, '#d99a3e'); rim.addColorStop(1, '#8c5420');
-  g.fillStyle = rim; g.beginPath(); g.ellipse(cx, cy, rx * 1.06, ry * 1.06, 0, 0, 7); g.fill();
-  // Panno
-  let felt = g.createRadialGradient(cx, cy - ry * .2, 0, cx, cy, rx); felt.addColorStop(0, '#2f7f8c'); felt.addColorStop(.7, '#1b5466'); felt.addColorStop(1, '#123a4c');
-  g.fillStyle = felt; g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, 7); g.fill();
+  let { cx, cy, rx, ry } = G, depth = Math.max(8, ry * .16), R = 1.08;
+  // Ombra morbida sul tappeto
+  g.save(); g.filter = 'blur(14px)'; g.fillStyle = 'rgba(0,0,0,.55)'; g.beginPath(); g.ellipse(cx, cy + depth + ry * .18, rx * 1.05, ry * .95, 0, 0, 7); g.fill(); g.restore();
+  // Fianco del bordo
+  let side = g.createLinearGradient(cx - rx, 0, cx + rx, 0); side.addColorStop(0, '#2a160a'); side.addColorStop(.45, '#6b3d1d'); side.addColorStop(1, '#2a160a');
+  g.fillStyle = side; g.beginPath(); g.ellipse(cx, cy + depth, rx * R, ry * R, 0, 0, Math.PI); g.lineTo(cx - rx * R, cy); g.ellipse(cx, cy, rx * R, ry * R, 0, Math.PI, 0, true); g.closePath(); g.fill();
+  // Bordo superiore in legno venato
+  g.save(); g.beginPath(); g.ellipse(cx, cy, rx * R, ry * R, 0, 0, 7); g.ellipse(cx, cy, rx * .995, ry * .995, 0, 0, 7, true); g.clip('evenodd');
+  let wd = g.createLinearGradient(cx - rx, cy - ry, cx + rx, cy + ry); wd.addColorStop(0, '#9a5d2c'); wd.addColorStop(.5, '#7a4520'); wd.addColorStop(1, '#5a3016'); g.fillStyle = wd; g.fillRect(cx - rx * 1.2, cy - ry * 1.3, rx * 2.4, ry * 2.6);
+  let rr2 = rng(9); for (let k = 0; k < 26; k++) { let f = 1 + rr2() * (R - 1); g.strokeStyle = 'rgba(40,18,6,' + (.15 + rr2() * .25) + ')'; g.lineWidth = .6 + rr2(); g.beginPath(); g.ellipse(cx, cy, rx * f, ry * f, 0, rr2() * 6, rr2() * 6 + 2.5); g.stroke() }
+  grainOver(g, cx - rx * 1.2, cy - ry * 1.3, rx * 2.4, ry * 2.6, .12);
+  let spec = g.createLinearGradient(0, cy - ry, 0, cy); spec.addColorStop(0, 'rgba(255,230,190,.35)'); spec.addColorStop(1, 'rgba(255,230,190,0)'); g.fillStyle = spec; g.fillRect(cx - rx * 1.2, cy - ry * 1.3, rx * 2.4, ry * 1.3);
+  g.restore();
+  g.strokeStyle = 'rgba(255,225,180,.35)'; g.lineWidth = 1.2; g.beginPath(); g.ellipse(cx, cy, rx * R, ry * R, 0, Math.PI * 1.05, Math.PI * 1.95); g.stroke();
+  // Panno verde
+  let felt = g.createRadialGradient(cx, cy - ry * .15, 0, cx, cy, rx); felt.addColorStop(0, '#2b7a55'); felt.addColorStop(.75, '#1c5a3e'); felt.addColorStop(1, '#123d2a');
   g.save(); g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, 7); g.clip();
-  g.globalAlpha = .12; g.strokeStyle = '#ffe9b0'; g.lineWidth = 1.5;
-  starPath(g, cx, cy, ry * .85, ry * .4); g.stroke();
-  g.beginPath(); g.ellipse(cx, cy, rx * .82, ry * .82, 0, 0, 7); g.stroke();
-  g.globalAlpha = 1; g.restore();
+  g.fillStyle = felt; g.fillRect(cx - rx, cy - ry, rx * 2, ry * 2);
+  grainOver(g, cx - rx, cy - ry, rx * 2, ry * 2, .22, 'soft-light');
+  let inner = g.createRadialGradient(cx, cy, Math.min(rx, ry) * .7, cx, cy, rx * 1.02); inner.addColorStop(0, 'rgba(0,0,0,0)'); inner.addColorStop(1, 'rgba(0,0,0,.45)');
+  g.save(); g.translate(cx, cy); g.scale(1, ry / rx); g.translate(-cx, -cy); g.fillStyle = inner; g.fillRect(cx - rx, cy - rx, rx * 2, rx * 2); g.restore();
+  g.setLineDash([5, 4]); g.strokeStyle = 'rgba(230,205,140,.3)'; g.lineWidth = 1; g.beginPath(); g.ellipse(cx, cy, rx * .93, ry * .9, 0, 0, 7); g.stroke(); g.setLineDash([]);
+  g.globalAlpha = .08; g.fillStyle = '#000'; starPath(g, cx, cy, ry * .6, ry * .28); g.fill(); g.globalAlpha = 1;
+  g.restore();
 }
 function drawAvatar(v, g, id, x, y, s, alpha = 1) {
   let a = v.imgs[id], col = v.ctx.color(id);
@@ -584,9 +646,13 @@ function drawAvatar(v, g, id, x, y, s, alpha = 1) {
 }
 function drawChair(g, x, y, s, col, alpha) {
   g.save(); g.globalAlpha = alpha;
-  let cg = g.createLinearGradient(0, y - s * .7, 0, y + s * .5); cg.addColorStop(0, hexA(col, .95)); cg.addColorStop(1, hexA(col, .45));
-  g.fillStyle = cg; rr(g, x - s * .62, y - s * .72, s * 1.24, s * 1.18, s * .5); g.fill();
-  g.strokeStyle = 'rgba(255,240,200,.55)'; g.lineWidth = 2; g.stroke();
+  let wd = g.createLinearGradient(x - s * .6, 0, x + s * .6, 0); wd.addColorStop(0, '#3c2212'); wd.addColorStop(.5, '#8a5428'); wd.addColorStop(1, '#3c2212');
+  g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(x, y + s * .62, s * .62, s * .16, 0, 0, 7); g.fill();
+  g.fillStyle = wd;
+  rr(g, x - s * .58, y - s * .62, s * .13, s * 1.2, s * .05); g.fill(); rr(g, x + s * .45, y - s * .62, s * .13, s * 1.2, s * .05); g.fill();
+  rr(g, x - s * .64, y - s * .78, s * 1.28, s * .24, s * .1); g.fill();
+  g.fillStyle = hexA(col, .9); rr(g, x - s * .5, y + s * .25, s, s * .2, s * .07); g.fill();
+  g.strokeStyle = 'rgba(255,220,170,.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x - s * .6, y - s * .76); g.lineTo(x + s * .6, y - s * .76); g.stroke();
   g.restore();
 }
 function seatXY(v, G, key) {
@@ -631,7 +697,6 @@ function frame(v) {
       g.fillStyle = '#2a1760'; g.font = '900 ' + p.s * .22 + 'px system-ui'; g.fillText(cnt, bx, by + 1);
     }
   };
-  paintTable(v, g, G);
   // Ventagli di carte coperte davanti agli avversari
   for (let p of seats) {
     if (p.id === me) continue;
@@ -644,8 +709,8 @@ function frame(v) {
   // Freccia del giro (orbita)
   if (!intro || t > FLIP0) {
     let col = SC_COLORS[d.color]?.hex || '#fff';
-    g.save(); g.strokeStyle = hexA(col, .55); g.lineWidth = 3; g.setLineDash([6, 10]); g.lineDashOffset = -d.dir * now / 30; g.beginPath(); g.ellipse(G.cx, G.cy, G.rx * .72, G.ry * .72, 0, 0, 7); g.stroke(); g.setLineDash([]);
-    for (let k = 0; k < 3; k++) { let a = d.dir * now / 900 + k * Math.PI * 2 / 3, x = G.cx + Math.cos(a) * G.rx * .72, y = G.cy + Math.sin(a) * G.ry * .72; g.fillStyle = col; g.shadowColor = col; g.shadowBlur = 12; starPath(g, x, y, 7, 3); g.fill() }
+    g.save(); g.strokeStyle = hexA(col, .28); g.lineWidth = 2; g.setLineDash([3, 12]); g.lineDashOffset = -d.dir * now / 30; g.beginPath(); g.ellipse(G.cx, G.cy, G.rx * .72, G.ry * .72, 0, 0, 7); g.stroke(); g.setLineDash([]);
+    for (let k = 0; k < 3; k++) { let a = d.dir * now / 900 + k * Math.PI * 2 / 3, x = G.cx + Math.cos(a) * G.rx * .72, y = G.cy + Math.sin(a) * G.ry * .72; g.fillStyle = hexA(col, .75); g.shadowColor = col; g.shadowBlur = 8; starPath(g, x, y, 5, 2.2); g.fill() }
     g.restore();
   }
   // Mazzo
@@ -658,7 +723,7 @@ function frame(v) {
   // Pila degli scarti
   let col = SC_COLORS[d.color]?.hex || '#fff';
   if (!intro || t >= FLIP0 + FLIP_MS) {
-    g.save(); let gl = g.createRadialGradient(G.pileX, G.cy, 0, G.pileX, G.cy, G.cw * 1.3); gl.addColorStop(0, hexA(col, .6)); gl.addColorStop(1, hexA(col, 0)); g.fillStyle = gl; g.fillRect(G.pileX - G.cw * 1.4, G.cy - G.ch, G.cw * 2.8, G.ch * 2); g.restore();
+    g.save(); let gl = g.createRadialGradient(G.pileX, G.cy, 0, G.pileX, G.cy, G.cw * 1.3); gl.addColorStop(0, hexA(col, .35)); gl.addColorStop(1, hexA(col, 0)); g.fillStyle = gl; g.fillRect(G.pileX - G.cw * 1.4, G.cy - G.ch, G.cw * 2.8, G.ch * 2); g.restore();
     for (let p of v.pile) if (now >= p.at) blitCard(g, p.id, G.pileX + p.dx, G.cy + p.dy, G.cw, G.ch, p.rot, v.dpr);
   } else if (intro && t >= FLIP0) {
     let f = (t - FLIP0) / FLIP_MS, sc = Math.cos(f * Math.PI), id = sc > 0 ? -1 : d.pile[0];
@@ -691,9 +756,9 @@ function frame(v) {
   // Titolo durante l'arrivo
   if (intro && t < SIT_MS + 300) {
     let a = clamp(t / 400, 0, 1) * clamp((SIT_MS + 300 - t) / 400, 0, 1), s = clamp(v.w * .09, 34, 92);
-    g.save(); g.globalAlpha = a; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '1000 ' + s + 'px system-ui,sans-serif';
-    let tg = g.createLinearGradient(0, G.cy - s / 2, 0, G.cy + s / 2); tg.addColorStop(0, '#fff6d8'); tg.addColorStop(1, '#ffb84a');
-    g.lineWidth = s * .12; g.strokeStyle = '#2a1060'; g.strokeText('STAR CARD', G.cx, G.cy); g.fillStyle = tg; g.fillText('STAR CARD', G.cx, G.cy); g.restore();
+    g.save(); g.globalAlpha = a; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 ' + s + 'px Georgia,"Times New Roman",serif';
+    let tg = g.createLinearGradient(0, G.cy - s / 2, 0, G.cy + s / 2); tg.addColorStop(0, '#fff3cf'); tg.addColorStop(1, '#c9953a');
+    g.lineWidth = s * .06; g.strokeStyle = '#2a1608'; g.strokeText('STAR CARD', G.cx, G.cy); g.fillStyle = tg; g.fillText('STAR CARD', G.cx, G.cy); g.restore();
   }
   // Banner
   let bn = v.stage.querySelector('.sc-banner'); if (v.bannerUntil && now > v.bannerUntil) { bn.classList.remove('show'); v.bannerUntil = 0 }

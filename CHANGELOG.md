@@ -8,6 +8,7 @@
 - **Pesca**: se non puoi o non vuoi giocare peschi una carta; se va bene puoi giocarla subito, altrimenti passi.
 - **STAR!**: con 2 carte in mano premi STAR! prima di giocare la penultima, altrimenti peschi 2 carte di penalità.
 - **Fino all'ultimo**: chi finisce le carte prende la posizione e la partita continua finché resta un solo giocatore con le carte, che arriva ultimo.
+- **Grafica realistica**: salotto con pavimento in legno, tappeto e lampada, tavolo in legno venato con panno verde, carte in cartoncino con bordo bianco e riflessi.
 - 2–8 giocatori, CPU e online, PC e telefono (in verticale e in orizzontale). Categoria Mente e strategia, musica propria, anteprima nella scheda.
 
 ## 14 dicembre 2026 — Nuovo minigioco: L'Ultimo nell'Ombra 🔦🌙
