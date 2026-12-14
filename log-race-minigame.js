@@ -2,7 +2,7 @@
 // Tutti i concorrenti corrono nello stesso percorso. Ogni dispositivo riceve i comandi di tutti
 // (tick + maschera di input) e simula la stessa identica gara in modo deterministico: posizioni,
 // ostacoli, cadute, spintoni e CPU sono uguali per tutti.
-import { bindPad } from './touch-pad.js?v=1';
+import { bindPad } from './touch-pad.js?v=2';
 export const LOG_RACE_MS = 180000;
 export const LOGS_DT = 50;
 const DT = LOGS_DT, TICKS = LOG_RACE_MS / DT, SUB = 2, SDT = DT / 1000 / SUB;

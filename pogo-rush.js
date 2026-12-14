@@ -2,7 +2,7 @@
 // Ogni dispositivo riceve i comandi di tutti (tick + maschera) e simula la stessa identica gara:
 // salti, colpi, oggetti e CPU sono uguali per tutti. Il circuito viene estratto a caso.
 // Comandi semplici: il pogo avanza da solo, si sterza e si tiene premuto SALTA per caricare la molla.
-import { bindPad } from './touch-pad.js?v=1';
+import { bindPad } from './touch-pad.js?v=2';
 export const POGO_MS = 150000;
 export const POGO_DT = 50;
 export const POGO_GRACE = 4000;

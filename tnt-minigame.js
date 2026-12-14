@@ -4,6 +4,7 @@
 // La simulazione gira a passo fisso (50 ms) ed è identica su ogni dispositivo: ciascuno simula la stessa partita
 // dai comandi di tutti (solo + - * / sqrt floor, niente Math.random). I comandi viaggiano come quelli di Ruba Corona
 // (campi crownKey / crownInputs, azione crownInput), così l'online e le regole Firebase restano invariati.
+import { bindPad as sharedPad } from './touch-pad.js?v=2';
 export const TNT_MS = 170000;
 export const TNT_DT = 50;
 const DT = TNT_DT, TICKS = TNT_MS / DT, H = DT / 1000;
@@ -575,17 +576,7 @@ export function tntView(r, ctx) {
 // Comandi
 // ---------------------------------------------------------------------------------------------
 function bindPadXY(v, on) {
-  let pad = v.stage.querySelector('#tt-pad'), stick = v.stage.querySelector('#tt-stick'), pid = null;
-  const move = e => {
-    if (pid !== e.pointerId) return; e.preventDefault();
-    let b = pad.getBoundingClientRect(), dx = e.clientX - (b.left + b.width / 2), dy = e.clientY - (b.top + b.height / 2), max = b.width * .42, l = Math.hypot(dx, dy);
-    if (l > max) { dx = dx / l * max; dy = dy / l * max; l = max }
-    stick.style.left = 50 + dx / b.width * 80 + '%'; stick.style.top = 50 + dy / b.height * 80 + '%';
-    let k = l < max * .14 ? 0 : 1 / max; v.padX = dx * k; v.padY = dy * k;
-  };
-  const up = e => { if (pid !== e.pointerId) return; pid = null; v.padX = v.padY = 0; stick.style.left = stick.style.top = '50%' };
-  on(pad, 'pointerdown', e => { e.preventDefault(); unlockAudio(v); pid = e.pointerId; pad.setPointerCapture?.(e.pointerId); move(e) }, { passive: false });
-  on(pad, 'pointermove', move, { passive: false }); on(pad, 'pointerup', up); on(pad, 'pointercancel', up); on(pad, 'lostpointercapture', up);
+  sharedPad({ pad: v.stage.querySelector('#tt-pad'), stick: v.stage.querySelector('#tt-stick'), on, tuning: { travel: .42, look: .336, dead: .14, curve: 1 }, set: (x, y) => { v.padX = x; v.padY = y }, onDown: () => unlockAudio(v) });
 }
 function pressDash(v) {
   if (!racing(v)) return;
