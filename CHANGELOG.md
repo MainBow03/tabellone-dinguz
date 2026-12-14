@@ -1,5 +1,12 @@
 # Registro aggiornamenti — Star Party
 
+## 14 dicembre 2026 — L'Ultimo nell'Ombra: ora sei dentro il labirinto 🔦
+
+- **Visuale nuova**: la telecamera sta bassa dietro di te, dentro un labirinto di cubi giganti colorati. Vedi solo i dintorni, il resto sparisce nel buio.
+- **Gufi nascosti**: i Guardiani non si vedono finché non sono vicini o in vista lungo il corridoio; prima si intravede solo la luce della torcia che si avvicina.
+- **Mini-mappa** in basso a destra: muri, te e gli altri Fuggitivi, ma non i Guardiani.
+- Se vieni catturato, segui un altro giocatore ancora in gioco.
+
 ## 14 dicembre 2026 — Nuovo minigioco: L'Ultimo nell'Ombra 🔦🌙
 
 - **Labirinto della Luna** in 3D visto dall'alto: corridoi stretti, angoli ciechi, nicchie, vicoli e percorsi alternativi, al buio sotto la luna (misterioso ma allegro, con lucciole e funghi luminosi).
