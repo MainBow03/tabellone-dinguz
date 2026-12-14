@@ -1,5 +1,5 @@
 // Star Party — Star City XL: palazzi, parchi, monumenti e dettagli della città 3D.
-import {worldVaryings,NOISE} from './city-xl-3d.js';
+import {worldVaryings,NOISE} from './city-xl-3d.js?v=3';
 
 const sstep=(a,b,x)=>{let t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
 
