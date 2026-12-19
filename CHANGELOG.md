@@ -1,5 +1,14 @@
 # Registro aggiornamenti — Star Party
 
+## 19 dicembre 2026 — Nuovo minigioco: Fuga dalla Magione 🏚️
+
+- Villa infestata in 3D vista di fronte, come una casa delle bambole aperta: 4 piani con un lungo balcone e 6 porte ciascuno, poi l'atrio con il portone d'uscita. Pavimenti in legno, tappeti rossi, quadri con gli occhi che ti seguono, lampadari, finestre con temporale e lampi, ragnatele, statue, fantasmi e pipistrelli.
+- Su ogni piano 5 porte ti teletrasportano a un'altra porta dello stesso piano e 1 sola scende al piano sotto. Le porte giuste cambiano a ogni partita e sono le stesse per tutti. Il personaggio entra, la porta si apre con un vortice e riappare altrove; sulle porte già provate compare una X di gesso.
+- Vince chi passa per primo dal portone; gli altri hanno ancora 30 secondi (o fino allo scadere dei 2 minuti) e la classifica segue l'ordine di uscita, poi il piano raggiunto.
+- Intro con panoramica della villa e il Maggiordomo Brividino che presenta il gioco. Durante la partita: piano di ogni giocatore, timer, mappa della villa, suoni diversi per porta giusta e sbagliata.
+- Comandi: PC WASD + E vicino alla porta; telefono joystick in basso a sinistra e tasto INTERAGISCI in basso a destra (niente frecce, anche se scelte nelle Impostazioni). Telecamera che segue il giocatore sui telefoni.
+- Online: tutti i dispositivi simulano la stessa partita, chi si disconnette viene sostituito dalla CPU. Nessuna regola Firebase da ripubblicare.
+
 ## 14 dicembre 2026 — Isola dei Dadi: eventi nuovi e mappa ribilanciata 🧰🐒
 
 - **Forziere del pirata** (16, 63, 104): scegli tu. Lo apri (d6: 1-2 trappola −5, 3-4 +4, 5-6 +9) o tiri dritto con +2 sicuri.

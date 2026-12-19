@@ -49,6 +49,7 @@ export function manorMaskFor(x, z, act) {
 
 // Porte della partita: per ogni piano la porta giusta e, per le 5 sbagliate, la porta davanti a cui si
 // riappare (sempre un'altra porta dello stesso piano). Generate una volta dall'host e salvate nella stanza.
+// `to` è piatto (piano*6 + porta, -1 = porta giusta) perché Firestore non accetta array dentro array.
 export function manorDoorsFor(seedStr) {
   let seed = hash(String(seedStr)), ok = [], to = [];
   for (let f = 0; f < FLOORS; f++) {
@@ -62,15 +63,15 @@ export function manorDoorsFor(seedStr) {
       let j = (d + 1 + Math.floor(roll(seed, f, 10 + d) * (NDOORS - 1))) % NDOORS; // sempre != d
       row.push(j);
     }
-    to.push(row);
+    to.push(...row);
   }
   return { ok, to };
 }
 export function manorValidDoors(D) {
-  if (!D || !Array.isArray(D.ok) || !Array.isArray(D.to) || D.ok.length !== FLOORS || D.to.length !== FLOORS) return false;
+  if (!D || !Array.isArray(D.ok) || !Array.isArray(D.to) || D.ok.length !== FLOORS || D.to.length !== FLOORS * NDOORS) return false;
   for (let f = 0; f < FLOORS; f++) {
-    let k = D.ok[f], row = D.to[f];
-    if (!Number.isInteger(k) || k < 0 || k >= NDOORS || !Array.isArray(row) || row.length !== NDOORS) return false;
+    let k = D.ok[f], row = D.to.slice(f * NDOORS, f * NDOORS + NDOORS);
+    if (!Number.isInteger(k) || k < 0 || k >= NDOORS) return false;
     for (let d = 0; d < NDOORS; d++) { let j = row[d]; if (d === k ? j !== -1 : !(Number.isInteger(j) && j >= 0 && j < NDOORS && j !== d)) return false }
   }
   return true;
@@ -84,7 +85,7 @@ export const startX = (i, n) => n <= 1 ? 0 : -2.6 + 5.2 * i / (n - 1);
 function initial(r) {
   let list = ids(r), seed = hash(r.mini.crownKey || 'x'), n = list.length;
   let D = manorValidDoors(r.mini.manorDoors) ? r.mini.manorDoors : manorDoorsFor(r.mini.crownKey || 'x');
-  let s = { tick: 0, seed, end: 0, first: 0, fins: 0, ev: [], ok: D.ok.slice(), to: D.to.map(a => a.slice()) };
+  let s = { tick: 0, seed, end: 0, first: 0, fins: 0, ev: [], ok: D.ok.slice(), to: [0, 1, 2, 3].map(f => D.to.slice(f * NDOORS, f * NDOORS + NDOORS)) };
   s.players = list.map((id, i) => ({
     id, i, x: startX(i, n), z: 1.9, vx: 0, vz: 0, fx: 0, fz: 1, f: 0, fAt: 0, st: 0, t: 0, door: -1, od: -1, tx: 0, tz: 0, nf: 0,
     tried: [0, 0, 0, 0], doors: 0, wrong: 0, fin: 0, place: 0, mask: 0, last: 0, pm: 0,
