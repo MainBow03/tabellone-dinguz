@@ -2,7 +2,8 @@
 // Labirinto notturno visto dall'alto. Tutti i concorrenti sono Fuggitivi; i Guardiani sono NPC con la torcia che
 // pattugliano il labirinto, controllano gli angoli e inseguono chi entra nel fascio di luce. Se un Guardiano
 // raggiunge un Fuggitivo lo cattura e lo elimina. La partita dura 90 secondi: un Guardiano a 0:00, poi uno nuovo
-// a 0:20, 0:40, 1:00 e 1:20 (quelli già arrivati restano). Vince chi resta nascosto fino allo scadere.
+// a 0:10, 0:20, 0:30 e 0:40 (quelli già arrivati restano). Chi avvista un Fuggitivo chiama via radio i colleghi
+// vicini; da 0:50 c'è la Caccia finale (Guardiani più veloci). Vince chi resta nascosto fino allo scadere.
 // I Guardiani non conoscono la posizione dei Fuggitivi: li vedono solo nel fascio della torcia (o a contatto) e
 // perdono le tracce di chi sparisce dalla loro vista.
 // La simulazione gira a passo fisso (50 ms) ed è identica su ogni dispositivo (solo + - * / sqrt floor, niente
@@ -54,13 +55,15 @@ export const HATCH = [12, 9];
 export const SPAWNS = [[1, 1], [23, 17], [23, 1], [1, 17], [1, 9], [23, 9], [9, 1], [15, 17]];
 
 // Guardiani (personaggi originali: gufi-lanterna in divisa).
-const AT = [0, 400, 800, 1200, 1600];
+// Arrivano tutti nei primi 40 secondi; da 0:50 scatta la Caccia finale (più veloci, chiamate via radio più lontane).
+const AT = [0, 200, 400, 600, 800];
+export const FURY = 1000;
 export const GUARDS = [
-  { key: 'lumo', name: 'Gufo Lumo', at: AT[0], ink: '#ffd23f', body: '#5b6ad0', cap: '#ffd23f', beam: [1, .9, .45], chase: 3.1 },
-  { key: 'brilla', name: 'Gufa Brilla', at: AT[1], ink: '#ff8a3a', body: '#d0577a', cap: '#ff8a3a', beam: [1, .72, .4], chase: 3.2 },
-  { key: 'faro', name: 'Gufo Faro', at: AT[2], ink: '#4fe0a0', body: '#3a9a7a', cap: '#4fe0a0', beam: [.62, 1, .7], chase: 3.3 },
-  { key: 'stella', name: 'Gufa Stellina', at: AT[3], ink: '#62c8ff', body: '#4a7ad8', cap: '#62c8ff', beam: [.55, .85, 1], chase: 3.4 },
-  { key: 'lampo', name: 'Gufo Lampo', at: AT[4], ink: '#d58aff', body: '#8a4ad0', cap: '#d58aff', beam: [.88, .62, 1], chase: 3.5 }
+  { key: 'lumo', name: 'Gufo Lumo', at: AT[0], ink: '#ffd23f', body: '#5b6ad0', cap: '#ffd23f', beam: [1, .9, .45], chase: 3.25 },
+  { key: 'brilla', name: 'Gufa Brilla', at: AT[1], ink: '#ff8a3a', body: '#d0577a', cap: '#ff8a3a', beam: [1, .72, .4], chase: 3.35 },
+  { key: 'faro', name: 'Gufo Faro', at: AT[2], ink: '#4fe0a0', body: '#3a9a7a', cap: '#4fe0a0', beam: [.62, 1, .7], chase: 3.45 },
+  { key: 'stella', name: 'Gufa Stellina', at: AT[3], ink: '#62c8ff', body: '#4a7ad8', cap: '#62c8ff', beam: [.55, .85, 1], chase: 3.55 },
+  { key: 'lampo', name: 'Gufo Lampo', at: AT[4], ink: '#d58aff', body: '#8a4ad0', cap: '#d58aff', beam: [.88, .62, 1], chase: 3.65 }
 ];
 
 // ---------------------------------------------------------------------------------------------
@@ -75,7 +78,7 @@ const roll = (seed, a, b = 0) => unit(seed ^ Math.imul(a + 1, 0x9e3779b1) ^ Math
 const DIRS = [[1, 0], [.9238795325, .3826834324], [.7071067812, .7071067812], [.3826834324, .9238795325], [0, 1], [-.3826834324, .9238795325], [-.7071067812, .7071067812], [-.9238795325, .3826834324], [-1, 0], [-.9238795325, -.3826834324], [-.7071067812, -.7071067812], [-.3826834324, -.9238795325], [0, -1], [.3826834324, -.9238795325], [.7071067812, -.7071067812], [.9238795325, -.3826834324]];
 const SW_C = .9945218954, SW_S = .1045284633;   // rotazione di 6° per la torcia che spazza
 const PR = .29, SPEED = 3.3, SLOW = .5;
-const PATROL = 2.6, R_SEE = 5.8, COS_SEE = .8660254038, R_CHASE = 6.4, COS_CHASE = .5, R_TOUCH = .95, R_CATCH = .58;
+const PATROL = 2.8, HUNT = 3.3, FURY_PATROL = 3.25, FURY_CHASE = .45, RADIO = 12, FURY_RADIO = 20, R_SEE = 5.8, COS_SEE = .8660254038, R_CHASE = 6.4, COS_CHASE = .5, R_TOUCH = .95, R_CATCH = .58;
 const LOOK_T = 26, SEARCH_T = 40, CATCH_T = 30, ENTER_T = 34;
 
 // Comando: bit 0-3 direzione (16), bit 4 = in movimento, bit 5 = piano (pad poco inclinato).
@@ -180,8 +183,19 @@ function pickGoal(s, G, t, near) {
   G.goal = best; G.path = best >= 0 ? pathTo(from, best) || [] : []; G.st = 'patrol'; G.t = t;
 }
 function startChase(s, G, p, t) {
-  if (G.st !== 'chase') { s.spots.push({ t, g: G.k, id: p.id }); p.spotted++ }
+  if (G.st !== 'chase') { s.spots.push({ t, g: G.k, id: p.id }); p.spotted++; radio(s, G, p, t) }
   G.st = 'chase'; G.tg = p.id; G.lx = p.x; G.lz = p.z; G.lt = t; G.plan = 0; G.goal = -1;
+}
+
+// Chiamata via radio: chi avvista un Fuggitivo avvisa i Guardiani liberi abbastanza vicini (nel percorso),
+// che corrono sul punto e poi perlustrano la zona.
+function radio(s, G, p, t) {
+  let pc = cellOf(p.x, p.z), d = bfs(pc), R = t >= FURY ? FURY_RADIO : RADIO;
+  for (let o of s.guards) {
+    if (o === G || o.st === 'off' || o.st === 'enter' || o.st === 'catch' || o.st === 'chase') continue;
+    let oc = cellOf(o.x, o.z); if (d[oc] < 0 || d[oc] > R) continue;
+    o.st = 'hunt'; o.t = t; o.lx = p.x; o.lz = p.z; o.goal = pc; o.path = pathTo(oc, pc) || [];
+  }
 }
 
 function guardStep(s, G, t) {
@@ -198,7 +212,7 @@ function guardStep(s, G, t) {
     if (!p) { pickGoal(s, G, t); return }
     let vis = sees(G, p, true);
     if (vis) { G.lx = p.x; G.lz = p.z; G.lt = t }
-    let sp = D.chase * H;
+    let sp = (D.chase + (t >= FURY ? FURY_CHASE : 0)) * H;
     if (vis && los(G.x, G.z, p.x, p.z) && absN(p.x - G.x) + absN(p.z - G.z) < 1.6) { stepTo(G, p.x, p.z, sp); G.moving = 2; return }
     let tc = cellOf(G.lx, G.lz), gc = cellOf(G.x, G.z);
     if (t >= G.plan || !G.path.length) { G.path = pathTo(gc, tc) || []; G.plan = t + 4 }
@@ -212,16 +226,18 @@ function guardStep(s, G, t) {
   for (let p of live) if (sees(G, p, false)) { let d = (p.x - G.x) * (p.x - G.x) + (p.z - G.z) * (p.z - G.z); if (d < bd) { bd = d; seen = p } }
   if (seen) { startChase(s, G, seen, t); return }
   if (G.st === 'look' || G.st === 'search') {
-    let T = G.st === 'look' ? LOOK_T : SEARCH_T, k = t - G.t, q = T / 4;
+    let T = (G.st === 'look' ? LOOK_T : SEARCH_T) * (t >= FURY ? .7 : 1), k = t - G.t, q = T / 4;
     rotate(G, k < q || k >= 3 * q ? 1 : -1);
     if (k >= T) { if (G.st === 'search') pickGoal(s, G, t, [G.lx, G.lz]); else pickGoal(s, G, t) }
     return;
   }
-  // patrol
-  if (!G.path.length) { G.st = 'look'; G.t = t; return }
-  G.moving = 1;
-  if (stepTo(G, cx(G.path[0]), cz(G.path[0]), PATROL * H)) {
+  // patrol / hunt (chiamata via radio)
+  let hunt = G.st === 'hunt';
+  if (!G.path.length) { if (hunt) { G.st = 'search'; G.t = t; G.sw = 0 } else { G.st = 'look'; G.t = t } return }
+  G.moving = hunt ? 2 : 1;
+  if (stepTo(G, cx(G.path[0]), cz(G.path[0]), (hunt ? HUNT : t >= FURY ? FURY_PATROL : PATROL) * H)) {
     G.path.shift();
+    if (hunt) return;
     // a un incrocio o a una curva dà un'occhiata veloce
     if (G.path.length && EXITS[cellOf(G.x, G.z)] >= 3 && roll(s.seed, t, G.k + 51) < .3) { G.st = 'look'; G.t = t + LOOK_T / 2 }
   }
@@ -383,7 +399,7 @@ export function shadowComplete(r, now) {
   let s = shadowSim(r, Math.min(now, m.deadline));
   return !!s.end && now >= m.startsAt + s.end * DT + END_SHOW;
 }
-export const __shadowTest = { initial, step, cpuCmd, rowsOf, los, bfs, pathTo, sees, lights, TICKS, DT, AT, INTEREST, CELLS, open, playerMove };
+export const __shadowTest = { FURY, initial, step, cpuCmd, rowsOf, los, bfs, pathTo, sees, lights, TICKS, DT, AT, INTEREST, CELLS, open, playerMove };
 
 // =============================================================================================
 // Vista 3D: labirinto notturno dall'alto, fasci delle torce calcolati sui muri (illuminano solo dove
@@ -891,7 +907,7 @@ function frame(v, dt) {
     updateBeam(v, gv, k, lightOn && fade > .01, k2 * fade * (G.st === 'chase' ? 1.25 : 1));
     gv.light.position.set(WX(gv.x + gv.fx * .3), 1.2, WZ(gv.z + gv.fz * .3)); gv.light.target.position.set(WX(gv.x + gv.fx * 3), 0, WZ(gv.z + gv.fz * 3)); gv.light.intensity = lightOn ? 90 * k2 * fade : 0;
     // "!" quando insegue, "?" quando cerca chi ha perso (solo se il gufo si vede)
-    let mk = gv.vis > .5 ? G.st === 'chase' ? '!' : G.st === 'search' ? '?' : '' : '';
+    let mk = gv.vis > .5 ? G.st === 'chase' ? '!' : G.st === 'search' || G.st === 'hunt' ? '?' : '' : '';
     if (gv.mark.textContent !== mk) { gv.mark.textContent = mk; gv.mark.classList.toggle('on', !!mk); if (mk) { gv.mark.classList.remove('on'); void gv.mark.offsetWidth; gv.mark.classList.add('on') } }
     if (mk) { v.tmp.set(WX(gv.x), 3.4, WZ(gv.z)).project(v.camera); gv.mark.style.transform = `translate(${(v.tmp.x * .5 + .5) * w - 10}px,${(-v.tmp.y * .5 + .5) * h - 34}px)` }
     if (me && !me.out && !entering && gv.vis > .5) { let d = Math.hypot(G.x - me.x, G.z - me.z); if (d < nearest) { nearest = d; nearInk = GUARDS[k].ink } }
@@ -995,6 +1011,9 @@ function events(v, s, me, now) {
     }
   }
   v.arrSeen = s.arrivals.length;
+  // Caccia finale
+  if (s.tick >= FURY && !v.furySeen) { v.furySeen = 1; if (s.tick - FURY < 40) { sfx(v, 'arrive'); banner(v, '🚨 Caccia finale!', 'I Guardiani accelerano e si chiamano via radio da lontano · mancano ' + fmtT((TICKS - FURY) * DT), 2600, 'guard', guardPortrait(4), GUARDS[4].ink); flash(v, .25) } }
+  if (s.tick < FURY) v.furySeen = 0;
   // avvistamenti
   for (let q of s.spots.slice(v.spotSeen)) if (s.tick - q.t < 12) { if (q.id === ctx.uid) { sfx(v, 'spot', 1); banner(v, '❗ ' + GUARDS[q.g].name + ' ti ha visto!', 'Scappa e sparisci dalla sua vista!', 1500, 'bad', guardPortrait(q.g), GUARDS[q.g].ink) } else sfx(v, 'spot', .35) }
   v.spotSeen = s.spots.length;
