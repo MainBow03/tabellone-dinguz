@@ -390,7 +390,7 @@ export const __shadowTest = { initial, step, cpuCmd, rowsOf, los, bfs, pathTo, s
 // arrivano davvero), Guardiani gufi-lanterna, ritratti dei personaggi sopra ai Fuggitivi.
 // =============================================================================================
 const MOBILE = typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches;
-const S = 2, WH = 1.45;                                   // unità di mondo per cella, altezza dei muri
+const S = 2, WH = 1.7;                                   // unità di mondo per cella, altezza dei muri
 const WX = c => (c - COLS / 2) * S, WZ = r => (r - ROWS / 2) * S;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -408,7 +408,7 @@ const css = `
 .uo-clock{text-align:right;background:linear-gradient(180deg,#2a1c5ae6,#100a2ae6);border:1px solid #9a8aff88;border-radius:16px;padding:6px 14px}
 .uo-clock small{display:block;font-size:.6rem;letter-spacing:.18em;opacity:.75}.uo-clock b{font:900 1.45rem ui-monospace,Menlo,monospace;color:#ffe46a}
 .uo-stage{position:relative;height:clamp(430px,calc(100svh - 140px),900px);border-radius:24px;overflow:hidden;background:#120c2c;border:3px solid #ffe46a;box-shadow:0 0 0 5px #2a1458,0 18px 60px #0009;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;isolation:isolate}
-.uo-stage>canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
+.uo-stage>canvas:not(.uo-mini){position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
 .uo-layer{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden}
 .uo-tag{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;will-change:transform;transition:opacity .25s,filter .25s}
 .uo-pic{position:relative;width:40px;height:40px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:radial-gradient(circle at 40% 30%,#fff,var(--ink,#fff) 80%);border:3px solid var(--ink,#fff);box-shadow:0 3px 10px #0008;font-size:1.2rem}
@@ -471,9 +471,10 @@ const css = `
 .uo-stick{position:absolute;left:50%;top:50%;width:60px;height:60px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--ink,#ffe46a) 55%,#22104a);box-shadow:0 4px 12px #0008;pointer-events:none}
 .uo-help{position:absolute;z-index:4;left:50%;bottom:10px;transform:translateX(-50%);margin:0;padding:4px 12px;border-radius:10px;background:#0e0826b0;font-size:.72rem;white-space:nowrap;pointer-events:none}
 .uo-spect .uo-pad,.uo-spect .uo-help{display:none}
-.uo-spectbar{position:absolute;z-index:6;left:50%;bottom:12px;transform:translateX(-50%);display:none;align-items:center;gap:8px;padding:6px 8px 6px 14px;border-radius:999px;background:#0e0826d8;border:2px solid #ffffff50;font-weight:900;font-size:.8rem;white-space:nowrap}
+.uo-spectbar{position:absolute;z-index:6;left:12px;bottom:12px;display:none;align-items:center;gap:8px;padding:6px 8px 6px 14px;border-radius:999px;background:#0e0826d8;border:2px solid #ffffff50;font-weight:900;font-size:.8rem;white-space:nowrap}
 .uo-spect .uo-spectbar{display:flex}
 .uo-spectbar button{border:0;border-radius:999px;padding:5px 12px;font-weight:1000;background:#ffe46a;color:#22104a;cursor:pointer}
+.uo-mini{position:absolute;z-index:5;right:10px;bottom:10px;width:clamp(120px,17vw,210px);aspect-ratio:25/19;border-radius:10px;border:2px solid #ffe46a;box-shadow:0 4px 16px #000a;background:#1a1238;opacity:.92;pointer-events:none;image-rendering:pixelated}
 .uo-fallback{position:absolute;inset:0;z-index:9;display:none;place-items:center;text-align:center;background:#120c2c}
 .uo-wrap .sp-conclude{border-radius:22px}
 @media(pointer:fine){.uo-pad{opacity:.45}}
@@ -552,12 +553,12 @@ export function shadowView(r, ctx) {
 <div class="uo-count" id="uo-count"></div><div class="uo-banner" id="uo-banner"></div>
 <div class="uo-pad" id="uo-pad" role="application" aria-label="Movimento"><div class="uo-stick" id="uo-stick"></div></div>
 <p class="uo-help">WASD o frecce per muoverti · resta fuori dai fasci di luce!</p>
-<div class="uo-spectbar"><span id="uo-spect-l">👀 Stai guardando</span><button type="button" id="uo-spect-b">Cambia ▶</button></div>
+<canvas class="uo-mini" id="uo-mini" aria-label="Mini-mappa"></canvas><div class="uo-spectbar"><span id="uo-spect-l">👀 Stai guardando</span><button type="button" id="uo-spect-b">Cambia ▶</button></div>
 <div class="uo-fallback" id="uo-fallback"><div><h2>Grafica 3D non disponibile</h2><p>Il dispositivo non supporta WebGL.</p></div></div>
 </div></section>`;
   let stage = ctx.app.querySelector('#uo-stage');
   let v = view = { key: m.crownKey, r, ctx, stage, listeners: [], pending: [], sending: false, lastSend: 0, lastTick: 0, lastMask: 0, keys: new Set(), padX: 0, padY: 0, raf: 0, lastFrame: 0, time: 0, hudAt: 0, count: -1, outSeen: 0, spotSeen: 0, arrSeen: 0, endShown: false, recapShown: false, bot: /uobot/.test(location.hash), tags: new Map(), pawns: new Map(), gviews: [], watch: '', shake: 0, heartAt: 0, imgs: {} };
-  if (v.bot) window.__uoView = v;
+  if (v.bot || /uodbg/.test(location.hash)) window.__uoView = v;
   let last = (m.crownInputs?.[ctx.uid] || []).at(-1); if (last) { v.lastTick = last.tick; v.lastMask = last.mask }
   list.forEach(id => { let ch = ctx.roster?.[r.players[id]?.char]; v.imgs[id] = { src: ch?.img || '', alt: ch?.marbleImg || '', icon: ch?.icon || '★' } });
   stage.querySelector('#uo-pad').style.setProperty('--ink', inkOf(v, ctx.uid));
@@ -658,20 +659,20 @@ function canvasTex(T, w, h, draw) {
   let t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 const rndV = (() => { let s = 4242; return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296 })();
-const CAPS = ['#4fbfa8', '#c86aa6', '#c9a64a', '#5a8ed0', '#8a6ad0'];
+const CAPS = ['#e0405a', '#3a7ae8', '#38b86a', '#f0a830', '#9a5ae0', '#e0405a', '#3a7ae8', '#38b86a'];
 function build(v, T) {
   let renderer;
   try { renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }) } catch (e) { v.stage.querySelector('#uo-fallback').style.display = 'grid'; return }
   v.T = T; v.renderer = renderer;
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, MOBILE ? 1.5 : 1.75)); renderer.outputColorSpace = T.SRGBColorSpace;
   v.stage.prepend(renderer.domElement);
-  let scene = v.scene = new T.Scene(); scene.background = new T.Color('#191040');
+  let scene = v.scene = new T.Scene(); scene.background = new T.Color('#0c0820'); scene.fog = new T.Fog('#0c0820', 20, 34); v.fog = scene.fog;
   scene.userData.spFxNoSky = true; scene.userData.spFxNoMotes = true; scene.userData.spFxOutline = .5;
   v.camera = new T.PerspectiveCamera(42, 1, .5, 400);
   const add = (geo, mat, x = 0, y = 0, z = 0, parent = scene) => { let o = new T.Mesh(geo, mat); o.position.set(x, y, z); parent.add(o); return o };
 
   // Luce di luna: buio ma leggibile (atmosfera misteriosa, non horror).
-  scene.add(new T.HemisphereLight('#7a78e8', '#1a0e30', .42));
+  scene.add(new T.HemisphereLight('#9a96ff', '#2a1846', .6));
   let moon = new T.DirectionalLight('#aeb8ff', .32); moon.position.set(-20, 40, -14); scene.add(moon, moon.target);
 
   // Prato notturno intorno al labirinto.
@@ -701,15 +702,21 @@ function build(v, T) {
   // Muri: blocchi di pietra blu con il "coperchio" colorato (zucchero) che si vede bene dall'alto.
   let walls = [];
   for (let r = 0; r < ROWS; r++)for (let c = 0; c < COLS; c++)if (!open(c, r)) walls.push([c, r]);
-  let wallTex = canvasTex(T, 64, 64, (g) => { g.fillStyle = '#2a2a66'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#1c1c4a'; for (let y = 0; y < 64; y += 16) { g.fillRect(0, y, 64, 2); for (let x = (y / 16 % 2) * 16; x < 64; x += 32) g.fillRect(x, y, 2, 16) } g.fillStyle = 'rgba(255,255,255,.06)'; for (let y = 2; y < 64; y += 16) g.fillRect(0, y, 64, 2) });
-  let wm = new T.InstancedMesh(new T.BoxGeometry(S, WH, S), new T.MeshStandardMaterial({ map: wallTex, roughness: .8, color: '#ffffff' }), walls.length);
-  let cm = new T.InstancedMesh(new T.BoxGeometry(S * 1.02, .22, S * 1.02), new T.MeshStandardMaterial({ color: '#ffffff', roughness: .5, emissive: '#ffffff', emissiveIntensity: .07 }), walls.length);
+  // Cubi giganti: ogni cella di muro è un cubo colorato con lo spigolo chiaro (effetto smussato) e una stellina incisa.
+  let wallTex = canvasTex(T, 128, 128, (g) => {
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, 128, 128);
+    let gr = g.createLinearGradient(0, 0, 128, 128); gr.addColorStop(0, '#f2f2f2'); gr.addColorStop(1, '#c8c8c8'); g.fillStyle = gr; g.fillRect(8, 8, 112, 112);
+    g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 6; g.strokeRect(5, 5, 118, 118);
+    g.strokeStyle = 'rgba(0,0,0,.28)'; g.lineWidth = 3; g.strokeRect(1.5, 1.5, 125, 125);
+    g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); for (let i = 0; i < 10; i++) { let a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 9 : 22; g.lineTo(64 + Math.cos(a) * rr, 66 + Math.sin(a) * rr) } g.fill();
+  });
+  let wm = new T.InstancedMesh(new T.BoxGeometry(S * .98, WH, S * .98), new T.MeshStandardMaterial({ map: wallTex, roughness: .55, color: '#ffffff', emissive: '#ffffff', emissiveMap: wallTex, emissiveIntensity: .05 }), walls.length);
+  let cm = new T.InstancedMesh(new T.BoxGeometry(S * .98, .02, S * .98), new T.MeshStandardMaterial({ color: '#ffffff' }), walls.length); cm.visible = false;
   let dm = new T.Object3D(), col = new T.Color();
   walls.forEach(([c, r], i) => {
     dm.position.set(WX(c + .5), WH / 2, WZ(r + .5)); dm.updateMatrix(); wm.setMatrixAt(i, dm.matrix);
-    dm.position.y = WH + .11; dm.updateMatrix(); cm.setMatrixAt(i, dm.matrix);
-    let edge = c === 0 || r === 0 || c === COLS - 1 || r === ROWS - 1, q = (Math.floor(c / 5) + Math.floor(r / 4)) % CAPS.length;
-    cm.setColorAt(i, col.set(edge ? '#b89a50' : CAPS[q])); wm.setColorAt(i, col.setScalar(.85 + rndV() * .2));
+    let q = (Math.imul(c + 7, 73856093) ^ Math.imul(r + 3, 19349663)) >>> 0;
+    wm.setColorAt(i, col.set(CAPS[q % CAPS.length]));
   });
   scene.add(wm, cm);
   // Lanterne spente sugli angoli esterni e funghi luminosi nei vicoli ciechi (decorazione, luce tenue).
@@ -736,10 +743,10 @@ function build(v, T) {
     let mk = (y, alpha) => {
       let geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(new Float32Array((N + 2) * 3), 3)); geo.setAttribute('color', new T.BufferAttribute(new Float32Array((N + 2) * 3), 3));
       let idx = []; for (let i = 0; i < N; i++) idx.push(0, i + 1, i + 2); geo.setIndex(idx);
-      let mesh = new T.Mesh(geo, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false, opacity: alpha, side: T.DoubleSide }));
+      let mesh = new T.Mesh(geo, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false, opacity: alpha, side: T.DoubleSide, fog: false }));
       mesh.position.y = y; mesh.frustumCulled = false; mesh.userData.spFxSkip = true; mesh.visible = false; mesh.renderOrder = 3; scene.add(mesh); return mesh;
     };
-    let gview = { beam: mk(.06, 1), haze: mk(.9, .28), model: makeGuard(v, T, k), x: 0, z: 0, fx: 0, fz: 1, y: -3, hop: 0, phase: 0, light: null };
+    let gview = { beam: mk(.06, 1), haze: mk(1.1, .22), model: makeGuard(v, T, k), x: 0, z: 0, fx: 0, fz: 1, y: -3, hop: 0, phase: 0, light: null };
     let sp = new T.SpotLight(new T.Color(...GUARDS[k].beam), 0, R_SEE * S * 1.15, .62, .55, 1); sp.position.set(0, 1.2, 0); scene.add(sp, sp.target); gview.light = sp;
     v.gviews.push(gview);
     let mark = document.createElement('div'); mark.className = 'uo-mark'; mark.style.setProperty('--ink', GUARDS[k].ink); v.stage.querySelector('#uo-layer').append(mark); gview.mark = mark;
@@ -856,8 +863,8 @@ function frame(v, dt) {
     if (p.out) { let k3 = clamp(outT / 1.4, 0, 1); pv.rig.position.y = k3 * 3; pv.rig.rotation.y += outT * 12; pv.g.scale.setScalar(1 - k3 * .8) }
     pv.halo.visible = !p.out;
   }
-  // Guardiani
-  let nearest = 99, nearInk = '#ffb43a';
+  // Guardiani (visti dagli occhi di chi segue la telecamera)
+  let nearest = 99, nearInk = '#ffb43a', eyeP = viewTarget(v, s), eye = eyeP && now >= m.startsAt ? { x: v.pawns.get(eyeP.id)?.x ?? eyeP.x, z: v.pawns.get(eyeP.id)?.z ?? eyeP.z } : null;
   s.guards.forEach((G, k) => {
     let gv = v.gviews[k]; if (!gv) return;
     let off = G.st === 'off', model = gv.model;
@@ -875,13 +882,19 @@ function frame(v, dt) {
     model.g.rotation.y = Math.atan2(gv.fx, gv.fz) + (G.st === 'catch' ? (s.tick - G.t) * .3 : 0);
     model.rig.rotation.z = G.moving ? Math.sin(gv.phase) * .1 : Math.sin(v.time * 2 + k) * .04;
     let lightOn = !entering || et > .5, k2 = entering ? clamp((et - .5) * 2, 0, 1) : G.st === 'catch' ? .6 + .4 * Math.sin(v.time * 30) : 1;
-    updateBeam(v, gv, k, lightOn, k2 * (G.st === 'chase' ? 1.25 : 1));
-    gv.light.position.set(WX(gv.x + gv.fx * .3), 1.2, WZ(gv.z + gv.fz * .3)); gv.light.target.position.set(WX(gv.x + gv.fx * 3), 0, WZ(gv.z + gv.fz * 3)); gv.light.intensity = lightOn ? 90 * k2 : 0;
-    // "!" quando insegue, "?" quando cerca chi ha perso
-    let mk = G.st === 'chase' ? '!' : G.st === 'search' ? '?' : '';
+    // Dentro il labirinto non si sa dove sono i Guardiani: il gufo si vede solo da vicino (o in vista diretta),
+    // la luce della torcia si intravede quando si avvicina.
+    let ed = eye ? Math.hypot(gv.x - eye.x, gv.z - eye.z) : 0, seen = !eye || ed < 2.6 || (ed < 7.5 && los(eye.x, eye.z, gv.x, gv.z));
+    gv.vis = lerp(gv.vis ?? 0, seen ? 1 : 0, 1 - Math.exp(-dt / .12));
+    model.g.visible = gv.vis > .05; model.g.scale.setScalar(1.25 * (.6 + .4 * gv.vis));
+    let fade = eye ? clamp(1 - (ed - 7) / 6, 0, 1) : 1;
+    updateBeam(v, gv, k, lightOn && fade > .01, k2 * fade * (G.st === 'chase' ? 1.25 : 1));
+    gv.light.position.set(WX(gv.x + gv.fx * .3), 1.2, WZ(gv.z + gv.fz * .3)); gv.light.target.position.set(WX(gv.x + gv.fx * 3), 0, WZ(gv.z + gv.fz * 3)); gv.light.intensity = lightOn ? 90 * k2 * fade : 0;
+    // "!" quando insegue, "?" quando cerca chi ha perso (solo se il gufo si vede)
+    let mk = gv.vis > .5 ? G.st === 'chase' ? '!' : G.st === 'search' ? '?' : '' : '';
     if (gv.mark.textContent !== mk) { gv.mark.textContent = mk; gv.mark.classList.toggle('on', !!mk); if (mk) { gv.mark.classList.remove('on'); void gv.mark.offsetWidth; gv.mark.classList.add('on') } }
     if (mk) { v.tmp.set(WX(gv.x), 3.4, WZ(gv.z)).project(v.camera); gv.mark.style.transform = `translate(${(v.tmp.x * .5 + .5) * w - 10}px,${(-v.tmp.y * .5 + .5) * h - 34}px)` }
-    if (me && !me.out && !entering) { let d = Math.hypot(G.x - me.x, G.z - me.z); if (d < nearest) { nearest = d; nearInk = GUARDS[k].ink } }
+    if (me && !me.out && !entering && gv.vis > .5) { let d = Math.hypot(G.x - me.x, G.z - me.z); if (d < nearest) { nearest = d; nearInk = GUARDS[k].ink } }
   });
   v.hatch.material.color.setHSL(.13, 1, .55 + .15 * Math.sin(v.time * 4));
   // Lucciole
@@ -891,6 +904,7 @@ function frame(v, dt) {
   if (dk > 0) { dz.style.setProperty('--ink', nearInk); dz.style.opacity = (dk * (.55 + .45 * Math.sin(v.time * (6 + dk * 8)))).toFixed(2); if (v.time - v.heartAt > 1.1 - dk * .6) { v.heartAt = v.time; sfx(v, 'heart', .4 + dk * .6) } } else if (dz.style.opacity !== '0') dz.style.opacity = '0';
   updateParticles(v, dt);
   camera(v, s, me, now, dt, w, h);
+  if (now - (v.miniAt || 0) > 90) { v.miniAt = now; miniMap(v, s) }
   // ritratti sopra i Fuggitivi
   for (let p of s.players) {
     let pv = v.pawns.get(p.id); if (!pv) continue;
@@ -904,32 +918,57 @@ function frame(v, dt) {
   v.renderer.render(v.scene, v.camera);
 }
 
+function viewTarget(v, s) {
+  let me = s.players.find(p => p.id === v.ctx.uid);
+  if (me && !me.out) return me;
+  let live = s.players.filter(p => !p.out); if (!live.find(p => p.id === v.watch)) v.watch = live[0]?.id || '';
+  return live.find(p => p.id === v.watch) || null;
+}
+// Telecamera dentro il labirinto: bassa e vicina, alle spalle (da sud) del personaggio seguito.
 function camera(v, s, me, now, dt, w, h) {
   let m = v.r.mini, cam = v.camera, asp = w / Math.max(1, h), tf = Math.tan(cam.fov * Math.PI / 360);
-  let mw = COLS * S + 3, md = ROWS * S + 3, tilt = .34;
+  let mw = COLS * S + 3, md = ROWS * S + 3;
   let dAll = Math.max((md + 4) / 2 / tf, mw / 2 / (tf * asp)) * 1.05;
-  let cellPx = w / (2 * dAll * tf * asp / S), follow = cellPx < 21;
-  let dFollow = Math.min(dAll, Math.max(7 * S / (tf * asp), 5 * S / tf));
-  let target = null;
-  if (me && !me.out) target = me;
-  else { let live = s.players.filter(p => !p.out); if (!live.find(p => p.id === v.watch)) v.watch = live[0]?.id || ''; target = live.find(p => p.id === v.watch) || null; let lb = v.stage.querySelector('#uo-spect-l'); if (lb && target) { let t = '👀 Guardi ' + (v.r.players[target.id]?.name || 'Concorrente'); if (lb.textContent !== t) lb.textContent = t } }
-  let tx = 0, tz = 0, dist = dAll;
+  let target = viewTarget(v, s);
+  if (target && !(me && !me.out)) { let lb = v.stage.querySelector('#uo-spect-l'); if (lb) { let t = '👀 Guardi ' + (v.r.players[target.id]?.name || 'Concorrente'); if (lb.textContent !== t) lb.textContent = t } }
   let intro = now < m.startsAt, tau = (now - (m.tourAt || now)) / 1000;
-  if (follow && target && !(intro && m.startsAt - now > 2600)) { let pv = v.pawns.get(target.id); tx = WX(pv?.x ?? target.x); tz = WZ(pv?.z ?? target.z); dist = dFollow; let hx = Math.max(0, mw / 2 - dFollow * tf * asp * .8), hz = Math.max(0, md / 2 - dFollow * tf * .8); tx = clamp(tx, -hx, hx); tz = clamp(tz, -hz, hz) }
-  let px, py, pz;
-  if (intro && m.startsAt - now > 2600) {
-    // giro d'ingresso: la telecamera gira e scende sul labirinto
-    let k = clamp(tau / 6.5, 0, 1), e = 1 - Math.pow(1 - k, 3), ang = -1.9 + e * 1.9, d = lerp(dAll * 1.35, dAll, e), tl = lerp(.9, tilt, e);
-    px = Math.sin(ang) * d * Math.sin(tl); pz = Math.cos(ang) * d * Math.sin(tl); py = d * Math.cos(tl);
-    cam.position.set(px, py, pz); cam.lookAt(0, 0, 0); v.camPos = null; return;
+  if (intro && m.startsAt - now > 2600 || !target) {
+    // giro d'ingresso (e fine partita senza superstiti): il labirinto dall'alto
+    let k = clamp(tau / 6.5, 0, 1), e = 1 - Math.pow(1 - k, 3), ang = target ? -1.9 + e * 1.9 : 0, d = target ? lerp(dAll * 1.35, dAll, e) : dAll, tl = target ? lerp(.9, .34, e) : .34;
+    let px = Math.sin(ang) * d * Math.sin(tl), pz = Math.cos(ang) * d * Math.sin(tl), py = d * Math.cos(tl);
+    cam.position.set(px, py, pz); cam.lookAt(0, 0, 0); v.camPos = null; v.fog.near = 400; v.fog.far = 500; return;
   }
-  py = dist * Math.cos(tilt); pz = tz + dist * Math.sin(tilt); px = tx;
+  let pv = v.pawns.get(target.id), tx = WX(pv?.x ?? target.x), tz = WZ(pv?.z ?? target.z);
+  let dist = clamp(Math.max(4 * S / (tf * asp), 3 * S / tf), 10, 22), tilt = .62;
+  let py = dist * Math.cos(tilt), pz = tz + dist * Math.sin(tilt), px = tx;
   let look = v.look;
   if (!v.camPos) { v.camPos = new v.T.Vector3(px, py, pz); look.set(tx, 0, tz) }
-  let kk = 1 - Math.exp(-dt / .18); v.camPos.x += (px - v.camPos.x) * kk; v.camPos.y += (py - v.camPos.y) * kk; v.camPos.z += (pz - v.camPos.z) * kk;
+  let kk = 1 - Math.exp(-dt / (intro ? .5 : .12)); v.camPos.x += (px - v.camPos.x) * kk; v.camPos.y += (py - v.camPos.y) * kk; v.camPos.z += (pz - v.camPos.z) * kk;
   look.x += (tx - look.x) * kk; look.z += (tz - look.z) * kk;
+  // il buio: oltre qualche cubo tutto sfuma nella notte
+  let fn = dist * .8, ff = dist + 9; v.fog.near += (fn - v.fog.near) * kk; v.fog.far += (ff - v.fog.far) * kk;
   v.shake = Math.max(0, v.shake - dt * 2);
   cam.position.set(v.camPos.x + (Math.random() - .5) * v.shake, v.camPos.y, v.camPos.z + (Math.random() - .5) * v.shake); cam.lookAt(look.x, 0, look.z);
+}
+
+// Mini-mappa dall'alto: muri, botola, tu e gli altri Fuggitivi. I Guardiani non ci sono.
+function miniMap(v, s) {
+  let c = v.stage.querySelector('#uo-mini'); if (!c) return;
+  let k = 6, W = COLS * k, H = ROWS * k, g = c.getContext('2d');
+  if (c.width !== W * 2) { c.width = W * 2; c.height = H * 2 }
+  if (!v.miniBg) {
+    let b = document.createElement('canvas'); b.width = W * 2; b.height = H * 2; let q = b.getContext('2d'); q.scale(2, 2);
+    q.fillStyle = '#1a1238'; q.fillRect(0, 0, W, H);
+    for (let r = 0; r < ROWS; r++)for (let cc = 0; cc < COLS; cc++) { let hsh = (Math.imul(cc + 7, 73856093) ^ Math.imul(r + 3, 19349663)) >>> 0; q.fillStyle = open(cc, r) ? '#2a2258' : CAPS[hsh % CAPS.length]; q.fillRect(cc * k + (open(cc, r) ? 0 : .5), r * k + (open(cc, r) ? 0 : .5), open(cc, r) ? k : k - 1, open(cc, r) ? k : k - 1) }
+    q.strokeStyle = '#ffe46a'; q.lineWidth = 1; q.beginPath(); q.arc((HATCH[0] + .5) * k, (HATCH[1] + .5) * k, k * .4, 0, 7); q.stroke();
+    v.miniBg = b;
+  }
+  g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(v.miniBg, 0, 0); g.setTransform(2, 0, 0, 2, 0, 0);
+  for (let p of s.players) {
+    if (p.out) continue; let pv = v.pawns.get(p.id), x = (pv?.x ?? p.x) * k, z = (pv?.z ?? p.z) * k, mine = p.id === v.ctx.uid;
+    if (mine) { g.fillStyle = 'rgba(255,255,255,' + (.25 + .2 * Math.sin(v.time * 6)) + ')'; g.beginPath(); g.arc(x, z, k * 1.3, 0, 7); g.fill() }
+    g.fillStyle = inkOf(v, p.id); g.strokeStyle = '#fff'; g.lineWidth = mine ? 1.6 : 1; g.beginPath(); g.arc(x, z, mine ? k * .62 : k * .48, 0, 7); g.fill(); g.stroke();
+  }
 }
 
 function burst(v, x, y, z, n, color, speed, up, life) {
