@@ -9,6 +9,15 @@
 - Prove della foresta: liana sul burrone, ponte di corda sfilacciato, sabbie mobili, radici aggrovigliate, vento tra i rami.
 - **Sfide VS rifatte (su entrambe le mappe)**: niente più d6 contro d6 a caso. Sulla casella VS scegli tu il rivale e giocate un **minigioco 1 contro 1**: chi vince avanza (4 caselle nella foresta, 3 sull'isola), chi perde arretra. Pareggio: nessuno si muove.
 
+## 20 dicembre 2026 — Nuovo minigioco: Slittino a valanga 🛷
+
+- Corsa sulla neve vista dall'alto: tutti partono dalla vetta sullo slittino del proprio colore e scendono verso il villaggio, mentre alle spalle si stacca una **valanga** che accelera sempre di più e travolge chi resta indietro.
+- Lungo la pista: **trampolini** (in aria premi SALTA per il **TRICK**, che dà il turbo all'atterraggio), **porte turbo**, lastre di **ghiaccio** veloci, **neve fresca** che rallenta, alberi, rocce, tronchi e pupazzi di neve. Il SALTA a terra fa un saltello che scavalca rocce, tronchi e crepacci (ricarica 1,7 s).
+- Due volte la pista si divide: da una parte una **scorciatoia ghiacciata con i crepacci** (prendi il trampolino o salta al momento giusto, altrimenti ci cadi dentro), dall'altra una corsia più lenta ma sicura. La pista cambia a ogni partita, due ambientazioni (Monte Brinamoro e Bosco dell'Aurora).
+- Vince chi taglia per primo il traguardo; chi viene travolto più tardi si classifica meglio. Massimo 1:40. Indicatore "Valanga a X m", posizione in classifica e mappa della discesa a destra; quando la valanga è vicina la telecamera scende per fartela vedere.
+- Comandi: A/D o frecce per sterzare, SPAZIO per saltare; su telefono pad e pulsante SALTA. Categoria Corse, musica, anteprima, statistiche e 3 nuovi trofei.
+- Online: tutti i dispositivi simulano la stessa partita come in Lancia-bombe. Nessuna regola Firebase da ripubblicare.
+
 ## 20 dicembre 2026 — Menu principale rifatto da zero ✨
 
 - Nuova schermata iniziale con cielo animato (nebulose, stelle cadenti, pianeta) e logo STAR PARTY più grande.

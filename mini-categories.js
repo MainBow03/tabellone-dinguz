@@ -5,7 +5,7 @@
 // `games` della categoria giusta. Se dimentichi di farlo, il minigioco compare
 // comunque nella categoria "Altri" in fondo, quindi niente si rompe.
 export const MINI_CATEGORIES=[
-  {id:'race',icon:'🏁',name:'Corse',hint:'Chi arriva primo vince',games:['kart','pogo','logs','sail','sky','pole','orbit','rocket']},
+  {id:'race',icon:'🏁',name:'Corse',hint:'Chi arriva primo vince',games:['kart','sled','pogo','logs','sail','sky','pole','orbit','rocket']},
   {id:'brawl',icon:'⚔️',name:'Risse e scontri',hint:'Tutti contro tutti',games:['brawl','duel','tnt','bumper','crown','paint']},
   {id:'survival',icon:'🧊',name:'Sopravvivenza ed esplorazione',hint:'Resisti, esplora, raccogli',games:['ice','bombs','shadow','manor','floor','tower','hotel','starhunt','museum']},
   {id:'skill',icon:'⚡',name:'Riflessi e abilità',hint:'Tempismo e mano veloce',games:['clock','cake','veg','cosmic','fish','rhythm']},
