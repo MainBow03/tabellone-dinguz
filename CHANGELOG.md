@@ -12,6 +12,15 @@
   - 🦑 **Inchiostro**: macchie nere su circa il 30% dello schermo di chi ti sta davanti, per 5 secondi.
 - Comandi: E (o Shift, ↓) per usare l'oggetto; su telefono nuovo pulsante OGGETTO sopra SALTA. Le CPU raccolgono e usano gli oggetti.
 
+## 20 dicembre 2026 — Isola dei Dadi: nuova mappa Foresta delle Liane 🌳🐒
+
+- Nella lobby dell'Isola dei Dadi l'host sceglie la mappa: **Isola vulcanica** (quella di sempre) o la nuova **Foresta delle Liane**. Sempre 120 caselle, stessi dadi bonus, stessa grafica 3D e animazioni.
+- **Percorso tutto nuovo**: Sottobosco dei Funghi, Ponti tra le Chiome (passerelle di legno sospese tra alberi giganti), Villaggio delle Scimmie sulla collina, Palude delle Lucciole sulle passerelle sopra l'acqua e infine la scala a chiocciola intorno al tronco dell'**Albero Madre**. In cima, sulla piattaforma, il **Fiore della Luna**: serve 5 o 6.
+- **Banane** 🍌: si raccolgono (+2, massimo 5) e si spendono. **Tribù delle scimmie** 🐒: dai 2 banane e ti lanciano di ramo in ramo (+7); senza banane le scimmie ne rubano una a chi ne ha di più e te la portano. **Pianta carnivora** 🌺: se hai una banana la distrai e passi, altrimenti −4. Alle **prove** puoi anche pagare 2 banane e passare.
+- **Liane** 🌿: voli fino a una casella più avanti. **Temporale** ⛈️: pioggia e lampi, e per 3 round le liane diventano scivolose (−4). **Fungo rimbalzino** 🍄: rimbalzi fino al prossimo fungo. **Tucano** 🦜: una banana per ogni rivale davanti a te. **Alveare** 🐝: scegli tu chi far inseguire dalle api (−4). **Lucciole** ✨: un D4 in più al prossimo lancio.
+- Prove della foresta: liana sul burrone, ponte di corda sfilacciato, sabbie mobili, radici aggrovigliate, vento tra i rami.
+- **Sfide VS rifatte (su entrambe le mappe)**: niente più d6 contro d6 a caso. Sulla casella VS scegli tu il rivale e giocate un **minigioco 1 contro 1**: chi vince avanza (4 caselle nella foresta, 3 sull'isola), chi perde arretra. Pareggio: nessuno si muove.
+
 ## 20 dicembre 2026 — Nuovo minigioco: Slittino a valanga 🛷
 
 - Corsa sulla neve vista dall'alto: tutti partono dalla vetta sullo slittino del proprio colore e scendono verso il villaggio, mentre alle spalle si stacca una **valanga** che accelera sempre di più e travolge chi resta indietro.
