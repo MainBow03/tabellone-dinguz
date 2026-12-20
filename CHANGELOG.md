@@ -1,5 +1,12 @@
 # Registro aggiornamenti — Star Party
 
+## 20 dicembre 2026 — Torneo: punteggi più chiari e tabellone da 32 leggibile 🪙
+
+- Sul tabellone 3D ogni pedina dello scontro in corso ha una **monetina con i suoi punti** (o le vittorie nei duelli): quella del primo in classifica è d'oro. Si vedono anche i nomi.
+- La scheda del girone mostra per ogni giocatore le **medaglie di ogni partita** (🥇🥈🥉4°, quelle da giocare tratteggiate), una **barra dei punti** e la **linea "passano i primi 2"** tra il 2° e il 3°.
+- Sotto c'è il riquadro **Tutti i gironi del turno**: ogni girone o sfida con i punti, chi è in campo (● LIVE), chi ha finito, chi passa (in oro) e chi è fuori (🗿).
+- Con **più di 16 sfidanti** nel turno ogni girone è un **gruppetto 2x2** con il suo cartello sopra (nei duelli le coppie stanno affiancate): pedine quasi il doppio più grandi, colonna del primo turno più larga, la telecamera zooma sul gruppo giusto.
+
 ## 20 dicembre 2026 — Nuovo minigioco: Ladri di galline 🐔
 
 - Una **fattoria 3D** con l'aia di terra battuta, il pollaio rosso al centro, i covoni di fieno, il fienile e il mulino. Personaggi e visuale come in Tronchi Rotanti e Caccia alle stelle.
