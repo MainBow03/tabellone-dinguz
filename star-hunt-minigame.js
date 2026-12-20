@@ -695,6 +695,7 @@ function pressShove(v) {
   v.shoveUntil = tick + 3;
 }
 function sampleInput(v) {
+  if (v.ctx.watch) return;
   let m = v.r.mini, now = v.ctx.now(), cur = Math.floor((now - m.startsAt) / DT);
   if (!playing(v)) return;
   let k = v.keys, ix = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0), iz = (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) - (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0);
@@ -711,6 +712,7 @@ function sampleInput(v) {
   v.pending.push({ tick, mask }); v.lastTick = tick; v.lastMask = mask;
 }
 async function flush(v) {
+  if (v.ctx.watch) return;
   let m = v.r.mini, now = v.ctx.now();
   if (m.stage !== 'starhuntPlay' || v.sending || now - v.lastSend < 90 || now > m.deadline + GRACE) return;
   let ack = new Set((m.starhuntInputs?.[v.ctx.uid] || []).map(x => x.tick));
@@ -1199,7 +1201,7 @@ function frame(v, dt) {
   for (let p of s.players) {
     let k = v.runners.get(p.id); if (!k) { k = makeRunner(v, p.id); v.runners.set(p.id, k) }
     let tx = lerp(p.px, p.x, alpha), ty = lerp(p.py, p.y, alpha), tz = lerp(p.pz, p.z, alpha);
-    if (!k.init || p.id === ctx.uid || Math.abs(tx - k.x) + Math.abs(tz - k.z) > 6) { k.x = tx; k.y = ty; k.z = tz; k.init = true }
+    if (!k.init || p.id === ctx.uid && !ctx.watch || Math.abs(tx - k.x) + Math.abs(tz - k.z) > 6) { k.x = tx; k.y = ty; k.z = tz; k.init = true }
     else { let q = 1 - Math.exp(-dt * 16); k.x += (tx - k.x) * q; k.y += (ty - k.y) * q; k.z += (tz - k.z) * q }
     let hidden = p.respawn > 0 && s.tick - p.fallT > 4;
     k.g.visible = !hidden; k.g.position.set(k.x, k.y, k.z);
@@ -1314,8 +1316,8 @@ function showConclusion(v, rows) {
   let r = v.r, ctx = v.ctx, until = (r.mini.revealAt || ctx.now()) + RECAP, medal = ['🥇', '🥈', '🥉'];
   v.world.querySelector('.sp-conclude')?.remove();
   let el = document.createElement('div'); el.className = 'sp-conclude';
-  el.innerHTML = `<div class="sp-conclude-card"><small class="eyebrow">CACCIA TERMINATA</small><h2>CONCLUSIONE</h2><ol>${rows.slice(0, 8).map((x, i) => `<li class="${x.id === ctx.uid ? 'me' : ''}" style="--ink:${ctx.color(x.id)};--d:${600 + i * 160}ms"><span>${medal[i] || (i + 1) + '°'}</span><b>${esc(r.players[x.id]?.name || 'Concorrente')}${x.id === ctx.uid ? ' (tu)' : ''}</b><em>⭐ ${x.score} ${x.score === 1 ? 'stella' : 'stelle'}</em></li>`).join('')}</ol><p class="sp-conclude-next">Classifica finale tra <b data-until>…</b></p></div>`;
-  v.world.append(el); sfx(v, 'end'); confetti(v, v.camera ? v.camera.position.x : 0, 6, v.camera ? v.camera.position.z - 9 : 0, 120);
+  el.innerHTML = `<div class="sp-conclude-card"><small class="eyebrow">CACCIA TERMINATA</small><h2>CONCLUSIONE</h2><ol>${rows.slice(0, 8).map((x, i) => `<li class="${x.id === ctx.uid ? 'me' : ''}" style="--ink:${ctx.color(x.id)};--d:${600 + i * 160}ms"><span>${medal[i] || (i + 1) + '°'}</span><b>${esc(r.players[x.id]?.name || 'Concorrente')}${x.id === ctx.uid && !ctx.watch ? ' (tu)' : ''}</b><em>⭐ ${x.score} ${x.score === 1 ? 'stella' : 'stelle'}</em></li>`).join('')}</ol><p class="sp-conclude-next">Classifica finale tra <b data-until>…</b></p></div>`;
+  v.world.append(el); sfx(v, 'end'); if (v.confetti) confetti(v, v.camera ? v.camera.position.x : 0, 6, v.camera ? v.camera.position.z - 9 : 0, 120);
   let tick = () => { if (!el.isConnected) return; let b = el.querySelector('[data-until]'); if (b) b.textContent = Math.max(0, Math.ceil((until - ctx.now()) / 1000)) + ' s'; setTimeout(tick, 250) }; tick();
 }
 function hud(v, s, now, intro) {
@@ -1349,7 +1351,7 @@ function hud(v, s, now, intro) {
     v.hudAt = now;
     let root = q('#sh-ranks');
     if (root) {
-      let html = rows.map((p, i) => `<div class="sh-rank ${p.id === ctx.uid ? 'me' : ''}"><span class="sh-dot" style="--ink:${ctx.color(p.id)}"></span><b>${i + 1}° · ${esc(r.players[p.id]?.name || 'Concorrente')}${p.id === ctx.uid ? ' (tu)' : ''}</b><em>⭐ ${p.stars}</em></div>`).join('');
+      let html = rows.map((p, i) => `<div class="sh-rank ${p.id === ctx.uid ? 'me' : ''}"><span class="sh-dot" style="--ink:${ctx.color(p.id)}"></span><b>${i + 1}° · ${esc(r.players[p.id]?.name || 'Concorrente')}${p.id === ctx.uid && !ctx.watch ? ' (tu)' : ''}</b><em>⭐ ${p.stars}</em></div>`).join('');
       if (root._h !== html) { root._h = html; root.innerHTML = html }
     }
   }
