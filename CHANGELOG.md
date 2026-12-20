@@ -4,6 +4,13 @@
 
 - Nella mappa della foresta un personaggio nascosto dietro un albero gigante, una chioma o il tronco dell'Albero Madre non compare più disegnato sopra l'albero: resta coperto finché non torna in vista. Gli alberi vicinissimi alla telecamera, che diventano trasparenti, non lo nascondono.
 
+## 20 dicembre 2026 — Slittino a valanga: più fluido sul telefono 🛷
+
+- Risolti i blocchi: prima ogni fotogramma disegnava tutti gli alberi della pista, una luce per ogni slittino e, con la valanga vicina, tutta la scena una seconda volta per lo specchietto. Ora si disegnano solo le cose vicine (circa un terzo degli oggetti sul telefono) e gli effetti degli oggetti sono preparati all'inizio, così non scatta la prima volta che qualcuno li usa.
+- Specchietto della valanga: tolto dal telefono (copriva la pista). Al suo posto un bordo rosso lampeggiante "VALANGA DIETRO!" in basso. Su PC resta, piccolo, nell'angolo in alto a sinistra.
+- Con la valanga vicina la telecamera si avvicina allo slittino e sale, e le palle di neve davanti alla telecamera vengono nascoste: la pista davanti resta sempre visibile.
+- Scritte a centro schermo più piccole e più in alto sul telefono.
+
 ## 20 dicembre 2026 — Torneo: punteggi più chiari e tabellone da 32 leggibile 🪙
 
 - Sul tabellone 3D ogni pedina dello scontro in corso ha una **monetina con i suoi punti** (o le vittorie nei duelli): quella del primo in classifica è d'oro. Si vedono anche i nomi.
