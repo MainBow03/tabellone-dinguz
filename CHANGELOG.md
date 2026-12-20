@@ -1,5 +1,15 @@
 # Registro aggiornamenti — Star Party
 
+## 20 dicembre 2026 — Menu principale rifatto da zero ✨
+
+- Nuova schermata iniziale con cielo animato (nebulose, stelle cadenti, pianeta) e logo STAR PARTY più grande.
+- **Profilo giocatore** in alto: personaggio che usi di più, nickname, **livello ed esperienza** (calcolati da minigiochi giocati, vittorie, podi e trofei), vittorie, minigiochi e trofei a portata di tocco.
+- **Modalità in un unico palco**: elenco delle 7 modalità a sinistra (su telefono una fila scorrevole) e scheda grande con immagine, descrizione e pulsanti "Gioca in locale" / "Crea stanza online". Il menu ricorda l'ultima modalità scelta. Su PC si cambia con le frecce ← → o con i tasti 1–7.
+- **Novità: Partita lampo**: un tocco e sei in lobby con un minigioco a sorpresa e 3 CPU già pronte.
+- **Novità: Minigioco del giorno**: cambia ogni giorno, si gioca subito con le CPU.
+- **Novità: Ultimi minigiochi**: fila con gli ultimi arrivati; toccandoli si apre una scheda con anteprima, descrizione e "Gioca con le CPU" o "Online con amici" (stanza con il minigioco già scelto).
+- Consigli che cambiano da soli sotto il logo. Menu molto più corto sul telefono.
+
 ## 19 dicembre 2026 — Nuovo minigioco: Fuga dalla Magione 🏚️
 
 - Villa infestata in 3D vista di fronte, come una casa delle bambole aperta: 4 piani con un lungo balcone e 6 porte ciascuno, poi l'atrio con il portone d'uscita. Pavimenti in legno, tappeti rossi, quadri con gli occhi che ti seguono, lampadari, finestre con temporale e lampi, ragnatele, statue, fantasmi e pipistrelli.
