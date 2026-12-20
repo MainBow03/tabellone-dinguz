@@ -2,7 +2,7 @@
 // Sky, light, soft shadows, air particles, tile halos and pawn effects.
 // Purely cosmetic: nothing in here reads or changes the game rules.
 
-const SKY={top:'#2a78cf',mid:'#79c6f0',horizon:'#d4f1ef',sun:'#ffe2a8'};
+const ISLAND_SKY={top:'#2a78cf',mid:'#79c6f0',horizon:'#d4f1ef',sun:'#ffe2a8'};
 export const ISLAND_FOG='#c4e9ee';
 
 function radialTexture(T,stops,size=128){
@@ -23,7 +23,7 @@ export function liftCameraView(desired,focus,ground,margin=1.5){
 }
 
 export function enhanceIsland(T,o){
- const {scene,renderer,camera,sun,mobile,point,ground,tiles,tileColor,pawns,color}=o;
+ const {scene,renderer,camera,sun,mobile,point,ground,tiles,tileColor,pawns,color}=o,SKY=o.sky||ISLAND_SKY,FOG=o.fog||ISLAND_FOG;
  const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  // Filmic colour response: richer contrast without washing out the saturated palette.
  renderer.toneMapping=T.NeutralToneMapping??T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.06;
@@ -35,7 +35,7 @@ export function enhanceIsland(T,o){
   vertexShader:'varying vec3 vDir;void main(){vDir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:'uniform vec3 top,mid,horizon,sunCol,sunDir;uniform float heat;varying vec3 vDir;void main(){vec3 d=normalize(vDir);float h=d.y;vec3 c=mix(horizon,mid,smoothstep(-.03,.22,h));c=mix(c,top,smoothstep(.2,.85,h));c=mix(c,horizon*.93,smoothstep(0.,-.25,h));float s=max(dot(d,sunDir),0.);float az=max(dot(normalize(d.xz+1e-4),normalize(sunDir.xz)),0.);c+=sunCol*(pow(az,6.)*(1.-smoothstep(0.,.3,abs(h)))*.22+pow(s,10.)*.28+pow(s,90.)*.55+smoothstep(.9986,.9993,s)*1.4);c=mix(c,c*vec3(1.18,.8,.66),heat*(1.-smoothstep(-.05,.45,h))*.55);gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}'});
  const sky=new T.Mesh(new T.SphereGeometry(1200,32,16),skyMat);sky.renderOrder=-1000;sky.frustumCulled=false;scene.add(sky);
- scene.background=null;if(scene.fog)scene.fog.color.set(ISLAND_FOG);renderer.setClearColor(ISLAND_FOG);
+ scene.background=null;if(scene.fog)scene.fog.color.set(FOG);renderer.setClearColor(FOG);
 
  // ——— Light: warmer sun, cool fill, soft shadows ———
  sun.color.set('#ffe6bd');sun.intensity=4.4;
