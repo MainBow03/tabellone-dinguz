@@ -768,6 +768,7 @@ function nearest(s, me) {
   return null;
 }
 function sampleInput(v) {
+  if (v.ctx.watch) return;
   let m = v.r.mini, now = v.ctx.now(), cur = Math.floor((now - m.startsAt) / DT);
   if (!racing(v)) return;
   let k = v.keys, ix = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0), iz = (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) - (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0);
@@ -785,6 +786,7 @@ function sampleInput(v) {
   v.pending.push({ tick, mask }); v.lastTick = tick; v.lastMask = mask;
 }
 async function flush(v) {
+  if (v.ctx.watch) return;
   let m = v.r.mini, now = v.ctx.now();
   if (m.stage !== 'logRacePlay' || v.sending || now - v.lastSend < 90 || now > m.deadline + GRACE) return;
   let ack = new Set((m.logsInputs?.[v.ctx.uid] || []).map(x => x.tick));
@@ -1224,7 +1226,7 @@ function frame(v, dt) {
   for (let p of s.players) {
     let k = v.runners.get(p.id); if (!k) { k = makeRunner(v, p.id); v.runners.set(p.id, k) }
     let tx = lerp(p.px, p.x, alpha), ty = lerp(p.py, p.y, alpha), tz = lerp(p.pz, p.z, alpha);
-    if (!k.init || p.id === ctx.uid || Math.abs(tx - k.x) + Math.abs(tz - k.z) > 6) { k.x = tx; k.y = ty; k.z = tz; k.init = true }
+    if (!k.init || p.id === ctx.uid && !ctx.watch || Math.abs(tx - k.x) + Math.abs(tz - k.z) > 6) { k.x = tx; k.y = ty; k.z = tz; k.init = true }
     else { let q = 1 - Math.exp(-dt * 16); k.x += (tx - k.x) * q; k.y += (ty - k.y) * q; k.z += (tz - k.z) * q }
     let hidden = p.respawn > 0 && s.tick - p.fallT > 4;
     k.g.visible = !hidden; k.g.position.set(k.x, k.y, k.z);

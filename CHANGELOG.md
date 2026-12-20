@@ -1,5 +1,12 @@
 # Registro aggiornamenti — Star Party
 
+## 21 dicembre 2026 — Torneo: scegli il minigioco e spettatore più fluido 🎯
+
+- Quando in uno scontro c'è **un solo giocatore umano**, prima di ogni partita escono **3 minigiochi a caso** e sceglie lui quale giocare (20 secondi, poi scelta automatica). Se nello scontro ci sono più umani il minigioco resta estratto a caso. Gli altri vedono la scelta in diretta.
+- **Spettatore più fluido**: guardando un minigioco 3D la scena non viene più ricostruita a ogni aggiornamento della partita. Era la causa dei **teletrasporti in Caccia alle stelle** (e in Tronchi Rotanti e Ladri di galline) e del **lag in Tempesta in porto**.
+- **Tempesta in porto** da spettatore: la telecamera segue la barca del giocatore scelto, senza comandi a schermo.
+- **Pasticceria impossibile** da spettatore: vedi la torta del giocatore che segui mentre la costruisce.
+
 ## 20 dicembre 2026 — Slittino a valanga: più fluido sul telefono 🛷
 
 - Risolti i blocchi: prima ogni fotogramma disegnava tutti gli alberi della pista, una luce per ogni slittino e, con la valanga vicina, tutta la scena una seconda volta per lo specchietto. Ora si disegnano solo le cose vicine (circa un terzo degli oggetti sul telefono) e gli effetti degli oggetti sono preparati all'inizio, così non scatta la prima volta che qualcuno li usa.
