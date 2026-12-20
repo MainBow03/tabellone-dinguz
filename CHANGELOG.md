@@ -1,5 +1,11 @@
 # Registro aggiornamenti — Star Party
 
+## 20 dicembre 2026 — Torneo: scontri uno alla volta e modalità spettatore 👀
+
+- Anche gli **scontri tra sole CPU ora si vedono uno alla volta**: la telecamera scorre sul loro girone o sulla loro sfida, compare chi passa (le pedine saltano avanti) e chi perde diventa di pietra, poi si passa allo scontro dopo. Il campione viene svelato solo alla fine.
+- **Modalità spettatore** quando giochi online e non sei in campo: vedi il minigioco dal vivo come lo vede il giocatore che segui, senza poter toccare nulla (tastiera e tocchi bloccati). In basso la barra 👀 SPETTATORE per scegliere chi seguire o passare al 🏆 tabellone.
+- La telecamera del tabellone si sposta con un movimento morbido da uno scontro all'altro; suoni quando le pedine avanzano e quando qualcuno si pietrifica.
+
 ## 20 dicembre 2026 — Torneo a eliminazione: tabellone 3D con le pedine 🗿
 
 - Il tabellone del torneo ora è un'**arena in prospettiva 3D**: ogni personaggio è una pedina in piedi sul suo piedistallo, i due lati del tabellone convergono verso il **trofeo al centro**.
