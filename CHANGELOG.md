@@ -1,5 +1,14 @@
 # Registro aggiornamenti — Star Party
 
+## 20 dicembre 2026 — Nuova modalità: Torneo a eliminazione 🏆
+
+- Nuova voce nel menu principale. Il tabellone ha **8, 16 o 32 sfidanti**: chi è nella stanza (fino a 8, persone o CPU) più le **CPU del torneo**, che riempiono i posti liberi con personaggi tutti diversi. Sorteggio casuale.
+- Nella lobby l'host sceglie: quanti giocatori nel tabellone, **quanti turni iniziali a gironi da 4** (nessuno, 1, 2… oppure tutti fino alla finale) e se ogni scontro si gioca **al meglio di 1, 3 o 5** minigiochi.
+- **Gironi da 4**: si giocano tutti i minigiochi dello scontro, punti 3-2-1-0 per piazzamento e **passano i primi due** (a parità contano le vittorie, poi l'ultimo minigioco). Dopo i gironi si passa agli **scontri diretti 1 contro 1** (quarti, semifinali…): vince chi arriva per primo a 2 vittorie (con "al meglio di 3"). La **finale** è sempre 1 contro 1.
+- Gli scontri **tra sole CPU si risolvono in automatico** e compaiono subito nel tabellone; quelli con almeno una persona si giocano davvero, uno alla volta. Chi non è in campo guarda dalla tribuna con lo stato in diretta dei giocatori.
+- Schermate nuove: sorteggio, inizio di ogni turno, classifica del girone con i punti guadagnati, sfida 1 contro 1 con le vittorie a pallini, **tabellone completo** scorrevole con lo scontro in diretta evidenziato, e premiazione del campione con finalista e semifinalisti. Le statistiche contano la nuova modalità.
+- Funziona online senza cambiare le regole di Firebase.
+
 ## 20 dicembre 2026 — Slittino a valanga in 3D, con i cubi oggetto 🛷🎁
 
 - Il minigioco ora è in **3D** come Tempesta in porto: telecamera alle spalle dello slittino, montagne, boschi innevati, nevicata, valanga fatta di palle di neve che rotolano e fanno tremare lo schermo quando è vicina. Prima del via una panoramica dall'alto della discesa.
