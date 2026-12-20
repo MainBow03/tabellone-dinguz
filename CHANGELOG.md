@@ -1,5 +1,17 @@
 # Registro aggiornamenti — Star Party
 
+## 20 dicembre 2026 — Slittino a valanga in 3D, con i cubi oggetto 🛷🎁
+
+- Il minigioco ora è in **3D** come Tempesta in porto: telecamera alle spalle dello slittino, montagne, boschi innevati, nevicata, valanga fatta di palle di neve che rotolano e fanno tremare lo schermo quando è vicina. Prima del via una panoramica dall'alto della discesa.
+- **Specchietto retrovisore**: quando la valanga è a meno di 48 m compare in alto una finestrella che la mostra alle tue spalle. Mappa della discesa sul lato destro (su PC e telefono in verticale).
+- **Cubi oggetto ❓** lungo la pista (ricompaiono dopo 3 s). Chi è più indietro trova oggetti più forti:
+  - 🚀 **Razzo**: insegue e colpisce chi ti sta davanti. 🎿 **Sci d'oro**: salto con due trick e super scatto all'atterraggio.
+  - 🪵 **Tronco** e 🍌 **Banana**: li lasci dietro di te. 🟢 **Triplo guscio**: tre gusci che rimbalzano in avanti.
+  - 🛡️ **Scudo**: 5 secondi intoccabile da oggetti e ostacoli. 🍄 **Fungo** (uno scatto) e **Doppio fungo** (due).
+  - 💣 **Bomba**: lanciata davanti (o dietro se sei primo), esplode dopo 3 secondi o se qualcuno la calpesta, colpisce chi è intorno.
+  - 🦑 **Inchiostro**: macchie nere su circa il 30% dello schermo di chi ti sta davanti, per 5 secondi.
+- Comandi: E (o Shift, ↓) per usare l'oggetto; su telefono nuovo pulsante OGGETTO sopra SALTA. Le CPU raccolgono e usano gli oggetti.
+
 ## 20 dicembre 2026 — Nuovo minigioco: Slittino a valanga 🛷
 
 - Corsa sulla neve vista dall'alto: tutti partono dalla vetta sullo slittino del proprio colore e scendono verso il villaggio, mentre alle spalle si stacca una **valanga** che accelera sempre di più e travolge chi resta indietro.
