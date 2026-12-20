@@ -1,5 +1,12 @@
 # Registro aggiornamenti — Star Party
 
+## 20 dicembre 2026 — Torneo a eliminazione: tabellone 3D con le pedine 🗿
+
+- Il tabellone del torneo ora è un'**arena in prospettiva 3D**: ogni personaggio è una pedina in piedi sul suo piedistallo, i due lati del tabellone convergono verso il **trofeo al centro**.
+- **Chi passa il turno salta** di piedistallo in piedistallo fino al posto del turno dopo, con la scritta PASSA! e la strada dorata che si accende. **Chi perde diventa una statua di pietra** (con crepe e polvere) e resta lì per il resto del torneo.
+- La telecamera si avvicina allo scontro in corso (tasto 🔍 Panoramica per vedere tutto). Sul telefono in verticale il tabellone si gira dall'alto verso il basso.
+- Il campione sale sul trono al centro con la corona. Anche le schede dello scontro 1 contro 1 e del podio finale usano le figure dei personaggi; il vecchio elenco resta in "Tabellone in dettaglio".
+
 ## 20 dicembre 2026 — Nuova modalità: Torneo a eliminazione 🏆
 
 - Nuova voce nel menu principale. Il tabellone ha **8, 16 o 32 sfidanti**: chi è nella stanza (fino a 8, persone o CPU) più le **CPU del torneo**, che riempiono i posti liberi con personaggi tutti diversi. Sorteggio casuale.
