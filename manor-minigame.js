@@ -24,7 +24,8 @@ export const DOOR_X = [-12.5, -7.5, -2.5, 2.5, 7.5, 12.5];
 export const FLOOR_NAMES = ['Piano 4', 'Piano 3', 'Piano 2', 'Piano 1', 'Atrio'];
 export const DOOR_SIGNS = ['🌙', '⭐', '🔑', '🕯️', '🦉', '👑'];
 const XMIN = -14, XMAX = 14, ZMIN = .55, ZMAX = 2.75, ZDOOR = 1.05;
-const NEAR_X = 1.05, NEAR_Z = 1.6;
+const NEAR_X = 1.6, NEAR_Z = 2.3;    // raggio largo: basta essere davanti alla porta, anche non perfettamente centrati
+const AUTO_X = 1.0;              // camminando contro il muro dentro questo raggio dalla porta si entra da soli
 const STAIR_X = 13.6;            // porte delle scale ai lati dell'atrio
 const SPEED = 4.4;
 const IN_T = 10, WARP_T = 8, DOWN_T = 14, OUT_T = 8, EXIT_T = 16;
@@ -89,7 +90,7 @@ function initial(r) {
   s.players = list.map((id, i) => ({
     id, i, x: startX(i, n), z: 1.9, vx: 0, vz: 0, fx: 0, fz: 1, f: 0, fAt: 0, st: 0, t: 0, door: -1, od: -1, tx: 0, tz: 0, nf: 0,
     tried: [0, 0, 0, 0], doors: 0, wrong: 0, fin: 0, place: 0, mask: 0, last: 0, pm: 0,
-    skill: skillOf(r, id), goal: -1, wait: 0, hint: [-1, -1, -1, -1], cmd: 0
+    skill: skillOf(r, id), goal: -1, wait: 0, hint: [-1, -1, -1, -1], cmd: 0, ua: 1
   }));
   return s;
 }
@@ -156,6 +157,11 @@ function step(r, s, maps) {
       walk(p, mask);
       if (p.f === ATRIUM && (press && nearGate(p) || absN(p.x) < 1.3 && p.z <= ZMIN + .02)) { p.st = 3; p.t = t; s.ev.push({ t, id: p.id, k: 'gate', f: ATRIUM, d: -1 }); continue }
       let k = press ? nearDoor(p) : -1;
+      // ingresso facile: chi spinge verso la porta (su, contro il muro) ci entra senza premere INTERAGISCI
+      // (dopo essere usciti da una porta bisogna prima lasciare la direzione "su", così non si rientra per sbaglio)
+      let push = (mask & 16) && DIRS[mask & 15][1] < -.7; if (!push) p.ua = 1;
+      if (k < 0 && push && p.ua && p.z <= ZMIN + .02 && p.f < ATRIUM) { let a = nearDoor(p); if (a >= 0 && absN(p.x - DOOR_X[a]) < AUTO_X) k = a }
+      if (k >= 0) p.ua = 0;
       if (k >= 0) { p.st = 1; p.t = t; p.door = k; p.doors++; s.ev.push({ t, id: p.id, k: 'in', f: p.f, d: k }) }
     } else if (p.st === 1) {          // entra nella porta
       glide(p, DOOR_X[p.door], -.35, IN_T - e + 1);
@@ -265,6 +271,7 @@ export const __manorTest = { initial, step, cpuCmd, rowsOf, nearDoor, nearGate, 
 // visibili insieme sui PC; sui telefoni la telecamera segue il proprio piano.
 // =============================================================================================
 const MOBILE = typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches;
+const PAWN_H = 2.35;    // altezza a schermo del personaggio, in unità di mondo (porte alte 2.9)
 const FH = 5, HALF = 15.5, DEPTH = 3.4, ROOF = FLOORS * FH + FH;    // il soffitto del Piano 4 è a y=25
 const YL = l => (FLOORS - l) * FH;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
@@ -295,15 +302,17 @@ const css = `
 .mn-stage{position:relative;height:clamp(430px,calc(100svh - 140px),900px);border-radius:24px;overflow:hidden;background:#0c0818;border:3px solid #b89aff;box-shadow:0 0 0 5px #2a1450,0 18px 60px #0009;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;isolation:isolate}
 .mn-stage>canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
 .mn-layer{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden}
-.mn-tag{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;will-change:transform;transition:opacity .2s}
-.mn-pic{position:relative;width:38px;height:38px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:radial-gradient(circle at 40% 30%,#fff,var(--ink,#fff) 80%);border:3px solid var(--ink,#fff);box-shadow:0 3px 10px #0008;font-size:1.1rem}
-.mn-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center top}
-.mn-tag.me .mn-pic{width:46px;height:46px;box-shadow:0 0 0 2px #fff,0 0 18px 4px #ffd27a99}
-.mn-tag.me:after{content:'TU';margin-top:1px;padding:0 6px;border-radius:8px;background:#fff;color:#22104a;font:1000 .6rem system-ui;letter-spacing:.08em}
-.mn-tag b{position:absolute;top:-10px;right:-14px;padding:1px 6px;border-radius:9px;background:#ffd23f;color:#3a1a00;font:1000 .72rem system-ui;box-shadow:0 2px 6px #0008;display:none}
+.mn-tag{position:absolute;left:0;top:0;width:100px;height:120px;transform-origin:50% 100%;will-change:transform,opacity;pointer-events:none}
+.mn-body{position:absolute;inset:0;transform-origin:50% 100%;display:flex;align-items:flex-end;justify-content:center;font-size:64px;line-height:1}
+.mn-body img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 0 3px var(--ink,#fff)) drop-shadow(0 6px 6px #000a)}
+.mn-body.ok{font-size:0}
+.mn-tag.me .mn-body img{filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 7px #ffd27a) drop-shadow(0 6px 6px #000a)}
+.mn-lab{position:absolute;left:50%;bottom:100%;margin-left:-40px;width:80px;display:flex;flex-direction:column;align-items:center;transform-origin:50% 100%}
+.mn-lab i{width:0;height:0;border:7px solid transparent;border-top:9px solid var(--ink,#fff);filter:drop-shadow(0 2px 2px #0008)}
+.mn-tag.me .mn-lab:before{content:'TU';padding:0 7px;border-radius:8px;background:#fff;color:#22104a;font:1000 .7rem system-ui;letter-spacing:.08em;box-shadow:0 0 0 2px var(--ink,#ffd27a),0 2px 8px #0008}
+.mn-tag b{position:absolute;top:-6px;right:-4px;padding:1px 6px;border-radius:9px;background:#ffd23f;color:#3a1a00;font:1000 .72rem system-ui;box-shadow:0 2px 6px #0008;display:none}
 .mn-tag.fin b{display:block}
-.mn-tag.hid{opacity:0}
-.mn-prompt{position:absolute;left:0;top:0;z-index:3;display:none;align-items:center;gap:6px;padding:4px 10px 4px 5px;border-radius:999px;background:#fff;color:#22104a;font:1000 .85rem system-ui;box-shadow:0 4px 14px #000a,0 0 0 3px #ffd27a;white-space:nowrap;animation:mn-bob .8s ease-in-out infinite alternate}
+.mn-prompt{position:absolute;left:0;top:0;z-index:90;display:none;align-items:center;gap:6px;padding:4px 10px 4px 5px;border-radius:999px;background:#fff;color:#22104a;font:1000 .85rem system-ui;box-shadow:0 4px 14px #000a,0 0 0 3px #ffd27a;white-space:nowrap;animation:mn-bob .8s ease-in-out infinite alternate}
 .mn-prompt kbd{display:grid;place-items:center;width:24px;height:24px;border-radius:7px;background:#22104a;color:#ffd27a;font:1000 .9rem system-ui;box-shadow:inset 0 -3px 0 #0006}
 @keyframes mn-bob{from{margin-top:0}to{margin-top:-6px}}
 .mn-top{position:absolute;left:8px;right:8px;top:8px;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;pointer-events:none;z-index:4}
@@ -352,9 +361,9 @@ const css = `
 .mn-host p{margin:4px 0 0;font-size:clamp(.95rem,2.4vw,1.2rem);line-height:1.35;font-weight:800;min-height:3.9em}
 .mn-host p b{color:#ffd27a}
 .mn-host .mn-rules{margin-top:6px;font-size:.74rem;font-weight:700;opacity:.9;line-height:1.35}
-.mn-pad{position:absolute;z-index:7;left:16px;bottom:16px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,#ffffff22 0 28%,#1a0c3a99 70%);border:2px solid #ffffff70;box-shadow:0 6px 18px #0007;touch-action:none}
-.mn-stick{position:absolute;left:50%;top:50%;width:60px;height:60px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--ink,#b89aff) 55%,#22104a);box-shadow:0 4px 12px #0008;pointer-events:none}
-.mn-act{position:absolute;z-index:7;right:18px;bottom:22px;width:112px;height:112px;border-radius:50%;border:3px solid #fff;background:radial-gradient(circle at 40% 30%,#d8c2ff,#7a3aff 60%,#3a1680);color:#fff;font:1000 .78rem system-ui;letter-spacing:.04em;box-shadow:0 6px 0 #1a0a40,0 10px 24px #000a;touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0;-webkit-tap-highlight-color:transparent}
+.mn-pad{position:absolute;z-index:7;left:16px;bottom:16px;width:168px;height:168px;border-radius:50%;background:radial-gradient(circle,#ffffff22 0 28%,#1a0c3a99 70%);border:2px solid #ffffff70;box-shadow:0 6px 18px #0007;touch-action:none}
+.mn-stick{position:absolute;left:50%;top:50%;width:66px;height:66px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--ink,#b89aff) 55%,#22104a);box-shadow:0 4px 12px #0008;pointer-events:none}
+.mn-act{position:absolute;z-index:7;right:18px;bottom:22px;width:124px;height:124px;border-radius:50%;border:3px solid #fff;background:radial-gradient(circle at 40% 30%,#d8c2ff,#7a3aff 60%,#3a1680);color:#fff;font:1000 .78rem system-ui;letter-spacing:.04em;box-shadow:0 6px 0 #1a0a40,0 10px 24px #000a;touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0;-webkit-tap-highlight-color:transparent}
 .mn-act span{font-size:1.9rem;line-height:1}
 .mn-act.near{background:radial-gradient(circle at 40% 30%,#fff7d0,#ffc43a 60%,#b86a00);color:#3a1a00;animation:mn-pulse .45s infinite alternate}
 .mn-act.down{transform:translateY(4px);box-shadow:0 2px 0 #1a0a40,0 6px 14px #000a}
@@ -380,8 +389,8 @@ const css = `
 @media(pointer:fine){.mn-pad,.mn-act{display:none}}
 @media(pointer:coarse){.mn-help{display:none}}
 @media(max-width:980px){.mn-head{display:none}.mn-stage{height:calc(100svh - 110px);min-height:380px;border-radius:18px}}
-@media(max-width:560px){.mn-chip{font-size:.72rem;padding:2px 6px 2px 2px}.mn-chip .mn-av{width:22px;height:22px}.mn-pad{width:136px;height:136px;left:10px;bottom:14px}.mn-stick{width:54px;height:54px}.mn-act{width:100px;height:100px;right:12px;bottom:18px}.mn-host{flex-direction:column;gap:4px;text-align:center}.mn-host img{width:84px;height:84px}.mn-map{display:none}.mn-map div{min-height:17px}.mn-map i{width:20px;font-size:.55rem}.mn-map .mn-av{width:15px;height:15px;font-size:.5rem}.mn-timer{top:46px;min-width:80px;padding:2px 8px 4px}.mn-timer b{font-size:1.3rem}.mn-pic{width:32px;height:32px}.mn-tag.me .mn-pic{width:40px;height:40px}}
-@media(max-height:520px) and (orientation:landscape){.mn-head{display:none}.mn-stage{height:calc(100svh - 12px);min-height:260px;border-radius:14px}.mn-pad{width:124px;height:124px;left:12px;bottom:12px}.mn-act{width:92px;height:92px;right:14px;bottom:14px}.mn-host{transform:translateX(-50%) scale(.78);transform-origin:50% 100%;bottom:2%}.mn-chip{font-size:.7rem}.mn-chip .mn-av{width:20px;height:20px}.mn-timer{top:38px}.mn-timer b{font-size:1.25rem}.mn-map{top:38px}.mn-map div{min-height:18px}.mn-map .mn-av{width:16px;height:16px}.mn-pic{width:28px;height:28px}.mn-tag.me .mn-pic{width:34px;height:34px}}
+@media(max-width:560px){.mn-chip{font-size:.72rem;padding:2px 6px 2px 2px}.mn-chip .mn-av{width:22px;height:22px}.mn-pad{width:152px;height:152px;left:10px;bottom:14px}.mn-stick{width:60px;height:60px}.mn-act{width:112px;height:112px;right:12px;bottom:18px}.mn-host{flex-direction:column;gap:4px;text-align:center}.mn-host img{width:84px;height:84px}.mn-map{display:none}.mn-map div{min-height:17px}.mn-map i{width:20px;font-size:.55rem}.mn-map .mn-av{width:15px;height:15px;font-size:.5rem}.mn-timer{top:46px;min-width:80px;padding:2px 8px 4px}.mn-timer b{font-size:1.3rem}}
+@media(max-height:520px) and (orientation:landscape){.mn-head{display:none}.mn-stage{height:calc(100svh - 12px);min-height:260px;border-radius:14px}.mn-pad{width:140px;height:140px;left:12px;bottom:12px}.mn-act{width:104px;height:104px;right:14px;bottom:14px}.mn-host{transform:translateX(-50%) scale(.78);transform-origin:50% 100%;bottom:2%}.mn-chip{font-size:.7rem}.mn-chip .mn-av{width:20px;height:20px}.mn-timer{top:38px}.mn-timer b{font-size:1.25rem}.mn-map{top:38px}.mn-map div{min-height:18px}.mn-map .mn-av{width:16px;height:16px}}
 `;
 
 // ---------------------------------------------------------------------------------------------
@@ -448,11 +457,11 @@ export function manorView(r, ctx) {
 <div class="mn-layer" id="mn-layer"><div class="mn-prompt" id="mn-prompt"><kbd>E</kbd><span>Entra</span></div></div><div class="mn-flash" id="mn-flash"></div><div class="mn-wipe" id="mn-wipe"></div><div class="mn-confetti" id="mn-confetti"></div>
 <div class="mn-top" id="mn-top"></div><div class="mn-timer" id="mn-timer"><b>2:00</b><small>TEMPO</small><em id="mn-floor">Piano 4</em></div><div class="mn-map" id="mn-map"></div>
 <div class="mn-title" id="mn-title"><h2>Fuga dalla<br><em>Magione</em></h2><p>🏚️ LA MAGIONE DEI BRIVIDI</p></div>
-<div class="mn-host" id="mn-host"><img src="${manorHostPortrait()}" alt=""><div><small>IL PRESENTATORE · ${MANOR_HOST.toUpperCase()}</small><p id="mn-say"></p><div class="mn-rules">🚪 Su ogni piano <b>1 porta su 6</b> scende al piano di sotto, le altre ti spediscono davanti a un'altra porta. Ricordati quelle già provate! · <b>WASD</b> + <b>E</b> / joystick + <b>INTERAGISCI</b></div></div></div>
+<div class="mn-host" id="mn-host"><img src="${manorHostPortrait()}" alt=""><div><small>IL PRESENTATORE · ${MANOR_HOST.toUpperCase()}</small><p id="mn-say"></p><div class="mn-rules">🚪 Su ogni piano <b>1 porta su 6</b> scende al piano di sotto, le altre ti spediscono davanti a un'altra porta. Ricordati quelle già provate! Per entrare <b>cammina dentro la porta</b> oppure premi <b>E</b> / <b>INTERAGISCI</b></div></div></div>
 <div class="mn-count" id="mn-count"></div><div class="mn-banner" id="mn-banner"></div>
 <div class="mn-pad" id="mn-pad" role="application" aria-label="Movimento"><div class="mn-stick" id="mn-stick"></div></div>
 <button type="button" class="mn-act" id="mn-act" aria-label="Interagisci"><span>🚪</span>INTERAGISCI</button>
-<p class="mn-help"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> per muoverti · <kbd>E</kbd> per attraversare una porta</p>
+<p class="mn-help"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> per muoverti · <kbd>W</kbd> contro una porta o <kbd>E</kbd> per entrarci</p>
 <div class="mn-spectbar"><span id="mn-spect-l">👀 Stai guardando</span><button type="button" id="mn-spect-b">Cambia ▶</button></div>
 <div class="mn-fallback" id="mn-fallback"><div><h2>Grafica 3D non disponibile</h2><p>Il dispositivo non supporta WebGL.</p></div></div>
 </div></section>`;
@@ -577,7 +586,7 @@ function build(v, T) {
   let renderer;
   try { renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }) } catch (e) { v.stage.querySelector('#mn-fallback').style.display = 'grid'; return }
   v.T = T; v.renderer = renderer;
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, MOBILE ? 1.5 : 1.75)); renderer.outputColorSpace = T.SRGBColorSpace;
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, MOBILE ? 1.25 : 1.75)); renderer.outputColorSpace = T.SRGBColorSpace;
   v.stage.prepend(renderer.domElement);
   let scene = v.scene = new T.Scene(); scene.background = new T.Color('#140c28');
   scene.userData.spFxNoSky = true; scene.userData.spFxNoMotes = true; scene.userData.spFxOutline = .45;
@@ -593,7 +602,9 @@ function build(v, T) {
   let moon = new T.DirectionalLight('#b8c4ff', .9); moon.position.set(-25, 40, 40); scene.add(moon, moon.target);
   v.bolt = new T.DirectionalLight('#e8f0ff', 0); v.bolt.position.set(20, 50, 30); scene.add(v.bolt, v.bolt.target);
   v.lamps = [];
-  for (let l = 0; l <= ATRIUM; l++) for (let x of MOBILE ? [0] : [-8, 8]) { let pl = new T.PointLight(THEMES[l].light, MOBILE ? 40 : 28, 24, 1.4); pl.position.set(x, YL(l) + 3.6, 2.4); scene.add(pl); v.lamps.push({ pl, base: pl.intensity, ph: rndV() * 9 }) }
+  // Telefono: solo 3 luci puntiformi che seguono i piani inquadrati (ogni luce in più pesa su tutta la scena).
+  if (MOBILE) for (let i = 0; i < 3; i++) { let pl = new T.PointLight(THEMES[i].light, 48, 26, 1.4); pl.position.set(0, YL(i) + 3.6, 2.4); scene.add(pl); v.lamps.push({ pl, base: 48, ph: rndV() * 9, l: i }) }
+  else for (let l = 0; l <= ATRIUM; l++) for (let x of [-8, 8]) { let pl = new T.PointLight(THEMES[l].light, 28, 24, 1.4); pl.position.set(x, YL(l) + 3.6, 2.4); scene.add(pl); v.lamps.push({ pl, base: pl.intensity, ph: rndV() * 9, l }) }
 
   // Cielo con la luna, nuvole e colline; alberi secchi e lapidi ai lati.
   let sky = canvasTex(T, 1024, 512, (g, w, h) => {
@@ -737,12 +748,40 @@ function build(v, T) {
   }
 
   // Concorrenti: pedina del colore del giocatore + ritratto sopra.
+  mergeStatic(v, T);
   for (let id of ids(v.r)) makePawn(v, T, id);
   // Particelle.
   v.pfx = { mesh: new T.InstancedMesh(new T.OctahedronGeometry(.12, 0), new T.MeshBasicMaterial({ toneMapped: false }), 260), list: [] };
   v.pfx.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage); v.pfx.mesh.count = 0; v.pfx.mesh.frustumCulled = false; v.pfx.mesh.userData.spFxSkip = true; scene.add(v.pfx.mesh);
   v.dm = new T.Object3D(); v.col = new T.Color(); v.tmp = new T.Vector3(); v.camPos = null; v.look = new T.Vector3(); v.size = { w: 0, h: 0 };
   v.ready = true;
+}
+
+// Unisce le parti ferme della villa (muri, cornici, statue, applique...) in una mesh per materiale:
+// da ~500 disegni per fotogramma a qualche decina. È la causa principale del lag da telefono.
+function mergeStatic(v, T) {
+  let scene = v.scene, keep = new Set([v.rose, v.gate.light, ...v.eyes.map(e => e.m), ...v.ghosts.map(g => g.m), ...v.bats.map(b => b.m)]), groups = new Map();
+  scene.updateMatrixWorld(true);
+  let dyn = new Set([...v.doors.flat().map(d => d.piv), ...(v.chand || []), ...v.gate.leaves]), cand = [];
+  const walkTree = o => { if (dyn.has(o)) return; if (o.isMesh) cand.push(o); for (let c of o.children) walkTree(c) };
+  for (let c of scene.children) walkTree(c);
+  for (let o of cand) {
+    if (!o.isMesh || o.isInstancedMesh || keep.has(o) || o.userData.spFxSkip || Array.isArray(o.material) || o.material.transparent || o.matrixWorld.determinant() <= 0) continue;
+    let g = o.geometry, a = g.attributes; if (!a.position || !a.normal || !a.uv || Object.keys(a).length !== 3 || g.morphAttributes?.position) continue;
+    let key = o.material.uuid; if (!groups.has(key)) groups.set(key, []); groups.get(key).push(o);
+  }
+  for (let list of groups.values()) {
+    if (list.length < 2) continue;
+    let parts = list.map(o => { let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); g.applyMatrix4(o.matrixWorld); return g }), n = parts.reduce((t, g) => t + g.attributes.position.count, 0);
+    let pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), off = 0;
+    for (let g of parts) { let c = g.attributes.position.count; pos.set(g.attributes.position.array, off * 3); nor.set(g.attributes.normal.array, off * 3); uv.set(g.attributes.uv.array, off * 2); off += c; g.dispose() }
+    let geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('normal', new T.BufferAttribute(nor, 3)); geo.setAttribute('uv', new T.BufferAttribute(uv, 2)); geo.computeBoundingSphere();
+    let mesh = new T.Mesh(geo, list[0].material); mesh.matrixAutoUpdate = false;
+    if (MOBILE) mesh.userData.spFxShadow = true; else mesh.castShadow = mesh.receiveShadow = true;
+    for (let o of list) { o.parent.remove(o); o.geometry.dispose() }
+    scene.add(mesh);
+  }
+  if (MOBILE) scene.traverse(o => { if (o.isMesh) o.userData.spFxShadow = true });   // niente ombre su telefono
 }
 
 function makeDoor(v, T, l, k, x, y, w, h, th, M) {
@@ -785,10 +824,20 @@ function makePawn(v, T, id) {
   v.scene.add(g);
   let mine = id === v.ctx.uid;
   let tag = document.createElement('div'); tag.className = 'mn-tag' + (mine ? ' me' : ''); tag.style.setProperty('--ink', inkOf(v, id));
-  let pic = document.createElement('div'); pic.className = 'mn-pic'; pic.textContent = v.imgs[id]?.icon || '★';
-  let a = v.imgs[id]; if (a?.src) { let im = document.createElement('img'); im.alt = ''; im.decoding = 'async'; im.referrerPolicy = 'no-referrer'; im.onerror = () => { if (a.alt && im.src !== a.alt) im.src = a.alt; else im.remove() }; im.src = a.src; pic.append(im) }
-  let badge = document.createElement('b'); tag.append(pic, badge); v.stage.querySelector('#mn-layer').append(tag);
-  v.pawns.set(id, { g, rig, ring, tag, badge, mats: [cloak, skin], x: 0, y: 0, z: 0, init: false, walk: 0, yaw: 0 });
+  // Il personaggio è il PNG del roster, disegnato sopra la scena e ancorato ai piedi; la pedina 3D resta solo se l'immagine non c'è.
+  let el = document.createElement('div'); el.className = 'mn-body'; el.textContent = v.imgs[id]?.icon || '★';
+  let lab = document.createElement('div'); lab.className = 'mn-lab'; lab.innerHTML = '<i></i>';
+  let badge = document.createElement('b'); lab.append(badge); tag.append(el, lab); v.stage.querySelector('#mn-layer').append(tag);
+  let pv = { g, rig, ring, tag, body: el, lab, badge, mats: [cloak, skin], x: 0, y: 0, z: 0, init: false, walk: 0, yaw: 0, flip: false, css: '', zi: -1, op: '' };
+  let a = v.imgs[id];
+  if (a?.src) {
+    rig.visible = false;
+    let im = document.createElement('img'); im.alt = ''; im.decoding = 'async'; im.referrerPolicy = 'no-referrer'; im.draggable = false;
+    im.onload = () => el.classList.add('ok');
+    im.onerror = () => { if (a.alt && im.src !== a.alt) im.src = a.alt; else { im.remove(); el.style.display = 'none'; rig.visible = true } };
+    im.src = a.src; el.append(im); pv.img = im;
+  } else el.style.display = 'none';
+  v.pawns.set(id, pv);
 }
 
 // Posizione da disegnare per un concorrente (con l'ingresso in scena durante l'intro e il giardino a fine corsa).
@@ -849,10 +898,15 @@ function frame(v, dt) {
     // dissolvenza dentro la porta
     let fade = 1; if (p.st === 1) fade = clamp(1 - (s.tick - p.t + alpha - IN_T * .45) / (IN_T * .55), 0, 1); else if (p.st === 4) fade = clamp((s.tick - p.t + alpha) / (OUT_T * .6), 0, 1); else if (p.st === 3 && !p.fin) fade = clamp(1 - (s.tick - p.t + alpha - EXIT_T * .5) / (EXIT_T * .5), 0, 1);
     pv.mats.forEach(x => { x.opacity = fade; x.depthWrite = fade > .98 }); pv.ring.material.opacity = .85 * fade; pv.g.scale.setScalar(.85 + .15 * fade);
+    pv.fade = t.vis ? fade : 0; pv.fx = fx; pv.st = p.st;
   }
   // Ambiente: candele, lampadari, luci, quadri che ti seguono con lo sguardo, fantasmi, pipistrelli, lampi.
   for (let f of v.flames) { let k = .85 + .15 * Math.sin(v.time * 13 + f.ph) * Math.sin(v.time * 7.3 + f.ph * 2); f.s.scale.setScalar((f.s.userData.base ||= f.s.scale.x) * k) }
   v.chand?.forEach((c, i) => c.rotation.z = Math.sin(v.time * .9 + i) * .03);
+  if (MOBILE && v.look) {
+    let a = clamp(Math.round(FLOORS - (v.look.y - 1) / FH), 1, ATRIUM - 1);
+    [a - 1, a, a + 1].forEach((l, i) => { let L = v.lamps[i]; if (L && L.l !== l) { L.l = l; L.pl.position.y = YL(l) + 3.6; L.pl.color.set(THEMES[l].light) } });
+  }
   for (let L of v.lamps) L.pl.intensity = L.base * (.9 + .1 * Math.sin(v.time * 9 + L.ph) * Math.sin(v.time * 5.1 + L.ph));
   let focus = me && !me.fin ? me : null;
   for (let e of v.eyes) { let tx = focus && focus.f === e.l ? clamp((focus.x - e.bx) * .02, -.035, .035) : Math.sin(v.time * .7 + e.bx) * .025; e.m.position.x += (e.bx + tx - e.m.position.x) * .1 }
@@ -866,18 +920,28 @@ function frame(v, dt) {
   updateParticles(v, dt);
   camera(v, s, me, now, dt, w, h);
   wipe(v, s, me, dt);
-  // ritratti sopra i concorrenti e invito "E" sulla porta vicina
+  // personaggi (PNG) ancorati ai piedi e invito "E" sulla porta vicina
   for (let p of s.players) {
     let pv = v.pawns.get(p.id); if (!pv) continue;
-    let tag = pv.tag, hid = !pv.g.visible || (p.st === 1 && s.tick - p.t > IN_T * .6) || (p.st === 4 && s.tick - p.t < OUT_T * .4) || (p.st === 3 && !p.fin && s.tick - p.t > EXIT_T * .6);
-    tag.classList.toggle('hid', hid);
-    v.tmp.set(pv.x, pv.y + 2.75 + pv.rig.position.y, pv.z).project(v.camera);
-    tag.style.transform = `translate(${(v.tmp.x * .5 + .5) * w}px,${(-v.tmp.y * .5 + .5) * h}px) translate(-50%,-100%)`;
+    let tag = pv.tag, op = pv.fade > .02 ? pv.fade.toFixed(2) : '0';
+    if (op !== pv.op) { pv.op = op; tag.style.opacity = op; tag.style.visibility = op === '0' ? 'hidden' : '' }
+    if (op === '0') continue;
+    v.tmp.set(pv.x, pv.y, pv.z).project(v.camera); let fx = (v.tmp.x * .5 + .5) * w, fy = (-v.tmp.y * .5 + .5) * h;
+    v.tmp.set(pv.x, pv.y + PAWN_H, pv.z).project(v.camera); let hy = (-v.tmp.y * .5 + .5) * h;
+    let k = Math.max(.15, (fy - hy) / 120) * pv.g.scale.x;
+    tag.style.transform = `translate3d(${(fx - 50).toFixed(1)}px,${(fy - 120).toFixed(1)}px,0) scale(${k.toFixed(3)})`;
+    if (pv.fx < -.25) pv.flip = true; else if (pv.fx > .25) pv.flip = false;
+    let walking = Math.abs(p.vx) + Math.abs(p.vz) > .3 && !p.fin, bob = p.fin ? Math.abs(Math.sin(v.time * 5 + p.i)) * 30 : Math.abs(Math.sin(pv.walk)) * 9;
+    let rot = walking ? Math.sin(pv.walk) * 6 : 0, sq = walking ? 1 + Math.abs(Math.cos(pv.walk)) * .04 : 1;
+    let css = `translateY(${(-bob).toFixed(1)}px) rotate(${rot.toFixed(1)}deg) scale(${pv.flip ? -1 : 1},${sq.toFixed(3)})`;
+    if (css !== pv.css) { pv.css = css; pv.body.style.transform = css }
+    pv.lab.style.transform = `translateY(${(-bob).toFixed(1)}px) scale(${Math.min(2.4, 1 / k).toFixed(3)})`;
+    let zi = 10 + Math.round(pv.z * 10) + (p.id === ctx.uid ? 5 : 0); if (zi !== pv.zi) { pv.zi = zi; tag.style.zIndex = zi }
     let fin = !!p.fin; tag.classList.toggle('fin', fin); if (fin && pv.badge.textContent !== p.place + '°') pv.badge.textContent = p.place + '°';
   }
   let pr = v.stage.querySelector('#mn-prompt'), act = v.stage.querySelector('#mn-act'), gateNear = me && me.st === 0 && !me.fin && nearGate(me);
   if ((near >= 0 || gateNear) && racing(v)) {
-    let px = near >= 0 ? DOOR_X[near] : 0, py = YL(me.f) + (near >= 0 ? 3.55 : 4.9);
+    let px = near >= 0 ? DOOR_X[near] : 0, py = YL(me.f) + (near >= 0 ? 3.95 : 4.9);
     v.tmp.set(px, py, .4).project(v.camera);
     pr.style.display = 'flex'; pr.style.transform = `translate(${(v.tmp.x * .5 + .5) * w}px,${(-v.tmp.y * .5 + .5) * h}px) translate(-50%,-100%)`;
     let lab = near >= 0 ? 'Entra · porta ' + (near + 1) : 'Esci dal portone!'; if (pr.dataset.l !== lab) { pr.dataset.l = lab; pr.querySelector('span').textContent = lab; pr.querySelector('kbd').textContent = MOBILE ? '🚪' : 'E' }
