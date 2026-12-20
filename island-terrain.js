@@ -76,7 +76,7 @@ export function cobblePath(mat){
 
 /** Wind sway and a dithered fade when the camera gets too close (no leaves in the player's face). */
 export function foliage(mat,{sway=0,fade=true}={}){
- mat.flatShading=true;mat.customProgramCacheKey=()=>'isle-foliage-'+sway+fade;
+ mat.flatShading=true;mat.userData.fade=fade;mat.customProgramCacheKey=()=>'isle-foliage-'+sway+fade;
  mat.onBeforeCompile=shader=>{shader.uniforms.iWind=islandWind;
   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nuniform float iWind;').replace('#include <begin_vertex>',`#include <begin_vertex>
   {vec3 ip=modelMatrix[3].xyz;

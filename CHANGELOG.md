@@ -1,5 +1,9 @@
 # Registro aggiornamenti — Star Party
 
+## 20 dicembre 2026 — Foresta delle Liane: niente più personaggi visti attraverso gli alberi 🌳
+
+- Nella mappa della foresta un personaggio nascosto dietro un albero gigante, una chioma o il tronco dell'Albero Madre non compare più disegnato sopra l'albero: resta coperto finché non torna in vista. Gli alberi vicinissimi alla telecamera, che diventano trasparenti, non lo nascondono.
+
 ## 20 dicembre 2026 — Torneo: punteggi più chiari e tabellone da 32 leggibile 🪙
 
 - Sul tabellone 3D ogni pedina dello scontro in corso ha una **monetina con i suoi punti** (o le vittorie nei duelli): quella del primo in classifica è d'oro. Si vedono anche i nomi.
