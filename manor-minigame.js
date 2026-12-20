@@ -386,11 +386,14 @@ const css = `
 .mn-podium div b{font-size:.72rem;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @keyframes mn-jump{from{transform:translateY(40px) scale(.4);opacity:0}to{transform:none;opacity:1}}
 @keyframes mn-hop{0%,100%{transform:none}40%{transform:translateY(-10px) rotate(-6deg)}60%{transform:translateY(-10px) rotate(6deg)}}
+/* frecce scelte nelle Impostazioni: riquadro un po' più grande del joystick */
+.mn-pad.tp-host{width:186px;height:186px;left:12px;bottom:12px}
 @media(pointer:fine){.mn-pad,.mn-act{display:none}}
 @media(pointer:coarse){.mn-help{display:none}}
 @media(max-width:980px){.mn-head{display:none}.mn-stage{height:calc(100svh - 110px);min-height:380px;border-radius:18px}}
 @media(max-width:560px){.mn-chip{font-size:.72rem;padding:2px 6px 2px 2px}.mn-chip .mn-av{width:22px;height:22px}.mn-pad{width:152px;height:152px;left:10px;bottom:14px}.mn-stick{width:60px;height:60px}.mn-act{width:112px;height:112px;right:12px;bottom:18px}.mn-host{flex-direction:column;gap:4px;text-align:center}.mn-host img{width:84px;height:84px}.mn-map{display:none}.mn-map div{min-height:17px}.mn-map i{width:20px;font-size:.55rem}.mn-map .mn-av{width:15px;height:15px;font-size:.5rem}.mn-timer{top:46px;min-width:80px;padding:2px 8px 4px}.mn-timer b{font-size:1.3rem}}
-@media(max-height:520px) and (orientation:landscape){.mn-head{display:none}.mn-stage{height:calc(100svh - 12px);min-height:260px;border-radius:14px}.mn-pad{width:140px;height:140px;left:12px;bottom:12px}.mn-act{width:104px;height:104px;right:14px;bottom:14px}.mn-host{transform:translateX(-50%) scale(.78);transform-origin:50% 100%;bottom:2%}.mn-chip{font-size:.7rem}.mn-chip .mn-av{width:20px;height:20px}.mn-timer{top:38px}.mn-timer b{font-size:1.25rem}.mn-map{top:38px}.mn-map div{min-height:18px}.mn-map .mn-av{width:16px;height:16px}}
+@media(max-width:560px){.mn-pad.tp-host{width:168px;height:168px;left:8px;bottom:10px}}
+@media(max-height:520px) and (orientation:landscape){.mn-pad.tp-host{width:156px;height:156px;left:10px;bottom:8px}.mn-head{display:none}.mn-stage{height:calc(100svh - 12px);min-height:260px;border-radius:14px}.mn-pad{width:140px;height:140px;left:12px;bottom:12px}.mn-act{width:104px;height:104px;right:14px;bottom:14px}.mn-host{transform:translateX(-50%) scale(.78);transform-origin:50% 100%;bottom:2%}.mn-chip{font-size:.7rem}.mn-chip .mn-av{width:20px;height:20px}.mn-timer{top:38px}.mn-timer b{font-size:1.25rem}.mn-map{top:38px}.mn-map div{min-height:18px}.mn-map .mn-av{width:16px;height:16px}}
 `;
 
 // ---------------------------------------------------------------------------------------------
@@ -474,7 +477,7 @@ export function manorView(r, ctx) {
   if (!playing(v)) stage.classList.add('mn-spect');
   const on = (el, type, fn, opt) => { el.addEventListener(type, fn, opt); v.listeners.push([el, type, fn]) };
   // Su mobile sempre il joystick (richiesta: niente frecce in questo minigioco).
-  bindPad({ pad: stage.querySelector('#mn-pad'), stick: stage.querySelector('#mn-stick'), on, style: 'pad', tuning: { curve: 1.2 }, set: (x, y) => { v.padX = x; v.padY = y; sampleInput(v) }, onDown: () => unlockAudio(v) });
+  bindPad({ pad: stage.querySelector('#mn-pad'), stick: stage.querySelector('#mn-stick'), on, tuning: { curve: 1.2 }, set: (x, y) => { v.padX = x; v.padY = y; sampleInput(v) }, onDown: () => unlockAudio(v) });
   let act = stage.querySelector('#mn-act');
   on(act, 'pointerdown', e => { e.preventDefault(); e.stopPropagation(); unlockAudio(v); v.actUntil = v.ctx.now() + 170; act.classList.add('down'); sampleInput(v) });
   for (let t of ['pointerup', 'pointercancel', 'pointerleave']) on(act, t, () => act.classList.remove('down'));
