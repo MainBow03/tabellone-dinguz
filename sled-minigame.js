@@ -489,6 +489,10 @@ const css = `
 .sl-item b{position:absolute;right:-6px;bottom:-6px;min-width:24px;height:24px;border-radius:12px;background:#ff8a2a;color:#fff;font:1000 .85rem system-ui;display:grid;place-items:center;border:2px solid #fff}
 .sl-item small{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:4px;white-space:nowrap;font:900 .66rem system-ui;color:#fff;background:#12305ad0;padding:1px 7px;border-radius:8px}
 .sl-item.roll{animation:sl-roll .12s steps(1) infinite}.sl-item.new{animation:sl-new .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes sl-bh{from{opacity:.55}to{opacity:1}}
+.sl-behind{position:absolute;left:0;right:0;bottom:0;height:20%;z-index:1;pointer-events:none;display:none;background:linear-gradient(to top,rgba(255,50,60,.55),rgba(255,50,60,0));animation:sl-bh .45s ease-in-out infinite alternate}
+.sl-behind.on{display:block}
+.sl-behind b{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);font:1000 .8rem system-ui;letter-spacing:.08em;color:#fff;text-shadow:0 2px 6px #900;white-space:nowrap}
 @keyframes sl-new{from{transform:scale(.4)}to{transform:scale(1)}}
 .sl-item.empty{opacity:.45;font-size:1.6rem}
 .sl-use{position:absolute;z-index:7;right:30px;bottom:156px;width:84px;height:84px;border-radius:50%!important;border:0;padding:0;display:grid;place-items:center;color:#fff;font-weight:1000;font-size:.78rem;text-shadow:0 2px 2px #0008;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;background:radial-gradient(circle at 35% 30%,#ffe6b0,#ff8a2a 60%,#a0401a);border:3px solid #fff3dc;box-shadow:0 5px 0 #6a2a10,0 8px 20px #0007}
@@ -546,8 +550,10 @@ const css = `
 @media(pointer:fine){.sl-pad{opacity:.45}.sl-jump{width:96px;height:96px;opacity:.85}.sl-use{display:none}}
 @media(pointer:coarse){.sl-help{display:none}}
 @media(max-width:980px){.sl-head{display:none}.sl-stage{height:calc(100svh - 110px);min-height:380px;border-radius:18px}}
-@media(max-width:560px){.sl-chip{font-size:.74rem;padding:2px 7px 2px 2px}.sl-chip .sl-av{width:22px;height:22px}.sl-pad{width:136px;height:136px;left:10px;bottom:14px}.sl-stick{width:54px;height:54px}.sl-jump{width:104px;height:104px;right:10px;bottom:24px}.sl-danger{top:auto;bottom:168px;font-size:.8rem}.sl-item{width:60px;height:60px;font-size:2rem;top:80px;right:40px}.sl-use{right:18px;bottom:138px;width:76px;height:76px}.sl-pos{top:80px;font-size:1.25rem}}
-@media(max-height:520px) and (orientation:landscape){.sl-head{display:none}.sl-stage{height:calc(100svh - 12px);min-height:260px;border-radius:14px}.sl-pad{width:124px;height:124px;left:12px;bottom:12px}.sl-jump{width:94px;height:94px;bottom:20px}.sl-intro{transform:translateX(-50%) scale(.78);transform-origin:50% 100%;bottom:2%}.sl-chip{font-size:.72rem}.sl-chip .sl-av{width:20px;height:20px}.sl-timer{top:38px;font-size:1.05rem}.sl-pos{top:72px;font-size:1.15rem}.sl-danger{top:38px}.sl-item{top:38px;width:56px;height:56px;font-size:1.8rem}.sl-use{bottom:120px;right:22px;width:70px;height:70px}}
+@media(max-width:560px){
+.sl-banner{top:25%;font-size:1rem;padding:6px 14px;max-width:78%}.sl-chip{font-size:.74rem;padding:2px 7px 2px 2px}.sl-chip .sl-av{width:22px;height:22px}.sl-pad{width:136px;height:136px;left:10px;bottom:14px}.sl-stick{width:54px;height:54px}.sl-jump{width:104px;height:104px;right:10px;bottom:24px}.sl-danger{top:auto;bottom:168px;font-size:.8rem}.sl-item{width:60px;height:60px;font-size:2rem;top:80px;right:40px}.sl-use{right:18px;bottom:138px;width:76px;height:76px}.sl-pos{top:80px;font-size:1.25rem}}
+@media(max-height:520px) and (orientation:landscape){
+.sl-banner{top:30%;font-size:.95rem;padding:5px 14px}.sl-head{display:none}.sl-stage{height:calc(100svh - 12px);min-height:260px;border-radius:14px}.sl-pad{width:124px;height:124px;left:12px;bottom:12px}.sl-jump{width:94px;height:94px;bottom:20px}.sl-intro{transform:translateX(-50%) scale(.78);transform-origin:50% 100%;bottom:2%}.sl-chip{font-size:.72rem}.sl-chip .sl-av{width:20px;height:20px}.sl-timer{top:38px;font-size:1.05rem}.sl-pos{top:72px;font-size:1.15rem}.sl-danger{top:38px}.sl-item{top:38px;width:56px;height:56px;font-size:1.8rem}.sl-use{bottom:120px;right:22px;width:70px;height:70px}}
 `;
 
 
@@ -574,7 +580,7 @@ export function sledView(r, ctx) {
     if (!document.getElementById('sl-style3')) { document.getElementById('sl-style')?.remove(); let st = document.createElement('style'); st.id = 'sl-style3'; st.textContent = css; document.head.append(st) }
     let C = courseOf(r), TH = SLED_THEMES[C.theme], list = ids(r);
     ctx.app.innerHTML = `<section class="sl-wrap"><header class="sl-head"><div><small class="eyebrow">STAR PARTY · ${esc(TH.name.toUpperCase())}</small><h1>Slittino a valanga!</h1><p>Scendi a tutta velocità · <b>la valanga travolge chi resta indietro</b></p></div><div class="sl-clock"><small>TEMPO</small><b id="sl-clock">00:00</b></div></header>
-<div class="sl-stage" id="sl-stage"><div class="sl-chars" id="sl-chars"></div><canvas class="sl-map" id="sl-map"></canvas><div class="sl-mirror" id="sl-mirror"><small>⚠️ VALANGA DIETRO DI TE</small></div><div class="sl-ink" id="sl-ink"></div>
+<div class="sl-stage" id="sl-stage"><div class="sl-chars" id="sl-chars"></div><canvas class="sl-map" id="sl-map"></canvas><div class="sl-mirror" id="sl-mirror"><small>⚠️ VALANGA DIETRO DI TE</small></div><div class="sl-ink" id="sl-ink"></div><div class="sl-behind" id="sl-behind"><b>🌨️ VALANGA DIETRO!</b></div>
 <div class="sl-top" id="sl-top"></div><div class="sl-timer" id="sl-timer">1:40</div><div class="sl-pos" id="sl-pos"></div><div class="sl-danger" id="sl-danger">🏔️ Pronti in vetta</div>
 <div class="sl-item empty" id="sl-item">❓</div>
 <div class="sl-intro" id="sl-intro"><small>STAR PARTY · MINIGIOCO · ${TH.icon} ${esc(TH.name.toUpperCase())}</small><h2>🛷 SLITTINO A VALANGA!</h2>
@@ -590,7 +596,7 @@ export function sledView(r, ctx) {
 </div></section>`;
     let stage = ctx.app.querySelector('#sl-stage');
     let v = view = { key: m.crownKey, r, ctx, stage, C, th: THEME3[C.theme], imgs: {}, listeners: [], pending: [], sending: false, lastSend: 0, lastTick: 0, lastMask: 0, keys: new Set(), padX: 0, jumpUntil: 0, useUntil: 0, raf: 0, lastFrame: 0, disp: new Map(), evSeen: 0, count: -1, shake: 0, hudAt: 0, w: 0, h: 0, bot: /slbot/.test(location.hash), time: 0, recapShown: false, endShown: false, cam: null, rumbleAt: 0, watch: '', objMesh: new Map(), parts: [], inkBlobs: 0, mirrorOn: false };
-    if (v.bot) window.__slView = v;
+    if (v.bot || /slidle/.test(location.hash)) window.__slView = v;
     let last = (m.crownInputs?.[ctx.uid] || []).at(-1); if (last) { v.lastTick = last.tick; v.lastMask = last.mask }
     let chars = stage.querySelector('#sl-chars');
     list.forEach((id, i) => {
@@ -768,7 +774,7 @@ function build(v, T) {
   stage.prepend(renderer.domElement);
   let scene = v.scene = new T.Scene();
   scene.userData.spFxNoMotes = true; scene.userData.spFxNoSky = true; scene.userData.spFxOutline = .1;
-  scene.fog = new T.Fog(th.fog, th.fogN, th.fogF);
+  scene.fog = new T.Fog(th.fog, MOBILE ? th.fogN * .7 : th.fogN, MOBILE ? 210 : th.fogF);
   v.camera = new T.PerspectiveCamera(60, 1, .1, 1600);
   v.mirrorCam = new T.PerspectiveCamera(55, 2, .1, 400);
   // cielo
@@ -952,21 +958,41 @@ function build(v, T) {
   makeParticles(v, T);
   // ---- materiali oggetti dinamici
   v.objMats = { banana: M({ color: '#ffd93a', roughness: .5 }), shell: M({ color: '#2fd05a', roughness: .3, metalness: .1 }), white: M({ color: '#ffffff', roughness: .4 }), red: M({ color: '#e8283a', roughness: .4, metalness: .2 }), dark: M({ color: '#1a1a22', roughness: .5, metalness: .2 }), flame: new T.MeshBasicMaterial({ color: '#ffb43a', transparent: true, opacity: .85, toneMapped: false }), shield: new T.MeshStandardMaterial({ color: '#7fdcff', emissive: '#3ab0ff', emissiveIntensity: .8, transparent: true, opacity: .28, depthWrite: false }), gold: M({ color: '#ffd23f', metalness: .9, roughness: .2, emissive: '#7a5000', emissiveIntensity: .4 }) };
+  // Riscaldamento: oggetti e scudo disegnati per qualche fotogramma sotto la neve, così il telefono prepara gli shader
+  // subito e non si blocca la prima volta che qualcuno usa un oggetto.
+  v.warm = ['banana', 'log', 'shell', 'rocket', 'bomb'].map(k => objMesh(v, { k, w: 1 }));
+  { let sh = [...v.sleds.values()][0]?.shield.clone(); if (sh) { sh.visible = true; v.scene.add(sh); v.warm.push(sh) } }
+  for (let g of v.warm) { g.position.set(0, -40, 10); g.traverse(o => { o.frustumCulled = false }) }
+  v.warmF = 0;
+  // Pezzi fermi della pista: si nascondono quelli lontani o alle spalle (oltre la nebbia), meno draw call sul telefono.
+  { let dyn = new Set([...v.sleds.values()].map(q => q.g).concat([...v.snowmen.values()])), b = new T.Box3(); scene.updateMatrixWorld(true); v.statics = [];
+    for (let o of scene.children) { if (dyn.has(o) || o.isLight || o.isPoints || o === v.sky || o === v.boxMesh || v.warm.includes(o) || o === v.av.im || o === v.av.mass || o === v.av.chunks) continue; b.setFromObject(o); if (b.isEmpty() || b.max.z - b.min.z > 260) continue; v.statics.push([o, b.min.z, b.max.z]) } }
   v.ready = true; resize(v);
 }
 
 function makeTrees(v, T, trees) {
-  let n = trees.length, th = v.th, d = new T.Object3D(), c = new T.Color(), C = v.C;
-  let trunk = new T.InstancedMesh(new T.CylinderGeometry(.18, .26, 1.3, 6), new T.MeshStandardMaterial({ color: '#5a3a22', roughness: 1 }), n);
-  let parts = [[1.45, 1.9, 1.5], [1.12, 1.6, 2.45], [.78, 1.35, 3.3]].map(([rr, hh, y]) => ({ rr, hh, y, im: new T.InstancedMesh(new T.ConeGeometry(rr, hh, 8), new T.MeshStandardMaterial({ color: '#ffffff', roughness: .9, flatShading: true }), n), cap: new T.InstancedMesh(new T.ConeGeometry(rr * .62, hh * .45, 8), new T.MeshStandardMaterial({ color: '#ffffff', roughness: .85, flatShading: true }), n) }));
+  // Alberi divisi in blocchi di 120 m: three.js scarta quelli fuori dalla visuale (prima si disegnava tutta la pista).
+  let th = v.th, d = new T.Object3D(), c = new T.Color(), C = v.C, seg = MOBILE ? 6 : 8;
+  let trunkGeo = new T.CylinderGeometry(.18, .26, 1.3, 5), trunkMat = new T.MeshStandardMaterial({ color: '#5a3a22', roughness: 1 });
+  let leafMat = new T.MeshStandardMaterial({ color: '#ffffff', roughness: .9, flatShading: true }), capMat = new T.MeshStandardMaterial({ color: '#ffffff', roughness: .85, flatShading: true });
+  // i tre coni (e i tre cappucci di neve) uniti in una sola geometria: 3 draw call per blocco invece di 7
+  const merge = list => { let pos = [], nor = []; for (let [g, y] of list) { g = g.toNonIndexed(); g.translate(0, y, 0); pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); g.dispose() } let m = new T.BufferGeometry(); m.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); m.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); return m };
+  let L3 = [[1.45, 1.9, 1.5], [1.12, 1.6, 2.45], [.78, 1.35, 3.3]];
+  let leafGeo = merge(L3.map(([rr, hh, y]) => [new T.ConeGeometry(rr, hh, seg), y])), capGeo = merge(L3.map(([rr, hh, y]) => [new T.ConeGeometry(rr * .62, hh * .45, seg), y + hh * .3]));
   let greens = th.aurora ? ['#1f4a52', '#24586a', '#2c6a6a'] : ['#1f5a44', '#2c7a58', '#3d8a60'];
-  trees.forEach(([x, y, s, layer], i) => {
-    let h0 = gy(C, x, y), rot = (x * 13.1 + y * 7.7) % 6.28; d.rotation.set(0, rot, 0);
-    d.position.set(x, h0 + .6 * s, -y); d.scale.set(s, s, s); d.updateMatrix(); trunk.setMatrixAt(i, d.matrix);
-    c.set(greens[i % 3]).offsetHSL(0, 0, (Math.sin(i * 1.7) * .04));
-    for (let p of parts) { d.position.set(x, h0 + p.y * s, -y); d.scale.set(s, s, s); d.updateMatrix(); p.im.setMatrixAt(i, d.matrix); p.im.setColorAt(i, c); d.position.set(x, h0 + (p.y + p.hh * .3) * s, -y); d.updateMatrix(); p.cap.setMatrixAt(i, d.matrix) }
-  });
-  for (let m of [trunk, ...parts.flatMap(p => [p.im, p.cap])]) { m.castShadow = true; m.receiveShadow = true; v.scene.add(m) }
+  let groups = new Map();
+  trees.forEach((t, i) => { let k = Math.floor(t[1] / 120) * 2 + (t[3] === 0 || t[3] === 9 ? 0 : 1); if (!groups.has(k)) groups.set(k, []); groups.get(k).push([...t, i]) });
+  for (let [k, list] of groups) {
+    let n = list.length, near = k % 2 === 0, shadow = near || !MOBILE;
+    let trunk = new T.InstancedMesh(trunkGeo, trunkMat, n), leaf = new T.InstancedMesh(leafGeo, leafMat, n), cap = new T.InstancedMesh(capGeo, capMat, n);
+    list.forEach(([x, y, s, layer, idx], i) => {
+      let h0 = gy(C, x, y), rot = (x * 13.1 + y * 7.7) % 6.28; d.rotation.set(0, rot, 0);
+      d.position.set(x, h0 + .6 * s, -y); d.scale.set(s, s, s); d.updateMatrix(); trunk.setMatrixAt(i, d.matrix);
+      c.set(greens[idx % 3]).offsetHSL(0, 0, (Math.sin(idx * 1.7) * .04));
+      d.position.set(x, h0, -y); d.updateMatrix(); leaf.setMatrixAt(i, d.matrix); leaf.setColorAt(i, c); cap.setMatrixAt(i, d.matrix);
+    });
+    for (let m of [trunk, leaf, cap]) { m.computeBoundingSphere(); m.castShadow = shadow; m.receiveShadow = !MOBILE; m.userData.spFxShadow = true; v.scene.add(m) }
+  }
 }
 function makeSled(T, color) {
   let g = new T.Group(), body = new T.Group(); g.add(body);
@@ -979,9 +1005,8 @@ function makeSled(T, color) {
   for (let s of [-1, 1]) { let run = new T.Mesh(new T.BoxGeometry(.1, .08, 2.4), dm); run.position.set(s * .55, .08, 0); let tip = new T.Mesh(new T.TorusGeometry(.25, .05, 6, 10, Math.PI), dm); tip.rotation.y = Math.PI / 2; tip.position.set(s * .55, .33, -1.2); tip.rotation.x = 0; for (let z of [-.6, .6]) { let st = new T.Mesh(new T.BoxGeometry(.08, .32, .08), dm); st.position.set(s * .55, .25, z); body.add(st) } body.add(run, tip) }
   let blob = new T.Mesh(new T.CircleGeometry(1.2, 20), new T.MeshBasicMaterial({ color: '#203058', transparent: true, opacity: .25, depthWrite: false })); blob.rotation.x = -Math.PI / 2;
   let shield = new T.Mesh(new T.SphereGeometry(1.8, 20, 14), new T.MeshStandardMaterial({ color: '#7fdcff', emissive: '#3ab0ff', emissiveIntensity: .9, transparent: true, opacity: .25, depthWrite: false })); shield.position.y = 1.3; shield.visible = false;
-  let glow = new T.PointLight(color, 0, 6); glow.position.y = 1.5;
-  g.add(shield, glow);
-  return { g, body, blob, shield, glow, cm, base: new T.Color(color), gold: new T.Color('#ffd23f'), lean: 0, spin: 0 };
+  g.add(shield);
+  return { g, body, blob, shield, cm, base: new T.Color(color), gold: new T.Color('#ffd23f'), lean: 0, spin: 0 };
 }
 function makeAvalanche(v, T) {
   let n = MOBILE ? 150 : 240, geo = new T.IcosahedronGeometry(1, 2), mat = new T.MeshStandardMaterial({ color: '#f4f8ff', roughness: .85, emissive: '#5a6a90', emissiveIntensity: .12 });
@@ -1051,7 +1076,10 @@ function frame(v, dt) {
   if (!v.ready) return;
   let T = v.T, cam = v.camera, f = focusOf(v, s), fd = v.disp.get(f.id);
   // telecamera alle spalle (in volo panoramico prima del via)
-  let back = v.portrait ? 10.5 : 8.6, up = v.portrait ? 5.4 : 4.3, ahead = 8;
+  let avY = s.av + (started && !s.end ? s.avV * alpha * H : 0), avD = fd.y - avY;
+  // con la valanga vicina la telecamera si avvicina allo slittino e sale, così non finisce dentro la neve
+  let close = started && !s.end && !f.out && !f.fin ? clamp(1 - (avD - 4) / 16, 0, 1) : 0;
+  let back = (v.portrait ? 10.5 : 8.6) * (1 - .45 * close), up = (v.portrait ? 5.4 : 4.3) + close * 1.6, ahead = 8;
   let cy = fd.y - back, cx = lerp(trkAt(C, cy, TRV).cx, fd.x, .72), tp = new T.Vector3(cx, -cy * SLOPE + up + fd.h * .45, -cy), lk = new T.Vector3(lerp(trkAt(C, fd.y + ahead, TRV).cx, fd.x, .8), -(fd.y + ahead) * SLOPE + .8 + fd.h * .3, -(fd.y + ahead));
   if (!started) {
     let tau = (now - (m.tourAt || now)) / 1000, k = smooth(clamp((tau - .3) / 5.6, 0, 1)), yy = lerp(150, cy, k);
@@ -1061,7 +1089,6 @@ function frame(v, dt) {
   if (!v.cam) v.cam = { p: tp.clone(), l: lk.clone() };
   let ck = Math.min(1, dt * (started ? 7 : 12));
   if (v.cam.p.distanceTo(tp) > 60 && started) { v.cam.p.copy(tp); v.cam.l.copy(lk) } else { v.cam.p.lerp(tp, ck); v.cam.l.lerp(lk, Math.min(1, dt * 9)) }
-  let avY = s.av + (started && !s.end ? s.avV * alpha * H : 0), avD = fd.y - avY;
   v.shake = Math.max(v.shake - dt * 2.2, started && !s.end && avD < 22 && !f.out && !f.fin ? (1 - avD / 22) * .35 : 0);
   if (started && !s.end && avD < 45 && v.time - v.rumbleAt > .7) { v.rumbleAt = v.time; sfx(v, 'rumble', clamp(1 - avD / 45, .15, 1)) }
   cam.position.copy(v.cam.p); cam.position.x += (Math.random() - .5) * v.shake * .6; cam.position.y += (Math.random() - .5) * v.shake * .4;
@@ -1076,17 +1103,20 @@ function frame(v, dt) {
   // nevicata attorno alla telecamera
   { let F = v.flakes, fp = F.fp; for (let i = 0; i < F.F; i++) { fp[i * 3 + 1] -= dt * (2.2 + (i % 5) * .3); fp[i * 3] += Math.sin(v.time + i) * dt * .3; if (fp[i * 3 + 1] < -4) fp[i * 3 + 1] += 30 } F.pts.geometry.attributes.position.needsUpdate = true; F.pts.position.set(cam.position.x, cam.position.y - 12, cam.position.z - 20) }
   if (v.gateArrows[0]) v.gateArrows[0].material.map.offset.y = (v.time * 1.5) % 1;
-  for (let [i, g] of v.snowmen) { let br = s.brk[i]; if (br && g.visible) { g.visible = false; emit(v, g.position.x, g.position.y + 1.2, -g.position.z, 30, { sp: 5, up: 5, size: .7, life: .9 }) } else if (!br && !g.visible) g.visible = true }
+  { let cz = cam.position.z, far = MOBILE ? 215 : 335; for (let [i, g] of v.snowmen) { let br = !!s.brk[i]; if (br && !g.userData.br) emit(v, g.position.x, g.position.y + 1.2, -g.position.z, 30, { sp: 5, up: 5, size: .7, life: .9 }); g.userData.br = br; let on = !br && g.position.z < cz + 40 && g.position.z > cz - far; if (g.visible !== on) g.visible = on } }
+  { let cz = cam.position.z, far = MOBILE ? 215 : 335; for (let [o, z0, z1] of v.statics) { let on = z0 < cz + 40 && z1 > cz - far; if (o.visible !== on) o.visible = on } }
+  if (v.warm && ++v.warmF > 120) { for (let g of v.warm) v.scene.remove(g); v.warm = null }
   let R = v.renderer; R.setScissorTest(false); R.setViewport(0, 0, v.w, v.h); R.render(v.scene, cam);
   // specchietto: la valanga alle tue spalle
-  let mirror = started && !s.end && me && !me.out && !me.fin && me.y - avY < 48 && f === me, mEl = v.stage.querySelector('#sl-mirror');
+  let mirror = started && !s.end && me && !me.out && !me.fin && me.y - avY < 48 && f === me && !MOBILE && !v.portrait && v.h >= 520, mEl = v.stage.querySelector('#sl-mirror');
   if (mirror) {
-    let low = !v.portrait && v.h < 520, mw = Math.round(Math.min(v.w * (v.portrait ? .62 : low ? .26 : .34), 420)), mh = Math.round(mw * .42), mx = Math.round((v.w - mw) / 2), my = v.portrait ? 92 : low ? 66 : 78; v.mRect = [mx - 4, my - 4, mx + mw + 4, my + mh + 4];
+    let mw = Math.round(clamp(v.w * .19, 180, 260)), mh = Math.round(mw * .5), mx = 18, my = 128; v.mRect = [mx - 4, my - 4, mx + mw + 4, my + mh + 4];
     let mc = v.mirrorCam; mc.aspect = mw / mh; mc.updateProjectionMatrix(); let md = v.disp.get(me.id);
     mc.position.set(md.x, -(md.y + 4) * SLOPE + 4.6 + md.h, -(md.y + 4)); mc.lookAt(md.x, -(md.y - 16) * SLOPE + 2.4, -(md.y - 16));
-    R.setScissorTest(true); R.setScissor(mx, v.h - my - mh, mw, mh); R.setViewport(mx, v.h - my - mh, mw, mh); v.scene.userData.spFxOff = true; let tm = R.toneMapping; R.toneMapping = T.NeutralToneMapping; R.render(v.scene, mc); R.toneMapping = tm; v.scene.userData.spFxOff = false; R.setScissorTest(false); R.setViewport(0, 0, v.w, v.h);
-    Object.assign(mEl.style, { display: 'block', left: mx + mw / 2 + 'px', top: (my - 4) + 'px', width: mw + 8 + 'px', height: mh + 8 + 'px', transform: 'translateX(-50%)' });
+    R.setScissorTest(true); R.setScissor(mx, v.h - my - mh, mw, mh); R.setViewport(mx, v.h - my - mh, mw, mh); v.scene.userData.spFxOff = true; R.shadowMap.autoUpdate = false; let tm = R.toneMapping; R.toneMapping = T.NeutralToneMapping; R.render(v.scene, mc); R.toneMapping = tm; R.shadowMap.autoUpdate = true; v.scene.userData.spFxOff = false; R.setScissorTest(false); R.setViewport(0, 0, v.w, v.h);
+    Object.assign(mEl.style, { display: 'block', left: (mx - 4) + 'px', top: (my - 4) + 'px', width: mw + 8 + 'px', height: mh + 8 + 'px', transform: 'none' });
   } else { v.mRect = null; if (mEl.style.display !== 'none') mEl.style.display = 'none' }
+  let bh = v.stage.querySelector('#sl-behind'), bOn = started && !s.end && me && !me.out && !me.fin && f === me && me.y - avY < 26; if (bh && bh.classList.contains('on') !== !!bOn) bh.classList.toggle('on', !!bOn);
   drawMap(v, s, avY);
   inkFx(v, me, s);
 }
@@ -1103,9 +1133,8 @@ function updateSleds(v, s, alpha, f) {
     sl.g.rotation.set(-Math.atan(SLOPE) + (p.air ? -.12 : 0), -p.vx * .035, 0);
     let wob = p.stun > t ? Math.sin(v.time * 30) * .35 : 0;
     sl.body.rotation.set(0, d.spin + wob * .6, -d.lean * .8 + wob * .3);
-    let gold = p.gold > t; sl.cm.color.copy(gold ? sl.gold : sl.base); sl.cm.emissive?.set(gold ? '#5a3a00' : '#000000');
+    let gold = p.gold > t, bo = p.boost > t; sl.cm.color.copy(gold ? sl.gold : sl.base); sl.cm.emissive?.set(gold ? '#5a3a00' : bo ? '#1a4a80' : '#000000');
     sl.shield.visible = p.shieldT > t; if (sl.shield.visible) { let k = 1 + Math.sin(v.time * 8) * .05; sl.shield.scale.setScalar(k); sl.shield.material.opacity = (p.shieldT - t < 20 && Math.floor(v.time * 10) % 2) ? .08 : .28 }
-    sl.glow.intensity = p.boost > t ? 6 : 0;
     // scia di neve / scintille turbo
     if (!p.air && !p.fin && !p.out && p.sp > 12 && Math.random() < .7) emit(v, d.x + (Math.random() - .5), gh + .1, d.y - .9, 1, { sp: 1.2, up: 2.2, size: .5, life: .5, vz: 3, g: 4 });
     if (p.boost > t && Math.random() < .8) emit(v, d.x, gh + .5 + d.h, d.y - 1.2, 1, { sp: .6, up: 1, size: .35, life: .4, col: [.5, .9, 1], g: 0 });
@@ -1163,7 +1192,7 @@ function updateAvalanche(v, s, avY, dt) {
   trkAt(C, avY, TRV); let cx = TRV.cx;
   A.balls.forEach((b, i) => {
     let x = cx + b.u * 85, yy = avY - b.row * 2.6 - (b.u * b.u) * 4 + Math.sin(v.time * b.sp + b.ph) * .5, hh = gy(C, x, yy) + b.r * (.45 + b.row * .25) + Math.abs(Math.sin(v.time * b.sp * 1.6 + b.ph)) * .7;
-    d.position.set(x, hh, -yy); d.rotation.set(v.time * b.sp * 2 + b.ph, b.ph, 0); d.scale.setScalar(b.r * (1 + Math.sin(v.time * 2 + b.ph) * .06)); d.updateMatrix(); A.im.setMatrixAt(i, d.matrix);
+    let cp = v.camera.position, inCam = yy + b.r * .9 > -cp.z - 1 && Math.abs(x - cp.x) < b.r + 5; // palle davanti alla telecamera: nascoste, se no coprono la pista d.position.set(x, hh, -yy); d.rotation.set(v.time * b.sp * 2 + b.ph, b.ph, 0); d.scale.setScalar(inCam ? 0 : b.r * (1 + Math.sin(v.time * 2 + b.ph) * .06)); d.updateMatrix(); A.im.setMatrixAt(i, d.matrix);
   });
   A.im.instanceMatrix.needsUpdate = true;
   A.mass.position.set(cx, -(avY - 50) * SLOPE + 6, -(avY - 50));
