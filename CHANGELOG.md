@@ -1,5 +1,9 @@
 # Registro aggiornamenti — Star Party
 
+## 20 dicembre 2026 — Foresta delle Liane: niente più personaggi visti attraverso gli alberi 🌳
+
+- Nella mappa della foresta un personaggio nascosto dietro un albero gigante, una chioma o il tronco dell'Albero Madre non compare più disegnato sopra l'albero: resta coperto finché non torna in vista. Gli alberi vicinissimi alla telecamera, che diventano trasparenti, non lo nascondono.
+
 ## 21 dicembre 2026 — Torneo: scegli il minigioco e spettatore più fluido 🎯
 
 - Quando in uno scontro c'è **un solo giocatore umano**, prima di ogni partita escono **3 minigiochi a caso** e sceglie lui quale giocare (20 secondi, poi scelta automatica). Se nello scontro ci sono più umani il minigioco resta estratto a caso. Gli altri vedono la scelta in diretta.
