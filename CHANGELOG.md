@@ -1,5 +1,14 @@
 # Registro aggiornamenti — Star Party
 
+## 20 dicembre 2026 — Nuovo minigioco: Ladri di galline 🐔
+
+- Una **fattoria 3D** con l'aia di terra battuta, il pollaio rosso al centro, i covoni di fieno, il fienile e il mulino. Personaggi e visuale come in Tronchi Rotanti e Caccia alle stelle.
+- Ognuno ha il suo **recinto del suo colore** lungo lo steccato (con l'insegna e il numero di galline sopra). Le galline libere **scappano** quando ti avvicini: acchiappale, entra nei recinti degli altri per **rubare le loro galline** e portale nel TUO recinto.
+- Puoi portarne **fino a 3 in testa**, ma più ne porti più sei lento. Una **freccia verde** ti indica la strada di casa.
+- **SPINTA** (Spazio o E, pulsante sul telefono, ricarica 2,5 s): chi viene travolto resta stordito e **perde tutte le galline** che porta. Se succede dentro un recinto, le galline restano a quel recinto: è il modo per difendersi dai ladri.
+- Dal pollaio escono galline nuove durante la partita e negli ultimi 30 secondi arrivano **due galline d'oro** che valgono 3. Dopo **1:30** vince chi ha più galline nel recinto (a parità conta chi ne ha rubate di più).
+- Categoria **Risse e scontri**, statistiche, 3 achievement, musica e anteprima nuove. Online usa lo stesso canale di Ruba Corona: nessuna regola Firebase da ripubblicare.
+
 ## 20 dicembre 2026 — Torneo a eliminazione: tabellone 3D con le pedine 🗿
 
 - Il tabellone del torneo ora è un'**arena in prospettiva 3D**: ogni personaggio è una pedina in piedi sul suo piedistallo, i due lati del tabellone convergono verso il **trofeo al centro**.

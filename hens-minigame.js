@@ -1,0 +1,1109 @@
+// Star Party · Ladri di galline
+// Una fattoria 3D: ogni concorrente ha il suo recinto, del suo colore, lungo lo steccato. In mezzo all'aia c'è il
+// pollaio da cui escono galline libere (e verso la fine due galline d'oro, che valgono 3). Prendi le galline al volo
+// (scappano!), ruba quelle che stanno nei recinti degli altri e portale nel TUO recinto: puoi portarne fino a 3
+// in testa, ma più ne porti più sei lento. Con la SPINTA travolgi chi ti passa davanti: se porta delle galline
+// gli cadono tutte e scappano via. Dopo 1:30 vince chi ha più galline nel recinto.
+// Personaggi e visuale come in Tronchi Rotanti e Caccia alle stelle.
+// La simulazione gira a passo fisso (50 ms) ed è identica su ogni dispositivo (solo + - * / sqrt floor, niente
+// Math.random né trigonometria di sistema). I comandi viaggiano come quelli di Ruba Corona (crownKey /
+// crownInputs, azione crownInput, stream Realtime 'crown'), quindi le regole Firebase non cambiano.
+import { bindPad } from './touch-pad.js?v=2';
+
+export const HENS_MS = 90000;
+export const HENS_DT = 50;
+const DT = HENS_DT, TICKS = HENS_MS / DT, SUB = 2, SDT = DT / 1000 / SUB;
+const TOUR = 7600, GRACE = 4000, END_SHOW = 2500;
+const RUN = 7.2, R = .45, ACC = 60;
+const CARRY_MAX = 3, CARRY_SLOW = .09, PICK_R = 1.05, PICK_CD = 4;
+const DASH_T = 6, DASH_V = 15, DASH_CD = 50, HIT_R = 1.2, STUN_T = 18, TACKLE_IMM = 30;
+const HEN_R = .3, HEN_WALK = 1.4, HEN_FLEE = 4.6, FLEE_R = 3.2, PEN_FLEE = 2.4, PEN_FLEE_R = 2.2;
+const HATCH_EVERY = 120, GOLD_AT = [1200, 1500], HEN_MAX = 64;
+export const HENS_GOLD_AT = GOLD_AT;
+const PW = 2.7, PD = 2.4, GATE = 1.35;
+const check = (v, msg) => { if (!v) throw Error(msg) };
+
+// ---------------------------------------------------------------------------------------------
+// Matematica deterministica
+// ---------------------------------------------------------------------------------------------
+const TAU = 6.283185307179586, PI = 3.141592653589793, HPI = 1.5707963267948966;
+const C3 = 1 / 6, C5 = 1 / 120, C7 = 1 / 5040, C9 = 1 / 362880, C11 = 1 / 39916800;
+function dsin(x) {
+  x = x - Math.floor(x / TAU) * TAU; if (x > PI) x -= TAU;
+  if (x > HPI) x = PI - x; else if (x < -HPI) x = -PI - x;
+  const q = x * x; return x * (1 - q * (C3 - q * (C5 - q * (C7 - q * (C9 - q * C11)))));
+}
+const dcos = x => dsin(x + HPI);
+const clampN = (v, a, b) => v < a ? a : v > b ? b : v;
+const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++)h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h ^ h >>> 16) >>> 0 };
+const unit = seed => { let h = seed >>> 0; h ^= h >>> 16; h = Math.imul(h, 0x7feb352d); h ^= h >>> 15; h = Math.imul(h, 0x846ca68b); return ((h ^ h >>> 16) >>> 0) / 4294967296 };
+const roll = (seed, a, b = 0) => unit(seed ^ Math.imul(a + 1, 0x9e3779b1) ^ Math.imul(b + 1, 0x85ebca6b));
+// 16 direzioni (0 = verso -Z, in alto sullo schermo), in senso orario visto dall'alto.
+const S1 = .3826834323650898, C1 = .9238795325112867, S2 = .7071067811865476;
+const DIRS = [[0, -1], [S1, -C1], [S2, -S2], [C1, -S1], [1, 0], [C1, S1], [S2, S2], [S1, C1], [0, 1], [-S1, C1], [-S2, S2], [-C1, S1], [-1, 0], [-C1, -S1], [-S2, -S2], [-S1, -C1]];
+const SPEEDS = [0, .4, .7, 1];
+// Maschera: bit 0-3 direzione, bit 4-5 intensità, bit 7 SPINTA (bit 6 libero).
+export const hensValidMask = m => Number.isInteger(m) && m >= 0 && m <= 255;
+export function hensMaskFor(vx, vz, dash) {
+  let len = Math.sqrt(vx * vx + vz * vz), lvl = len >= RUN * .85 ? 3 : len >= RUN * .55 ? 2 : len >= RUN * .18 ? 1 : 0, best = 0, bd = -9;
+  if (lvl) for (let i = 0; i < 16; i++) { let d = DIRS[i][0] * vx + DIRS[i][1] * vz; if (d > bd) { bd = d; best = i } }
+  return (lvl ? best | lvl << 4 : 0) | (dash ? 128 : 0);
+}
+
+// ---------------------------------------------------------------------------------------------
+// L'aia: recinti lungo il bordo, pollaio al centro, covoni di fieno tra un recinto e l'altro
+// ---------------------------------------------------------------------------------------------
+const layouts = new Map();
+export function hensLayout(n) {
+  if (layouts.has(n)) return layouts.get(n);
+  let A = 15 + n * 1.25, RP = A - PD - .5, pens = [], segs = [], hsegs = [], circles = [];
+  for (let i = 0; i < n; i++) {
+    let a = HPI + i / n * TAU, cs = dcos(a), sn = dsin(a);
+    let P = { i, a, cx: cs * RP, cz: sn * RP, nx: -cs, nz: -sn, tx: -sn, tz: cs };
+    P.fx = P.cx + P.nx * (PD + 1.4); P.fz = P.cz + P.nz * (PD + 1.4);
+    pens.push(P);
+    const W = (u, w) => [P.cx + u * P.tx + w * P.nx, P.cz + u * P.tz + w * P.nz];
+    const seg = (u0, w0, u1, w1, list) => { let [ax, az] = W(u0, w0), [bx, bz] = W(u1, w1); list.push({ ax, az, bx, bz, pen: i }) };
+    for (let L of [segs, hsegs]) { seg(-PW, -PD, PW, -PD, L); seg(-PW, -PD, -PW, PD, L); seg(PW, -PD, PW, PD, L); seg(-PW, PD, -GATE, PD, L); seg(GATE, PD, PW, PD, L) }
+    seg(-GATE, PD, GATE, PD, hsegs); // per le galline libere il cancello è chiuso
+  }
+  circles.push({ x: 0, z: 0, r: 1.9, k: 'house' });
+  for (let i = 0; i < n; i++) { let a = HPI + (i + .5) / n * TAU, rr = A * .56; circles.push({ x: dcos(a) * rr, z: dsin(a) * rr, r: .95, k: 'hay' }) }
+  let L = { n, A, RP, pens, segs, hsegs, circles };
+  layouts.set(n, L); return L;
+}
+function local(P, x, z) { let dx = x - P.cx, dz = z - P.cz; return [dx * P.tx + dz * P.tz, dx * P.nx + dz * P.nz] }
+export function hensInPen(P, x, z, m = 0) { let [u, w] = local(P, x, z); return u > -PW + m && u < PW - m && w > -PD + m && w < PD - m }
+function penAt(L, x, z, m = 0) { for (let P of L.pens) if (hensInPen(P, x, z, m)) return P.i; return -1 }
+function collide(o, rad, L, segs, bounce = 0) {
+  for (let c of L.circles) {
+    let dx = o.x - c.x, dz = o.z - c.z, d2 = dx * dx + dz * dz, mn = c.r + rad;
+    if (d2 >= mn * mn) continue;
+    let d = Math.sqrt(d2); if (d < 1e-6) { dx = 1; dz = 0; d = 1 }
+    let nx = dx / d, nz = dz / d; o.x = c.x + nx * mn; o.z = c.z + nz * mn;
+    let vn = o.vx * nx + o.vz * nz; if (vn < 0) { o.vx -= nx * vn * (1 + bounce); o.vz -= nz * vn * (1 + bounce) }
+  }
+  for (let s of segs) {
+    let ex = s.bx - s.ax, ez = s.bz - s.az, l2 = ex * ex + ez * ez, k = ((o.x - s.ax) * ex + (o.z - s.az) * ez) / l2;
+    k = clampN(k, 0, 1); let px = s.ax + ex * k, pz = s.az + ez * k, dx = o.x - px, dz = o.z - pz, d2 = dx * dx + dz * dz;
+    if (d2 >= rad * rad) continue;
+    let d = Math.sqrt(d2), nx, nz;
+    if (d < 1e-6) { let l = Math.sqrt(l2); nx = -ez / l; nz = ex / l; d = 0 } else { nx = dx / d; nz = dz / d }
+    o.x = px + nx * rad; o.z = pz + nz * rad;
+    let vn = o.vx * nx + o.vz * nz; if (vn < 0) { o.vx -= nx * vn * (1 + bounce); o.vz -= nz * vn * (1 + bounce) }
+  }
+  let d2 = o.x * o.x + o.z * o.z, lim = L.A - rad;
+  if (d2 > lim * lim) { let d = Math.sqrt(d2), nx = o.x / d, nz = o.z / d; o.x = nx * lim; o.z = nz * lim; let vn = o.vx * nx + o.vz * nz; if (vn > 0) { o.vx -= nx * vn * (1 + bounce); o.vz -= nz * vn * (1 + bounce) } }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Simulazione
+// ---------------------------------------------------------------------------------------------
+function ids(r) { return r.mini.hensIds || r.order }
+function layoutOf(r) { return hensLayout(ids(r).length) }
+function cpuAt(r, id, t) { let sw = r.mini?.cpuSwitch?.[id]; return Number.isInteger(sw) ? t >= sw : !!r.players[id]?.cpu }
+function profile(r, id) {
+  let base = hash(String(id) + '|' + (r.players[id]?.char ?? '')), seed = hash((r.mini.crownKey || 'x') + '|' + id);
+  let skill = clampN(r.players[id]?.cpuSkill ?? (.45 + .4 * unit(base) + .2 * (unit(seed) - .5)), .3, .97);
+  return { seed, skill, aggr: unit(base ^ 0x51c4af), mul: .86 + .1 * skill };
+}
+function newHen(s, x, z, st, own, val) {
+  let h = { id: s.hens.length, x, z, px: x, pz: z, vx: 0, vz: 0, kx: 0, kz: 0, st, own, by: -1, val, arm: 0, wd: 0, ws: 0, wt: 0, flee: 0, born: s.tick };
+  s.hens.push(h); return h;
+}
+function initial(r) {
+  let list = ids(r), n = list.length, L = layoutOf(r), seed = hash(r.mini.crownKey || 'x');
+  let s = { tick: 0, seed, end: 0, ev: [], evn: 0, hens: [], hatched: 0 };
+  s.players = list.map((id, i) => {
+    let P = L.pens[i], a = profile(r, id), x = P.fx, z = P.fz;
+    return { id, i, x, z, px: x, pz: z, vx: 0, vz: 0, fx: P.nx, fz: P.nz, mv: 0, mask: 0, prev: 0, cpu: false, stun: 0, imm: 0, cd: 0, dash: 0, ddx: 0, ddz: 0, pickCd: 0, carry: [], score: 0, steals: 0, lost: 0, tackles: 0, caught: 0, dropped: 0, grabs: 0,
+      skill: a.skill, aggr: a.aggr, mul: a.mul, seed: a.seed, tg: -1, tgT: 0, want: 1, fails: 0, ban: -1, banT: 0, stk: 0, side: 0, sideT: 0, chkT: 0, chkD: 0, foe: -1 };
+  });
+  // Due galline per recinto e un bel gruppo libero attorno al pollaio.
+  for (let P of L.pens) for (let k = 0; k < 2; k++) { let u = k ? 1.1 : -1.1, w = -.9; newHen(s, P.cx + u * P.tx + w * P.nx, P.cz + u * P.tz + w * P.nz, 1, P.i, 1) }
+  let nf = n + 3;
+  for (let k = 0; k < nf; k++) { let a = (k + .5) / nf * TAU, rr = 3.4 + (k % 2) * 1.6; newHen(s, dcos(a) * rr, dsin(a) * rr, 0, -1, 1) }
+  for (let h of s.hens) { h.wd = Math.floor(roll(seed, h.id, 1) * 16) & 15; h.wt = 5 + Math.floor(roll(seed, h.id, 2) * 30) }
+  return s;
+}
+function ev(s, k, p, x, z, extra = {}) { s.ev.push({ n: ++s.evn, t: s.tick, k, id: p ? p.id : '', x: x ?? p?.x ?? 0, z: z ?? p?.z ?? 0, ...extra }); if (s.ev.length > 60) s.ev.splice(0, s.ev.length - 60) }
+function dropAll(s, p, t) {
+  let n = p.carry.length; if (!n) return 0;
+  p.carry.forEach((hid, k) => {
+    let h = s.hens[hid], d = DIRS[(k * 5 + t + p.i * 3) % 16];
+    h.st = 0; h.by = -1; h.own = -1; h.arm = 14; h.x = p.x; h.z = p.z; h.px = p.x; h.pz = p.z; h.vx = h.vz = 0; h.kx = d[0] * 6; h.kz = d[1] * 6; h.flee = 0;
+  });
+  p.carry = []; p.dropped += n; return n;
+}
+function move(s, p, L) {
+  let lvl = p.mask >> 4 & 3, dir = DIRS[p.mask & 15], tx = 0, tz = 0, acc = ACC;
+  if (p.stun > 0) { tx = 0; tz = 0; acc = 9 }
+  else if (p.dash > 0) { tx = p.ddx * DASH_V; tz = p.ddz * DASH_V; acc = 400 }
+  else if (lvl) { let sp = RUN * SPEEDS[lvl] * (1 - CARRY_SLOW * p.carry.length) * (p.cpu ? p.mul : 1); tx = dir[0] * sp; tz = dir[1] * sp }
+  let lim = acc * SDT, ax = tx - p.vx, az = tz - p.vz, al = Math.sqrt(ax * ax + az * az);
+  if (al > lim) { ax = ax / al * lim; az = az / al * lim } p.vx += ax; p.vz += az;
+  p.x += p.vx * SDT; p.z += p.vz * SDT;
+  collide(p, R, L, L.segs);
+}
+function step(r, s, L, maps) {
+  let t = ++s.tick, P = s.players, H = s.hens;
+  for (let p of P) {
+    let dx = p.x - p.px, dz = p.z - p.pz; p.mv = Math.sqrt(dx * dx + dz * dz);
+    p.px = p.x; p.pz = p.z; p.cpu = cpuAt(r, p.id, t); p.prev = p.mask;
+    if (p.cpu) p.mask = cpuMask(s, L, p);
+    else { let m = maps.get(p.id)?.get(t); if (m !== undefined) p.mask = m }
+    if (p.stun > 0) p.stun--; if (p.imm > 0) p.imm--; if (p.cd > 0) p.cd--; if (p.pickCd > 0) p.pickCd--;
+    let lvl = p.mask >> 4 & 3; if (lvl && p.stun <= 0) { let d = DIRS[p.mask & 15]; p.fx = d[0]; p.fz = d[1] }
+    if ((p.mask & 128) && !(p.prev & 128) && p.cd <= 0 && p.stun <= 0) { p.dash = DASH_T; p.cd = DASH_CD; p.ddx = p.fx; p.ddz = p.fz; ev(s, 'dash', p) }
+  }
+  for (let k = 0; k < SUB; k++) {
+    for (let p of P) move(s, p, L);
+    for (let a = 0; a < P.length; a++) for (let b = a + 1; b < P.length; b++) {
+      let p = P[a], q = P[b], dx = q.x - p.x, dz = q.z - p.z, d2 = dx * dx + dz * dz, mn = 2 * R;
+      if (d2 >= mn * mn) continue;
+      let d = Math.sqrt(d2); if (d < 1e-5) { dx = (b - a) * .01; dz = .01; d = Math.sqrt(dx * dx + dz * dz) }
+      let o = (mn - d) / 2 / d; p.x -= dx * o; p.z -= dz * o; q.x += dx * o; q.z += dz * o;
+      collide(p, R, L, L.segs); collide(q, R, L, L.segs);
+    }
+  }
+  // SPINTA: chi viene travolto resta stordito e perde tutte le galline che porta.
+  for (let p of P) {
+    if (p.dash <= 0) continue;
+    for (let q of P) {
+      if (q === p || q.imm > 0) continue;
+      let dx = q.x - p.x, dz = q.z - p.z; if (dx * dx + dz * dz > HIT_R * HIT_R) continue;
+      q.stun = STUN_T; q.imm = TACKLE_IMM; q.vx = p.ddx * 9; q.vz = p.ddz * 9;
+      let n = dropAll(s, q, t); p.tackles++; p.dash = 0; p.vx *= .2; p.vz *= .2;
+      ev(s, 'hit', q, q.x, q.z, { by: p.id, n });
+      break;
+    }
+    if (p.dash > 0) p.dash--;
+  }
+  // Prendere e consegnare le galline.
+  for (let p of P) {
+    if (p.stun <= 0 && p.pickCd <= 0 && p.carry.length < CARRY_MAX) {
+      let best = null, bd = PICK_R * PICK_R;
+      for (let h of H) {
+        if (h.st === 2 || (h.st === 0 && h.arm > 0) || (h.st === 1 && h.own === p.i)) continue;
+        let dx = h.x - p.x, dz = h.z - p.z, d2 = dx * dx + dz * dz; if (d2 < bd) { bd = d2; best = h }
+      }
+      if (best) {
+        let from = best.st === 1 ? best.own : -1;
+        best.st = 2; best.by = p.i; best.own = -1; best.kx = best.kz = 0; p.carry.push(best.id); p.pickCd = PICK_CD; p.grabs++; p.fails = 0;
+        if (from >= 0) { p.steals++; P[from].lost++; ev(s, 'steal', p, best.x, best.z, { from: P[from].id, gold: best.val > 1 }) }
+        else ev(s, 'grab', p, best.x, best.z, { gold: best.val > 1 });
+      }
+    }
+    if (p.carry.length && hensInPen(L.pens[p.i], p.x, p.z, .15)) {
+      let n = p.carry.length, pts = 0, Pn = L.pens[p.i];
+      p.carry.forEach((hid, k) => { let h = H[hid]; h.st = 1; h.own = p.i; h.by = -1; let u = (k - (n - 1) / 2) * .7; h.x = p.x + Pn.tx * u - Pn.nx * .4; h.z = p.z + Pn.tz * u - Pn.nz * .4; h.px = h.x; h.pz = h.z; h.vx = h.vz = 0; pts += h.val });
+      p.carry = []; p.caught += n; p.tg = -1; p.want = 1 + Math.floor(roll(p.seed, p.caught, 9) * (1.4 + p.skill * 1.7));
+      ev(s, 'dep', p, p.x, p.z, { n, pts });
+    }
+  }
+  // Galline: girano a caso e scappano da chi si avvicina.
+  for (let h of H) {
+    h.px = h.x; h.pz = h.z;
+    if (h.st === 2) { let p = P[h.by]; h.x = p.x; h.z = p.z; h.vx = p.vx; h.vz = p.vz; continue }
+    if (h.arm > 0) h.arm--;
+    let pen = h.st === 1 ? L.pens[h.own] : null, rr = pen ? PEN_FLEE_R : FLEE_R, best = null, bd = rr * rr;
+    for (let q of P) {
+      if (q.stun > 0 || (pen && q.i === h.own)) continue;
+      let dx = h.x - q.x, dz = h.z - q.z, d2 = dx * dx + dz * dz; if (d2 < bd) { bd = d2; best = q }
+    }
+    let tx = 0, tz = 0;
+    if (best) {
+      let dx = h.x - best.x, dz = h.z - best.z, d = Math.sqrt(bd) || 1, sp = pen ? PEN_FLEE : HEN_FLEE * (h.val > 1 ? 1.12 : 1);
+      // Una gallina spaventata scarta un po' di lato: è più difficile da acchiappare.
+      let side = roll(s.seed, h.id, Math.floor(t / 12)) < .5 ? -.45 : .45;
+      tx = (dx / d - dz / d * side) * sp; tz = (dz / d + dx / d * side) * sp; h.flee = 6;
+    } else {
+      if (h.flee > 0) h.flee--;
+      if (--h.wt <= 0) { h.wd = Math.floor(roll(s.seed, t, h.id * 7 + 1) * 16) & 15; h.ws = roll(s.seed, t, h.id * 7 + 2) < .35 ? 0 : HEN_WALK * (pen ? .55 : 1); h.wt = 16 + Math.floor(roll(s.seed, t, h.id * 7 + 3) * 40) }
+      tx = DIRS[h.wd][0] * h.ws; tz = DIRS[h.wd][1] * h.ws;
+    }
+    h.vx += (tx - h.vx) * .35; h.vz += (tz - h.vz) * .35;
+    let o = { x: h.x + (h.vx + h.kx) * DT / 1000, z: h.z + (h.vz + h.kz) * DT / 1000, vx: h.vx, vz: h.vz };
+    h.kx *= .82; h.kz *= .82; if (h.kx * h.kx + h.kz * h.kz < .01) h.kx = h.kz = 0;
+    if (pen) {
+      let [u, w] = local(pen, o.x, o.z), m = .35, cu = clampN(u, -PW + m, PW - m), cw = clampN(w, -PD + m, PD - m);
+      if (cu !== u || cw !== w) { if (cu !== u) h.wd = (h.wd + 8) & 15; o.x = pen.cx + cu * pen.tx + cw * pen.nx; o.z = pen.cz + cu * pen.tz + cw * pen.nz }
+    } else {
+      collide(o, HEN_R, L, L.hsegs, .3);
+      if (o.vx !== h.vx || o.vz !== h.vz) { h.wt = Math.min(h.wt, 3) }
+    }
+    h.x = o.x; h.z = o.z; h.vx = o.vx; h.vz = o.vz;
+    // Una gallina libera che resta dentro un recinto (caduta a un ladro travolto lì dentro) diventa di quel recinto.
+    if (h.st === 0) { let k = penAt(L, h.x, h.z, .2); if (k >= 0) { h.st = 1; h.own = k; h.arm = 0; h.kx = h.kz = 0; ev(s, 'back', P[k], h.x, h.z) } }
+  }
+  // Le galline non si sovrappongono troppo.
+  for (let a = 0; a < H.length; a++) {
+    let h = H[a]; if (h.st === 2) continue;
+    for (let b = a + 1; b < H.length; b++) {
+      let g = H[b]; if (g.st === 2 || g.st !== h.st || g.own !== h.own) continue;
+      let dx = g.x - h.x, dz = g.z - h.z, d2 = dx * dx + dz * dz; if (d2 >= .36 || d2 < 1e-8) continue;
+      let d = Math.sqrt(d2), o = (.6 - d) / 2 / d * .5; h.x -= dx * o; h.z -= dz * o; g.x += dx * o; g.z += dz * o;
+    }
+    if (h.st === 1) { let pen = L.pens[h.own], [u, w] = local(pen, h.x, h.z), m = .35, cu = clampN(u, -PW + m, PW - m), cw = clampN(w, -PD + m, PD - m); h.x = pen.cx + cu * pen.tx + cw * pen.nx; h.z = pen.cz + cu * pen.tz + cw * pen.nz }
+  }
+  // Dal pollaio escono nuove galline; verso la fine arrivano le galline d'oro.
+  let hatch = (val) => {
+    if (H.length >= HEN_MAX) return null;
+    let a = roll(s.seed, t, 501) * TAU, cs = dcos(a), sn = dsin(a), h = newHen(s, cs * 2.4, sn * 2.4, 0, -1, val);
+    h.kx = cs * 5; h.kz = sn * 5; h.arm = 6; h.wd = Math.floor(roll(s.seed, t, 502) * 16) & 15; h.wt = 10; s.hatched++;
+    ev(s, val > 1 ? 'gold' : 'hatch', null, h.x, h.z, { hen: h.id }); return h;
+  };
+  if (t % HATCH_EVERY === 0 && t < TICKS - 40) { let free = 0; for (let h of H) if (h.st === 0) free++; if (free < P.length + 3) hatch(1) }
+  if (GOLD_AT.includes(t)) hatch(3);
+  for (let p of P) p.score = 0;
+  for (let h of H) if (h.st === 1) P[h.own].score += h.val;
+  if (!s.end && t >= TICKS) s.end = t;
+}
+
+// ---------------------------------------------------------------------------------------------
+// CPU
+// ---------------------------------------------------------------------------------------------
+// Percorso verso un punto dentro al recinto k (o fuori da tutti i recinti se k < 0): si passa sempre dal cancello.
+function route(L, p, k, gx, gz) {
+  let m = penAt(L, p.x, p.z, -.1);
+  if (m >= 0 && m !== k) { let Q = L.pens[m], [u, w] = local(Q, p.x, p.z); return w > PD - .6 && Math.abs(u) < GATE - .3 ? detour(L, p, Q.fx, Q.fz, m) : [Q.cx + Q.nx * (PD - .3), Q.cz + Q.nz * (PD - .3)] }
+  if (k < 0 || m === k) return m === k ? [gx, gz] : detour(L, p, gx, gz, -1);
+  let Q = L.pens[k], [u, w] = local(Q, p.x, p.z);
+  if (w > PD - .6 && w < PD + 2.4 && Math.abs(u) < GATE - .35) return [gx, gz];
+  return detour(L, p, Q.fx, Q.fz, -1);
+}
+// Se un recinto sta in mezzo, si passa dal suo angolo davanti (verso il centro dell'aia).
+function segHitsPen(Q, ax, az, bx, bz, e) {
+  let [u0, w0] = local(Q, ax, az), [u1, w1] = local(Q, bx, bz), t0 = 0, t1 = 1, du = u1 - u0, dw = w1 - w0;
+  for (let [pp, qq] of [[-du, u0 + PW + e], [du, PW + e - u0], [-dw, w0 + PD + e], [dw, PD + e - w0]]) {
+    if (pp === 0) { if (qq < 0) return false; continue }
+    let r = qq / pp; if (pp < 0) { if (r > t1) return false; if (r > t0) t0 = r } else { if (r < t0) return false; if (r < t1) t1 = r }
+  }
+  return t0 < t1;
+}
+function detour(L, p, gx, gz, skip) {
+  let best = null, bd = 1e9;
+  for (let Q of L.pens) {
+    if (Q.i === skip || !segHitsPen(Q, p.x, p.z, gx, gz, R * .7)) continue;
+    let dx = Q.cx - p.x, dz = Q.cz - p.z, d = dx * dx + dz * dz; if (d < bd) { bd = d; best = Q }
+  }
+  if (!best) return [gx, gz];
+  let [u] = local(best, p.x, p.z), sg = u < 0 ? -1 : 1, cx = best.cx + best.tx * sg * (PW + 1.1) + best.nx * (PD + 1.1), cz = best.cz + best.tz * sg * (PW + 1.1) + best.nz * (PD + 1.1);
+  return [cx, cz];
+}
+function cpuMask(s, L, p) {
+  if (p.stun > 0) return 0;
+  let t = s.tick, P = s.players, H = s.hens, own = L.pens[p.i], gx = p.x, gz = p.z, dash = false, ddir = null;
+  // 1) Difesa e agguati: chi porta galline (o sta rubando nel mio recinto) ed è vicino viene travolto.
+  let foe = null, fd = 1e9;
+  if (p.cd <= 0) for (let q of P) {
+    if (q === p || q.imm > 0 || q.stun > 0) continue;
+    let thief = hensInPen(own, q.x, q.z, -.4), worth = q.carry.length + (thief ? 2 : 0);
+    if (!worth) continue;
+    let dx = q.x - p.x, dz = q.z - p.z, d = Math.sqrt(dx * dx + dz * dz), reach = 4 + p.aggr * 4 + (thief ? 4 : 0);
+    if (d < reach && d - worth < fd) { fd = d - worth; foe = q }
+  }
+  if (foe && roll(p.seed, Math.floor(t / 25), 11) < .3 + p.aggr * .5 && (p.carry.length === 0 || fd < 2.5)) {
+    let dx = foe.x + foe.vx * .25 - p.x, dz = foe.z + foe.vz * .25 - p.z, d = Math.sqrt(dx * dx + dz * dz) || 1;
+    let fp = penAt(L, foe.x, foe.z, -.2); [gx, gz] = fp >= 0 ? route(L, p, fp, foe.x, foe.z) : route(L, p, -1, foe.x, foe.z);
+    if (d < 2.4 && roll(p.seed, t, 12) < .25 + p.skill * .4) { dash = true; ddir = [dx / d, dz / d] }
+  } else if (p.carry.length && (p.carry.length >= p.want || t > TICKS - 140 || !H.some(h => h.st === 0 && h.arm <= 0 && (h.x - p.x) * (h.x - p.x) + (h.z - p.z) * (h.z - p.z) < 16))) {
+    // 2) Si torna a casa a consegnare.
+    let [u, w] = [0, -.5];
+    [gx, gz] = route(L, p, p.i, own.cx + own.tx * u + own.nx * w, own.cz + own.tz * u + own.nz * w);
+  } else {
+    // 3) Si sceglie una gallina: libera, oppure da rubare (meglio dal primo in classifica e da recinti incustoditi).
+    let cur = p.tg >= 0 ? H[p.tg] : null;
+    if (!cur || cur.st === 2 || (cur.st === 1 && cur.own === p.i) || (t + p.i) % 7 === 0) {
+      let best = -1, bc = 1e9, lead = 0; for (let q of P) if (q.score > lead) lead = q.score;
+      for (let h of H) {
+        if (h.st === 2 || (h.st === 0 && h.arm > 4) || (h.st === 1 && h.own === p.i) || (h.id === p.ban && t < p.banT)) continue;
+        let dx = h.x - p.x, dz = h.z - p.z, c = Math.sqrt(dx * dx + dz * dz);
+        if (h.st === 1) { let o = P[h.own]; c += 3.5 - (lead > 0 ? o.score / lead * 3 : 0); if (hensInPen(L.pens[h.own], o.x, o.z, -.6)) c += 5 + p.skill * 3 }
+        c -= (h.val - 1) * 5; c += roll(p.seed, h.id, Math.floor(t / 60)) * (1.3 - p.skill) * 7;
+        if (h.id === p.tg) c -= 1.5;
+        if (c < bc) { bc = c; best = h.id }
+      }
+      p.tg = best;
+    }
+    let h = p.tg >= 0 ? H[p.tg] : null;
+    if (h) { let ax = h.x + h.vx * .3, az = h.z + h.vz * .3; [gx, gz] = route(L, p, h.st === 1 ? h.own : -1, ax, az) }
+  }
+  let dx = gx - p.x, dz = gz - p.z, dl = Math.sqrt(dx * dx + dz * dz), vx = 0, vz = 0;
+  if (dl > .25) { vx = dx / dl * RUN; vz = dz / dl * RUN }
+  // Bloccati contro uno steccato o un covone: giro di lato.
+  if (dl > .8 && p.mv < RUN * DT / 1000 * .3 && p.dash <= 0) p.stk++; else p.stk = Math.max(0, p.stk - 1);
+  if (p.stk > 6 && p.sideT <= 0) { p.sideT = 12; p.side = roll(p.seed, t, 4) < .5 ? 1 : -1; p.stk = 0; if (++p.fails >= 2 && p.tg >= 0) { p.ban = p.tg; p.banT = t + 120; p.tg = -1; p.fails = 0 } }
+  if (p.sideT > 0) { p.sideT--; let sx = -vz * p.side, sz = vx * p.side; vx = vx * .35 + sx; vz = vz * .35 + sz }
+  if (roll(p.seed, Math.floor(t / 14), 3) < (1 - p.skill) * .3) { vx *= .55; vz *= .55 }
+  if (dash && ddir) { vx = ddir[0] * RUN; vz = ddir[1] * RUN }
+  return hensMaskFor(vx, vz, dash && !(p.prev & 128));
+}
+
+// ---------------------------------------------------------------------------------------------
+// Cache con riavvolgimento: quando arrivano comandi in ritardo si riparte dall'ultimo salvataggio valido.
+// ---------------------------------------------------------------------------------------------
+const caches = new Map();
+const clone = s => typeof structuredClone === 'function' ? structuredClone(s) : JSON.parse(JSON.stringify(s));
+export function hensSim(r, now, extraId = '', extra = []) {
+  let m = r.mini, L = layoutOf(r), tick = Math.max(0, Math.min(TICKS, Math.floor((now - m.startsAt) / DT)));
+  let all = { ...(m.crownInputs || {}) };
+  if (extraId && extra.length) { let mp = new Map((all[extraId] || []).map(v => [v.tick, v.mask])); for (let v of extra) if (!mp.has(v.tick)) mp.set(v.tick, v.mask); all[extraId] = [...mp].sort((a, b) => a[0] - b[0]).map(([tick, mask]) => ({ tick, mask })) }
+  let key = m.crownKey + '|' + extraId + '|' + JSON.stringify(m.cpuSwitch || {}), sig = Object.entries(all).map(([id, a]) => id + ':' + a.length + ':' + (a.at(-1)?.tick || 0) + ':' + (a.at(-1)?.mask ?? '')).join('|');
+  let c = caches.get(key);
+  if (!c || c.sig !== sig || c.sim.tick > tick) {
+    let maps = new Map(Object.entries(all).map(([id, a]) => [id, new Map(a.map(v => [v.tick, v.mask]))]));
+    let from = Infinity;
+    if (c) {
+      if (c.sim.tick > tick) from = tick + 1;
+      for (let [id, b] of maps) { let a = c.maps.get(id) || new Map(); if (a.size === b.size) continue; for (let [t, v] of b) if (t <= c.sim.tick && a.get(t) !== v) from = Math.min(from, t) }
+    }
+    let sim, cps = c?.cps || [];
+    if (!c) sim = initial(r);
+    else if (from === Infinity) sim = c.sim;
+    else { cps = cps.filter(v => v.tick < from && v.tick <= tick); sim = cps.length ? clone(cps.at(-1).state) : initial(r) }
+    c = { sig, maps, sim, cps };
+    if (caches.size > 6) caches.clear(); caches.set(key, c);
+  }
+  while (c.sim.tick < tick && !c.sim.end) {
+    step(r, c.sim, L, c.maps);
+    if (c.sim.tick % 10 === 0) { c.cps.push({ tick: c.sim.tick, state: clone(c.sim) }); if (c.cps.length > 40) c.cps.splice(0, c.cps.length - 40) }
+  }
+  return c.sim;
+}
+export function hensClearCache() { caches.clear() }
+
+// ---------------------------------------------------------------------------------------------
+// Logica condivisa della stanza (stage crownPlay / crownRecap come Ruba Corona e Slittino a valanga)
+// ---------------------------------------------------------------------------------------------
+export function hensStart(r, now) {
+  check(r.order.length >= 2, 'Servono almeno due concorrenti.');
+  let m = r.mini; m.stage = 'crownPlay'; m.parallelInputs = false;
+  m.crownKey = r.code + ':' + r.round + ':' + m.seed + ':' + now; m.hensIds = r.order.slice(0, 8);
+  m.tourAt = now; m.startsAt = now + TOUR + (r.code === 'LOCALE' ? 2500 : 5000); m.deadline = m.startsAt + HENS_MS;
+  m.crownInputs = Object.fromEntries(m.hensIds.filter(id => !r.players[id].cpu).map(id => [id, []]));
+}
+export function hensInput(r, actor, a, now) {
+  let m = r.mini;
+  check(r.phase === 'mini' && m?.type === 'hens' && m.stage === 'crownPlay' && ids(r).includes(actor) && !r.players[actor]?.cpu && a.key === m.crownKey && now >= m.startsAt && now <= m.deadline + GRACE && Array.isArray(a.inputs) && a.inputs.length <= 96, 'Comandi non validi.');
+  let limit = Math.min(TICKS, Math.floor((now - m.startsAt) / DT) + 8), map = new Map((m.crownInputs[actor] || []).map(v => [v.tick, v.mask]));
+  for (let v of a.inputs) { check(Number.isInteger(v.tick) && v.tick >= 1 && v.tick <= limit && hensValidMask(v.mask), 'Comando non valido.'); if (!map.has(v.tick)) map.set(v.tick, v.mask) }
+  m.crownInputs[actor] = [...map].sort((x, y) => x[0] - y[0]).map(([tick, mask]) => ({ tick, mask }));
+}
+function rowsOf(s) {
+  return [...s.players].sort((a, b) => b.score - a.score || b.steals - a.steals || a.lost - b.lost || a.i - b.i)
+    .map((p, i) => ({ id: p.id, place: i + 1, score: p.score, steals: p.steals, lost: p.lost, tackles: p.tackles, caught: p.caught, dropped: p.dropped }));
+}
+export function hensRows(r, now) { let m = r.mini; return rowsOf(hensSim(r, Math.min(now, m.deadline))) }
+export function hensComplete(r, now) {
+  let m = r.mini;
+  if (r.phase !== 'mini' || m?.type !== 'hens' || m.stage !== 'crownPlay' || now < m.startsAt) return false;
+  return now >= m.deadline + END_SHOW;
+}
+export const __hensTest = { initial, step, cpuMask, rowsOf, hensLayout, hensInPen, route, TICKS, DT, RUN, PW, PD, GATE };
+
+
+// =============================================================================================
+// Vista 3D (three.js): l'aia vista dall'alto alle spalle del tuo personaggio, come Caccia alle stelle.
+// Personaggi = omini 3D col berretto del tuo colore e la foto del personaggio sopra la testa.
+// =============================================================================================
+let view = null;
+const MOBILE = typeof matchMedia === 'function' && (matchMedia('(pointer:coarse)').matches || innerWidth < 760);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, ease = k => k * k * (3 - 2 * k);
+const angDiff = (a, b) => { let d = (a - b) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return d };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const fmt = ms => { let n = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0') };
+const KEYS = { up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'] };
+
+const css = `
+.hg-wrap{max-width:1500px;margin:0 auto;padding:4px 8px 14px;color:#fff}
+.hg-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:0 4px 8px}
+.hg-head h1{margin:2px 0 0;font-size:clamp(1.8rem,4vw,3.1rem);line-height:1;font-weight:1000;background:linear-gradient(180deg,#fff8d8,#ffd34a 55%,#ff8a2a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #5a2a06)}
+.hg-head h1 em{font-style:normal;background:linear-gradient(180deg,#fff,#ffb0a0 50%,#e8432f);-webkit-background-clip:text;background-clip:text}
+.hg-head p{margin:4px 0 0;opacity:.92;font-size:.9rem}.hg-head p b{color:#ffe08a}
+.hg-clock{text-align:right;background:linear-gradient(180deg,#5a3216e6,#2a1608e6);border:1px solid #ffd98a88;border-radius:16px;padding:6px 14px}
+.hg-clock small{display:block;font-size:.6rem;letter-spacing:.18em;opacity:.75}.hg-clock b{font:900 1.45rem ui-monospace,Menlo,monospace;color:#ffe08a}
+.hg-stage{position:relative;height:clamp(420px,calc(100svh - 140px),880px);border-radius:24px;overflow:hidden;background:linear-gradient(#9fd8ff,#c8ecff 55%,#7cc25a);border:3px solid #fff;box-shadow:0 0 0 5px #8a4a1a,0 18px 60px #0009;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;isolation:isolate}
+.hg-stage>canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
+.hg-labels{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden}
+.hg-tag{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:2px;will-change:transform}
+.hg-pic{position:relative;width:42px;height:42px;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 35% 30%,#fff,var(--ink,#fff) 75%);border:3px solid var(--ink,#fff);box-shadow:0 3px 10px rgba(0,0,0,.45);display:grid;place-items:center;font-size:1.3rem}
+.hg-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center top;background:rgba(255,255,255,.85)}
+.hg-tag.me .hg-pic{width:50px;height:50px;box-shadow:0 0 0 2px #fff,0 4px 14px rgba(0,0,0,.5)}
+.hg-name{padding:2px 9px 3px;border-radius:999px;font-size:.7rem;font-weight:900;white-space:nowrap;color:#fff;background:rgba(40,22,8,.78);border:2px solid var(--ink,#fff);box-shadow:0 2px 8px rgba(0,0,0,.35);text-shadow:0 1px 2px #000}
+.hg-tag.me .hg-name{background:var(--ink,#fff);color:#1a1006;text-shadow:none}
+.hg-name i{font-style:normal;margin-left:4px}
+.hg-tag.stun .hg-pic{animation:hg-wob .3s infinite alternate}
+@keyframes hg-wob{from{transform:rotate(-12deg)}to{transform:rotate(12deg)}}
+.hg-pen{position:absolute;left:0;top:0;display:flex;align-items:center;gap:5px;padding:2px 10px 2px 2px;border-radius:999px;background:var(--ink,#fff);border:2px solid #fff;box-shadow:0 3px 0 #0004,0 4px 12px #0005;color:#fff;font-weight:1000;font-size:.92rem;text-shadow:0 1px 2px #0009;white-space:nowrap;will-change:transform}
+.hg-pen.me{outline:3px solid #fff;outline-offset:2px;animation:hg-glow 1.2s infinite alternate}
+@keyframes hg-glow{to{box-shadow:0 3px 0 #0004,0 0 22px var(--ink,#fff)}}
+.hg-pen.bump{animation:hg-bump .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes hg-bump{from{scale:1.45}to{scale:1}}
+.hg-av{flex:none;width:26px;height:26px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:radial-gradient(circle at 40% 30%,#fff,var(--ink,#fff) 80%);border:2px solid #fff;font-size:.9rem}
+.hg-av img{width:100%;height:100%;object-fit:contain;object-position:center top}
+.hg-top{position:absolute;z-index:4;top:10px;left:10px;display:flex;gap:8px;align-items:stretch;pointer-events:none;flex-wrap:wrap;max-width:calc(100% - 200px)}
+.hg-chip{display:grid;place-items:center;min-width:64px;padding:5px 11px;border-radius:14px;background:rgba(40,22,8,.7);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.3);box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.hg-chip b{font-size:1.3rem;line-height:1;color:#ffe9b0;font-variant-numeric:tabular-nums}
+.hg-chip small{font-size:.52rem;letter-spacing:.12em;opacity:.85;margin-top:2px}
+.hg-mine{display:flex;gap:7px;align-items:center;background:linear-gradient(180deg,var(--ink,#ffb84a),rgba(40,22,8,.85));border:2px solid #fff}
+.hg-mine span{font-size:1.6rem}.hg-mine b{font-size:1.8rem;color:#fff;text-shadow:0 2px 0 #0006}
+.hg-mine small{display:block;max-width:64px;line-height:1.1}
+.hg-mine.pop{animation:hg-bump .5s cubic-bezier(.2,1.6,.4,1)}
+.hg-carry{display:flex;align-items:center;gap:2px;padding:4px 10px;border-radius:14px;background:rgba(40,22,8,.7);border:1px solid rgba(255,255,255,.3);font-size:1.25rem}
+.hg-carry small{font-size:.52rem;letter-spacing:.12em;opacity:.85;margin-right:4px;line-height:1.1;max-width:46px}
+.hg-carry i{font-style:normal;opacity:.25;filter:grayscale(1)}.hg-carry i.on{opacity:1;filter:none}
+.hg-carry.full{background:rgba(160,80,10,.85);animation:hg-pulse .5s infinite alternate}
+@keyframes hg-pulse{to{transform:scale(1.06)}}
+.hg-timer{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:4;pointer-events:none;padding:2px 14px;border-radius:14px;background:#2a1608d0;border:2px solid #ffe08a;font:1000 1.35rem ui-monospace,Menlo,monospace;color:#ffe08a;box-shadow:0 4px 14px #0006}
+.hg-timer.hot{background:#b8261ae8;color:#fff;border-color:#fff;animation:hg-pulse .4s infinite alternate}
+.hg-board{position:absolute;z-index:4;top:10px;right:10px;display:grid;gap:4px;pointer-events:none;min-width:150px}
+.hg-row{display:flex;align-items:center;gap:6px;padding:2px 10px 2px 2px;border-radius:999px;background:rgba(40,22,8,.72);border:2px solid var(--ink,#fff);font-weight:900;font-size:.8rem;transition:transform .25s}
+.hg-row.me{background:var(--ink,#fff);color:#1a1006}
+.hg-row b{margin-left:auto;font-variant-numeric:tabular-nums}
+.hg-row .hg-av{width:22px;height:22px}
+.hg-row .hg-rn{max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hg-banner{position:absolute;left:50%;top:clamp(130px,32%,280px);transform:translate(-50%,-50%);z-index:7;display:none;pointer-events:none;padding:10px 22px;border-radius:18px;text-align:center;font-weight:1000;font-size:clamp(1rem,2.6vw,1.6rem);max-width:92%;background:linear-gradient(180deg,#fffdf0,#ffe6a8);color:#4a2a06;box-shadow:0 10px 30px #0006;animation:hg-in .35s cubic-bezier(.2,1.5,.4,1)}
+.hg-banner small{display:block;font-size:.55em;font-weight:800;opacity:.85;margin-top:2px}
+.hg-banner.bad{background:linear-gradient(180deg,#ffe6e6,#ff8a6a);color:#4a0a0a}
+.hg-banner.good{background:linear-gradient(180deg,#f0ffe6,#8ff0a4);color:#0c3d1a}
+.hg-banner.gold{background:linear-gradient(180deg,#fffbe6,#ffd36a);color:#4a2a00;box-shadow:0 0 30px rgba(255,200,60,.7),0 10px 30px #0006}
+@keyframes hg-in{from{transform:translate(-50%,-50%) scale(.6);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
+.hg-count{position:absolute;inset:0;z-index:6;display:none;place-items:center;pointer-events:none}
+.hg-count span{font-size:clamp(4rem,15vw,9rem);font-weight:1000;color:#fff;-webkit-text-stroke:4px #5a2a06;text-shadow:0 8px 0 #5a2a06,0 0 40px #ffb84a;animation:hg-beat .9s ease both}
+.hg-count span.go{color:#ffe08a}
+@keyframes hg-beat{0%{transform:scale(2);opacity:0}25%{transform:scale(1);opacity:1}100%{transform:scale(.9);opacity:.9}}
+.hg-intro{position:absolute;left:50%;bottom:5%;transform:translateX(-50%);z-index:6;width:min(600px,94%);padding:12px 16px;border-radius:22px;text-align:center;background:linear-gradient(180deg,#6a3a16f2,#2a1608f2);border:3px solid #ffe08a;box-shadow:0 18px 50px #000a;pointer-events:none;display:none;animation:hg-rise .5s cubic-bezier(.2,1.3,.4,1)}
+@keyframes hg-rise{from{transform:translate(-50%,30px);opacity:0}to{transform:translateX(-50%);opacity:1}}
+.hg-intro small{letter-spacing:.2em;font-weight:900;color:#ffe08a;font-size:.62rem}
+.hg-intro h2{margin:2px 0;font-size:clamp(1.4rem,5vw,2.3rem);font-weight:1000;color:#fff;text-shadow:0 3px 0 #5a2a06}
+.hg-intro p{margin:4px 0 0;font-size:.86rem;line-height:1.35}.hg-intro p b{color:#ffe08a}
+.hg-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:8px 0 2px}
+.hg-legend span{padding:3px 9px;border-radius:999px;background:#ffffff18;border:1px solid #ffffff40;font-size:.74rem;font-weight:900}
+.hg-pad{position:absolute;z-index:7;left:16px;bottom:16px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,#ffffff44 0 28%,#5a2a0688 70%);border:2px solid #ffffffa0;box-shadow:0 6px 18px #0005;touch-action:none}
+.hg-stick{position:absolute;left:50%;top:50%;width:60px;height:60px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--ink,#ffe08a) 55%,#5a2a06);box-shadow:0 4px 12px #0008;pointer-events:none}
+.hg-dash{position:absolute;z-index:7;right:18px;bottom:26px;width:108px;height:108px;border-radius:50%!important;border:3px solid #ffe6d8;padding:0;display:grid;place-items:center;color:#fff;font-weight:1000;font-size:.95rem;text-shadow:0 2px 2px #0008;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;background:radial-gradient(circle at 35% 30%,#ffc9a8,#ff6d3a 60%,#c23d12);box-shadow:0 6px 0 #8f2a0a,0 10px 22px #0007}
+.hg-dash b{position:relative;z-index:1;line-height:1.05}.hg-dash small{display:block;font-size:.55rem;opacity:.85}
+.hg-dash span{position:absolute;inset:-3px;border-radius:50%;background:conic-gradient(rgba(10,14,22,.72) var(--cd,0%),transparent 0);pointer-events:none}
+.hg-dash:active{transform:translateY(3px)}.hg-dash.wait{filter:grayscale(.6) brightness(.85)}
+.hg-help{position:absolute;z-index:4;left:50%;bottom:10px;transform:translateX(-50%);margin:0;padding:4px 12px;border-radius:10px;background:#2a1608b0;font-size:.72rem;white-space:nowrap;pointer-events:none}
+.hg-hint{position:absolute;z-index:6;left:50%;bottom:44px;transform:translateX(-50%);padding:6px 14px;border-radius:12px;background:rgba(255,109,58,.92);font-weight:900;font-size:.82rem;pointer-events:none;display:none;white-space:nowrap;box-shadow:0 4px 14px #0005}
+.hg-hint.home{background:rgba(40,150,70,.92)}
+.hg-spec{position:absolute;z-index:8;left:50%;bottom:14px;transform:translateX(-50%);display:none}
+.hg-spect .hg-spec{display:block}
+.hg-spect .hg-pad,.hg-spect .hg-dash,.hg-spect .hg-help,.hg-spect .hg-hint,.hg-spect .hg-mine,.hg-spect .hg-carry{display:none!important}
+.hg-spec button{display:flex;align-items:center;gap:10px;padding:9px 16px 9px 12px;border-radius:999px;border:2px solid rgba(255,255,255,.75);background:linear-gradient(180deg,rgba(90,50,20,.92),rgba(40,22,8,.94));color:#fff;font:inherit;font-weight:900;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.45);white-space:nowrap}
+.hg-spec small{display:block;font-size:.58rem;letter-spacing:.16em;color:#ffe08a;text-align:left}
+.hg-spec b{display:block;font-size:.95rem;color:var(--ink,#fff)}
+.hg-fallback{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:20px;z-index:9;background:#2a1608e0;font-weight:900}
+.hg-cine .hg-pad,.hg-cine .hg-dash,.hg-cine .hg-help,.hg-cine .hg-top,.hg-cine .hg-board,.hg-cine .hg-labels{opacity:0;transition:opacity .4s}
+.hg-wrap .sp-conclude{border-radius:22px}
+@media(pointer:fine){.hg-pad{opacity:.45}.hg-dash{width:96px;height:96px;opacity:.9}}
+@media(pointer:coarse){.hg-help{display:none}.hg-dash small{display:none}}
+@media(max-width:980px){.hg-head{display:none}.hg-stage{height:calc(100svh - 110px);min-height:380px;border-radius:18px}}
+@media(max-width:620px){.hg-top{max-width:calc(100% - 20px);top:52px}.hg-timer{top:8px;font-size:1.1rem}.hg-board{top:auto;bottom:178px;right:8px;min-width:0;gap:3px}.hg-row{font-size:.7rem;padding:1px 8px 1px 1px}.hg-row .hg-rn{display:none}.hg-row .hg-av{width:20px;height:20px}.hg-hint{bottom:172px;white-space:normal;text-align:center;width:max-content;max-width:86%}.hg-chip{min-width:52px;padding:4px 8px}.hg-mine b{font-size:1.4rem}.hg-mine span{font-size:1.2rem}.hg-carry{font-size:1rem}.hg-pad{width:136px;height:136px;left:10px;bottom:14px}.hg-stick{width:54px;height:54px}.hg-dash{width:100px;height:100px;right:10px;bottom:20px}.hg-pic{width:34px;height:34px;border-width:2px;font-size:1rem}.hg-tag.me .hg-pic{width:40px;height:40px}.hg-name{font-size:.62rem}.hg-pen{font-size:.78rem}.hg-pen .hg-av{width:20px;height:20px}.hg-intro{bottom:auto;top:16%}.hg-intro p{font-size:.78rem}.hg-legend span{font-size:.66rem}}
+@media(max-height:520px) and (orientation:landscape){.hg-head{display:none}.hg-stage{height:calc(100svh - 12px);min-height:260px;border-radius:14px}.hg-pad{width:124px;height:124px;left:12px;bottom:12px}.hg-dash{width:92px;height:92px;bottom:16px}.hg-top{top:50px;gap:6px}.hg-chip{min-width:48px;padding:3px 8px}.hg-chip b{font-size:1rem}.hg-mine b{font-size:1.3rem}.hg-mine span{font-size:1.1rem}.hg-mine small{font-size:.48rem}.hg-carry{font-size:.95rem;padding:2px 8px}.hg-timer{font-size:1.05rem;top:8px}.hg-board{top:50px;min-width:0;gap:3px}.hg-row{font-size:.72rem;padding:1px 8px 1px 1px}.hg-row .hg-rn{display:none}.hg-row .hg-av{width:20px;height:20px}.hg-intro{transform:translateX(-50%) scale(.74);transform-origin:50% 100%;bottom:2%}.hg-pic{width:32px;height:32px;border-width:2px}.hg-tag.me .hg-pic{width:38px;height:38px}.hg-name{font-size:.6rem}.hg-pen{font-size:.74rem}}
+`;
+
+export function hensDispose() {
+  if (!view) return;
+  let v = view; view = null;
+  cancelAnimationFrame(v.raf); clearTimeout(v.bannerT); clearInterval(v.iv);
+  for (let [el, type, fn] of v.listeners) el.removeEventListener(type, fn);
+  v.ro?.disconnect();
+  try { v.audio?.ctx.close() } catch { }
+  try { v.scene?.traverse(o => { o.geometry?.dispose?.(); let m = o.material; (Array.isArray(m) ? m : m ? [m] : []).forEach(q => { q.map?.dispose?.(); q.dispose?.() }) }); v.renderer?.dispose(); v.renderer?.forceContextLoss?.() } catch { }
+}
+function playing(v) { let r = v.r, m = r.mini; return ids(r).includes(v.ctx.uid) && !r.players[v.ctx.uid]?.cpu && !Number.isInteger(m.cpuSwitch?.[v.ctx.uid]) }
+function curTick(v) { return Math.floor((v.ctx.now() - v.r.mini.startsAt) / DT) }
+function mySim(v) { let m = v.r.mini, now = Math.min(v.ctx.now(), m.deadline); return playing(v) ? hensSim(v.r, now, v.ctx.uid, v.pending) : hensSim(v.r, now) }
+function racing(v) { let m = v.r.mini, now = v.ctx.now(); return m.stage === 'crownPlay' && now >= m.startsAt && now < m.deadline && playing(v) }
+const name = (v, id) => v.r.players[id]?.name || 'Concorrente';
+
+export function hensView(r, ctx) {
+  let m = r.mini;
+  if (!view || view.key !== m.crownKey || !view.stage.isConnected) {
+    hensDispose();
+    if (!document.getElementById('hg-style')) { let st = document.createElement('style'); st.id = 'hg-style'; st.textContent = css; document.head.append(st) }
+    let list = ids(r), L = layoutOf(r);
+    ctx.app.innerHTML = `<section class="hg-wrap"><header class="hg-head"><div><small class="eyebrow">STAR PARTY · FATTORIA 3D</small><h1>Ladri di <em>galline</em></h1><p>Ruba le galline dai recinti degli altri e <b>portale nel tuo</b>!</p></div><div class="hg-clock"><small>TEMPO</small><b id="hg-clock">1:30</b></div></header>
+<div class="hg-stage hg-cine" id="hg-stage"><div class="hg-labels" id="hg-labels"></div>
+<div class="hg-top"><div class="hg-chip hg-mine" id="hg-mine"><span>🐔</span><b id="hg-my">0</b><small>NEL TUO RECINTO</small></div><div class="hg-chip"><b id="hg-pos">1°</b><small>POSIZIONE</small></div><div class="hg-carry" id="hg-carry"><small>IN TESTA</small><i>🐔</i><i>🐔</i><i>🐔</i></div></div>
+<div class="hg-timer" id="hg-timer">1:30</div><div class="hg-board" id="hg-board"></div>
+<div class="hg-intro" id="hg-intro"><small>STAR PARTY · MINIGIOCO · FATTORIA DELLE STELLE</small><h2>🐔 LADRI DI GALLINE!</h2>
+<p>Ognuno ha il suo <b>recinto del suo colore</b>. Acchiappa le galline (scappano!), <b>ruba quelle dei recinti degli altri</b> e portale nel TUO recinto. Dopo 1:30 vince chi ne ha di più.</p>
+<div class="hg-legend"><span>🐔 Fino a 3 in testa (più lento)</span><span>💥 SPINTA: chi la prende perde le galline</span><span>🏠 Dal pollaio escono galline nuove</span><span>🌟 Gallina d’oro = 3</span></div>
+<p>WASD o frecce per correre · SPAZIO o E per la SPINTA (su telefono pad e pulsante SPINTA).</p></div>
+<div class="hg-count" id="hg-count"><span>3</span></div><div class="hg-banner" id="hg-banner"></div><div class="hg-hint" id="hg-hint"></div>
+<div class="hg-spec"><button id="hg-spec" aria-label="Cambia concorrente da guardare"><span>👁️</span><span><small>SPETTATORE · TOCCA PER CAMBIARE</small><b id="hg-spec-name">—</b></span></button></div>
+<div class="hg-fallback" id="hg-fallback">Il 3D non si è caricato su questo dispositivo. Ricarica la pagina per riprovare.</div>
+<div class="hg-pad" id="hg-pad" role="application" aria-label="Joystick"><div class="hg-stick" id="hg-stick"></div></div>
+<button class="hg-dash" id="hg-dash" aria-label="Spinta"><span id="hg-cd"></span><b>SPINTA<small>SPAZIO</small></b></button>
+<p class="hg-help">WASD / frecce per correre · SPAZIO o E per la SPINTA · porta le galline nel recinto del tuo colore</p>
+</div></section>`;
+    let stage = ctx.app.querySelector('#hg-stage');
+    let v = view = { key: m.crownKey, r, ctx, stage, L, listeners: [], pending: [], sending: false, lastSend: 0, lastTick: 0, lastMask: 0, keys: new Set(), padX: 0, padY: 0, dashUntil: 0, raf: 0, lastFrame: 0, runners: new Map(), pens: [], evSeen: -1, count: -1, shake: 0, hudAt: 0, bot: /hgbot/.test(location.hash), recapShown: false, watch: '', henYaw: [], henPh: [], once: new Set(), w: 0, h: 0 };
+    if (v.bot) window.__hgView = v;
+    let last = (m.crownInputs?.[ctx.uid] || []).at(-1); if (last) { v.lastTick = last.tick; v.lastMask = last.mask }
+    stage.querySelector('#hg-pad').style.setProperty('--ink', ctx.color(ctx.uid) || '#ffe08a');
+    stage.querySelector('#hg-mine').style.setProperty('--ink', ctx.color(ctx.uid) || '#ffb84a');
+    if (!playing(v)) stage.classList.add('hg-spect');
+    // Cartelli dei recinti (avatar + galline nel recinto).
+    let labels = stage.querySelector('#hg-labels');
+    list.forEach((id, i) => {
+      let el = document.createElement('div'); el.className = 'hg-pen' + (id === ctx.uid ? ' me' : ''); el.style.setProperty('--ink', ctx.color(id));
+      el.innerHTML = avatar(v, id) + `<span>${id === ctx.uid ? 'TU' : esc(name(v, id).slice(0, 10))}</span><b>🐔 0</b>`;
+      labels.append(el); v.pens[i] = { el, b: el.querySelector('b'), shown: -1 };
+    });
+    requestAnimationFrame(() => { let b = stage.getBoundingClientRect(); if (b.bottom > innerHeight + 4 || b.top < -4) stage.scrollIntoView({ block: b.height > innerHeight - 10 ? 'start' : 'end' }) });
+    const on = (el, type, fn, opt) => { el.addEventListener(type, fn, opt); v.listeners.push([el, type, fn]) };
+    bindPad({ pad: stage.querySelector('#hg-pad'), stick: stage.querySelector('#hg-stick'), on, tuning: { curve: 1.25 }, set: (x, y) => { v.padX = x; v.padY = y }, onDown: () => unlockAudio(v) });
+    on(stage.querySelector('#hg-dash'), 'pointerdown', e => { e.preventDefault(); unlockAudio(v); pressDash(v) }, { passive: false });
+    on(stage.querySelector('#hg-spec'), 'click', e => { e.preventDefault(); let s = v.sim; if (!s) return; let others = s.players.filter(p => p.id !== v.ctx.uid); if (!others.length) return; let i = others.findIndex(p => p.id === v.watch); v.watch = others[(i + 1) % others.length].id; v.watchSet = true });
+    on(stage, 'contextmenu', e => e.preventDefault());
+    on(stage, 'pointerdown', () => unlockAudio(v));
+    on(window, 'keydown', e => {
+      if (view !== v || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) return;
+      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+      v.keys.add(e.code); unlockAudio(v);
+      if ((e.code === 'Space' || e.code === 'KeyE' || e.code === 'KeyJ' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') && !e.repeat) pressDash(v);
+    });
+    on(window, 'keyup', e => v.keys.delete(e.code));
+    on(window, 'blur', () => v.keys.clear());
+    let load = ctx.loadThree ? ctx.loadThree() : import('./three-fx.js?v=3');
+    load.then(T => { if (view === v) { try { build(v, T) } catch (e) { console.error(e); stage.querySelector('#hg-fallback').style.display = 'grid' } } }).catch(e => { console.warn('Ladri di galline 3D non disponibile', e); stage.querySelector('#hg-fallback').style.display = 'grid' });
+    v.ro = new ResizeObserver(() => resize(v)); v.ro.observe(stage);
+    let loop = ts => {
+      if (view !== v || !stage.isConnected) { if (view === v) hensDispose(); return }
+      v.raf = requestAnimationFrame(loop);
+      let dt = Math.min(.1, (ts - (v.lastFrame || ts)) / 1000); v.lastFrame = ts;
+      try { frame(v, dt) } catch (e) { if (!v.err) { v.err = 1; console.error(e) } }
+    };
+    v.raf = requestAnimationFrame(loop);
+    // I comandi vengono letti e inviati anche se la grafica va a pochi fotogrammi al secondo.
+    v.iv = setInterval(() => { if (view !== v) return; try { v.sim = mySim(v); sampleInput(v); flush(v) } catch { } }, 25);
+  } else { view.r = r; view.ctx = ctx }
+}
+function avatar(v, id) {
+  let ch = v.ctx.roster?.[v.r.players[id]?.char], src = ch?.img || '';
+  return `<span class="hg-av" style="--ink:${v.ctx.color(id)}">${src ? `<img src="${esc(src)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : esc(ch?.icon || '★')}</span>`;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Comandi
+// ---------------------------------------------------------------------------------------------
+function pressDash(v) {
+  if (!racing(v)) return;
+  let me = v.sim?.players.find(p => p.id === v.ctx.uid);
+  if (me && (me.cd > 1 || me.stun > 0)) { v.stage.querySelector('#hg-dash')?.animate?.([{ transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], { duration: 160 }); return }
+  v.dashUntil = curTick(v) + 2;
+}
+function sampleInput(v) {
+  if (!racing(v)) return;
+  let cur = curTick(v), k = v.keys, has = a => a.some(c => k.has(c));
+  let ix = (has(KEYS.right) ? 1 : 0) - (has(KEYS.left) ? 1 : 0), iz = (has(KEYS.down) ? 1 : 0) - (has(KEYS.up) ? 1 : 0), vx, vz;
+  if (ix || iz) { let l = Math.hypot(ix, iz); vx = ix / l * RUN; vz = iz / l * RUN } else { vx = v.padX * RUN; vz = v.padY * RUN }
+  let mask = hensMaskFor(vx, vz, cur + 1 <= v.dashUntil);
+  if (v.bot && v.sim) { // pilota automatico solo per i test (#hgbot)
+    let me = v.sim.players.find(p => p.id === v.ctx.uid);
+    if (me) { let b = v.botMem ||= {}, q = { ...me, ...b, carry: me.carry.slice(), skill: .95, aggr: .6, prev: v.lastMask }; mask = cpuMask(v.sim, v.L, q); for (let key of ['tg', 'stk', 'side', 'sideT', 'want']) b[key] = q[key] }
+  }
+  if (mask === v.lastMask) return;
+  let last = v.pending.at(-1);
+  if (last && !last.sent && !v.sending && last.tick >= cur + 1) { last.mask = mask; v.lastMask = mask; return }
+  let tick = Math.max(cur + 1, v.lastTick + 1);
+  if (tick > cur + 3 || tick > TICKS) return;
+  v.pending.push({ tick, mask }); v.lastTick = tick; v.lastMask = mask;
+}
+async function flush(v) {
+  let m = v.r.mini, now = v.ctx.now();
+  if (m.stage !== 'crownPlay' || v.sending || now - v.lastSend < 90 || now > m.deadline + GRACE) return;
+  let ack = new Set((m.crownInputs?.[v.ctx.uid] || []).map(x => x.tick));
+  v.pending = v.pending.filter(x => !ack.has(x.tick));
+  let batch = v.pending.filter(x => !x.sent).slice(0, 96); if (!batch.length) return;
+  v.sending = true; v.lastSend = now;
+  try { await v.ctx.send({ type: 'crownInput', key: m.crownKey, inputs: batch.map(({ tick, mask }) => ({ tick, mask })) }); for (let x of batch) x.sent = true }
+  catch (e) { if (!v.warned) { v.warned = true; console.warn('Ladri di galline: invio comandi', e) } }
+  finally { v.sending = false }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Audio sintetico
+// ---------------------------------------------------------------------------------------------
+function sfxVolume() { let el = document.getElementById('spSfxVolume'), x = el ? Number(el.value) / 100 : .55; return Number.isFinite(x) ? x : .55 }
+function unlockAudio(v) {
+  if (v.audio || typeof AudioContext === 'undefined') { v.audio?.ctx.resume?.(); return }
+  try {
+    let c = new AudioContext(), len = c.sampleRate, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++)d[i] = Math.random() * 2 - 1;
+    let master = c.createGain(); master.gain.value = .65; master.connect(c.destination);
+    v.audio = { ctx: c, master, noise: buf };
+  } catch { }
+}
+function sfx(v, kind, k = 1) {
+  let a = v.audio; if (!a || a.ctx.state !== 'running') return;
+  let vol = sfxVolume() * k; if (!vol) return;
+  let c = a.ctx, t = c.currentTime, out = c.createGain(); out.connect(a.master);
+  const tone = (type, f0, f1, dur, gain, delay = 0) => { let o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t + delay); o.frequency.exponentialRampToValueAtTime(f1, t + delay + dur); g.gain.setValueAtTime(.0001, t + delay); g.gain.linearRampToValueAtTime(gain * vol, t + delay + .008); g.gain.exponentialRampToValueAtTime(.0001, t + delay + dur); o.connect(g).connect(out); o.start(t + delay); o.stop(t + delay + dur + .05) };
+  const noise = (type, f0, f1, dur, gain, delay = 0, q = .7) => { let s = c.createBufferSource(); s.buffer = a.noise; let fl = c.createBiquadFilter(); fl.type = type; fl.Q.value = q; fl.frequency.setValueAtTime(f0, t + delay); fl.frequency.exponentialRampToValueAtTime(f1, t + delay + dur); let g = c.createGain(); g.gain.setValueAtTime(.0001, t + delay); g.gain.linearRampToValueAtTime(gain * vol, t + delay + .005); g.gain.exponentialRampToValueAtTime(.0001, t + delay + dur); s.connect(fl).connect(g).connect(out); s.start(t + delay, Math.random() * .5); s.stop(t + delay + dur + .05) };
+  // "Coccodè": tre colpetti di gola che salgono e un verso lungo.
+  const cluck = (base, d = 0) => { tone('square', base, base * 1.25, .05, .1, d); tone('square', base * 1.1, base * 1.3, .05, .1, d + .07); tone('sawtooth', base * 1.5, base * 1.05, .2, .09, d + .15) };
+  if (kind === 'grab') { cluck(520 + Math.random() * 120); noise('highpass', 3000, 6000, .15, .08) }
+  else if (kind === 'steal') { cluck(600); [660, 880].forEach((f, i) => tone('triangle', f, f, .1, .12, .25 + i * .08)) }
+  else if (kind === 'dep') { [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, .16, .16, i * .07)); cluck(480, .1) }
+  else if (kind === 'lost') { tone('sawtooth', 600, 200, .45, .1); cluck(700) }
+  else if (kind === 'dash') { noise('bandpass', 500, 2400, .3, .4, 0, 1.2) }
+  else if (kind === 'hit') { noise('lowpass', 1800, 120, .35, .9); tone('square', 260, 70, .25, .14); [0, .1, .2].forEach(d => cluck(700 + d * 900, .12 + d)) }
+  else if (kind === 'hatch') { tone('sine', 900, 1500, .08, .08); tone('sine', 1100, 1700, .08, .08, .1) }
+  else if (kind === 'gold') { [784, 988, 1175, 1568].forEach((f, i) => tone('triangle', f, f, .22, .14, i * .07)); cluck(560, .3) }
+  else if (kind === 'end') { [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, .3, .2, i * .11)) }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Costruzione della scena
+// ---------------------------------------------------------------------------------------------
+function canvasTex(T, w, h, draw, rx = 1, ry = 1) {
+  let c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  let t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx, ry); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+const prng = seed => { let s = seed >>> 0 || 1; return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296 };
+function textures(T) {
+  let R = prng(11), tx = {};
+  tx.grass = canvasTex(T, 256, 256, (g, w, h) => { g.fillStyle = '#7cc25a'; g.fillRect(0, 0, w, h); for (let i = 0; i < 2600; i++) { let c = ['#6db04c', '#8fd26a', '#5e9e40', '#9ad874', '#78bd55'][i % 5]; g.strokeStyle = c; g.globalAlpha = .5 + R() * .5; g.lineWidth = 1 + R(); let x = R() * w, y = R() * h; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (R() - .5) * 3, y - 3 - R() * 5); g.stroke() } g.globalAlpha = 1 });
+  tx.dirt = canvasTex(T, 256, 256, (g, w, h) => { g.fillStyle = '#c99a62'; g.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { g.fillStyle = ['#b98a54', '#d6aa72', '#a97a46', '#e0b884', '#bf905a'][i % 5]; g.globalAlpha = .35 + R() * .5; let s = 1 + R() * 5; g.beginPath(); g.ellipse(R() * w, R() * h, s, s * (.5 + R() * .5), R() * 3, 0, 7); g.fill() } g.globalAlpha = .5; for (let i = 0; i < 60; i++) { g.fillStyle = '#8f6a40'; g.beginPath(); g.arc(R() * w, R() * h, 1 + R() * 2, 0, 7); g.fill() } g.globalAlpha = 1 });
+  tx.straw = canvasTex(T, 256, 256, (g, w, h) => { g.fillStyle = '#e8c35a'; g.fillRect(0, 0, w, h); for (let i = 0; i < 1400; i++) { g.strokeStyle = ['#f4d77a', '#d4a83e', '#c8962e', '#fbe59a'][i % 4]; g.lineWidth = 1 + R() * 1.5; g.globalAlpha = .6 + R() * .4; let x = R() * w, y = R() * h, a = R() * 6.28, l = 6 + R() * 14; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke() } g.globalAlpha = 1 });
+  tx.planks = canvasTex(T, 256, 256, (g, w, h) => { for (let i = 0; i < 8; i++) { let y = i * 32; g.fillStyle = ['#c8432f', '#bb3c29', '#d24a34', '#b33826'][i % 4]; g.fillRect(0, y, w, 32); for (let k = 0; k < 10; k++) { g.strokeStyle = 'rgba(70,15,8,.3)'; g.lineWidth = 1; g.beginPath(); let yy = y + 3 + R() * 26; g.moveTo(0, yy); g.bezierCurveTo(w * .3, yy + R() * 4 - 2, w * .6, yy + R() * 4 - 2, w, yy); g.stroke() } g.fillStyle = '#6a1a10'; g.fillRect(0, y, w, 2) } });
+  tx.wood = canvasTex(T, 128, 128, (g, w, h) => { g.fillStyle = '#b4834f'; g.fillRect(0, 0, w, h); for (let k = 0; k < 26; k++) { g.strokeStyle = `rgba(${90 + R() * 30 | 0},55,25,.35)`; g.lineWidth = 1 + R() * 2; let x = R() * w; g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + R() * 6 - 3, h * .3, x + R() * 6 - 3, h * .6, x + R() * 4 - 2, h); g.stroke() } });
+  tx.roof = canvasTex(T, 128, 128, (g, w, h) => { g.fillStyle = '#5a3a2a'; g.fillRect(0, 0, w, h); for (let y = 0; y < 8; y++)for (let x = 0; x < 8; x++) { g.fillStyle = ['#6b4430', '#5e3b29', '#734a35'][(x + y * 3) % 3]; g.fillRect(x * 16 + (y % 2) * 8, y * 16, 15, 14) } });
+  tx.field = canvasTex(T, 128, 128, (g, w, h) => { for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? '#c9b24a' : '#d9c45c'; g.fillRect(0, i * 8, w, 8) } for (let i = 0; i < 400; i++) { g.fillStyle = 'rgba(120,90,20,.25)'; g.fillRect(R() * w, R() * h, 1, 2) } });
+  tx.halo = canvasTex(T, 128, 128, (g, w, h) => { let gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,250,210,1)'); gr.addColorStop(.3, 'rgba(255,215,90,.7)'); gr.addColorStop(1, 'rgba(255,180,40,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h) });
+  tx.halo.wrapS = tx.halo.wrapT = T.ClampToEdgeWrapping;
+  return tx;
+}
+function build(v, T) {
+  let stage = v.stage, L = v.L, A = L.A;
+  let renderer = new T.WebGLRenderer({ antialias: !MOBILE, powerPreference: 'high-performance' });
+  v.renderer = renderer; v.T = T;
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, MOBILE ? 1.25 : 1.6));
+  renderer.outputColorSpace = T.SRGBColorSpace; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+  stage.prepend(renderer.domElement);
+  let scene = v.scene = new T.Scene(); scene.fog = new T.Fog('#cfe8f0', 80, 260);
+  scene.userData.spFxNoSky = true; scene.userData.spFxNoMotes = true; scene.userData.spFxOutline = .35;
+  v.camera = new T.PerspectiveCamera(60, 1, .1, 900);
+  const tx = v.tx = textures(T), M = o => new T.MeshStandardMaterial({ roughness: .85, ...o });
+  const add = (geo, mat, x, y, z, parent = scene, shadow = true) => { let o = new T.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = shadow; o.receiveShadow = true; parent.add(o); return o };
+  const texR = (t, rx, ry) => { let c = t.clone(); c.repeat.set(rx, ry); c.needsUpdate = true; return c };
+  // Luci: pomeriggio in campagna.
+  scene.add(new T.HemisphereLight('#e6f4ff', '#7a6a40', 1.15));
+  let sunDir = new T.Vector3(-.45, .8, .4).normalize(), sun = v.sun = new T.DirectionalLight('#fff0d0', 2.8);
+  sun.castShadow = true; sun.shadow.mapSize.set(MOBILE ? 1024 : 2048, MOBILE ? 1024 : 2048);
+  let sc = sun.shadow.camera, ext = A + 4; sc.left = -ext; sc.right = ext; sc.top = ext; sc.bottom = -ext; sc.near = 1; sc.far = 160; sun.shadow.bias = -.0004; sun.shadow.normalBias = .03;
+  sun.position.copy(sunDir).multiplyScalar(70); scene.add(sun, sun.target);
+  v.sky = new T.Mesh(new T.SphereGeometry(700, 32, 16), new T.ShaderMaterial({
+    side: T.BackSide, depthWrite: false, fog: false, uniforms: { sun: { value: sunDir }, time: { value: 0 } },
+    vertexShader: 'varying vec3 vP;void main(){vP=normalize(position);vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p.xyww;}',
+    fragmentShader: `varying vec3 vP;uniform vec3 sun;uniform float time;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n(p);p*=2.02;a*=.5;}return s;}
+void main(){float y=vP.y;vec3 top=vec3(.2,.5,.92),mid=vec3(.5,.78,.98),hor=vec3(.96,.92,.8);vec3 c=mix(hor,mid,smoothstep(-.02,.2,y));c=mix(c,top,smoothstep(.18,.75,y));float sd=max(dot(vP,sun),0.);c+=vec3(1.,.85,.6)*pow(sd,6.)*.25+vec3(1.,.96,.85)*pow(sd,500.)*3.;
+if(y>0.){vec2 uv=vP.xz/(y+.1)*1.2+vec2(time*.008,0.);float cl=smoothstep(.5,.84,fbm(uv));float sh=smoothstep(.5,.95,fbm(uv+vec2(.05,.03)));vec3 cc=mix(vec3(1.,.98,.95),vec3(.78,.83,.93),sh*.7);c=mix(c,cc,cl*.85*smoothstep(0.,.12,y));}
+if(y<0.)c=mix(hor,vec3(.45,.62,.35),clamp(-y*5.,0.,1.));gl_FragColor=vec4(pow(c,vec3(2.2)),1.);}`
+  }));
+  v.sky.frustumCulled = false; v.sky.renderOrder = -10; scene.add(v.sky);
+
+  // ---- Terreno: prato, campi coltivati e l'aia di terra battuta ----
+  let grass = add(new T.CircleGeometry(320, 64), M({ map: texR(tx.grass, 90, 90), color: '#b8e09a' }), 0, -.02, 0, scene, false); grass.rotation.x = -Math.PI / 2;
+  let dirt = add(new T.CircleGeometry(A + 1.6, 72), M({ map: texR(tx.dirt, (A + 2) / 3, (A + 2) / 3) }), 0, .01, 0, scene, false); dirt.rotation.x = -Math.PI / 2;
+  let rim = add(new T.RingGeometry(A + 1.5, A + 3.2, 72), M({ map: texR(tx.dirt, 8, 1), color: '#b8d890', transparent: true, opacity: .55 }), 0, .015, 0, scene, false); rim.rotation.x = -Math.PI / 2;
+  let fieldMat = M({ map: texR(tx.field, 6, 6) }), fieldMat2 = M({ map: texR(tx.field, 6, 6), color: '#9ccf6a' });
+  for (let k = 0; k < 7; k++) { let a = k / 7 * Math.PI * 2 + .3, d = A + 34 + (k % 3) * 9, f = add(new T.PlaneGeometry(26, 18), k % 2 ? fieldMat : fieldMat2, Math.cos(a) * d, .005, Math.sin(a) * d, scene, false); f.rotation.x = -Math.PI / 2; f.rotation.z = a }
+  // ---- Steccato esterno ----
+  let np = Math.ceil(Math.PI * 2 * (A + .35) / 2.1), postMat = M({ map: tx.wood, color: '#d8b080' }), postGeo = new T.CylinderGeometry(.09, .11, 1.2, 6);
+  let posts = new T.InstancedMesh(postGeo, postMat, np), dm = new T.Object3D();
+  for (let i = 0; i < np; i++) { let a = i / np * Math.PI * 2; dm.position.set(Math.cos(a) * (A + .35), .6, Math.sin(a) * (A + .35)); dm.rotation.set(0, 0, 0); dm.updateMatrix(); posts.setMatrixAt(i, dm.matrix) }
+  posts.castShadow = true; posts.receiveShadow = true; scene.add(posts);
+  for (let hgt of [.55, .98]) { let ring = add(new T.TorusGeometry(A + .35, .05, 5, 160), M({ map: tx.wood, color: '#e8c89a' }), 0, hgt, 0); ring.rotation.x = Math.PI / 2 }
+  // ---- Recinti dei concorrenti ----
+  let list = ids(v.r), strawMat = M({ map: texR(tx.straw, 2, 2) }), railGeo = new T.BoxGeometry(1, .09, .07), pGeo = new T.BoxGeometry(.16, 1.15, .16);
+  v.penGroups = [];
+  L.pens.forEach((P, i) => {
+    let col = new T.Color(v.ctx.color(list[i]) || '#ffffff'), g = new T.Group(); g.position.set(P.cx, 0, P.cz); g.rotation.y = Math.atan2(-P.tz, P.tx); scene.add(g);
+    let paint = M({ color: col, roughness: .55 }), white = M({ color: '#fbf6ea', roughness: .7 });
+    let floor = add(new T.BoxGeometry(PW * 2, .06, PD * 2), strawMat, 0, .03, 0, g, false);
+    let glow = add(new T.PlaneGeometry(PW * 2 + .5, PD * 2 + .5), new T.MeshBasicMaterial({ color: col, transparent: true, opacity: .28, depthWrite: false, toneMapped: false }), 0, .07, 0, g, false); glow.rotation.x = -Math.PI / 2;
+    const post = (u, w, h = 1.15, mat = white) => { let o = add(pGeo, mat, u, h / 2, w, g); o.scale.y = h / 1.15; return o };
+    const rail = (u0, w0, u1, w1) => { let du = u1 - u0, dw = w1 - w0, l = Math.hypot(du, dw); for (let y of [.45, .85]) { let o = add(railGeo, y > .6 ? paint : white, (u0 + u1) / 2, y, (w0 + w1) / 2, g); o.scale.x = l; o.rotation.y = -Math.atan2(dw, du) } };
+    rail(-PW, -PD, PW, -PD); rail(-PW, -PD, -PW, PD); rail(PW, -PD, PW, PD); rail(-PW, PD, -GATE, PD); rail(GATE, PD, PW, PD);
+    for (let [u, w] of [[-PW, -PD], [PW, -PD], [-PW, PD], [PW, PD], [0, -PD], [-PW, 0], [PW, 0]]) post(u, w);
+    // Cancello: due pali alti con l'insegna del colore del padrone.
+    let gp = paint.clone(), gw = white.clone(); gp.transparent = gw.transparent = true;
+    let gate = new T.Group(); g.add(gate);
+    for (let u of [-GATE, GATE]) { let o = add(pGeo, gp, u, 1.15, PD, gate); o.scale.y = 2.3 / 1.15 }
+    let sign = add(new T.BoxGeometry(GATE * 2 + .5, .5, .12), gp, 0, 2.25, PD, gate); add(new T.BoxGeometry(GATE * 2 + .2, .32, .13), gw, 0, 2.25, PD + .01, gate);
+    // Casetta-nido in fondo e mangiatoia.
+    let nest = new T.Group(); nest.position.set(0, 0, -PD + .55); g.add(nest);
+    add(new T.BoxGeometry(1.5, .8, .8), M({ map: tx.wood }), 0, .4, 0, nest); let rf = add(new T.BoxGeometry(1.7, .1, 1.05), paint, 0, .88, .05, nest); rf.rotation.x = -.25;
+    for (let k = -1; k <= 1; k += 2) add(new T.SphereGeometry(.22, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), strawMat, k * .4, .8, .1, nest);
+    add(new T.BoxGeometry(.4, .22, 1.2), M({ map: tx.wood, color: '#a07040' }), PW - .4, .11, .6, g);
+    g.updateMatrixWorld(true); v.penGroups.push({ g, glow, sign, gateMats: [gp, gw], box: new T.Box3().setFromObject(gate).expandByScalar(.15), op: 1 });
+  });
+  // ---- Pollaio al centro ----
+  let house = v.house = new T.Group(); scene.add(house);
+  let wall = M({ map: tx.planks }), trim = M({ color: '#fbf6ea', roughness: .6 }), roofM = M({ map: texR(tx.roof, 2, 2) });
+  add(new T.BoxGeometry(2.7, 1.9, 2.7), wall, 0, .95, 0, house);
+  for (let [x, z] of [[-1.36, -1.36], [1.36, -1.36], [-1.36, 1.36], [1.36, 1.36]]) add(new T.BoxGeometry(.18, 1.95, .18), trim, x, .97, z, house);
+  for (let s of [-1, 1]) { let rp = add(new T.BoxGeometry(3.2, .12, 1.95), roofM, 0, 2.35, s * .82, house); rp.rotation.x = s * .62 }
+  let gable = new T.Shape(); gable.moveTo(-1.35, 0); gable.lineTo(1.35, 0); gable.lineTo(0, 1.05); gable.closePath();
+  for (let s of [-1, 1]) { let gm = add(new T.ShapeGeometry(gable), wall, 0, 1.9, s * 1.351, house); if (s < 0) gm.rotation.y = Math.PI }
+  add(new T.BoxGeometry(.9, 1.1, .06), M({ color: '#3a1c10' }), 0, .55, 1.37, house);
+  add(new T.BoxGeometry(1.06, .1, .08), trim, 0, 1.12, 1.38, house);
+  let ramp = add(new T.BoxGeometry(.8, .06, 1.2), M({ map: tx.wood }), 0, .22, 1.9, house); ramp.rotation.x = .35;
+  let win = add(new T.CircleGeometry(.28, 18), M({ color: '#ffe9a0', emissive: '#a07a20', emissiveIntensity: .4 }), 0, 2.35, 1.42, house, false);
+  add(new T.TorusGeometry(.3, .05, 6, 18), trim, 0, 2.35, 1.43, house);
+  // Banderuola a forma di gallo.
+  let vane = v.vane = new T.Group(); vane.position.set(0, 3.05, 0); house.add(vane);
+  add(new T.CylinderGeometry(.03, .03, .9, 6), M({ color: '#3a3a40', metalness: .6, roughness: .4 }), 0, .1, 0, vane);
+  let rooster = new T.Shape(); rooster.moveTo(-.35, 0); rooster.lineTo(.2, 0); rooster.quadraticCurveTo(.4, .15, .32, .35); rooster.lineTo(.38, .5); rooster.lineTo(.25, .45); rooster.quadraticCurveTo(.1, .3, 0, .25); rooster.quadraticCurveTo(-.3, .45, -.45, .2); rooster.closePath();
+  add(new T.ExtrudeGeometry(rooster, { depth: .03, bevelEnabled: false }), M({ color: '#2a2a30', metalness: .7, roughness: .35 }), 0, .45, 0, vane);
+  // ---- Covoni di fieno ----
+  let hayGeo = new T.CylinderGeometry(.95, 1, 1.05, 16), capGeo = new T.SphereGeometry(.95, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+  for (let c of L.circles) if (c.k === 'hay') { add(hayGeo, strawMat, c.x, .52, c.z); let cp = add(capGeo, strawMat, c.x, 1.04, c.z); cp.scale.y = .45 }
+  // ---- Fuori dall'aia: fienile, mulino, alberi, colline ----
+  let barn = new T.Group(); barn.position.set(-(A + 13), 0, -(A + 4)); barn.rotation.y = .7; scene.add(barn);
+  add(new T.BoxGeometry(10, 6, 8), wall, 0, 3, 0, barn);
+  for (let s of [-1, 1]) { let rp = add(new T.BoxGeometry(11, .25, 5.4), roofM, 0, 7.4, s * 2.15, barn); rp.rotation.x = s * .72 }
+  let bg = new T.Shape(); bg.moveTo(-5, 0); bg.lineTo(5, 0); bg.lineTo(0, 3); bg.closePath();
+  for (let s of [-1, 1]) { let gm = add(new T.ShapeGeometry(bg), wall, 0, 6, s * 4.01, barn); if (s < 0) gm.rotation.y = Math.PI }
+  add(new T.BoxGeometry(4, 4.4, .1), trim, 0, 2.2, 4.03, barn); add(new T.BoxGeometry(3.6, 4, .12), M({ color: '#9a2a1c' }), 0, 2.1, 4.05, barn);
+  for (let s of [-1, 1]) { let x = add(new T.BoxGeometry(.18, 5.2, .14), trim, 0, 2.1, 4.12, barn); x.rotation.z = s * .72 }
+  let mill = v.mill = new T.Group(); mill.position.set(A + 16, 0, -(A + 10)); scene.add(mill);
+  add(new T.CylinderGeometry(1.4, 2.4, 9, 10), trim, 0, 4.5, 0, mill); let mc = add(new T.ConeGeometry(1.8, 2.2, 10), roofM, 0, 10.1, 0, mill);
+  let blades = v.blades = new T.Group(); blades.position.set(0, 8.4, 1.9); mill.add(blades); mill.rotation.y = -.7;
+  for (let k = 0; k < 4; k++) { let b = new T.Group(); b.rotation.z = k * Math.PI / 2; blades.add(b); add(new T.BoxGeometry(.25, 5, .08), M({ map: tx.wood }), 0, 2.6, 0, b); add(new T.BoxGeometry(1.1, 3.6, .04), M({ color: '#f4efe2' }), .6, 3, .04, b) }
+  add(new T.SphereGeometry(.35, 10, 8), M({ color: '#5a3a2a' }), 0, 0, .1, blades);
+  let trunkGeo = new T.CylinderGeometry(.22, .32, 2, 6), leafGeo = new T.IcosahedronGeometry(1.5, 1), nT = 46;
+  let trunks = new T.InstancedMesh(trunkGeo, M({ color: '#7a5232' }), nT), leaves = new T.InstancedMesh(leafGeo, M({ color: '#4f9a3a', flatShading: true }), nT * 2), Rt = prng(77), col = new T.Color();
+  for (let i = 0; i < nT; i++) {
+    let a = i / nT * Math.PI * 2 + Rt() * .1, d = A + 9 + Rt() * 30, x = Math.cos(a) * d, z = Math.sin(a) * d, s = .8 + Rt() * .7;
+    if (Math.hypot(x - barn.position.x, z - barn.position.z) < 10 || Math.hypot(x - mill.position.x, z - mill.position.z) < 6) { x += 14 * Math.cos(a); z += 14 * Math.sin(a) }
+    dm.position.set(x, s, z); dm.rotation.set(0, Rt() * 3, 0); dm.scale.setScalar(s); dm.updateMatrix(); trunks.setMatrixAt(i, dm.matrix);
+    for (let k = 0; k < 2; k++) { dm.position.set(x + (k ? .5 : -.3) * s, s * (2.4 + k * 1.1), z + (k ? -.3 : .2) * s); dm.scale.setScalar(s * (k ? .8 : 1.1)); dm.updateMatrix(); leaves.setMatrixAt(i * 2 + k, dm.matrix); leaves.setColorAt(i * 2 + k, col.set(['#4f9a3a', '#5fae45', '#3f8a32', '#6cba4a'][(i + k) % 4])) }
+  }
+  trunks.castShadow = leaves.castShadow = true; scene.add(trunks, leaves);
+  let hillMat = M({ color: '#86c462', flatShading: true });
+  for (let k = 0; k < 9; k++) { let a = k / 9 * Math.PI * 2 + .2, d = 150 + (k % 3) * 25, hl = add(new T.SphereGeometry(40 + (k % 4) * 12, 12, 8), hillMat, Math.cos(a) * d, -14, Math.sin(a) * d, scene, false); hl.scale.y = .45 }
+  // ---- Galline (istanze: 9 chiamate di disegno per tutte) ----
+  let HN = HEN_MAX;
+  const IM = (geo, mat, n = HN) => { let o = new T.InstancedMesh(geo, mat, n); o.castShadow = true; o.count = 0; o.frustumCulled = false; scene.add(o); return o };
+  let featherMat = M({ color: '#ffffff', roughness: .9 }), redM = M({ color: '#e5322d', roughness: .6 }), orangeM = M({ color: '#ffa024', roughness: .6 }), blackM = new T.MeshBasicMaterial({ color: '#141414' });
+  let bodyG = new T.SphereGeometry(.32, 14, 10); bodyG.scale(.85, .8, 1.12);
+  let tailG = new T.ConeGeometry(.17, .36, 8); tailG.rotateX(-.9);
+  let wingG = new T.SphereGeometry(.2, 10, 8); wingG.scale(.32, .62, 1.05); wingG.translate(0, -.04, 0);
+  let beakG = new T.ConeGeometry(.055, .15, 6); beakG.rotateX(-Math.PI / 2);
+  let combG = new T.SphereGeometry(.07, 8, 6); combG.scale(.7, 1.3, 1.9);
+  let legG = new T.CylinderGeometry(.025, .025, .24, 5); legG.translate(0, -.12, 0);
+  v.hen = { body: IM(bodyG, featherMat), tail: IM(tailG, featherMat), head: IM(new T.SphereGeometry(.17, 12, 10), featherMat), comb: IM(combG, redM), wattle: IM(new T.SphereGeometry(.05, 6, 5), redM), beak: IM(beakG, orangeM), eye: IM(new T.SphereGeometry(.03, 6, 5), blackM, HN * 2), wing: IM(wingG, featherMat, HN * 2), leg: IM(legG, orangeM, HN * 2) };
+  v.henTmp = { m: new T.Matrix4(), p: new T.Matrix4(), q: new T.Quaternion(), e: new T.Euler(), s: new T.Vector3(), pos: new T.Vector3(), col: new T.Color(), white: new T.Color('#fffdf6'), gold: new T.Color('#ffc21a') };
+  v.halos = Array.from({ length: 4 }, () => { let s = new T.Sprite(new T.SpriteMaterial({ map: tx.halo, color: '#ffd35a', transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false })); s.scale.setScalar(2.4); s.visible = false; scene.add(s); return s });
+  // ---- Freccia verso il tuo recinto quando porti galline ----
+  v.arrow = new T.Group(); let am = new T.MeshBasicMaterial({ color: '#7dff8a', toneMapped: false }), ao = new T.MeshBasicMaterial({ color: '#0e4a1a', side: T.BackSide });
+  let head = new T.Mesh(new T.ConeGeometry(.32, .62, 16), am); head.rotation.x = -Math.PI / 2; head.position.z = -.35; let shaft = new T.Mesh(new T.CylinderGeometry(.1, .1, .55, 10), am); shaft.rotation.x = Math.PI / 2; shaft.position.z = .2;
+  let headO = new T.Mesh(new T.ConeGeometry(.38, .72, 16), ao); headO.rotation.x = -Math.PI / 2; headO.position.z = -.35;
+  let inner = new T.Group(); inner.add(head, shaft, headO); inner.position.z = -1.45; v.arrow.add(inner); v.arrow.visible = false; scene.add(v.arrow);
+  // ---- Particelle (piume, polvere, scintille) ----
+  v.pfx = { mesh: new T.InstancedMesh(new T.IcosahedronGeometry(.1, 0), new T.MeshBasicMaterial({ color: '#ffffff', toneMapped: false }), 320), list: [] };
+  v.pfx.mesh.frustumCulled = false; v.pfx.mesh.count = 0; scene.add(v.pfx.mesh);
+  v.fea = { mesh: new T.InstancedMesh(new T.PlaneGeometry(.16, .32), new T.MeshStandardMaterial({ color: '#ffffff', side: T.DoubleSide, roughness: 1 }), 200), list: [] };
+  v.fea.mesh.frustumCulled = false; v.fea.mesh.count = 0; scene.add(v.fea.mesh);
+  v.confetti = { mesh: new T.InstancedMesh(new T.PlaneGeometry(.18, .1), new T.MeshBasicMaterial({ side: T.DoubleSide, toneMapped: false }), 240), list: [] };
+  v.confetti.mesh.frustumCulled = false; v.confetti.mesh.count = 0; scene.add(v.confetti.mesh);
+  v.dm = dm; v.col = new T.Color();
+  resize(v); v.ready = true;
+}
+function resize(v) {
+  let b = v.stage.getBoundingClientRect(); v.w = Math.max(200, b.width); v.h = Math.max(200, b.height); v.portrait = v.h > v.w * 1.1;
+  if (!v.renderer) return;
+  v.renderer.setSize(v.w, v.h, false); v.camera.aspect = v.w / v.h; v.camera.fov = v.portrait ? 70 : 58; v.camera.updateProjectionMatrix();
+}
+
+// ---------------------------------------------------------------------------------------------
+// Personaggi (come in Caccia alle stelle)
+// ---------------------------------------------------------------------------------------------
+function makeRunner(v, id) {
+  let T = v.T, color = new T.Color(v.ctx.color(id) || '#ffffff'), dark = color.clone().multiplyScalar(.45), light = color.clone().lerp(new T.Color('#ffffff'), .55);
+  let g = new T.Group(), rig = new T.Group(); g.add(rig);
+  let cm = new T.MeshStandardMaterial({ color, roughness: .42, metalness: .05 }), dmm = new T.MeshStandardMaterial({ color: dark, roughness: .6 }), lm = new T.MeshStandardMaterial({ color: light, roughness: .5 }), skin = new T.MeshStandardMaterial({ color: '#ffd6b3', roughness: .55 }), black = new T.MeshStandardMaterial({ color: '#141824', roughness: .3 }), white = new T.MeshBasicMaterial({ color: '#ffffff' });
+  const part = (geo, mat, x, y, z, parent = rig) => { let o = new T.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = true; parent.add(o); return o };
+  part(new T.CapsuleGeometry(.34, .46, 6, 14), cm, 0, 1.02, 0);
+  let belly = part(new T.SphereGeometry(.27, 14, 10), lm, 0, .95, -.14); belly.scale.set(1, 1.15, .7);
+  part(new T.CylinderGeometry(.36, .36, .1, 16), dmm, 0, .76, 0);
+  let head = new T.Group(); head.position.set(0, 1.66, 0); rig.add(head);
+  part(new T.SphereGeometry(.34, 20, 16), skin, 0, 0, 0, head);
+  let cap = part(new T.SphereGeometry(.36, 20, 12, 0, Math.PI * 2, 0, Math.PI * .5), cm, 0, .05, .02, head); cap.rotation.x = -.18;
+  let brim = part(new T.CylinderGeometry(.3, .3, .05, 16, 1, false, 0, Math.PI), dmm, 0, .07, -.22, head); brim.rotation.y = Math.PI / 2; brim.scale.z = 1.3;
+  for (let s of [-1, 1]) { part(new T.SphereGeometry(.06, 10, 8), black, s * .12, -.02, -.3, head); part(new T.SphereGeometry(.022, 6, 6), white, s * .12 + .02, .01, -.355, head); let ch = part(new T.SphereGeometry(.05, 8, 6), new T.MeshBasicMaterial({ color: '#ff9b9b', transparent: true, opacity: .6 }), s * .21, -.11, -.25, head); ch.scale.z = .4 }
+  let mouth = part(new T.TorusGeometry(.06, .015, 6, 12, Math.PI), black, 0, -.13, -.31, head); mouth.rotation.z = Math.PI;
+  const limb = (x, y, len, mat, end, endMat) => { let piv = new T.Group(); piv.position.set(x, y, 0); rig.add(piv); part(new T.CapsuleGeometry(.1, len, 4, 8), mat, 0, -len / 2 - .05, 0, piv); part(end, endMat, 0, -len - .14, end.parameters?.depth ? -.06 : 0, piv); return piv };
+  let armL = limb(-.45, 1.3, .34, cm, new T.SphereGeometry(.11, 10, 8), skin), armR = limb(.45, 1.3, .34, cm, new T.SphereGeometry(.11, 10, 8), skin);
+  let legL = limb(-.17, .72, .32, dmm, new T.BoxGeometry(.22, .14, .34), lm), legR = limb(.17, .72, .32, dmm, new T.BoxGeometry(.22, .14, .34), lm);
+  let dizzy = new T.Group(); dizzy.position.y = 2.25; rig.add(dizzy);
+  for (let i = 0; i < 3; i++) { let st = new T.Mesh(new T.OctahedronGeometry(.11, 0), new T.MeshBasicMaterial({ color: '#ffe14a', toneMapped: false })); st.position.set(Math.cos(i * 2.1) * .42, 0, Math.sin(i * 2.1) * .42); dizzy.add(st) }
+  dizzy.visible = false;
+  let ring = new T.Mesh(new T.RingGeometry(.55, .7, 32), new T.MeshBasicMaterial({ color, transparent: true, opacity: .8, depthWrite: false, toneMapped: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = .05; g.add(ring);
+  let trail = new T.Mesh(new T.ConeGeometry(.5, 2.2, 12, 1, true), new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .35, depthWrite: false, toneMapped: false, side: T.DoubleSide })); trail.rotation.x = -Math.PI / 2; trail.position.set(0, 1, 1.3); trail.visible = false; g.add(trail);
+  v.scene.add(g);
+  let tagEl = document.createElement('div'), mine = id === v.ctx.uid, ch = v.ctx.roster?.[v.r.players[id]?.char];
+  tagEl.className = 'hg-tag' + (mine ? ' me' : ''); tagEl.style.setProperty('--ink', v.ctx.color(id));
+  let pic = document.createElement('div'); pic.className = 'hg-pic'; pic.textContent = ch?.icon || '🏃';
+  if (ch?.img) { let im = document.createElement('img'); im.alt = ch.name || ''; im.decoding = 'async'; im.referrerPolicy = 'no-referrer'; im.onerror = () => { if (ch.marbleImg && im.src !== ch.marbleImg) im.src = ch.marbleImg; else im.remove() }; im.src = ch.img; pic.append(im) }
+  let label = document.createElement('div'); label.className = 'hg-name';
+  let nm = document.createElement('span'); nm.textContent = mine ? 'TU' : name(v, id).slice(0, 12); let cnt = document.createElement('i'); label.append(nm, cnt);
+  tagEl.append(pic, label); v.stage.querySelector('#hg-labels').append(tagEl);
+  return { g, rig, head, armL, armR, legL, legR, dizzy, ring, trail, tagEl, cnt, yaw: 0, phase: 0, x: 0, z: 0, init: false, shown: '' };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Particelle
+// ---------------------------------------------------------------------------------------------
+function burst(v, x, y, z, n, color, speed, up, life, size = 1) {
+  if (!v.pfx) return;
+  let L = v.pfx.list; for (let i = 0; i < n && L.length < 310; i++) { let a = Math.random() * 6.283, s = speed * (.4 + Math.random() * .6); L.push({ x, y, z, vx: Math.cos(a) * s, vy: up * (.5 + Math.random()), vz: Math.sin(a) * s, life, max: life, size: size * (.6 + Math.random() * .8), color }) }
+}
+function feathers(v, x, y, z, n, gold) {
+  if (!v.fea) return;
+  let L = v.fea.list; for (let i = 0; i < n && L.length < 195; i++) { let a = Math.random() * 6.283, s = 1 + Math.random() * 3; L.push({ x, y: y + Math.random() * .4, z, vx: Math.cos(a) * s, vy: 2 + Math.random() * 3, vz: Math.sin(a) * s, rx: Math.random() * 6, ry: Math.random() * 6, life: 1.6 + Math.random(), color: gold && i % 2 ? '#ffd24a' : i % 5 ? '#ffffff' : '#ffe8d0' }) }
+}
+function confetti(v, x, y, z, n) {
+  if (!v.confetti) return;
+  let L = v.confetti.list; for (let i = 0; i < n && L.length < 235; i++)L.push({ x: x + (Math.random() - .5) * 14, y: y + Math.random() * 2, z: z + (Math.random() - .5) * 8, vx: (Math.random() - .5) * 3, vy: 2 + Math.random() * 4, vz: (Math.random() - .5) * 3, rx: Math.random() * 6, ry: Math.random() * 6, life: 4 + Math.random() * 2, color: ['#ff5a7a', '#ffd04a', '#5ad1ff', '#7dff8a', '#c88bff', '#ffffff'][i % 6] });
+}
+function updateParticles(v, dt) {
+  let dm = v.dm, col = v.col, n = 0, { mesh, list } = v.pfx;
+  for (let i = list.length - 1; i >= 0; i--) { let p = list[i]; p.life -= dt; if (p.life <= 0) { list.splice(i, 1); continue } p.vy -= 9 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vx *= .96; p.vz *= .96; if (p.y < .05) { p.y = .05; p.vy *= -.3 } }
+  for (let p of list) { let k = p.life / p.max; dm.position.set(p.x, p.y, p.z); dm.scale.setScalar(p.size * (.3 + k)); dm.rotation.set(0, 0, 0); dm.updateMatrix(); mesh.setMatrixAt(n, dm.matrix); mesh.setColorAt(n, col.set(p.color)); n++ }
+  mesh.count = n; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  for (let C of [v.fea, v.confetti]) {
+    n = 0; let fea = C === v.fea;
+    for (let i = C.list.length - 1; i >= 0; i--) { let p = C.list[i]; p.life -= dt; if (p.life <= 0) { C.list.splice(i, 1); continue } p.vy = Math.max(fea ? -.9 : -1.6, p.vy - (fea ? 7 : 6) * dt); p.x += (p.vx + Math.sin(p.life * 4) * .8) * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vx *= .97; p.vz *= .97; p.rx += dt * 5; p.ry += dt * 3; if (p.y < .04) { p.y = .04; p.vx = p.vz = 0 } }
+    for (let p of C.list) { dm.position.set(p.x, p.y, p.z); dm.rotation.set(p.rx, p.ry, 0); dm.scale.setScalar(Math.min(1, p.life * 2)); dm.updateMatrix(); C.mesh.setMatrixAt(n, dm.matrix); C.mesh.setColorAt(n, col.set(p.color)); n++ }
+    C.mesh.count = n; C.mesh.instanceMatrix.needsUpdate = true; if (C.mesh.instanceColor) C.mesh.instanceColor.needsUpdate = true;
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Fotogramma
+// ---------------------------------------------------------------------------------------------
+function focusOf(v, s) {
+  let me = s.players.find(p => p.id === v.ctx.uid);
+  if (me && playing(v)) return me;
+  let w = s.players.find(p => p.id === v.watch);
+  if (!w || !v.watchSet) { w = [...s.players].sort((a, b) => b.score - a.score || a.i - b.i)[0]; v.watch = w?.id || '' }
+  return w || s.players[0];
+}
+function frame(v, dt) {
+  let r = v.r, m = r.mini, ctx = v.ctx, now = ctx.now(), L = v.L;
+  let s = v.sim = mySim(v), started = now >= m.startsAt, recap = m.stage === 'crownRecap';
+  let alpha = started && !s.end ? clamp((Math.min(now, m.deadline) - m.startsAt) / DT - s.tick, 0, 1) : 1;
+  let me = s.players.find(p => p.id === ctx.uid);
+  events(v, s, me);
+  if (now - v.hudAt > 100) { v.hudAt = now; hud(v, s, me, now) }
+  if (recap && !v.recapShown && m.revealRows) { v.recapShown = true; showConclusion(v, m.revealRows) }
+  if (!v.ready) return;
+  let T = v.T, cam = v.camera, wt = performance.now() / 1000, f = focusOf(v, s);
+  v.stage.classList.toggle('hg-cine', now < m.startsAt - 3300);
+  // ---- Concorrenti ----
+  for (let p of s.players) {
+    let k = v.runners.get(p.id); if (!k) { k = makeRunner(v, p.id); v.runners.set(p.id, k) }
+    let tx = lerp(p.px, p.x, alpha), tz = lerp(p.pz, p.z, alpha);
+    if (!k.init || p.id === ctx.uid || Math.abs(tx - k.x) + Math.abs(tz - k.z) > 5) { k.x = tx; k.z = tz; k.init = true }
+    else { let q = 1 - Math.exp(-dt * 16); k.x += (tx - k.x) * q; k.z += (tz - k.z) * q }
+    k.g.position.set(k.x, 0, k.z);
+    let hv = Math.sqrt(p.vx * p.vx + p.vz * p.vz), carry = p.carry.length;
+    if (p.stun <= 0 && hv > .6) k.yaw += angDiff(Math.atan2(-p.vx, -p.vz), k.yaw) * (1 - Math.exp(-dt * 12));
+    else if (!started) { let P = L.pens[p.i]; k.yaw += angDiff(Math.atan2(-P.nx, -P.nz), k.yaw) * (1 - Math.exp(-dt * 6)) }
+    k.g.rotation.y = k.yaw; k.rig.rotation.set(0, 0, 0); k.rig.position.y = 0; k.head.rotation.x = 0;
+    k.phase += dt * (3 + hv * 1.6); let sw = Math.sin(k.phase) * Math.min(1, hv / 5) * .95, aL = -sw * .8, aR = sw * .8, lL = sw, lR = -sw;
+    if (carry) { aL = aR = -2.75 + Math.sin(wt * 6 + p.i) * .08 }
+    if (p.dash > 0) { k.rig.rotation.x = -.45; aL = aR = -1.4; lL = .9; lR = -.6 }
+    let dizzy = p.stun > 0;
+    if (dizzy) { k.rig.rotation.y = wt * 14; k.rig.rotation.z = Math.sin(wt * 9) * .25; aL = aR = -1.2 }
+    if (!started) { aR = -2.6 + Math.sin(wt * 9 + p.i) * .4; k.rig.position.y = Math.abs(Math.sin(wt * 4 + p.i)) * .12 }
+    if (recap || s.end) { let top = [...s.players].sort((a, b) => b.score - a.score)[0]; if (top === p) { k.rig.position.y = Math.abs(Math.sin(wt * 6)) * .45; aL = aR = -2.9 } }
+    k.armL.rotation.x = aL; k.armR.rotation.x = aR; k.legL.rotation.x = lL; k.legR.rotation.x = lR;
+    k.armL.rotation.z = carry ? .35 : -.12; k.armR.rotation.z = carry ? -.35 : .12;
+    k.dizzy.visible = dizzy; k.dizzy.rotation.y = wt * 6;
+    k.trail.visible = p.dash > 0; k.ring.material.opacity = p.imm > 0 && Math.floor(wt * 10) % 2 ? .25 : .8;
+    k.carry = carry;
+  }
+  // ---- Galline ----
+  drawHens(v, s, alpha, dt, wt);
+  // ---- Freccia verso casa ----
+  let fk = f ? v.runners.get(f.id) : null, home = f ? L.pens[f.i] : null;
+  v.arrow.visible = !!(fk && f.carry.length && m.stage === 'crownPlay' && started && !hensInPen(home, f.x, f.z));
+  if (v.arrow.visible) {
+    let [gx, gz] = route(L, f, f.i, home.cx, home.cz), yaw = Math.atan2(-(gx - fk.x), -(gz - fk.z));
+    v.arrowYaw = v.arrowYaw === undefined ? yaw : v.arrowYaw + angDiff(yaw, v.arrowYaw) * (1 - Math.exp(-dt * 10));
+    v.arrow.position.set(fk.x, .3, fk.z); v.arrow.rotation.y = v.arrowYaw; v.arrow.children[0].position.z = -1.45 - Math.sin(wt * 6) * .12;
+  }
+  // ---- Recinti e ambiente ----
+  v.penGroups.forEach((pg, i) => { let mine = ids(r)[i] === ctx.uid; pg.glow.material.opacity = mine ? .3 + (me?.carry.length ? .25 + Math.sin(wt * 6) * .2 : Math.sin(wt * 2) * .08) : .2 });
+  v.vane.rotation.y = Math.sin(wt * .4) * 1.2 + wt * .1; v.blades.rotation.z = wt * .7; v.sky.material.uniforms.time.value = wt;
+  updateParticles(v, dt);
+  // ---- Telecamera ----
+  let fx = fk ? fk.x : 0, fz = fk ? fk.z : 0, P = v.portrait;
+  let want = new T.Vector3(fx, P ? 15.5 : 11.5, fz + (P ? 12 : 10.5)), lk = new T.Vector3(fx, .6, fz - (P ? .8 : 1.6)), smooth = 6;
+  let tour = now - (m.tourAt || m.startsAt - TOUR), toFollow = m.startsAt - 3300 - now;
+  if (!started && toFollow > -2000) {
+    let a = .9 + tour / 1000 * .24, rad = L.A + (P ? 18 : 11), orb = new T.Vector3(Math.sin(a) * rad, P ? 24 : 15, Math.cos(a) * rad), ol = new T.Vector3(0, 0, 0);
+    let k = toFollow > 0 ? 0 : ease(clamp(-toFollow / 2000, 0, 1));
+    want = orb.lerp(want, k); lk = ol.lerp(lk, k); smooth = 30;
+  }
+  if (!v.camInit) { cam.position.copy(want); v.look = lk.clone(); v.camInit = true }
+  else { let q = 1 - Math.exp(-dt * smooth); cam.position.lerp(want, q); v.look.lerp(lk, q * 1.3) }
+  if (v.shake > 0) { v.shake = Math.max(0, v.shake - dt); cam.position.x += (Math.random() - .5) * v.shake * .6; cam.position.y += (Math.random() - .5) * v.shake * .5 }
+  cam.lookAt(v.look); v.sky.position.copy(cam.position);
+  // Il cancello del recinto diventa trasparente se copre il personaggio seguito.
+  if (fk) {
+    let ray = v.ray || (v.ray = new T.Ray()), headP = v.tmpH || (v.tmpH = new T.Vector3()), hit = v.tmpHit || (v.tmpHit = new T.Vector3());
+    headP.set(fk.x, 1.2, fk.z); ray.origin.copy(cam.position); ray.direction.copy(headP).sub(cam.position); let dist = ray.direction.length(); ray.direction.normalize();
+    for (let pg of v.penGroups) { let hidden = !!ray.intersectBox(pg.box, hit) && hit.distanceTo(cam.position) < dist; pg.op += ((hidden ? .22 : 1) - pg.op) * (1 - Math.exp(-dt * 10)); for (let mm of pg.gateMats) { mm.opacity = pg.op; mm.depthWrite = pg.op > .95 } }
+  }
+  v.sun.position.set(fx - 30, 55, fz + 28); v.sun.target.position.set(fx, 0, fz);
+  // ---- Etichette (dopo aver mosso la telecamera) ----
+  let W = v.w, Hh = v.h, vec = v.tmpV || (v.tmpV = new T.Vector3());
+  for (let p of s.players) {
+    let k = v.runners.get(p.id); vec.set(k.x, 2.55 + k.carry * .48, k.z).project(cam);
+    let vis = vec.z < 1 && Math.abs(vec.x) < 1.15 && Math.abs(vec.y) < 1.15 && cam.position.distanceTo(k.g.position) < 70;
+    k.tagEl.style.display = vis ? 'flex' : 'none';
+    if (vis) { k.tagEl.style.transform = `translate(${(vec.x * .5 + .5) * W}px,${(-vec.y * .5 + .5) * Hh}px) translate(-50%,-100%)`; k.tagEl.style.zIndex = String(1000 - Math.round(cam.position.distanceTo(k.g.position) * 10)); let tag = p.carry.length ? '🐔' + p.carry.length : ''; if (k.shown !== tag) { k.shown = tag; k.cnt.textContent = tag } k.tagEl.classList.toggle('stun', p.stun > 0) }
+  }
+  L.pens.forEach((Pn, i) => {
+    let b = v.pens[i]; vec.set(Pn.cx + Pn.nx * PD, 2.95, Pn.cz + Pn.nz * PD).project(cam);
+    let vis = vec.z < 1 && Math.abs(vec.x) < 1.1 && Math.abs(vec.y) < 1.1;
+    b.el.style.display = vis ? 'flex' : 'none';
+    if (vis) { b.el.style.transform = `translate(${(vec.x * .5 + .5) * W}px,${(-vec.y * .5 + .5) * Hh}px) translate(-50%,-100%)`; b.el.style.zIndex = '1' }
+  });
+  v.renderer.render(v.scene, cam);
+}
+function drawHens(v, s, alpha, dt, wt) {
+  let T = v.T, H = v.hen, tm = v.henTmp, P = s.players, n = 0, gi = 0, hens = s.hens;
+  const B = tm.m, X = tm.p, lm = new T.Matrix4();
+  const put = (mesh, idx, lx, ly, lz, rx = 0, ry = 0, rz = 0, sc = 1) => { tm.e.set(rx, ry, rz); tm.q.setFromEuler(tm.e); tm.pos.set(lx, ly, lz); tm.s.setScalar(sc); lm.compose(tm.pos, tm.q, tm.s); X.multiplyMatrices(B, lm); mesh.setMatrixAt(idx, X) };
+  let yawQ = new T.Quaternion(), up = new T.Vector3(0, 1, 0), base = new T.Vector3(), one = new T.Vector3();
+  for (let h of hens) {
+    let yaw, x, y = 0, z, flap = 0, legs = 0, peck = 0, sc = 1, gold = h.val > 1;
+    v.henYaw[h.id] ??= 0; v.henPh[h.id] ??= Math.random() * 6;
+    if (h.st === 2) {
+      let p = P[h.by], k = v.runners.get(p?.id); if (!k) continue;
+      let idx = p.carry.indexOf(h.id); x = k.x; z = k.z; y = 2.02 + idx * .46 + Math.sin(wt * 9 + idx) * .03; yaw = k.yaw + (idx % 2 ? .3 : -.3);
+      flap = .6 + Math.sin(wt * 26 + idx * 2) * .6; legs = Math.sin(wt * 20 + idx) * .6; sc = .85;
+    } else {
+      x = lerp(h.px, h.x, alpha); z = lerp(h.pz, h.z, alpha);
+      let sp = Math.sqrt(h.vx * h.vx + h.vz * h.vz) + Math.sqrt(h.kx * h.kx + h.kz * h.kz);
+      if (sp > .3) v.henYaw[h.id] += angDiff(Math.atan2(-(h.vx + h.kx), -(h.vz + h.kz)), v.henYaw[h.id]) * (1 - Math.exp(-dt * 10));
+      yaw = v.henYaw[h.id];
+      let ph = v.henPh[h.id] += dt * (4 + sp * 3.2);
+      legs = Math.sin(ph * 2.2) * Math.min(.9, sp * .3);
+      if (h.flee > 0 || sp > 2.5) { y = Math.abs(Math.sin(ph * 1.6)) * .16; flap = .5 + Math.sin(wt * 24 + h.id) * .5 }
+      else if (sp < .3) { let c = (wt * .7 + h.id * .37) % 3; peck = c < .5 ? Math.sin(c / .5 * Math.PI) : 0 }
+      if (h.arm > 0 && h.kx * h.kx + h.kz * h.kz > .5) { y = .5 * Math.min(1, (h.kx * h.kx + h.kz * h.kz) / 20); flap = .9 }
+      let age = s.tick - h.born; if (age < 10 && h.born > 0) sc = .3 + .7 * ease(age / 10);
+    }
+    yawQ.setFromAxisAngle(up, yaw); base.set(x, y, z); one.setScalar(sc * (gold ? 1.15 : 1)); B.compose(base, yawQ, one);
+    put(H.body, n, 0, .42, 0); put(H.tail, n, 0, .64, .33);
+    let hy = .8 - peck * .32, hz = -.3 - peck * .14, hr = peck * .9;
+    put(H.head, n, 0, hy, hz); put(H.comb, n, 0, hy + .17, hz + .02, hr); put(H.wattle, n, 0, hy - .13, hz - .1); put(H.beak, n, 0, hy - .02, hz - .17, hr * .5);
+    put(H.eye, n * 2, -.1, hy + .04, hz - .11); put(H.eye, n * 2 + 1, .1, hy + .04, hz - .11);
+    put(H.wing, n * 2, -.27, .5, .02, 0, 0, flap); put(H.wing, n * 2 + 1, .27, .5, .02, 0, 0, -flap);
+    put(H.leg, n * 2, -.09, .26, 0, legs); put(H.leg, n * 2 + 1, .09, .26, 0, -legs);
+    let c = gold ? tm.gold : tm.white;
+    for (let mesh of [H.body, H.tail, H.head]) mesh.setColorAt(n, c);
+    H.wing.setColorAt(n * 2, c); H.wing.setColorAt(n * 2 + 1, c);
+    if (gold && gi < v.halos.length) { let hl = v.halos[gi++]; hl.visible = true; hl.position.set(x, y + .6, z); hl.scale.setScalar(2.2 + Math.sin(wt * 5 + h.id) * .2) }
+    n++;
+  }
+  for (let i = gi; i < v.halos.length; i++) v.halos[i].visible = false;
+  for (let k in H) { let mesh = H[k], dbl = mesh === H.eye || mesh === H.wing || mesh === H.leg; mesh.count = dbl ? n * 2 : n; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Eventi, interfaccia e conclusione
+// ---------------------------------------------------------------------------------------------
+function events(v, s, me) {
+  let uid = v.ctx.uid, nm = id => name(v, id), last = s.ev.at(-1)?.n ?? 0;
+  if (v.evSeen < 0) { v.evSeen = last; return }
+  for (let e of s.ev) {
+    if (e.n <= v.evSeen) continue;
+    let mine = e.id === uid, k = v.runners.get(e.id), near = me ? Math.hypot(e.x - me.x, e.z - me.z) < 14 : true;
+    if (e.k === 'grab') { feathers(v, e.x, .5, e.z, e.gold ? 10 : 5, e.gold); if (mine || near) sfx(v, 'grab', mine ? 1 : .4); if (mine && e.gold) banner(v, '🌟 Hai preso la gallina d’oro!', 'Portala nel tuo recinto: vale 3', 1800, 'gold') }
+    else if (e.k === 'steal') {
+      feathers(v, e.x, .5, e.z, 10, e.gold); if (mine || near) sfx(v, 'steal', mine ? 1 : .4);
+      if (mine) banner(v, '🦊 Rubata a ' + nm(e.from) + '!', 'Ora scappa verso il tuo recinto', 1300, 'good');
+      else if (e.from === uid) { banner(v, '😱 ' + nm(e.id) + ' ti ruba una gallina!', 'Corri a riprendertela con la SPINTA', 1600, 'bad'); sfx(v, 'lost') }
+    }
+    else if (e.k === 'dep') {
+      burst(v, e.x, 1, e.z, 24, '#ffe680', 3.5, 4, .7, 1.2);
+      if (mine) { sfx(v, 'dep'); banner(v, '🏠 +' + e.pts + (e.pts === 1 ? ' gallina' : ' galline') + ' nel recinto!', '', 1200, 'good'); let el = v.stage.querySelector('#hg-mine'); el?.classList.remove('pop'); void el?.offsetWidth; el?.classList.add('pop') }
+      let i = ids(v.r).indexOf(e.id), pb = v.pens[i]; if (pb) { pb.el.classList.remove('bump'); void pb.el.offsetWidth; pb.el.classList.add('bump') }
+    }
+    else if (e.k === 'dash') { burst(v, e.x, .2, e.z, 10, '#d8b88a', 2.5, 1.2, .45, 1.3); if (mine) sfx(v, 'dash') }
+    else if (e.k === 'hit') {
+      feathers(v, e.x, 1.6, e.z, 6 + e.n * 6, false); burst(v, e.x, .4, e.z, 16, '#e8d0a8', 4, 2.5, .5, 1.3); if (mine || e.by === uid || near) sfx(v, 'hit', mine || e.by === uid ? 1 : .5);
+      if (mine) { v.shake = .6; banner(v, '💥 ' + nm(e.by) + ' ti ha travolto!', e.n ? 'Ti sono scappate ' + e.n + (e.n > 1 ? ' galline' : ' gallina') : 'Per fortuna non avevi galline', 1600, 'bad') }
+      else if (e.by === uid) banner(v, '💥 Hai travolto ' + nm(e.id) + '!', e.n ? (e.n > 1 ? e.n + ' galline a terra: prendile!' : '1 gallina a terra: prendila!') : '', 1300, 'good');
+    }
+    else if (e.k === 'hatch') { burst(v, e.x, .6, e.z, 10, '#ffffff', 2, 2, .5); if (near) sfx(v, 'hatch', .5) }
+    else if (e.k === 'gold') { burst(v, e.x, .8, e.z, 30, '#ffd24a', 4, 4, .8, 1.4); sfx(v, 'gold'); banner(v, '🌟 Dal pollaio esce una GALLINA D’ORO!', 'Vale 3 galline', 2200, 'gold') }
+  }
+  v.evSeen = Math.max(v.evSeen, last);
+  let left = (TICKS - s.tick) * DT;
+  if (s.tick > 0 && left <= 10000 && left > 9000 && !v.once.has('ten')) { v.once.add('ten'); banner(v, '⏰ Ultimi 10 secondi!', 'Svelti, al recinto!', 1300, 'bad') }
+  if (s.end && !v.once.has('end')) {
+    v.once.add('end'); let top = [...s.players].sort((a, b) => b.score - a.score || b.steals - a.steals || a.i - b.i)[0];
+    sfx(v, 'end'); banner(v, '⏰ Tempo scaduto!', top ? 'Il recinto più pieno è ' + (top.id === uid ? 'il tuo!' : 'di ' + nm(top.id)) : '', 2400, 'gold');
+    if (v.camera) confetti(v, v.camera.position.x, 6, v.camera.position.z - 9, 120);
+  }
+}
+function hud(v, s, me, now) {
+  let r = v.r, m = r.mini, st = v.stage, q = sel => st.querySelector(sel) || st.closest('.hg-wrap')?.querySelector(sel), ctx = v.ctx, started = now >= m.startsAt;
+  const set = (sel, val) => { let el = q(sel); if (el && el.textContent !== String(val)) el.textContent = val };
+  let left = s.end ? 0 : started ? Math.max(0, m.deadline - now) : HENS_MS, tl = fmt(left);
+  set('#hg-timer', tl); set('#hg-clock', tl); q('#hg-timer')?.classList.toggle('hot', started && left <= 10000 && left > 0);
+  let rows = [...s.players].sort((a, b) => b.score - a.score || b.steals - a.steals || a.i - b.i), spect = !playing(v);
+  st.classList.toggle('hg-spect', spect);
+  if (me && !spect) {
+    set('#hg-my', me.score); set('#hg-pos', (rows.indexOf(me) + 1) + '°');
+    let c = q('#hg-carry'), ch = '<small>IN TESTA</small>' + [0, 1, 2].map(i => { let h = s.hens[me.carry[i]]; return `<i class="${h ? 'on' : ''}">${h?.val > 1 ? '🌟' : '🐔'}</i>` }).join('');
+    if (c && c.dataset.h !== ch) { c.dataset.h = ch; c.innerHTML = ch } c?.classList.toggle('full', me.carry.length >= CARRY_MAX);
+    let db = q('#hg-dash'); if (db) { db.style.setProperty('--cd', (me.cd > 0 ? me.cd / DASH_CD * 100 : 0) + '%'); db.classList.toggle('wait', me.cd > 0) }
+    let hint = q('#hg-hint'), txt = '', home = false;
+    if (racing(v) && me.stun <= 0) {
+      let own = v.L.pens[me.i];
+      if (me.carry.length && !hensInPen(own, me.x, me.z)) { home = true; txt = me.carry.length >= CARRY_MAX ? '🐔 Sei pieno! Porta le galline nel tuo recinto' : '🏠 Segui la freccia verde fino al tuo recinto' }
+      else if (me.cd <= 0) {
+        let foe = null; for (let o of s.players) { if (o === me || o.imm > 0 || o.stun > 0 || !o.carry.length) continue; if (Math.hypot(o.x - me.x, o.z - me.z) < 3.2) { foe = o; break } }
+        if (foe) txt = (MOBILE ? '💥 SPINTA! ' : '💥 Premi SPAZIO! ') + name(v, foe.id) + ' porta ' + foe.carry.length + (foe.carry.length > 1 ? ' galline' : ' gallina');
+      }
+    }
+    if (hint) { hint.style.display = txt ? 'block' : 'none'; hint.classList.toggle('home', home); if (hint.textContent !== txt) hint.textContent = txt }
+  }
+  if (spect) { let w = s.players.find(p => p.id === v.watch), t = w ? name(v, w.id) + ' · 🐔' + w.score : '—'; set('#hg-spec-name', t); q('#hg-spec')?.style.setProperty('--ink', w ? ctx.color(w.id) : '#fff') }
+  let bh = rows.map(p => `<div class="hg-row ${p.id === ctx.uid ? 'me' : ''}" style="--ink:${ctx.color(p.id)}">${avatar(v, p.id)}<span class="hg-rn">${esc(p.id === ctx.uid ? 'Tu' : name(v, p.id))}</span><b>🐔 ${p.score}</b></div>`).join(''), board = q('#hg-board');
+  if (board && board.dataset.h !== bh) { board.dataset.h = bh; board.innerHTML = bh }
+  s.players.forEach(p => { let b = v.pens[p.i]; if (b && b.shown !== p.score) { b.shown = p.score; b.b.textContent = '🐔 ' + p.score } });
+  let intro = q('#hg-intro'), showIntro = now < m.startsAt - 3300 && now >= (m.tourAt || 0) + 1200; if (intro.style.display !== (showIntro ? 'block' : 'none')) intro.style.display = showIntro ? 'block' : 'none';
+  let cEl = q('#hg-count'), l2 = m.startsAt - now, n = l2 > 0 && l2 <= 3300 ? Math.ceil(l2 / 1100) : l2 <= 0 && l2 > -800 ? 0 : -1;
+  if (n !== v.count) { v.count = n; if (n < 0) cEl.style.display = 'none'; else { cEl.style.display = 'grid'; cEl.innerHTML = n ? '<span>' + n + '</span>' : '<span class="go">VIA!</span>'; try { ctx.sfx?.(n ? 'count' : 'go') } catch { } } }
+}
+function banner(v, text, sub, ms = 1300, kind = '') {
+  let b = v.stage.querySelector('#hg-banner'); if (!b) return;
+  b.className = 'hg-banner ' + kind; b.innerHTML = esc(text) + (sub ? '<small>' + esc(sub) + '</small>' : ''); b.style.display = 'block'; b.style.animation = 'none'; void b.offsetWidth; b.style.animation = '';
+  clearTimeout(v.bannerT); v.bannerT = setTimeout(() => { if (view === v) b.style.display = 'none' }, ms);
+}
+function showConclusion(v, rows) {
+  let r = v.r, ctx = v.ctx, until = (r.mini.revealAt || ctx.now()) + (ctx.recapMs || 5000), medal = ['🥇', '🥈', '🥉'];
+  v.stage.querySelector('.sp-conclude')?.remove();
+  let el = document.createElement('div'); el.className = 'sp-conclude';
+  el.innerHTML = `<div class="sp-conclude-card"><small class="eyebrow">SFIDA TERMINATA · LADRI DI GALLINE</small><h2>CONCLUSIONE</h2><ol>${rows.slice(0, 8).map((x, i) => `<li class="${x.id === ctx.uid ? 'me' : ''}" style="--ink:${ctx.color(x.id)};--d:${600 + i * 160}ms"><span>${medal[i] || (i + 1) + '°'}</span><b>${esc(name(v, x.id))}${x.id === ctx.uid ? ' (tu)' : ''}</b><em>🐔 ${x.score} · 🦊 ${x.steals || 0} rubate · 💥 ${x.tackles || 0}</em></li>`).join('')}</ol><p class="sp-conclude-next">Classifica finale tra <b data-until>…</b></p></div>`;
+  v.stage.append(el); try { ctx.sfx?.('win') } catch { }
+  let tick = () => { if (!el.isConnected) return; let b = el.querySelector('[data-until]'); if (b) b.textContent = Math.max(0, Math.ceil((until - ctx.now()) / 1000)) + ' s'; setTimeout(tick, 250) }; tick();
+}
