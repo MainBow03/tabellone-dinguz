@@ -1,7 +1,8 @@
 // Star Party — anteprime dei minigiochi e scelta del minigioco all'Isola dei Dadi.
 // Le immagini in ./previews/ sono catture delle mappe vere, una per minigioco.
 export const PREVIEW_V=3;
-export const ISLAND_PICK_AT=90;          // 75% di 120 caselle
+export const ISLAND_PICK_AT=78;          // 65% di 120 caselle (Isola, Foresta e Castello)
+export const ISLAND_PICK_COUNT=4;        // minigiochi tra cui sceglie l'ultimo
 export const ISLAND_PICK_MS=20000;       // tempo per scegliere
 export const ISLAND_PICK_CPU_MS=4200;    // la CPU "ci pensa" un po'
 export const ISLAND_PICK_SHOW_MS=2600;   // carta scelta in evidenza prima dell'intro
@@ -10,7 +11,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 function rng(seed){let s=seed>>>0;return ()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296)}
 
 /* ---------- Regole (deterministiche, girano dentro le azioni della stanza) ---------- */
-// Dopo startMini: se qualcuno ha raggiunto il 75% del percorso, l'ultimo in classifica sceglie tra 3 minigiochi.
+// Dopo startMini: se qualcuno ha raggiunto il 65% del percorso, l'ultimo in classifica sceglie tra 4 minigiochi.
 export function islandPickSetup(r,seed,{ids,ranking,previous}){
  let v=r.island;if(!v||!r.mini)return;
  if(Math.max(...r.order.map(id=>v.positions[id]||0))<ISLAND_PICK_AT)return;
@@ -18,7 +19,7 @@ export function islandPickSetup(r,seed,{ids,ranking,previous}){
  let all=ids.slice(),f=rng(seed^0x5bd1e995);
  for(let i=all.length-1;i>0;i--){let j=Math.floor(f()*(i+1));[all[i],all[j]]=[all[j],all[i]]}
  // Evita di riproporre il minigioco appena giocato, se ce ne sono abbastanza.
- let fresh=all.filter(id=>id!==previous);let options=(fresh.length>=3?fresh:all).slice(0,3);
+ let n=ISLAND_PICK_COUNT,fresh=all.filter(id=>id!==previous);let options=(fresh.length>=n?fresh:all).slice(0,n);
  if(options.length<2)return;
  r.mini.islandPick={picker,options,chosen:null,cpu:!!r.players[picker]?.cpu};
  r.mini.candidates=options.slice();
@@ -109,8 +110,8 @@ export function islandPickView(r,ctx){
   ctx.app.innerHTML=`<section class="island-pick ${p.chosen?'is-chosen':''}" id="islandPick" data-key="${esc(key)}"><div class="ip-glow"></div><div class="ip-rays"></div>
 <div class="ip-head"><span class="ip-kicker">${tny?'🏆 TORNEO · '+esc(p.label||'SCONTRO').toUpperCase()+' · SCEGLI IL MINIGIOCO':'ISOLA DEI DADI · SFIDA '+r.round+' · RIMONTA!'}</span>
 <div class="ip-who" style="--ink:${esc(ctx.color(p.picker))}">${ctx.avatar(q)}<div><h1>${p.chosen?(p.auto&&!q.cpu?'Tempo scaduto!':esc(q.name)+' ha scelto!'):mine?'Scegli tu il minigioco!':esc(q.name)+' sta scegliendo…'}</h1>
-<p>${p.chosen?'Si gioca a <b>'+esc(info[p.chosen].name)+'</b>':tny?(mine?'Tocca a te: scegli a quale dei 3 minigiochi giocare.':'Nello scontro c’è un solo giocatore umano: sceglie lui tra 3 minigiochi.'):mine?'Sei all’ultimo posto: tocca il minigioco che vuoi giocare.':'Qualcuno è arrivato al 75% del percorso: chi è ultimo sceglie il prossimo minigioco.'}</p></div></div></div>
-<div class="ip-cards">${p.options.map((id,i)=>{let g=info[id];return `<button class="ip-card ${p.chosen===id?'chosen':p.chosen?'dropped':''}" style="--i:${i}" data-action="islandPickMini" data-game="${esc(id)}" ${mine&&!p.chosen?'':'disabled'}><span class="ip-shot"><img src="${miniPreviewSrc(id)}" alt="" loading="eager"><i>${g.icon}</i></span><strong>${esc(g.name)}</strong><small>${esc(g.tag)}</small></button>`}).join('')}</div>
+<p>${p.chosen?'Si gioca a <b>'+esc(info[p.chosen].name)+'</b>':tny?(mine?'Tocca a te: scegli a quale dei 3 minigiochi giocare.':'Nello scontro c’è un solo giocatore umano: sceglie lui tra 3 minigiochi.'):mine?'Sei all’ultimo posto: tocca il minigioco che vuoi giocare.':'Qualcuno è arrivato al 65% del percorso: chi è ultimo sceglie il prossimo minigioco.'}</p></div></div></div>
+<div class="ip-cards ${p.options.length===4?'n4':''}">${p.options.map((id,i)=>{let g=info[id];return `<button class="ip-card ${p.chosen===id?'chosen':p.chosen?'dropped':''}" style="--i:${i}" data-action="islandPickMini" data-game="${esc(id)}" ${mine&&!p.chosen?'':'disabled'}><span class="ip-shot"><img src="${miniPreviewSrc(id)}" alt="" loading="eager"><i>${g.icon}</i></span><strong>${esc(g.name)}</strong><small>${esc(g.tag)}</small></button>`}).join('')}</div>
 <div class="ip-timer"><i id="islandPickBar"></i></div><p class="ip-note" id="islandPickNote"></p></section>`;
  }
  islandPickTick(r,ctx.now());
@@ -172,6 +173,7 @@ const CSS=`
 .ip-card.mine{box-shadow:0 0 0 5px #5fe3ff,0 14px 30px #12063ccc}
 @media(max-width:760px){.ip-vote .ip-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .ip-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,2vw,24px);width:min(1100px,100%)}
+.ip-cards.n4{grid-template-columns:repeat(4,minmax(0,1fr));width:min(1240px,100%);gap:clamp(8px,1.6vw,20px)}
 .ip-card{position:relative;display:flex;flex-direction:column;gap:6px;padding:10px 10px 14px;border-radius:22px;border:3px solid #fff;background:linear-gradient(160deg,#ffffffee,#f3e6ffe6);color:#26124d;text-align:center;cursor:pointer;box-shadow:0 14px 30px #12063caa;animation:ipIn .6s cubic-bezier(.2,1.4,.4,1) both;animation-delay:calc(var(--i)*.14s);transition:transform .2s,box-shadow .2s,opacity .3s,filter .3s}
 .ip-card:not(:disabled):hover,.ip-card:not(:disabled):focus-visible{transform:translateY(-6px) rotate(-1deg) scale(1.03);box-shadow:0 20px 40px #12063ccc,0 0 0 5px #ffe15a}
 .ip-card:disabled{cursor:default;opacity:1}
@@ -191,4 +193,6 @@ const CSS=`
 @media (max-width:700px){.island-pick{border-radius:18px;justify-content:flex-start}.ip-cards{grid-template-columns:1fr;gap:10px;width:min(420px,100%)}.ip-card{flex-direction:row;align-items:center;text-align:left;padding:8px;gap:10px}.ip-shot{flex:0 0 46%}.ip-card strong{font-size:1rem}.ip-card>small{display:none}.ip-who .avatar,.ip-who img{width:48px;height:48px}}
 @media (max-height:500px) and (orientation:landscape){.island-pick{justify-content:flex-start;gap:8px;padding:10px 14px}.ip-who{margin-top:6px}.ip-who h1{font-size:1.5rem}.ip-who p{font-size:.8rem}.ip-who .avatar,.ip-who img{width:40px;height:40px}.ip-card{padding:6px 6px 8px;border-radius:16px}.ip-card strong{font-size:.9rem}.ip-card>small{display:none}.ip-shot{border-radius:10px}.ip-cards{width:min(600px,100%)}.ip-who p{display:none}}
 @media (prefers-reduced-motion:reduce){.island-pick,.ip-rays,.ip-card{animation:none!important}}
+@media (max-width:700px){.ip-cards.n4{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ip-cards.n4 .ip-card{flex-direction:column;align-items:stretch;text-align:center;padding:6px 6px 8px;gap:5px}.ip-cards.n4 .ip-shot{flex:none}.ip-cards.n4 .ip-card strong{font-size:.88rem}}
+@media (max-height:500px) and (orientation:landscape){.ip-cards.n4{width:min(720px,100%)}}
 `;
