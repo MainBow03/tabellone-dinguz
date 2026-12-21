@@ -46,7 +46,6 @@ function dailyPool(cats){let c=cats[0];return [
 // Sfide dei minigiochi: ne esce 1 al giorno, solo tra i minigiochi presenti.
 const CHALLENGES=[
   {id:'fish',game:'fish',icon:'🦪',text:'Raccogli 30 perle alla Pesca della fortuna',target:30,key:'fishPearls'},
-  {id:'starhunt',game:'starhunt',icon:'⭐',text:'Raccogli 12 stelle in Caccia alle stelle',target:12,key:'starhuntStars'},
   {id:'kart',game:'kart',icon:'🏎️',text:'Taglia il traguardo di Star Kart',target:1,key:'kartFinish'},
   {id:'logs',game:'logs',icon:'🪵',text:'Taglia il traguardo di Tronchi Rotanti',target:1,key:'logsFinish'},
   {id:'sled',game:'sled',icon:'✨',text:'Fai 4 trick in volo in Slittino a valanga',target:4,key:'sledTricks'},
