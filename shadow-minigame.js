@@ -12,7 +12,7 @@
 // VERSIONE PLUS (Partita libera Plus, r.plus): niente Guardiani. Un concorrente estratto a sorte è il Gufo (esce
 // dalla botola dopo 5 s). Chi viene toccato da un gufo è trovato: resta fermo 5 s, poi si trasforma in gufo e caccia
 // anche lui. Il Gufo vince se trova tutti entro 1:30; gli altri in classifica secondo quando sono stati trovati.
-import { bindPad } from './touch-pad.js?v=2';
+import { bindPad } from './touch-pad.js?v=3';
 
 export const SHADOW_MS = 90000;
 export const SHADOW_DT = 50;

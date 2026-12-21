@@ -8,6 +8,8 @@
 // MODE_ART di index.html). NUOVO MINIGIOCO: mettilo in testa a HOME_NEW_MINIS
 // se vuoi che compaia tra gli "Ultimi arrivi".
 
+import {dayKey,hash,dailyMini} from './missions.js?v=1';
+
 export const HOME_MODES=[
   {id:'party',icon:'🎲',tag:'Il classico',name:'Party',line:'Dadi, stelle e tabelloni',desc:'Lancia i dadi, esplora i tabelloni 3D, raccogli monete e stelle e sfida tutti nei minigiochi. Vince chi ha più stelle alla fine.',chips:['👥 2–8','🎲 5–20 round','⭐ Stelle bonus'],online:'createOnline',local:'createLocal',acc:'#ffcf5c',deep:'#6a3fd1'},
   {id:'stepup',icon:'🏆',tag:'Sfida competitiva',name:'Scalata delle Vittorie',line:'Un gradino per vittoria',desc:'Solo minigiochi, niente dadi. Ogni vittoria ti fa salire di un gradino: chi tocca per primo il trofeo trionfa.',chips:['👥 2–8','🏆 Vittorie a scelta','⚡ Ritmo veloce'],online:'stepOnline',local:'stepLocal',acc:'#ffab5c',deep:'#b4532a'},
@@ -32,6 +34,7 @@ const TIPS=[
   'Su PC usa le frecce ← → per cambiare modalità qui nel menu.',
   'Se cadi dalla connessione, “Riprendi la partita” ti riporta in stanza.',
   'Il Minigioco del giorno cambia ogni mattina: torna domani!',
+  'Completa le missioni del giorno e della settimana per salire di livello più in fretta.',
   'Partita lampo: un tocco e sei in lobby con 3 CPU già pronte.',
   'Nella lobby puoi scegliere il personaggio delle CPU o lasciarlo a caso.'
 ];
@@ -39,15 +42,13 @@ const TIPS=[
 const LEVEL_TITLES=[[1,'Polvere di stelle'],[3,'Stellina'],[6,'Cometa'],[10,'Supernova'],[15,'Costellazione'],[22,'Galassia'],[30,'Leggenda cosmica']];
 
 export function homeLevel(t,unlocked){
-  let xp=Math.max(0,Math.round((t.mini||0)*10+(t.wins||0)*30+(t.podiums||0)*10+(unlocked||0)*25)),lv=1,need=100,left=xp;
+  let xp=Math.max(0,Math.round((t.mini||0)*10+(t.wins||0)*30+(t.podiums||0)*10+(unlocked||0)*25+(t.missionXp||0))),lv=1,need=100,left=xp;
   while(left>=need&&lv<99){left-=need;lv++;need=100+(lv-1)*40}
   let title=LEVEL_TITLES.filter(x=>lv>=x[0]).pop()[1];
   return {xp,lv,into:left,need,title};
 }
 
-function dayKey(d=new Date()){return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
-function hash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
-export function dailyMini(ids){let list=[...ids].sort();return list.length?list[hash('sp-day-'+dayKey())%list.length]:null}
+export {dailyMini};
 
 function rememberedMode(){try{let m=localStorage.getItem('sp-home-mode');if(HOME_MODES.some(x=>x.id===m))return m}catch{}return 'party'}
 
@@ -94,8 +95,12 @@ ${ctx.resume?`<div class="sph-resume">${ctx.resume}</div>`:''}
 <section class="sph-quick" aria-label="Gioca al volo">
   <div class="sph-q sph-q-join"><span class="sph-q-ico" aria-hidden="true">🔑</span><div class="sph-q-body"><strong>Entra in una stanza</strong><small>Hai un codice da un amico?</small><div class="join sph-join"><input id="code" maxlength="6" placeholder="ABC123" aria-label="Codice stanza" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="sph-join-btn" data-action="join">Unisciti</button></div></div></div>
   <button type="button" class="sph-q sph-q-flash" data-action="quickStart" data-game="random"><span class="sph-q-ico" aria-hidden="true">⚡</span><span class="sph-q-body"><span class="sph-q-new">NOVITÀ</span><strong>Partita lampo</strong><small>Un minigioco a sorpresa con 3 CPU, subito in lobby</small></span><span class="sph-q-arrow" aria-hidden="true">➜</span></button>
-  <div class="sph-q sph-q-daily"><span class="sph-daily-img"><img src="${ctx.preview(daily)}" alt="" loading="lazy" decoding="async" draggable="false"></span><div class="sph-q-body"><span class="sph-q-new">MINIGIOCO DEL GIORNO</span><strong>${di.icon||'🎮'} ${h(di.name||'')}</strong><small>Cambia ogni giorno · ${h(ctx.category(daily).name)}</small><div class="sph-daily-btns"><button data-action="quickStart" data-game="${daily}">🤖 Gioca</button><button type="button" class="sph-ghost" data-home-mini="${daily}">Scopri</button></div></div></div>
+  <div class="sph-q sph-q-daily"><span class="sph-daily-img"><img src="${ctx.preview(daily)}" alt="" loading="lazy" decoding="async" draggable="false"></span><div class="sph-q-body"><span class="sph-q-new">MINIGIOCO DEL GIORNO</span><strong>${di.icon||'🎮'} ${h(di.name||'')}</strong><small>Cambia ogni giorno · ${h(ctx.category(daily).name)} · <b class="sph-daily-xp">+160 XP</b> con le missioni</small><div class="sph-daily-btns"><button data-action="quickStart" data-game="${daily}">🤖 Gioca</button><button type="button" class="sph-ghost" data-home-mini="${daily}">Scopri</button></div></div></div>
 </section>
+${ctx.missions?`<section class="sph-missions" aria-labelledby="sphMisTitle">
+  <div class="sph-head"><div><span class="sph-kicker">ESPERIENZA EXTRA · SALI DI LIVELLO PIÙ IN FRETTA</span><h2 id="sphMisTitle">Missioni</h2></div><button type="button" class="sph-head-btn" data-action="careerMissions">${ctx.missionSum?ctx.missionSum.dayDone+'/'+ctx.missionSum.dayTotal+' oggi · ':''}Tutte le missioni ➜</button></div>
+  ${ctx.missions}
+</section>`:''}
 <section class="sph-new" aria-labelledby="sphNewTitle">
   <div class="sph-head"><div><span class="sph-kicker">APPENA ARRIVATI</span><h2 id="sphNewTitle">Ultimi minigiochi</h2></div><span class="sph-head-hint">tocca per i dettagli</span></div>
   <div class="sph-new-row">${news}</div>
@@ -156,6 +161,8 @@ export function homeMenuBind(app,ctx){
     else if(/^[1-9]$/.test(ev.key)&&HOME_MODES[+ev.key-1])pick(HOME_MODES[+ev.key-1].id);
   };
   addEventListener('keydown',keyHandler);
+  // Su schermi larghi le missioni settimanali stanno aperte accanto a quelle del giorno.
+  if(matchMedia('(min-width: 760px)').matches)root.querySelector('.sph-missions details.mis-week')?.setAttribute('open','');
   let tip=root.querySelector('[data-home-tip]'),ti=hash(dayKey())%TIPS.length;
   if(tip&&!matchMedia('(prefers-reduced-motion: reduce)').matches)tipTimer=setInterval(()=>{
     if(!tip.isConnected){homeMenuUnbind();return}

@@ -5,7 +5,7 @@
 // La simulazione gira a passo fisso (50 ms) ed è identica su ogni dispositivo (solo + - * / sqrt floor, niente
 // Math.random). I comandi viaggiano come prima (campi crownKey / crownInputs, azione crownInput, stream 'crown'),
 // così l'online e le regole Firebase restano invariati.
-import { bindPad as sharedPad } from './touch-pad.js?v=2';
+import { bindPad as sharedPad } from './touch-pad.js?v=3';
 export const CROWN_MS = 120000;
 export const CROWN_DT = 50;
 const DT = CROWN_DT, TICKS = CROWN_MS / DT, H = DT / 1000;

@@ -5,7 +5,7 @@
 // La simulazione gira a passo fisso (50 ms) ed è identica su ogni dispositivo: ciascuno simula la stessa partita
 // dai comandi di tutti (solo + - * / sqrt floor, niente Math.random). I comandi viaggiano come quelli di Ruba Corona
 // (campi crownKey / crownInputs, azione crownInput, stream Realtime 'crown'), quindi le regole Firebase non cambiano.
-import { bindPad as sharedPad } from './touch-pad.js?v=2';
+import { bindPad as sharedPad } from './touch-pad.js?v=3';
 export const BUMPER_MS = 90000;
 export const BUMPER_DT = 50;
 const DT = BUMPER_DT, TICKS = BUMPER_MS / DT, H = DT / 1000;
