@@ -24,23 +24,38 @@ export function islandPickSetup(r,seed,{ids,ranking,previous}){
  r.mini.candidates=options.slice();
 }
 // Torneo: se nello scontro c'è un solo umano, sceglie lui tra 3 minigiochi casuali (con più umani resta l'estrazione).
-export function tourneyPickSetup(r,seed,{ids,picker,previous,label}){
+export function tourneyPickSetup(r,seed,{ids,picker,voters,previous,label}){
+ let vote=Array.isArray(voters)&&voters.length>1;if(vote)picker=voters[0];
  if(!r.mini||!picker)return;
  let all=ids.slice(),f=rng(seed^0x2f6b1d37);
  for(let i=all.length-1;i>0;i--){let j=Math.floor(f()*(i+1));[all[i],all[j]]=[all[j],all[i]]}
- let fresh=all.filter(id=>id!==previous);let options=(fresh.length>=3?fresh:all).slice(0,3);
+ let n=vote?4:3,fresh=all.filter(id=>id!==previous);let options=(fresh.length>=n?fresh:all).slice(0,n);
  if(options.length<2)return;
  r.mini.islandPick={picker,options,chosen:null,cpu:!!r.players[picker]?.cpu,label:label||''};
+ if(vote)Object.assign(r.mini.islandPick,{vote:true,voters:voters.slice(),votes:{}});
  r.mini.candidates=options.slice();
 }
 export function islandPickBegin(r,now){let m=r.mini;m.stage='islandPick';m.islandPick.at=now;m.islandPick.deadline=now+(m.islandPick.cpu?ISLAND_PICK_CPU_MS:ISLAND_PICK_MS)}
 export function islandPickChoose(r,actor,game,now,{seed=0}={}){
  let m=r.mini,p=m?.islandPick;
  if(!(r.phase==='mini'&&m.stage==='islandPick'&&p&&!p.chosen))throw Error('Scelta già fatta.');
+ if(p.vote){
+  let voter=p.voters.includes(actor)&&!r.players[actor]?.cpu,late=now>=p.deadline&&(actor===r.host||!!r.tourney?.live?.ids?.includes(actor));
+  if(voter&&now<p.deadline){if(!p.options.includes(game))throw Error('Minigioco non valido.');p.votes={...(p.votes||{}),[actor]:game};if(!p.voters.every(id=>p.votes[id]))return}
+  else if(!late)throw Error('Votano i giocatori dello scontro.');
+  // Più votato; a pari merito estrazione tra i più votati; nessun voto = uno a caso.
+  let count={};for(let g of Object.values(p.votes||{}))if(p.options.includes(g))count[g]=(count[g]||0)+1;
+  let best=Math.max(0,...Object.values(count)),top=best?p.options.filter(id=>count[id]===best):p.options.slice();
+  p.tie=top.length>1&&best>0;game=top[(seed>>>0)%top.length];
+  return pickApply(r,m,p,game,now,!best)
+ }
  let picker=r.players[p.picker],byPicker=actor===p.picker&&!picker.cpu,byHost=(actor===r.host||r.mode==='tourney'&&actor!==p.picker&&!!r.tourney?.live?.ids?.includes(actor)&&now>=p.deadline+4000)&&(picker.cpu||now>=p.deadline);
  if(!(byPicker||byHost))throw Error('Sceglie chi è all’ultimo posto.');
  if(!p.options.includes(game)){if(!byHost||game!=null)throw Error('Minigioco non valido.');game=p.options[seed%p.options.length]}
- p.chosen=game;p.auto=!byPicker;p.doneAt=now+ISLAND_PICK_SHOW_MS;
+ return pickApply(r,m,p,game,now,!byPicker)
+}
+function pickApply(r,m,p,game,now,auto){
+ p.chosen=game;p.auto=auto;p.doneAt=now+ISLAND_PICK_SHOW_MS+(p.vote?900:0);
  let old=m.type;m.type=game;m.candidates=[game];
  let used=(r.miniUsed||[]).slice();let k=used.lastIndexOf(old);if(k>=0)used.splice(k,1);if(!used.includes(game))used.push(game);r.miniUsed=used;r.lastMiniType=game;
 }
@@ -86,6 +101,7 @@ function paintPeek(info,id,label,spinning,lobby){
 
 /* ---------- Schermata della scelta (Isola dei Dadi) ---------- */
 export function islandPickView(r,ctx){
+ if(r.mini?.islandPick?.vote)return voteView(r,ctx);
  let m=r.mini,p=m.islandPick,info=ctx.info,q=r.players[p.picker],mine=ctx.uid===p.picker&&!q.cpu,tny=r.mode==='tourney';
  let key=[r.code,r.round,m.seed,p.chosen||'',mine].join(':'),root=document.getElementById('islandPick');
  injectCss();
@@ -99,11 +115,27 @@ export function islandPickView(r,ctx){
  }
  islandPickTick(r,ctx.now());
 }
+function voteView(r,ctx){
+ let m=r.mini,p=m.islandPick,info=ctx.info,votes=p.votes||{},voter=p.voters.includes(ctx.uid),myVote=votes[ctx.uid],n=Object.keys(votes).length;
+ let key=['v',r.code,r.round,m.seed,p.chosen||'',ctx.uid,JSON.stringify(votes)].join(':'),root=document.getElementById('islandPick');
+ injectCss();
+ if(!root||root.dataset.key!==key){
+  let faces=id=>p.voters.filter(v=>votes[v]===id).map(v=>`<span class="ip-voter" style="--ink:${esc(ctx.color(v))}" title="${esc(r.players[v]?.name)}">${ctx.avatar(r.players[v])}</span>`).join('');
+  let title=p.chosen?(p.auto?'Tempo scaduto!':p.tie?'Pareggio: decide la sorte!':'Il più votato è…'):myVote?'Voto registrato!':voter?'Votate il minigioco!':'I giocatori stanno votando…';
+  let sub=p.chosen?'Si gioca a <b>'+esc(info[p.chosen].name)+'</b>':voter?(myVote?'Puoi ancora cambiare idea finché votano gli altri.':'Tocca il minigioco che vuoi giocare: vince il più votato, a pari voti si estrae tra i più votati.'):'Nello scontro ci sono più giocatori: ognuno vota tra 4 minigiochi.';
+  ctx.app.innerHTML=`<section class="island-pick ip-vote ${p.chosen?'is-chosen':''}" id="islandPick" data-key="${esc(key)}"><div class="ip-glow"></div><div class="ip-rays"></div>
+<div class="ip-head"><span class="ip-kicker">🏆 TORNEO · ${esc(p.label||'SCONTRO').toUpperCase()} · VOTAZIONE</span>
+<div class="ip-who"><div class="ip-voters">${p.voters.map(v=>`<span class="ip-voter ${votes[v]?'done':''}" style="--ink:${esc(ctx.color(v))}" title="${esc(r.players[v]?.name)}">${ctx.avatar(r.players[v])}<b>${votes[v]?'✓':'…'}</b></span>`).join('')}</div><div><h1>${title}</h1><p>${sub}</p></div></div></div>
+<div class="ip-cards">${p.options.map((id,i)=>{let g=info[id],c=p.voters.filter(v=>votes[v]===id).length;return `<button class="ip-card ${p.chosen===id?'chosen':p.chosen?'dropped':''} ${myVote===id?'mine':''}" style="--i:${i}" data-action="islandPickMini" data-game="${esc(id)}" ${voter&&!p.chosen?'':'disabled'}><span class="ip-shot"><img src="${miniPreviewSrc(id)}" alt="" loading="eager"><i>${g.icon}</i>${c?`<em class="ip-count">${c} ${c===1?'voto':'voti'}</em>`:''}</span><strong>${esc(g.name)}</strong><small>${esc(g.tag)}</small><span class="ip-faces">${faces(id)}</span></button>`}).join('')}</div>
+<div class="ip-timer"><i id="islandPickBar"></i></div><p class="ip-note" id="islandPickNote" data-votes="${n}/${p.voters.length}"></p></section>`;
+ }
+ islandPickTick(r,ctx.now());
+}
 export function islandPickTick(r,now){
  let m=r?.mini,p=m?.islandPick,bar=document.getElementById('islandPickBar'),note=document.getElementById('islandPickNote');if(!p||!bar)return;
  if(p.chosen){bar.style.width='100%';bar.parentElement.classList.add('done');if(note)note.textContent='Preparazione del minigioco…';return}
  let total=Math.max(1,p.deadline-p.at),left=Math.max(0,p.deadline-now);bar.style.width=(left/total*100)+'%';
- if(note)note.textContent=p.cpu?'La CPU ci sta pensando…':left>0?Math.ceil(left/1000)+' secondi per scegliere':'Scelta automatica…';
+ if(note)note.textContent=p.vote?(left>0?(k=>k+(k===1?' voto':' voti'))(Object.keys(p.votes||{}).length)+' su '+p.voters.length+' · '+Math.ceil(left/1000)+' secondi per votare':'Conteggio dei voti…'):p.cpu?'La CPU ci sta pensando…':left>0?Math.ceil(left/1000)+' secondi per scegliere':'Scelta automatica…';
 }
 
 let cssDone=false;
@@ -133,6 +165,12 @@ const CSS=`
 .ip-who .avatar,.ip-who img{width:64px;height:64px;flex:0 0 auto;border-radius:50%;box-shadow:0 0 0 4px var(--ink),0 6px 18px #0008}
 .ip-who h1{margin:0;font-size:clamp(1.6rem,4.2vw,3.2rem);line-height:1;text-shadow:0 4px 0 #2a0f5a,0 8px 22px #0008;font-weight:900}
 .ip-who p{margin:6px 0 0;font-size:clamp(.9rem,1.6vw,1.1rem);text-shadow:0 2px 6px #000a}
+.ip-vote .ip-cards{grid-template-columns:repeat(4,minmax(0,1fr))}
+.ip-voters{display:flex;gap:6px}.ip-voter{position:relative;display:inline-block}.ip-voters .ip-voter .avatar,.ip-voters .ip-voter img{width:52px;height:52px;border-radius:50%;box-shadow:0 0 0 3px var(--ink),0 4px 12px #0008;opacity:.55}.ip-voters .ip-voter.done .avatar,.ip-voters .ip-voter.done img{opacity:1}.ip-voter b{position:absolute;right:-4px;bottom:-4px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:.8rem;background:#2a1f5c;border:2px solid #fff}.ip-voter.done b{background:#35c776}
+.ip-count{position:absolute;right:8px;top:8px;font-style:normal;font-weight:900;font-size:.85rem;padding:4px 9px;border-radius:99px;background:#ffe15a;color:#3a2600;box-shadow:0 3px 0 #a47a14}
+.ip-faces{display:flex;justify-content:center;gap:4px;min-height:30px}.ip-faces .ip-voter .avatar,.ip-faces .ip-voter img{width:28px;height:28px;border-radius:50%;box-shadow:0 0 0 2px var(--ink)}
+.ip-card.mine{box-shadow:0 0 0 5px #5fe3ff,0 14px 30px #12063ccc}
+@media(max-width:760px){.ip-vote .ip-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .ip-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,2vw,24px);width:min(1100px,100%)}
 .ip-card{position:relative;display:flex;flex-direction:column;gap:6px;padding:10px 10px 14px;border-radius:22px;border:3px solid #fff;background:linear-gradient(160deg,#ffffffee,#f3e6ffe6);color:#26124d;text-align:center;cursor:pointer;box-shadow:0 14px 30px #12063caa;animation:ipIn .6s cubic-bezier(.2,1.4,.4,1) both;animation-delay:calc(var(--i)*.14s);transition:transform .2s,box-shadow .2s,opacity .3s,filter .3s}
 .ip-card:not(:disabled):hover,.ip-card:not(:disabled):focus-visible{transform:translateY(-6px) rotate(-1deg) scale(1.03);box-shadow:0 20px 40px #12063ccc,0 0 0 5px #ffe15a}

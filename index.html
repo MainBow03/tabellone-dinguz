@@ -760,7 +760,7 @@ import {PAINTING_MS,paintingStart,paintingSubmit,paintingRows,paintingCreateUI} 
 import {showEnergyAwards,disposeEnergyAwards} from "./energy-awards.js";
 import {miniCategoryGroups,miniCategoryOf} from "./mini-categories.js?v=8";
 import {homeMenuHTML,homeMenuBind,homeMenuUnbind} from "./home-menu.js?v=5";
-import {bindLobbyPeek,miniPeek,miniPreviewSrc,islandPickSetup,islandPickBegin,islandPickChoose,islandCpuChoice,islandPickView,islandPickTick,tourneyPickSetup} from "./mini-pick.js?v=6";
+import {bindLobbyPeek,miniPeek,miniPreviewSrc,islandPickSetup,islandPickBegin,islandPickChoose,islandCpuChoice,islandPickView,islandPickTick,tourneyPickSetup} from "./mini-pick.js?v=7";
 import {board3dMount} from "./city-xl-3d.js?v=3";
 import {COORDS as CITY_XL_COORDS,PATHS as CITY_XL_PATHS,cityXLArt} from "./city-xl-layout.js?v=3";
 import {COORDS as SLEEPY_XL_COORDS,PATHS as SLEEPY_XL_PATHS,sleepyXLArt} from "./sleepy-layout.js?v=1";
@@ -1555,7 +1555,7 @@ function islandStartVS(r,now,seed,ids){let pool=boardVSPool(r);let used=(r.vsUse
 const ISLAND_HOOKS={startVS:islandStartVS,vsReady:r=>boardVSPool(r).length>0};
 function tourneyHooks(r){return {roster:ROSTER,isHuman:id=>!!r.players[id]&&(!r.players[id].cpu||tnyWatchDebug()&&!String(id).startsWith('cpu-t')),types:enabledMiniIds({...r,tourney:{live:{ids:[1,2,3,4]}}}),duelTypes:enabledMiniIds({...r,tourney:{live:{ids:[1,2]}}}),startMini:tourneyStartMini}}
 function tourneyLiveName(t){try{return t?.live?tourneyMatchName(t,t.live.r,t.live.m):''}catch{return ''}}
-function tourneyStartMini(r,now,seed){let previous=r.lastMiniType;startMini(r,now,seed);let t=r.tourney,ids=t?.live?.ids||[],H=tourneyHooks(r),humans=ids.filter(id=>H.isHuman(id));if(humans.length===1)tourneyPickSetup(r,seed,{ids:enabledMiniIds(r),picker:humans[0],previous,label:tourneyLiveName(t)})}
+function tourneyStartMini(r,now,seed){let previous=r.lastMiniType;startMini(r,now,seed);let t=r.tourney,ids=t?.live?.ids||[],H=tourneyHooks(r),humans=ids.filter(id=>H.isHuman(id));if(humans.length===1)tourneyPickSetup(r,seed,{ids:enabledMiniIds(r),picker:humans[0],previous,label:tourneyLiveName(t)});else if(humans.length>1)tourneyPickSetup(r,seed,{ids:enabledMiniIds(r),voters:humans,previous,label:tourneyLiveName(t)})}
 function islandStartMini(r,now,seed){let previous=r.lastMiniType;startMini(r,now,seed);islandPickSetup(r,seed,{ids:enabledMiniIds(r),ranking:islandRanking,previous})}
 function miniReadyInit(r,now){r.mini.stage='ready';if(['museum','hotel'].includes(r.mini.type))startMuseumIntro(r,now);if(r.mini.type==='paint')r.mini.paintTourAt=now;if(r.mini.type==='ice')r.mini.iceTourAt=now}
 function startMini(r,now,seed){const all=enabledMiniIds(r),previous=r.lastMiniType;require(all.length>0,'Attiva almeno un minigioco.');let used=(r.miniUsed||[]).filter(x=>all.includes(x));let available=all.filter(x=>!used.includes(x));if(!available.length){used=[];available=[...all]}let candidates=available.length>1&&used.length===0?available.filter(x=>x!==previous):available;if(!candidates.length)candidates=available;const type=candidates[seed%candidates.length];r.miniUsed=[...used,type];r.lastMiniType=type;r.phase='mini';r.mini={type,seed,candidates,stage:'transition',transitionAt:now,transitionEnd:now+3200,revealAt:now+7800,ready:{},deadline:0,entries:{},prizes:shuffle([20,16,12,10,8,6,4,2],seed)};log(r,'Estrazione del prossimo minigioco!')}
@@ -1679,7 +1679,7 @@ function applyCore(old,actor,action,now=gameNow()){
  switch(action.type){
  case 'islandRoll':case 'islandTrial':case 'islandChoice':case 'islandAdvance':{require(r.mode==='island'&&r.island,'Modalità non disponibile.');islandAction(r,actor,action,now,seed,islandStartMini,ISLAND_HOOKS);break}
  case 'islandPickMini':{require(r.mode==='island'&&r.island||r.mode==='tourney'&&r.tourney,'Modalità non disponibile.');islandPickChoose(r,actor,typeof action.game==='string'?action.game:null,now,{seed});break}
- case 'islandPickGo':{let p=r.mini?.islandPick;require(r.phase==='mini'&&r.mini.stage==='islandPick'&&p?.chosen&&now>=p.doneAt,'Scelta in corso.');miniReadyInit(r,now);log(r,'🎯 '+r.players[p.picker].name+' sceglie '+MINI_INFO[r.mini.type].name+'!');break}
+ case 'islandPickGo':{let p=r.mini?.islandPick;require(r.phase==='mini'&&r.mini.stage==='islandPick'&&p?.chosen&&now>=p.doneAt,'Scelta in corso.');miniReadyInit(r,now);log(r,p.vote?'🗳️ Votazione: si gioca a '+MINI_INFO[r.mini.type].name+'!':'🎯 '+r.players[p.picker].name+' sceglie '+MINI_INFO[r.mini.type].name+'!');break}
  case 'partyEmote':{require(partyEmoteAvailable(r)&&!p.cpu&&!p.replacedAt&&partyEmoteInfo(action.emote),'Emote disponibile solo sul tabellone Party.');require(now>=(p.emote?.at||0)+PARTY_EMOTE_COOLDOWN,'Attendi 10 secondi tra le emote.');p.emote={id:action.emote,at:now};break}
  case 'char':require(lobby&&!p.cpu,'Scelta non disponibile.');require(Number.isInteger(action.char)&&ROSTER[action.char],'Personaggio non valido.');require(!characterOwner(r,action.char,actor),'Personaggio già scelto.');p.char=action.char;p.ready=false;break;
  case 'ready':require(lobby&&!p.cpu,'Lobby chiusa.');p.ready=!p.ready;break;
