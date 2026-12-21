@@ -8,6 +8,8 @@
 export const CARDS_MS = 900000;
 export const CARDS_HAND = 9;
 const INTRO_MS = 8200, TURN_MS = 20000, DRAWN_MS = 9000, CPU_MS = 1050, RECAP_MS = 8000, MAX_TURNS = 900, FLY_MS = 420;
+export const CARDS_GIRI = 5;
+const WHEEL_MS = 4200, SPY_MS = 5000;
 const SIT_MS = 2600, SHUF0 = 2700, SHUF1 = 3400, DEAL0 = 3400, DEAL_SPAN = 3400, FLIP0 = 7150, FLIP_MS = 500;
 export const SC_COLORS = [
   { name: 'Cometa', hex: '#ff5470', lt: '#ff9aa9', dk: '#b8183e', ink: '#7a0d26' },
@@ -18,6 +20,18 @@ export const SC_COLORS = [
 const V_SKIP = 10, V_REV = 11, V_TWO = 12, V_WILD = 13, V_FOUR = 14;
 const NAMES = { 10: 'Eclissi', 11: 'Orbita inversa', 12: 'Pioggia di meteore', 13: 'Supernova', 14: 'Buco nero' };
 const check = (x, m) => { if (!x) throw Error(m) };
+// Star Card Plus: ogni giocatore gira la ruota e ottiene un vantaggio.
+export const SC_PERKS = {
+  soft: { icon: '🛡️', name: 'Non esageriamo', desc: 'Quando ti tocca un +2 peschi 1 carta, con un +4 ne peschi 3.' },
+  dup: { icon: '♻️', name: 'Più butto e meglio è', desc: 'Quando giochi un numero puoi buttare insieme anche i doppioni con lo stesso numero (non le carte speciali).' },
+  spy: { icon: '👁️', name: 'Io spio con il mio piccolo occhio…', desc: 'Puoi guardare le carte di un avversario a tua scelta, 3 volte per partita.' },
+  chaos: { icon: '🌀', name: 'Re del caos', desc: 'Inizi con metà mano di carte speciali.' }
+};
+const PERK_IDS = Object.keys(SC_PERKS);
+// Valore delle carte a fine partita: 0 vale 0,5, i numeri il loro valore, le speciali 10, il +4 11.
+export const cardPoints = id => { let v = cardOf(id).v; return v === 0 ? .5 : v <= 9 ? v : v === V_FOUR ? 11 : 10 };
+export const handPoints = h => h.reduce((a, c) => a + cardPoints(c), 0);
+const perkOf = (d, id) => d.perks?.[id] || '';
 
 // 108 carte: per colore uno 0, due di ogni numero 1–9, due Eclissi (salta), due Orbita inversa, due +2;
 // poi 4 Supernova e 4 Buco nero +4.
@@ -65,26 +79,36 @@ export function cardsStart(r, now) {
   m.stage = 'cardsPlay'; m.startsAt = now; m.deadline = now + CARDS_MS; m.parallelInputs = false;
   m.cardsKey = r.code + ':' + r.round + ':' + m.seed + ':' + now;
   let ids = shuffle(r.order.slice(), rnd), deck = shuffle(Array.from({ length: 108 }, (_, i) => i), rnd), hands = Object.fromEntries(ids.map(id => [id, []]));
-  for (let k = 0; k < CARDS_HAND; k++) for (let id of ids) hands[id].push(deck.pop());
+  let plus = !!r.plus, perks = plus ? Object.fromEntries(ids.map(id => [id, PERK_IDS[Math.floor(rnd() * PERK_IDS.length)]])) : null;
+  if (plus) for (let id of ids) if (perks[id] === 'chaos') {
+    for (let k = 0; k < Math.ceil(CARDS_HAND / 2); k++) { let sp = deck.map((c, i) => [c, i]).filter(([c]) => cardOf(c).v > 9); if (!sp.length) break; let [c, i] = sp[Math.floor(rnd() * sp.length)]; deck.splice(i, 1); hands[id].push(c) }
+  }
+  for (let k = 0; k < CARDS_HAND; k++) for (let id of ids) if (hands[id].length < CARDS_HAND) hands[id].push(deck.pop());
+  for (let id of ids) shuffle(hands[id], rnd);
   // La prima carta scoperta è sempre un numero.
   let first = deck.pop(), guard = 0;
   while (cardOf(first).v > 9 && guard++ < 40) { deck.unshift(first); first = deck.pop() }
-  m.cards = { ids, hands, deck, pile: [first], color: cardOf(first).c, dir: 1, turn: ids[0], phase: 'intro', at: now, until: now + INTRO_MS, serial: 1, out: [], ev: [], evn: 0, turns: 0, drawn: -1, rows: null };
+  m.cards = { ids, hands, deck, pile: [first], color: cardOf(first).c, dir: 1, turn: ids[0], phase: 'intro', at: now, until: now + INTRO_MS + (plus ? WHEEL_MS : 0), serial: 1, out: [], ev: [], evn: 0, turns: 0, drawn: -1, rows: null, fin: null, plus, perks, spies: plus ? Object.fromEntries(ids.filter(id => perks[id] === 'spy').map(id => [id, 3])) : null };
 }
 
+// Ultimi giri: dopo che il primo ha finito le carte ognuno gioca ancora CARDS_GIRI turni.
+function giro(d, id) { if (d.fin) d.fin.turns[id] = (d.fin.turns[id] || 0) + 1 }
 function startTurn(r, d, id, now, delay = 0) {
+  if (d.fin && left(d).every(x => (d.fin.turns[x] || 0) >= CARDS_GIRI)) { finish(r, d, now, delay + 400); return }
+  giro(d, id);
   d.turn = id; d.phase = 'turn'; d.drawn = -1; d.at = now + delay; d.until = d.at + (r.players[id]?.cpu ? CPU_MS : TURN_MS); d.serial++; d.turns++;
 }
 export function cardsRows(r, d) {
-  let rest = left(d).sort((a, b) => d.hands[a].length - d.hands[b].length || d.ids.indexOf(a) - d.ids.indexOf(b));
-  return [...d.out, ...rest].map((id, i) => ({ id, place: i + 1, arrived: d.out.includes(id), cards: d.hands[id].length, score: d.ids.length - i }));
+  let rest = left(d).sort((a, b) => handPoints(d.hands[a]) - handPoints(d.hands[b]) || d.hands[a].length - d.hands[b].length || d.ids.indexOf(a) - d.ids.indexOf(b));
+  return [...d.out, ...rest].map((id, i) => ({ id, place: i + 1, arrived: d.out.includes(id), cards: d.hands[id].length, pts: handPoints(d.hands[id]), hand: d.out.includes(id) ? [] : sortHand(d.hands[id]).slice(0, 20), score: d.ids.length - i }));
 }
 function finish(r, d, now, delay = 0) {
   d.rows = cardsRows(r, d); d.phase = 'recap'; d.at = now + delay; d.until = d.at + RECAP_MS; d.serial++;
 }
-function playCard(r, d, id, card, color, star, now, rnd, delay = 0) {
-  let hand = d.hands[id], at = hand.indexOf(card), info = cardOf(card);
-  hand.splice(at, 1); d.pile.push(card);
+function playCard(r, d, id, card, color, star, now, rnd, delay = 0, extra = []) {
+  let hand = d.hands[id], info = cardOf(card);
+  for (let c of extra) { hand.splice(hand.indexOf(c), 1); d.pile.push(c); event(d, now, { t: 'play', by: id, card: c, color: cardOf(c).c }, delay); delay += 260 }
+  hand.splice(hand.indexOf(card), 1); d.pile.push(card);
   if (d.pile.length > 60) d.pile.splice(0, d.pile.length - 60).forEach(c => d.deck.unshift(c));
   d.color = isWild(card) ? color : info.c;
   event(d, now, { t: 'play', by: id, card, color: d.color }, delay);
@@ -93,16 +117,19 @@ function playCard(r, d, id, card, color, star, now, rnd, delay = 0) {
     if (star) event(d, now, { t: 'star', by: id }, delay + 250);
     else { let got = drawCards(d, id, 2, rnd); event(d, now, { t: 'forgot', by: id, n: got.length }, delay + 450); wait += 900 }
   }
-  if (!hand.length) { d.out.push(id); event(d, now, { t: 'out', by: id, place: d.out.length }, delay + 350); wait += 900 }
+  if (!hand.length) {
+    d.out.push(id); event(d, now, { t: 'out', by: id, place: d.out.length }, delay + 350); wait += 900;
+    if (!d.fin && left(d).length > 1) { d.fin = { by: id, turns: {} }; event(d, now, { t: 'final', by: id }, delay + 1300); wait += 1500 }
+  }
   let alive = left(d);
   if (alive.length <= 1) { finish(r, d, now, wait + 600); return }
   if (info.v === V_REV) { d.dir = -d.dir; event(d, now, { t: 'rev', by: id, dir: d.dir }, delay + 300) }
   let next = nextFrom(d, id);
-  if (info.v === V_REV && alive.length === 2) { event(d, now, { t: 'skip', by: next }, delay + 350); next = nextFrom(d, next) }
-  else if (info.v === V_SKIP) { event(d, now, { t: 'skip', by: next }, delay + 350); next = nextFrom(d, next); wait += 300 }
+  if (info.v === V_REV && alive.length === 2) { event(d, now, { t: 'skip', by: next }, delay + 350); giro(d, next); next = nextFrom(d, next) }
+  else if (info.v === V_SKIP) { event(d, now, { t: 'skip', by: next }, delay + 350); giro(d, next); next = nextFrom(d, next); wait += 300 }
   else if (info.v === V_TWO || info.v === V_FOUR) {
-    let got = drawCards(d, next, info.v === V_TWO ? 2 : 4, rnd);
-    event(d, now, { t: 'pen', by: next, n: got.length }, delay + 400); next = nextFrom(d, next); wait += 300 + got.length * 140;
+    let soft = perkOf(d, next) === 'soft', got = drawCards(d, next, (info.v === V_TWO ? 2 : 4) - (soft ? 1 : 0), rnd);
+    event(d, now, { t: 'pen', by: next, n: got.length, soft }, delay + 400); giro(d, next); next = nextFrom(d, next); wait += 300 + got.length * 140;
   }
   startTurn(r, d, next, now, wait);
 }
@@ -135,9 +162,11 @@ function cpuChoose(d, id, rnd) {
 }
 function autoMove(r, d, id, now, rnd) {
   let cpu = !!r.players[id]?.cpu, star = cpu ? rnd() < .88 : true;
-  if (d.phase === 'drawn') { playCard(r, d, id, d.drawn, bestColor(d.hands[id].filter(c => c !== d.drawn), rnd), star, now, rnd); return }
+  if (cpu && d.spies?.[id] > 0 && d.phase === 'turn' && rnd() < .12) { let t = left(d).filter(x => x !== id); if (t.length) { d.spies[id]--; event(d, now, { t: 'spy', by: id, target: t[Math.floor(rnd() * t.length)] }) } }
+  const dups = c => perkOf(d, id) === 'dup' && cardOf(c).v <= 9 ? d.hands[id].filter(x => x !== c && cardOf(x).v === cardOf(c).v) : [];
+  if (d.phase === 'drawn') { let ex = cpu ? dups(d.drawn) : []; playCard(r, d, id, d.drawn, bestColor(d.hands[id].filter(c => c !== d.drawn && !ex.includes(c)), rnd), star, now, rnd, 0, ex); return }
   let pick = cpuChoose(d, id, rnd);
-  if (pick != null) { playCard(r, d, id, pick, bestColor(d.hands[id].filter(c => c !== pick), rnd), star, now, rnd); return }
+  if (pick != null) { let ex = cpu ? dups(pick) : []; playCard(r, d, id, pick, bestColor(d.hands[id].filter(c => c !== pick && !ex.includes(c)), rnd), star, now, rnd, 0, ex); return }
   let got = drawCards(d, id, 1, rnd);
   event(d, now, { t: 'draw', by: id, n: got.length });
   if (got.length && cardsPlayable(d, got[0])) { playCard(r, d, id, got[0], bestColor(d.hands[id].filter(c => c !== got[0]), rnd), star, now, rnd, 700); return }
@@ -152,6 +181,11 @@ export function cardsDue(r, now) {
 // Azioni: cardsPlay, cardsDraw, cardsPass (giocatore di turno) e cardsAdvance (host: intro, CPU, tempo scaduto, fine).
 export function cardsAct(r, actor, action, now, seed) {
   let m = r.mini, d = m?.cards, rnd = rng((seed ^ (d?.serial || 0) * 0x9e3779b1) >>> 0);
+  if (action.type === 'cardsSpy') {
+    check(r.phase === 'mini' && m?.type === 'cards' && m.stage === 'cardsPlay' && d && action.key === m.cardsKey && ['turn', 'drawn'].includes(d.phase), 'Non ora.');
+    check(perkOf(d, actor) === 'spy' && (d.spies?.[actor] || 0) > 0 && left(d).includes(actor) && left(d).includes(action.target) && action.target !== actor, 'Niente spia.');
+    d.spies[actor]--; event(d, now, { t: 'spy', by: actor, target: action.target }); return;
+  }
   check(r.phase === 'mini' && m?.type === 'cards' && m.stage === 'cardsPlay' && d && action.key === m.cardsKey && action.serial === d.serial, 'Il turno è cambiato.');
   if (action.type === 'cardsAdvance') {
     check(cardsDue(r, now), 'Attendi il tuo turno.');
@@ -174,13 +208,16 @@ export function cardsAct(r, actor, action, now, seed) {
     let card = action.card;
     check(Number.isInteger(card) && d.hands[actor].includes(card) && cardsPlayable(d, card) && (d.phase === 'turn' || card === d.drawn), 'Carta non giocabile.');
     check(!isWild(card) || [0, 1, 2, 3].includes(action.color), 'Scegli un colore.');
-    playCard(r, d, actor, card, action.color, action.star === true, now, rnd);
+    let extra = Array.isArray(action.extra) ? action.extra : [];
+    check(!extra.length || perkOf(d, actor) === 'dup' && cardOf(card).v <= 9 && new Set(extra).size === extra.length && extra.length < d.hands[actor].length && extra.every(c => Number.isInteger(c) && c !== card && d.hands[actor].includes(c) && cardOf(c).v === cardOf(card).v), 'Doppioni non validi.');
+    playCard(r, d, actor, card, action.color, action.star === true, now, rnd, 0, extra);
     return;
   }
   throw Error('Azione non valida.');
 }
+const fmtPts = p => String(p).replace('.', ',');
 export function cardsDetail(v) {
-  return v.arrived ? (v.place === 1 ? '🏆 Prima a finire le carte' : '🃏 Carte finite · ' + v.place + '°') : '✋ ' + v.cards + (v.cards === 1 ? ' carta' : ' carte') + ' in mano';
+  return v.arrived ? (v.place === 1 ? '🏆 Prima a finire le carte' : '🃏 Carte finite · ' + v.place + '°') : '✋ ' + v.cards + (v.cards === 1 ? ' carta' : ' carte') + (v.pts != null ? ' · ' + fmtPts(v.pts) + ' punti' : ' in mano');
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -356,6 +393,17 @@ const css = `
 .sc-pick button{font:inherit;font-weight:900;font-size:1rem;color:#fff;border:3px solid #fff;border-radius:18px;min-height:74px;cursor:pointer;background:linear-gradient(160deg,var(--lt),var(--c) 50%,var(--dk));box-shadow:0 6px 0 var(--dk),0 10px 20px rgba(0,0,0,.4);text-shadow:0 2px 0 rgba(0,0,0,.35);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
 .sc-pick button canvas{width:30px;height:30px}
 .sc-pick .x{grid-column:1/-1;min-height:40px;background:rgba(255,255,255,.12);box-shadow:none;border-width:1px;font-size:.85rem}
+.sc-btns button.spy{background:linear-gradient(180deg,#e6fbff,#7fd6f2);color:#06303d;box-shadow:0 4px 0 #2a7f99,0 8px 16px rgba(0,0,0,.35)}
+.sc-left.fin{background:rgba(120,30,40,.75);border-color:#ffb3a0}
+.sc-over{position:absolute;inset:0;z-index:7;display:none;place-items:center;align-content:center;gap:12px;padding:14px;background:rgba(10,6,20,.66);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.sc-over.show{display:grid}.sc-over h3{margin:0;text-align:center;font-size:1.2rem}
+.sc-over>div{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;max-width:620px}
+.sc-over button{font:inherit;font-weight:800;color:#2b1400;border:0;border-radius:14px;padding:10px 16px;min-height:44px;cursor:pointer;background:linear-gradient(180deg,#fff3c4,#ffc24a);box-shadow:0 4px 0 #a8650f;display:flex;flex-direction:column;align-items:center}
+.sc-over button small{font-weight:600;font-size:.72rem;opacity:.75}
+.sc-over button.go{background:linear-gradient(180deg,#e9fff1,#5fe39a);color:#063d1c;box-shadow:0 4px 0 #18803f}
+.sc-over button.x{background:rgba(255,255,255,.14);color:#fff;box-shadow:none;border:1px solid rgba(255,255,255,.3)}
+.sc-peek{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;max-width:560px}.sc-peek canvas{width:46px;height:67px}
+.sc-recap li{flex-wrap:wrap}.sc-flip{flex-basis:100%;display:flex;flex-wrap:wrap;gap:3px;padding-left:44px}.sc-flip canvas{width:22px;height:32px}
 .sc-recap{position:absolute;inset:0;z-index:8;display:none;place-items:center;align-content:center;gap:12px;padding:18px;background:radial-gradient(circle at 50% 35%,rgba(60,30,110,.75),rgba(10,6,28,.92))}
 .sc-recap.show{display:grid}
 .sc-recap h2{margin:0;font-size:clamp(2.2rem,8vw,4.8rem);letter-spacing:.08em;line-height:1;background:linear-gradient(180deg,#fff8dc,#ffcf5c 50%,#ff7aa0);-webkit-background-clip:text;background-clip:text;color:transparent;animation:sc-zoom .7s cubic-bezier(.2,1.5,.4,1) both}
@@ -399,7 +447,7 @@ export function cardsView(r, ctx) {
     if (!document.getElementById('sc-style')) { let st = document.createElement('style'); st.id = 'sc-style'; st.textContent = css; document.head.append(st) }
     ctx.app.innerHTML = '<section class="sc"><header class="sc-head"><div><small class="eyebrow">STAR PARTY · SALOTTO DELLE STELLE</small><h1>Star Card</h1><p>Stesso colore o stesso valore. Resta senza carte prima degli altri: l’ultimo con le carte in mano arriva ultimo!</p></div></header>'
       + '<div class="sc-stage"><canvas></canvas><div class="sc-top"><div class="sc-chip sc-color"><small>COLORE</small><b><i></i><span></span></b></div><div class="sc-chip sc-timer"><b>20</b></div><div class="sc-msg"><i>🃏</i><span></span></div><div class="sc-chip sc-left"><small>IN GIOCO</small><b>0</b></div></div>'
-      + '<div class="sc-banner"></div><div class="sc-dock"><div class="sc-tag"></div><div class="sc-btns"></div><div class="sc-hand"></div></div><div class="sc-pick"><h3>Scegli il nuovo colore</h3><div></div></div><div class="sc-recap"></div></div></section>';
+      + '<div class="sc-banner"></div><div class="sc-dock"><div class="sc-tag"></div><div class="sc-btns"></div><div class="sc-hand"></div></div><div class="sc-pick"><h3>Scegli il nuovo colore</h3><div></div></div><div class="sc-over"></div><div class="sc-recap"></div></div></section>';
     let stage = ctx.app.querySelector('.sc-stage'), canvas = stage.querySelector('canvas');
     let maxK = d.ev.reduce((a, e) => Math.max(a, e.k), 0);
     let v = view = { r, ctx, key: r.mini.cardsKey, stage, canvas, g: canvas.getContext('2d'), imgs: {}, sent: false, lastFrame: 0, w: 0, h: 0, dpr: 1, bg: null, fly: [], seenK: maxK, pile: [], star: false, bannerUntil: 0, handKey: '', btnKey: '', seenHand: null, pickCard: -1 };
@@ -458,12 +506,54 @@ function tapCard(v, card) {
   let d = v.r.mini.cards, me = v.ctx.uid;
   if (!myTurn(v) || !cardsPlayable(d, card) || d.phase === 'drawn' && card !== d.drawn) return;
   if (isWild(card)) { v.pickCard = card; v.stage.querySelector('.sc-pick').classList.add('show'); return }
+  let dups = perkOf(d, me) === 'dup' && cardOf(card).v <= 9 ? d.hands[me].filter(c => c !== card && cardOf(c).v === cardOf(card).v) : [];
+  if (dups.length) { openDup(v, card, dups); return }
   let star = v.star; v.star = false; send(v, { type: 'cardsPlay', card, color: -1, star });
+}
+// STAR! serve quando una giocata possibile lascia una sola carta (con i doppioni anche da 3 o più).
+function starNeeded(v, any = false) {
+  let d = v.r.mini.cards, me = v.ctx.uid, hand = d.hands[me] || [];
+  if (!d.ids.includes(me) || hand.length < 2) return false;
+  let ok = hand.filter(c => cardsPlayable(d, c) && (d.phase !== 'drawn' || c === d.drawn));
+  if (!ok.length && !any) return false;
+  if (hand.length === 2) return true;
+  return perkOf(d, me) === 'dup' && (any ? hand : ok).some(c => cardOf(c).v <= 9 && hand.filter(x => cardOf(x).v === cardOf(c).v).length === hand.length - 1);
+}
+function overlay(v, cls, title, items) {
+  let o = v.stage.querySelector('.sc-over'); o.className = 'sc-over show ' + cls; o.replaceChildren();
+  let h = document.createElement('h3'); h.textContent = title; o.append(h);
+  let box = document.createElement('div'); o.append(box);
+  for (let [label, fn, extra] of items) { let b = document.createElement('button'); if (extra) b.className = extra; b.innerHTML = label; b.onclick = () => { closeOver(v); fn?.() }; box.append(b) }
+  return o;
+}
+function closeOver(v) { let o = v.stage.querySelector('.sc-over'); o.className = 'sc-over'; o.replaceChildren(); v.peekUntil = 0 }
+function openDup(v, card, dups) {
+  let d = v.r.mini.cards, n = dups.length, name = cardName(card);
+  overlay(v, 'dup', '♻️ Più butto e meglio è', [
+    ['Solo ' + esc(name), () => { let star = v.star; v.star = false; send(v, { type: 'cardsPlay', card, color: -1, star }) }],
+    ['Butta anche ' + (n === 1 ? 'il doppione' : 'i ' + n + ' doppioni') + '<small>' + esc(name) + ' resta in cima</small>', () => { let star = v.star; v.star = false; send(v, { type: 'cardsPlay', card, color: -1, star, extra: dups }) }, 'go'],
+    ['Annulla', null, 'x']
+  ]);
+}
+function openSpy(v) {
+  let { r, ctx } = v, d = r.mini.cards, me = ctx.uid;
+  overlay(v, 'spy', '👁️ Di chi vuoi vedere le carte?', [...left(d).filter(id => id !== me).map(id => [esc(r.players[id]?.name || 'Concorrente') + '<small>' + d.hands[id].length + ' carte</small>', async () => {
+    if (v.sent) return; v.sent = true;
+    try { let ok = await ctx.send({ type: 'cardsSpy', target: id, key: r.mini.cardsKey }); if (ok !== null) peek(v, id) } finally { v.sent = false; v.btnKey = ''; if (view === v) hud(v) }
+  }]), ['Annulla', null, 'x']]);
+}
+function peek(v, id) {
+  let { r, ctx } = v, d = r.mini.cards, o = overlay(v, 'peek', '👁️ Le carte di ' + esc(r.players[id]?.name || 'Concorrente'), [['Chiudi', null, 'x']]), row = document.createElement('div'); row.className = 'sc-peek';
+  for (let c of sortHand(d.hands[id] || [])) { let cv = cardImage(c, 46, 67, 2), cp = document.createElement('canvas'); cp.width = cv.width; cp.height = cv.height; cp.getContext('2d').drawImage(cv, 0, 0); row.append(cp) }
+  o.insertBefore(row, o.lastChild); v.peekUntil = ctx.now() + SPY_MS;
 }
 function myTurn(v) {
   let { r, ctx } = v, d = r.mini.cards, now = ctx.now();
   return ['turn', 'drawn'].includes(d.phase) && d.turn === ctx.uid && !r.players[ctx.uid]?.cpu && now >= d.at - 100 && now < d.until && !v.sent;
 }
+// In Plus la ruota dei vantaggi si gira dopo l'arrivo al tavolo: il resto dell'intro slitta di WHEEL_MS.
+function itime(d, raw) { return !d.plus || raw < SIT_MS ? raw : raw < SIT_MS + WHEEL_MS ? SIT_MS : raw - WHEEL_MS }
+function wheelT(d, raw) { return d.plus && d.phase === 'intro' && raw >= SIT_MS && raw < SIT_MS + WHEEL_MS ? (raw - SIT_MS) / WHEEL_MS : -1 }
 function introDealt(d, idx, t) {
   let n = d.ids.length, step = DEAL_SPAN / (CARDS_HAND * n), c = 0;
   for (let j = 0; j < CARDS_HAND; j++) if (t >= DEAL0 + (j * n + idx) * step + FLY_MS * .8) c++;
@@ -474,35 +564,38 @@ function sortHand(h) { return h.slice().sort((a, b) => { let x = cardOf(a), y = 
 // ---------- HUD ----------
 function hud(v) {
   let { r, ctx } = v, d = r.mini.cards, now = ctx.now(), st = v.stage, me = ctx.uid, inGame = d.ids.includes(me);
-  let intro = d.phase === 'intro', t = now - r.mini.startsAt, mine = myTurn(v), hand = inGame ? d.hands[me] : [];
+  let intro = d.phase === 'intro', raw = now - r.mini.startsAt, t = itime(d, raw), wt = wheelT(d, raw), mine = myTurn(v), hand = inGame ? d.hands[me] : [], perk = SC_PERKS[perkOf(d, me)];
   let col = SC_COLORS[d.color] || SC_COLORS[0];
   let cc = st.querySelector('.sc-color'); cc.style.visibility = intro && t < FLIP0 ? 'hidden' : ''; cc.querySelector('i').style.setProperty('--c', col.hex); cc.querySelector('span').textContent = col.name;
-  st.querySelector('.sc-left b').textContent = left(d).length;
+  let lc = st.querySelector('.sc-left'), lt = d.fin ? 'ULTIMI GIRI' : 'IN GIOCO', lv = d.fin ? Math.min(CARDS_GIRI, (d.fin.turns[left(d).includes(me) ? me : left(d)[0]] || 0)) + '/' + CARDS_GIRI : String(left(d).length);
+  if (lc.dataset.k !== lt + lv) { lc.dataset.k = lt + lv; lc.querySelector('small').textContent = lt; lc.querySelector('b').textContent = lv; lc.classList.toggle('fin', !!d.fin) }
   let timer = st.querySelector('.sc-timer'), human = !r.players[d.turn]?.cpu && ['turn', 'drawn'].includes(d.phase), rem = Math.max(0, d.until - Math.max(now, d.at));
   if (human && now >= d.at) { timer.style.visibility = ''; timer.querySelector('b').textContent = Math.ceil(rem / 1000); timer.style.setProperty('--t', clamp(rem / (d.phase === 'drawn' ? DRAWN_MS : TURN_MS), 0, 1) * 100 + '%'); timer.classList.toggle('low', rem < 5000) }
   else timer.style.visibility = 'hidden';
   let name = id => r.players[id]?.name || 'Concorrente', icon, msg, place = d.out.indexOf(me);
-  if (intro) { icon = t < SIT_MS ? '🪑' : t < DEAL0 ? '🔀' : t < FLIP0 ? '🃏' : '✨'; msg = t < SIT_MS ? 'Tutti al tavolo delle stelle!' : t < DEAL0 ? 'Il mazzo si mescola…' : t < FLIP0 ? 'Si distribuiscono 9 Star Card a testa…' : 'Prima carta scoperta: si parte!' }
+  if (wt >= 0) { let land = wt > .72; icon = land ? perk?.icon || '🎡' : '🎡'; msg = land ? (perk ? 'Il tuo vantaggio: ' + perk.name + ' — ' + perk.desc : 'Ognuno riceve un vantaggio!') : 'Gira la ruota dei vantaggi…' }
+  else if (intro) { icon = t < SIT_MS ? '🪑' : t < DEAL0 ? '🔀' : t < FLIP0 ? '🃏' : '✨'; msg = t < SIT_MS ? 'Tutti al tavolo delle stelle!' : t < DEAL0 ? 'Il mazzo si mescola…' : t < FLIP0 ? 'Si distribuiscono 9 Star Card a testa…' : 'Prima carta scoperta: si parte!' }
   else if (d.phase === 'recap') { icon = '🏁'; msg = 'Partita conclusa!' }
   else if (place >= 0) { icon = '🏆'; msg = 'Hai finito le carte: ' + (place + 1) + '° posto! Guarda gli altri.' }
-  else if (mine) { icon = '👉'; msg = d.phase === 'drawn' ? 'Hai pescato una carta giocabile: giocala o passa.' : hand.length === 2 && !v.star ? 'Tocca a te! Hai 2 carte: premi STAR! prima di giocare.' : 'Tocca a te! Stesso colore o stesso valore.' }
+  else if (mine) { icon = '👉'; msg = d.phase === 'drawn' ? 'Hai pescato una carta giocabile: giocala o passa.' : starNeeded(v) && !v.star ? 'Tocca a te! Hai 2 carte: premi STAR! prima di giocare.' : 'Tocca a te! Stesso colore o stesso valore.' }
   else if (d.turn === me && now < d.at) { icon = '⏳'; msg = 'Sta per toccare a te…' }
   else { icon = '🤔'; msg = name(d.turn) + ' sta giocando…' }
   let mk = icon + msg;
   if (v.msgKey !== mk) { v.msgKey = mk; st.querySelector('.sc-msg i').textContent = icon; st.querySelector('.sc-msg span').textContent = msg }
   // Pulsanti
-  let btns = st.querySelector('.sc-btns'), canStar = mine && hand.length === 2 && hand.some(c => cardsPlayable(d, c)), bk = [d.serial, d.phase, mine, canStar, v.star, inGame && place < 0].join(':');
+  let btns = st.querySelector('.sc-btns'), canStar = mine && starNeeded(v), spies = d.spies?.[me] || 0, canSpy = spies > 0 && left(d).includes(me) && ['turn', 'drawn'].includes(d.phase), bk = [d.serial, d.phase, mine, canStar, v.star, inGame && place < 0, spies, canSpy, v.sent].join(':');
   if (v.btnKey !== bk) {
     v.btnKey = bk; btns.replaceChildren();
     if (inGame && place < 0 && !intro && d.phase !== 'recap') {
       if (d.phase === 'drawn' && mine) { let b = document.createElement('button'); b.className = 'pass'; b.textContent = '⏭ Passa'; b.onclick = () => send(v, { type: 'cardsPass' }); btns.append(b) }
       else { let b = document.createElement('button'); b.className = 'draw'; b.textContent = 'Pesca'; b.disabled = !mine || d.phase !== 'turn'; b.onclick = () => { if (myTurn(v) && d.phase === 'turn') send(v, { type: 'cardsDraw' }) }; btns.append(b) }
       if (canStar) { let b = document.createElement('button'); b.className = 'star' + (v.star ? ' on' : ''); b.textContent = v.star ? '⭐ STAR! detto' : '⭐ STAR!'; b.onclick = () => { v.star = true; v.btnKey = ''; v.msgKey = ''; hud(v) }; btns.append(b) }
+      if (canSpy) { let b = document.createElement('button'); b.className = 'spy'; b.textContent = '👁️ Spia (' + spies + ')'; b.onclick = () => openSpy(v); btns.append(b) }
     }
   }
-  if (!canStar && hand.length !== 2) v.star = false;
-  let tag = st.querySelector('.sc-tag'), tg = !inGame ? '👀 Spettatore' : place >= 0 ? '🏆 ' + (place + 1) + '° posto' : '';
-  if (tag.textContent !== tg) tag.textContent = tg;
+  if (!canStar && !starNeeded(v, true)) v.star = false;
+  let tag = st.querySelector('.sc-tag'), tg = !inGame ? '👀 Spettatore' : place >= 0 ? '🏆 ' + (place + 1) + '° posto' : intro ? '' : (perk && wt < 0 ? perk.icon + ' ' + perk.name + ' · ' : '') + 'Le tue carte valgono ' + fmtPts(handPoints(hand)) + ' punti';
+  if (tag.textContent !== tg) { tag.textContent = tg; tag.title = perk ? perk.desc : '' }
   // Mano
   let shown = intro ? hand.slice(0, introDealt(d, d.ids.indexOf(me), t)) : hand, sorted = sortHand(shown);
   let hk = [sorted.join(','), mine, d.phase, d.drawn, d.color, d.pile[d.pile.length - 1], v.w, v.h].join(':');
@@ -526,10 +619,15 @@ function hud(v) {
   let recap = st.querySelector('.sc-recap');
   if (d.phase === 'recap' && now >= d.at && !recap.classList.contains('show')) {
     let medal = ['🥇', '🥈', '🥉'], rows = d.rows || cardsRows(r, d);
-    recap.innerHTML = '<h2>CONCLUSIONE</h2><ol>' + rows.map((x, i) => '<li class="' + (x.id === me ? 'me' : '') + '" style="--ink:' + ctx.color(x.id) + ';--d:' + (600 + i * 170) + 'ms"><span>' + (medal[i] || (i + 1) + '°') + '</span>' + avatarHTML(v, x.id) + '<b>' + esc(name(x.id)) + (x.id === me ? ' (tu)' : '') + '</b><em>' + esc(cardsDetail(x)) + '</em></li>').join('') + '</ol>';
+    recap.innerHTML = '<h2>CONCLUSIONE</h2><ol>' + rows.map((x, i) => '<li class="' + (x.id === me ? 'me' : '') + '" style="--ink:' + ctx.color(x.id) + ';--d:' + (600 + i * 170) + 'ms"><span>' + (medal[i] || (i + 1) + '°') + '</span>' + avatarHTML(v, x.id) + '<b>' + esc(name(x.id)) + (x.id === me ? ' (tu)' : '') + '</b><em>' + esc(cardsDetail(x)) + '</em>' + (x.arrived ? '' : '<i class="sc-flip" data-id="' + esc(x.id) + '"></i>') + '</li>').join('') + '</ol>';
+    for (let el of recap.querySelectorAll('.sc-flip')) { let x = rows.find(q => q.id === el.dataset.id); for (let c of (x?.hand || []).slice(0, 14)) { let cv = cardImage(c, 22, 32, 2), cp = document.createElement('canvas'); cp.width = cv.width; cp.height = cv.height; cp.getContext('2d').drawImage(cv, 0, 0); el.append(cp) } }
     recap.classList.add('show'); ctx.sfx?.('win');
   } else if (d.phase !== 'recap') recap.classList.remove('show');
   if (!mine && v.pickCard >= 0) { v.pickCard = -1; st.querySelector('.sc-pick').classList.remove('show') }
+  let ov = st.querySelector('.sc-over');
+  if (ov.classList.contains('peek') && v.peekUntil && now > v.peekUntil) closeOver(v);
+  if (ov.classList.contains('dup') && !mine) closeOver(v);
+  if (ov.classList.contains('spy') && (d.phase === 'recap' || !(d.spies?.[me] > 0))) closeOver(v);
 }
 function cardName(c) { let x = cardOf(c); return x.c < 0 ? NAMES[x.v] : SC_COLORS[x.c].name + ' ' + (x.v <= 9 ? x.v : NAMES[x.v]) }
 function avatarHTML(v, id) { let a = v.imgs[id]; return '<span class="av">' + (a?.src ? '<img src="' + esc(a.src) + '" alt="">' : esc(a?.icon || '★')) + '</span>' }
@@ -665,13 +763,54 @@ function seatXY(v, G, key) {
 }
 
 // ---------- Fotogramma ----------
+// Ruota dei vantaggi (Star Card Plus): gira e si ferma sul mio vantaggio, poi lo descrive.
+const WHEEL_COLS = { soft: '#3d8bff', dup: '#2fbf71', spy: '#9b5cff', chaos: '#ff5a5a' };
+function drawWheel(v, g, G, wt, d, me) {
+  let mine = perkOf(d, me), target = mine || perkOf(d, d.ids[0]) || 'soft', ti = PERK_IDS.indexOf(target), N = PERK_IDS.length, slice = Math.PI * 2 / N;
+  let fade = clamp(wt / .06, 0, 1) * clamp((1 - wt) / .08, 0, 1), spin = ease(wt / .72), side = v.h < 560 && v.w > v.h * 1.4, R = side ? clamp((v.h - 110) * .42, 60, 190) : clamp(Math.min(v.w, v.h) * .23, 70, 190), cx = side ? v.w * .34 : G.cx, cy = side ? clamp(v.h * .5 + 30, R + 40, v.h - R - 12) : clamp(G.cy - R * .15, R + 70, v.h - R - 20);
+  // In orizzontale basso la scritta sta a destra della ruota, così non copre la barra in alto né il giocatore
+  let tx = side ? cx + R * 1.3 : cx, tw = side ? v.w - tx - 16 : Math.min(v.w - 30, 520);
+  let rot = -Math.PI / 2 - (ti + .5) * slice - spin * Math.PI * 2 * 5 + Math.PI * 2 * 5;
+  g.save(); g.globalAlpha = fade;
+  g.fillStyle = 'rgba(10,5,24,.55)'; g.fillRect(0, 0, v.w, v.h);
+  g.shadowColor = '#ffd75e'; g.shadowBlur = 30; g.fillStyle = '#3a2410'; g.beginPath(); g.arc(cx, cy, R * 1.08, 0, 7); g.fill(); g.shadowBlur = 0;
+  for (let i = 0; i < N; i++) {
+    let a0 = rot + i * slice, a1 = a0 + slice, id = PERK_IDS[i], gr = g.createRadialGradient(cx, cy, R * .1, cx, cy, R);
+    gr.addColorStop(0, hexA(WHEEL_COLS[id], .75)); gr.addColorStop(1, WHEEL_COLS[id]);
+    g.fillStyle = gr; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, R, a0, a1); g.closePath(); g.fill();
+    g.strokeStyle = '#ffeec0'; g.lineWidth = 3; g.stroke();
+    let am = a0 + slice / 2; g.save(); g.translate(cx + Math.cos(am) * R * .62, cy + Math.sin(am) * R * .62); g.rotate(am + Math.PI / 2);
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = R * .26 + 'px system-ui'; g.fillText(SC_PERKS[id].icon, 0, 0); g.restore();
+  }
+  // Pioli dorati sul bordo
+  for (let i = 0; i < N * 3; i++) { let a = rot + i * slice / 3; g.fillStyle = '#ffd75e'; g.beginPath(); g.arc(cx + Math.cos(a) * R * 1.03, cy + Math.sin(a) * R * 1.03, R * .03, 0, 7); g.fill() }
+  g.fillStyle = '#ffd75e'; starPath(g, cx, cy, R * .16, R * .08); g.fill(); g.strokeStyle = '#5a2c00'; g.lineWidth = 2; g.stroke();
+  // Lancetta in alto
+  let py = cy - R * 1.1; g.fillStyle = '#fff'; g.strokeStyle = '#2a1608'; g.lineWidth = 2; g.beginPath(); g.moveTo(cx - R * .1, py - R * .12); g.lineTo(cx + R * .1, py - R * .12); g.lineTo(cx, py + R * .14); g.closePath(); g.fill(); g.stroke();
+  g.textAlign = side ? 'left' : 'center'; g.textBaseline = 'middle';
+  let s = side ? clamp(v.h * .055, 15, 26) : clamp(v.w * .04, 16, 30), hy = side ? cy - (wt >= .72 && mine ? R * .45 : 0) : py - R * .12 - s * .9; g.font = '800 ' + s + 'px system-ui,sans-serif'; g.lineWidth = 4; g.strokeStyle = '#1a0d30';
+  let head = wt < .72 ? 'Ruota dei vantaggi!' : mine ? SC_PERKS[mine].icon + ' ' + SC_PERKS[mine].name : 'Ognuno ha il suo vantaggio';
+  g.strokeText(head, tx, hy, side ? tw : undefined); g.fillStyle = wt < .72 ? '#fff3cf' : '#ffd75e'; g.fillText(head, tx, hy, side ? tw : undefined);
+  if (wt >= .72 && mine) {
+    let fs = side ? clamp(v.h * .042, 12, 17) : clamp(v.w * .028, 12, 18), maxW = tw, words = SC_PERKS[mine].desc.split(' '), lines = [''];
+    g.font = '600 ' + fs + 'px system-ui,sans-serif';
+    for (let w of words) { let tln = lines[lines.length - 1] ? lines[lines.length - 1] + ' ' + w : w; if (g.measureText(tln).width > maxW - 24 && lines[lines.length - 1]) lines.push(w); else lines[lines.length - 1] = tln }
+    let bh = lines.length * fs * 1.3 + 16, by = side ? hy + s * .8 : Math.min(cy + R * 1.14, v.h - bh - 8), bx = side ? tx : cx - maxW / 2;
+    g.textAlign = 'center'; g.fillStyle = 'rgba(18,10,44,.9)'; rr(g, bx, by, maxW, bh, 12); g.fill(); g.strokeStyle = WHEEL_COLS[mine]; g.lineWidth = 2; g.stroke();
+    g.fillStyle = '#fff'; lines.forEach((l, i) => g.fillText(l, bx + maxW / 2, by + 8 + fs * .65 + i * fs * 1.3));
+  }
+  g.restore();
+  if (wt >= .72 && !v.wheelSfx) { v.wheelSfx = true; v.ctx.sfx?.('cardSlap', 30) }
+  let tick = Math.floor((spin * 5 * N + ti + .5) % 1e6); if (wt < .72 && tick !== v.wheelTick) { v.wheelTick = tick; v.ctx.sfx?.('cardSlide', 40) }
+}
+
 function frame(v) {
   let { r, ctx } = v, d = r.mini.cards, now = ctx.now(), g = v.g, me = ctx.uid;
   if (!v.w) return;
   hud(v); events(v, now);
   if (!v.geo) { v.geo = geometry(v); v.bg = null }
   if (!v.bg) paintBackground(v);
-  let G = v.geo, n = d.ids.length, rel = seatInfo(v), t = now - r.mini.startsAt, intro = d.phase === 'intro';
+  let G = v.geo, n = d.ids.length, rel = seatInfo(v), raw = now - r.mini.startsAt, t = itime(d, raw), wt = wheelT(d, raw), intro = d.phase === 'intro', ranks = intro ? null : cardsRows(r, d);
   g.setTransform(v.dpr, 0, 0, v.dpr, 0, 0); g.clearRect(0, 0, v.w, v.h); g.drawImage(v.bg, 0, 0, v.w, v.h);
   let seats = d.ids.map(id => ({ id, ...seatPos(v, G, rel(id), n) }));
   let back = seats.filter(p => p.y < G.cy), front = seats.filter(p => p.y >= G.cy);
@@ -690,6 +829,9 @@ function frame(v) {
     let label = (p.id === me ? 'Tu' : name).slice(0, 14), tw = g.measureText(label).width + 14, ly = y + p.s * .62, lx = clamp(x, tw / 2 + 4, v.w - tw / 2 - 4);
     g.fillStyle = 'rgba(18,10,44,.82)'; rr(g, lx - tw / 2, ly - 9, tw, 18, 9); g.fill(); g.strokeStyle = ctx.color(p.id); g.lineWidth = 1.5; g.stroke();
     g.fillStyle = '#fff'; g.fillText(label, lx, ly + .5);
+    let pk = SC_PERKS[perkOf(d, p.id)];
+    if (pk && (!intro || wt > .72 || t > SIT_MS)) { g.font = clamp(p.s * .26, 11, 18) + 'px system-ui'; g.fillText(pk.icon, lx - tw / 2 - 10, ly + 1) }
+    if (ranks) { let i = ranks.findIndex(q => q.id === p.id), rs = clamp(p.s * .3, 13, 22), ry2 = y - p.s * .78; g.fillStyle = i === 0 ? '#ffd45c' : i === 1 ? '#dfe6ee' : i === 2 ? '#e0a166' : 'rgba(18,10,44,.85)'; g.beginPath(); g.arc(x, ry2, rs * .72, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1.5; g.stroke(); g.fillStyle = i < 3 ? '#2a1608' : '#fff'; g.font = '900 ' + rs * .62 + 'px system-ui'; g.fillText((i + 1) + '°', x, ry2 + 1) }
     if (place >= 0) { g.font = '900 ' + p.s * .34 + 'px system-ui'; g.fillText(['🥇', '🥈', '🥉'][place] || '🏅', x + p.s * .42, y - p.s * .38) }
     else if (!intro || t > DEAL0) {
       let cnt = intro ? introDealt(d, k, t) : d.hands[p.id].length, bx = x + p.s * .46, by = y - p.s * .4;
@@ -757,8 +899,9 @@ function frame(v) {
   }
   front.sort((a, b) => a.y - b.y).forEach(drawSeat);
   // Titolo durante l'arrivo
-  if (intro && t < SIT_MS + 300) {
-    let a = clamp(t / 400, 0, 1) * clamp((SIT_MS + 300 - t) / 400, 0, 1), s = clamp(v.w * .09, 34, 92);
+  if (wt >= 0) drawWheel(v, g, G, wt, d, me);
+  if (intro && raw < SIT_MS + 300) {
+    let a = clamp(raw / 400, 0, 1) * clamp((SIT_MS + 300 - raw) / 400, 0, 1), s = clamp(v.w * .09, 34, 92);
     g.save(); g.globalAlpha = a; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 ' + s + 'px Georgia,"Times New Roman",serif';
     let tg = g.createLinearGradient(0, G.cy - s / 2, 0, G.cy + s / 2); tg.addColorStop(0, '#fff3cf'); tg.addColorStop(1, '#c9953a');
     g.lineWidth = s * .06; g.strokeStyle = '#2a1608'; g.strokeText('STAR CARD', G.cx, G.cy); g.fillStyle = tg; g.fillText('STAR CARD', G.cx, G.cy); g.restore();
@@ -783,11 +926,13 @@ function events(v, now) {
       if (x.c < 0) banner(v, (x.v === V_FOUR ? '🕳️ Buco nero! ' : '💥 Supernova! ') + 'Ora: ' + SC_COLORS[e.color].name, 'star', now + 200);
     } else if (e.t === 'draw' || e.t === 'pen' || e.t === 'forgot') {
       for (let i = 0; i < (e.n || 0); i++) { v.fly.push({ from: 'deck', to: e.by, card: -1, t0: now + i * 140, dur: FLY_MS, rot0: 0, rot1: (pr() - .5) }); setTimeout(() => { if (view === v) ctx.sfx?.('cardDraw', 30) }, i * 140) }
-      if (e.t === 'pen') { banner(v, (e.by === me ? 'Peschi ' : name(e.by) + ' pesca ') + e.n + ' carte!', 'bad', now); ctx.sfx?.('wrong') }
+      if (e.t === 'pen') { banner(v, (e.by === me ? 'Peschi ' : name(e.by) + ' pesca ') + e.n + (e.n === 1 ? ' carta' : ' carte') + (e.soft ? ' (Non esageriamo!)' : '!'), 'bad', now); ctx.sfx?.('wrong') }
       else if (e.t === 'forgot') { banner(v, (e.by === me ? 'Non hai detto' : name(e.by) + ' non ha detto') + ' STAR! +2', 'bad', now, 1800); ctx.sfx?.('wrong') }
     } else if (e.t === 'skip') { banner(v, '🌑 Eclissi: ' + (e.by === me ? 'salti il turno!' : name(e.by) + ' salta il turno!'), '', now); ctx.sfx?.('stun') }
     else if (e.t === 'rev') { banner(v, '🔄 Orbita inversa!', '', now); ctx.sfx?.('swap') }
     else if (e.t === 'star') { banner(v, '⭐ STAR! ' + (e.by === me ? 'Ti resta una carta!' : name(e.by) + ' ha una carta sola!'), 'star', now); ctx.sfx?.('perfect') }
+    else if (e.t === 'final') { banner(v, '🔔 Ultimi ' + CARDS_GIRI + ' giri, poi si contano le carte!', 'star', now, 2400); ctx.sfx?.('warning') }
+    else if (e.t === 'spy') { if (e.by !== me) banner(v, '👁️ ' + name(e.by) + ' spia le carte ' + (e.target === me ? 'tue!' : 'di ' + name(e.target)), '', now, 1600) }
     else if (e.t === 'out') { banner(v, '🏆 ' + (e.by === me ? 'Hai finito le carte' : name(e.by) + ' finisce le carte') + ': ' + e.place + '° posto!', 'good', now, 2000); ctx.sfx?.('win') }
   }
 }
