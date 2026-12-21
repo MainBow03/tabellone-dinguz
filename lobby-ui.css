@@ -108,3 +108,14 @@
 .island-map-choice:disabled{opacity:1;cursor:default}
 .island-map-choice:disabled:not(.selected){filter:saturate(.6) brightness(.8)}
 @media(max-width:640px){.island-map-options{grid-template-columns:1fr}.island-map-choice{min-height:0}}
+/* Partita libera: schede Personaggio / Minigioco, così non serve scorrere tutti i minigiochi */
+.lobby-v2 .free-tabs{position:sticky;top:0;z-index:20;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px;margin:0 -2px;border-radius:18px;background:#1a1446ee;border:1px solid #ffffff22;box-shadow:0 8px 24px #0006;backdrop-filter:blur(8px)}
+.lobby-v2 .free-tab{display:flex;align-items:center;gap:10px;min-width:0;padding:10px 12px;border-radius:13px;background:#ffffff0d;border:2px solid #ffffff1f;color:#e9e4ff;text-align:left;cursor:pointer;font:inherit;box-shadow:none;transform:none}
+.lobby-v2 .free-tab i{font-style:normal;font-size:1.45rem;flex:none}
+.lobby-v2 .free-tab span{display:grid;min-width:0}
+.lobby-v2 .free-tab b{font-size:.95rem}
+.lobby-v2 .free-tab small{font-size:.74rem;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lobby-v2 .free-tab.on{background:linear-gradient(135deg,#7cf3c8,#45b8d8);border-color:#c9fff0;color:#16123b}
+.lobby-v2 .free-tab.on small{opacity:1}
+.lobby-v2 [data-free-tab][hidden]{display:none!important}
+@media(max-width:520px){.lobby-v2 .free-tabs{gap:6px;padding:6px}.lobby-v2 .free-tab{padding:8px 9px;gap:7px}.lobby-v2 .free-tab i{font-size:1.2rem}}
