@@ -239,3 +239,23 @@
  .pool-cat-toggle span{display:none}
  .pool-cat-toggle{padding:4px}
 }
+
+/* ---------- Partita libera Plus ---------- */
+.mg-card .mg-plus{position:absolute;z-index:4;right:-6px;bottom:-7px;padding:4px 8px;border-radius:9px;background:linear-gradient(180deg,#ff8ae0,#c43fd6);border:2px solid #fff;color:#fff;font-size:.62rem;font-weight:1000;letter-spacing:.12em;transform:rotate(-7deg);box-shadow:0 3px 0 #6a1880,0 0 14px #ff7ad988}
+.mg-card-plus .mg-name{background:linear-gradient(180deg,#8a3ad0,#55209a);border-color:#ff9ae6}
+.mg-card-plus .mg-frame{background:linear-gradient(140deg,#ffd6f6,#ff7ad9 40%,#7a2bd1)}
+.plus-lead{margin:2px 0 0;font-size:.85rem;color:#f3dcff}.plus-lead b{color:#ff9ae6}
+.plus-rules{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.plus-rules li{padding:4px 10px;border-radius:999px;background:#ff7ad926;border:1px solid #ff9ae6aa;font-size:.74rem;font-weight:900;color:#ffe8fb;line-height:1.25}
+.mg-spotlight .plus-rules li{font-size:.68rem}
+.mg-spotlight:has(.plus-rules) p{-webkit-line-clamp:5}
+.how-to-plus{border-color:#ff9ae6!important;box-shadow:0 0 0 3px #ff7ad933,0 10px 30px #0006}
+.how-to-plus h2{color:#ff9ae6}
+.pm-plus{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:0;background:radial-gradient(circle at 50% 45%,#ff7ad966,#3a1470 70%)}
+.pm-plus-card{position:relative;width:38%;aspect-ratio:16/10;margin:0 -4%;border-radius:12px;border:3px solid #fff;overflow:hidden;box-shadow:0 8px 0 #2a0c52,0 14px 24px #0008;transform:rotate(calc((var(--i) - 1) * 9deg)) translateY(calc(var(--i) * 0px + (var(--i) - 1) * (var(--i) - 1) * 10px));z-index:calc(3 - (var(--i) - 1) * (var(--i) - 1));animation:pmPlus 4.5s ease-in-out infinite;animation-delay:calc(var(--i) * -1.5s)}
+.pm-plus-card img{display:block;width:100%;height:100%;object-fit:cover}
+.pm-plus-card b{position:absolute;right:6px;top:6px;padding:2px 7px;border-radius:7px;background:linear-gradient(180deg,#ff8ae0,#c43fd6);border:2px solid #fff;color:#fff;font-size:.62rem;letter-spacing:.12em;font-weight:1000}
+.pm-plus-badge{position:absolute;right:7%;bottom:9%;display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#ff9ae6 45%,#b02fc8);border:3px solid #fff;color:#fff;font-size:2.2rem;font-weight:1000;text-shadow:0 2px 0 #6a1880;box-shadow:0 6px 0 #5a1470,0 0 30px #ff7ad9;animation:pmPlusBadge 2.4s ease-in-out infinite}
+@keyframes pmPlus{50%{translate:0 -6px}}
+@keyframes pmPlusBadge{50%{transform:scale(1.1) rotate(10deg)}}
+@media(prefers-reduced-motion:reduce){.pm-plus-card,.pm-plus-badge{animation:none}}

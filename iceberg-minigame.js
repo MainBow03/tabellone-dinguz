@@ -19,6 +19,7 @@ const css = `
 .ib-head h1{font-size:clamp(2rem,4.2vw,3.6rem);margin:2px 0;line-height:1;background:linear-gradient(180deg,#ffffff,#bfeaff 55%,#5fc3ff);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 rgba(10,40,80,.45))}
 .ib-head h1 em{font-style:normal;color:transparent;-webkit-text-fill-color:transparent;background:linear-gradient(180deg,#e6fbff,#7fe0ff 60%,#3a9bff);-webkit-background-clip:text;background-clip:text}
 .ib-head p{margin:4px 0 0;color:#d4e8f6;font-size:.9rem}
+.ib-plus{display:inline-block;vertical-align:middle;padding:4px 10px;border-radius:10px;background:linear-gradient(180deg,#ff8ae0,#c43fd6);border:2px solid #fff;color:#fff;-webkit-text-fill-color:#fff;font-size:.32em;letter-spacing:.14em;transform:rotate(-6deg);filter:none}
 .ib-clock{padding:9px 16px;border-radius:16px;text-align:center;min-width:130px;background:linear-gradient(180deg,rgba(30,70,110,.92),rgba(12,30,56,.94));border:1px solid rgba(200,240,255,.5);box-shadow:0 8px 24px rgba(0,0,0,.35)}
 .ib-clock b{display:block;font-size:1.55rem;color:#e9fbff;font-variant-numeric:tabular-nums}
 .ib-clock small{font-size:.62rem;letter-spacing:.12em;opacity:.85}
@@ -123,7 +124,7 @@ export function iceView(r, ctx) {
   if (view && view.key === key && view.world.isConnected) { view.r = r; view.ctx = ctx; return }
   iceDispose();
   if (!document.getElementById('ib-style')) { let st = document.createElement('style'); st.id = 'ib-style'; st.textContent = css; document.head.append(st) }
-  ctx.app.innerHTML = `<section class="ib-wrap"><header class="ib-head"><div><small class="eyebrow">STAR PARTY · PICCHI INNEVATI</small><h1>L’ultimo <em>iceberg</em></h1><p>Resta sui pilastri di ghiaccio più a lungo di tutti: ogni 10 secondi crolla l’anello esterno!</p></div><div class="ib-clock"><small>PROSSIMO CROLLO</small><b id="ib-clock">10</b></div></header>
+  ctx.app.innerHTML = `<section class="ib-wrap"><header class="ib-head"><div><small class="eyebrow">STAR PARTY · PICCHI INNEVATI</small><h1>L’ultimo <em>iceberg</em>${ctx.plus ? ' <span class="ib-plus">PLUS</span>' : ''}</h1><p>${ctx.plus ? 'Niente timer: ogni 5 secondi crolla un pilastro a caso. Resta l’ultimo in piedi!' : 'Resta sui pilastri di ghiaccio più a lungo di tutti: ogni 10 secondi crolla l’anello esterno!'}</p></div><div class="ib-clock"><small>PROSSIMO CROLLO</small><b id="ib-clock">10</b></div></header>
 <div class="ib-layout"><div class="ib-world" id="ib-world">
 <div class="ib-labels" id="ib-labels"></div>
 <div class="ib-top"><div class="ib-chip"><b id="ib-alive">0/0</b><small>IN PIEDI</small></div><div class="ib-chip layer" id="ib-layer"><span>🧊</span><div><b id="ib-layer-t">Strato 1 di 7</b><div class="ib-meter"><i id="ib-meter"></i></div></div></div><div class="ib-chip time" id="ib-time-chip"><b id="ib-time">10</b><small id="ib-time-l">CROLLO</small></div></div>
@@ -138,7 +139,7 @@ export function iceView(r, ctx) {
 <p class="ib-help">WASD / frecce per scivolare · SPAZIO per spingere</p>
 <div class="ib-fallback" id="ib-fallback"><div><h2>Grafica 3D non disponibile</h2><p>Il dispositivo non supporta WebGL.</p></div></div>
 </div><aside class="ib-side"><h2>Concorrenti</h2><p>Tutti sugli stessi pilastri: spingi gli avversari giù e resta in piedi per ultimo.</p><div id="ib-ranks"></div>
-<div class="ib-keys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> o frecce · scivola (su mobile il joystick)</span><span><kbd>SPAZIO</kbd> spinta: uno slancio che fa volare via chi colpisci (ricarica 2 s)</span><span>🧊 Ogni 10 s l’anello esterno di pilastri trema, si crepa e precipita</span><span>💨 Raffiche laterali: muoviti controvento</span></div></aside></div></section>`;
+<div class="ib-keys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> o frecce · scivola (su mobile il joystick)</span><span><kbd>SPAZIO</kbd> spinta: uno slancio che fa volare via chi colpisci (ricarica 2 s)</span><span>🧊 ${ctx.plus ? 'Ogni 5 s un pilastro a caso trema e crolla: niente timer' : 'Ogni 10 s l’anello esterno di pilastri trema, si crepa e precipita'}</span><span>💨 Raffiche laterali: muoviti controvento</span></div></aside></div></section>`;
   let world = ctx.app.querySelector('#ib-world');
   let v = view = { key, r, ctx, world, listeners: [], raf: 0, iv: 0, keys: new Set(), padX: 0, padY: 0, pending: [], lastTick: 0, lastMask: 0, gameKey: null, sending: false, lastSend: 0, runners: new Map(), seen: new Map(), lastFrame: 0, hudAt: 0, rankAt: 0, shake: 0, prev: null, prevTick: -1, bot: /icebot/.test(location.hash) };
   const on = (el, type, fn, opt) => { el.addEventListener(type, fn, opt); v.listeners.push([el, type, fn]) };
@@ -365,6 +366,8 @@ float d=length(vW.xz-cameraPosition.xz);c=mix(c,pow(fogC,vec3(1.)),smoothstep(60
   let col = new T.Color();
   v.tileInfo.forEach((ti, i) => { v.caps.setColorAt(i, col.setScalar(ti.tint)); v.cols.setColorAt(i, col.setScalar(1)) });
   v.cracks.setColorAt?.(0, col.setScalar(1));
+  // Plus: i buchi lasciati dai pilastri crollati si vedono bene (acqua scura dentro il buco).
+  if (ctx.plus) { let hg = new T.CylinderGeometry(.6, .6, .05, 6); v.holes = new T.InstancedMesh(hg, new T.MeshBasicMaterial({ color: '#0b3a5c', toneMapped: false }), N); v.holes.instanceMatrix.setUsage(T.DynamicDrawUsage); let z0 = new T.Object3D(); z0.scale.setScalar(0); z0.updateMatrix(); for (let i = 0; i < N; i++) v.holes.setMatrixAt(i, z0.matrix); scene.add(v.holes) }
 
   // Particelle (schegge, neve, schizzi) e coriandoli per il vincitore.
   v.pfx = { mesh: new T.InstancedMesh(new T.OctahedronGeometry(.1, 0), new T.MeshBasicMaterial({ toneMapped: false }), 320), list: [] };
@@ -486,13 +489,16 @@ function frame(v, dt) {
   if (s.tick !== v.prevTick) { v.prev = v.cur || null; v.cur = new Map(s.players.map(p => [p.id, [p.x, p.y]])); v.prevTick = s.tick }
   else v.cur = new Map(s.players.map(p => [p.id, [p.x, p.y]]));
   let me = s.players.find(p => p.id === ctx.uid), ring = ctx.radius(s.tick), wind = playing && !s.end && now >= m.startsAt ? ctx.wind(m, s.tick) : { dir: 0 };
-  let until = BREAK - s.tick % BREAK, warning = playing && !s.end && ring > 0 && s.tick > 0 && until <= WARN;
+  // Versione Plus: un pilastro a caso ogni PL.every tick (PL.gone[i] = tick del crollo del pilastro i).
+  let PL = ctx.plus, nextGone = PL ? (Math.floor(s.tick / PL.every) + 1) * PL.every : 0;
+  let until = PL ? nextGone - s.tick : BREAK - s.tick % BREAK, warning = PL ? playing && !s.end && s.tick > 0 && until <= PL.warn : playing && !s.end && ring > 0 && s.tick > 0 && until <= WARN;
+  let ringKey = PL ? -Math.floor(s.tick / PL.every) : ring; if (PL) st_plus(v, s, PL, nextGone, until, warning, me);
   // Suoni.
   if (playing && me && now >= m.startsAt) {
-    ctx.sfxWatch?.('ice', v.key, { ring, alive: me.alive }, (a, b) => { if (a.alive && !b.alive) ctx.sfx?.('splash'); else if (b.ring !== a.ring) ctx.sfx?.('ice') });
+    ctx.sfxWatch?.('ice', v.key, { ring: ctx.plus ? -Math.floor(s.tick / ctx.plus.every) : ring, alive: me.alive }, (a, b) => { if (a.alive && !b.alive) ctx.sfx?.('splash'); else if (b.ring !== a.ring) ctx.sfx?.('ice') });
     ctx.sfxWatch?.('ice-wind', v.key, { warning: !!wind.warning, active: !!wind.active, crack: warning }, (a, b) => { if (!a.warning && b.warning) ctx.sfx?.('warning', 300); else if (!a.active && b.active) ctx.sfx?.('dash', 300); else if (!a.crack && b.crack) ctx.sfx?.('warning', 300) });
   }
-  hud(v, s, now, { ready, playing, recap, ring, until, warning, wind, me, isRacer });
+  hud(v, s, now, { ready, playing, recap, ring, until, warning, wind, me, isRacer, plusMine: v.plusMine });
   if (!v.ready) return;
   let T = v.T, wt = performance.now() / 1000, w = v.world.clientWidth, h = v.world.clientHeight;
 
@@ -500,15 +506,16 @@ function frame(v, dt) {
   let dm = v.dm, col = v.col, RING = C.RING;
   for (let i = 0; i < v.tileInfo.length; i++) {
     let ti = v.tileInfo[i], t = ti.t, x = t.x, z = t.y, y = 0, rx = 0, rz = 0, visible = true, crack = 0;
-    let breakTick = (RING - t.ring + 1) * BREAK, age = ready ? -1 : tf - breakTick;
+    let breakTick = PL ? PL.gone[i] : (RING - t.ring + 1) * BREAK, age = ready ? -1 : tf - breakTick;
     if (age >= 0) {
       let ta = age * C.DT / 1000; if (ta > 3.2) visible = false;
       let out = Math.hypot(x, z) || 1, ox = x / out, oz = z / out;
       y = -(1.2 * ta + 9 * ta * ta); x += ox * ta * ta * .8; z += oz * ta * ta * .8;
       let tilt = Math.min(1.1, ta * ta * .9 + ta * .2); rx = oz * tilt + ti.sz * ta * .1; rz = -ox * tilt + ti.sx * ta * .1;
     } else {
-      if (warning && t.ring === ring) { let k = 1 - until / WARN; crack = Math.min(1, k * 1.6 + .25); let a = .012 + k * .05; x += Math.sin(wt * 37 + i) * a; z += Math.cos(wt * 31 + i * 2) * a; y = Math.sin(wt * 23 + i) * a * .6 }
+      if (warning && (PL ? breakTick === nextGone : t.ring === ring)) { let k = 1 - until / (PL ? PL.warn : WARN); crack = Math.min(1, k * 1.6 + .25); let a = .012 + k * .05; x += Math.sin(wt * 37 + i) * a; z += Math.cos(wt * 31 + i * 2) * a; y = Math.sin(wt * 23 + i) * a * .6 }
     }
+    if (v.holes) { let on = age >= 0 && age * C.DT > 450; dm.position.set(t.x, -.75, t.y); dm.rotation.set(0, ti.rot, 0); dm.scale.setScalar(on ? 1 : 0); dm.updateMatrix(); v.holes.setMatrixAt(i, dm.matrix) }
     dm.position.set(x, y, z); dm.rotation.set(rx, ti.rot, rz); dm.scale.setScalar(visible ? 1 : 0); dm.updateMatrix();
     v.cols.setMatrixAt(i, dm.matrix); v.caps.setMatrixAt(i, dm.matrix);
     if (crack > 0 && visible) { dm.scale.set(crack, 1, crack) } else dm.scale.setScalar(0);
@@ -516,10 +523,10 @@ function frame(v, dt) {
     let flash = crack > 0 && until < 24 && Math.floor(wt * 8) % 2 === 0;
     v.caps.setColorAt(i, crack > 0 ? col.setRGB(1, lerp(.97, .86, crack) - (flash ? .06 : 0), lerp(.95, .78, crack) - (flash ? .08 : 0)) : col.setScalar(ti.tint));
   }
-  v.cols.instanceMatrix.needsUpdate = v.caps.instanceMatrix.needsUpdate = v.cracks.instanceMatrix.needsUpdate = true; if (v.caps.instanceColor) v.caps.instanceColor.needsUpdate = true;
+  v.cols.instanceMatrix.needsUpdate = v.caps.instanceMatrix.needsUpdate = v.cracks.instanceMatrix.needsUpdate = true; if (v.holes) v.holes.instanceMatrix.needsUpdate = true; if (v.caps.instanceColor) v.caps.instanceColor.needsUpdate = true;
   // Esplosione di neve e scossa quando crolla un anello.
-  if (v.lastRing !== undefined && ring < v.lastRing && !ready) { v.shake = .35; for (let ti of v.tileInfo) if (ti.t.ring === v.lastRing) burst(v, ti.t.x, .3, ti.t.y, 2, '#dff6ff', 2.8, 2.4, .8, 1.3) }
-  v.lastRing = ring;
+  if (v.lastRing !== undefined && ringKey < v.lastRing && !ready) { v.shake = PL ? .18 : .35; v.tileInfo.forEach((ti, i) => { if (PL ? PL.gone[i] === -ringKey * PL.every : ti.t.ring === v.lastRing) burst(v, ti.t.x, .3, ti.t.y, PL ? 14 : 2, '#dff6ff', 2.8, 2.4, .8, 1.3) }) }
+  v.lastRing = ringKey;
 
   // Spinte: scia allo scatto, impatto con stelline, scritta e scossa quando qualcuno viene colpito.
   if (!ready) for (let p of s.players) {
@@ -607,6 +614,10 @@ function frame(v, dt) {
   v.renderer.render(v.scene, cam);
 }
 
+// Versione Plus: ricorda se il pilastro sotto di te è quello che sta per crollare.
+function st_plus(v, s, PL, nextGone, until, warning, me) {
+  v.plusMine = !!(warning && me?.alive && PL.gone[PL.tileAt(me.x, me.y)] === nextGone);
+}
 function showBanner(v, text, ms, kind) {
   let el = v.world.querySelector('#ib-banner'); if (!el) return;
   el.textContent = text; el.className = 'ib-banner ' + (kind || ''); el.style.display = 'block'; el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
@@ -622,15 +633,15 @@ function hud(v, s, now, st) {
   if (now - v.hudAt > 90) {
     v.hudAt = now;
     let { ready, playing, recap, ring, until, warning, wind, me, isRacer } = st;
-    let alive = s.players.filter(p => p.alive).length, remaining = ready ? 10 : ring ? Math.ceil(until / 20) : Math.max(0, Math.ceil((C.MS / C.DT - s.tick) / 20));
+    let PL = ctx.plus, alive = s.players.filter(p => p.alive).length, remaining = PL ? (ready ? 5 : Math.ceil(until / 20)) : ready ? 10 : ring ? Math.ceil(until / 20) : Math.max(0, Math.ceil((C.MS / C.DT - s.tick) / 20));
     if (s.end) remaining = 0;
     q('#ib-alive').textContent = alive + '/' + s.players.length;
-    q('#ib-time').textContent = remaining; q('#ib-time-l').textContent = ring || ready ? 'CROLLO' : 'FINE';
-    q('#ib-time-chip').classList.toggle('hurry', warning || (!ring && !ready && !s.end));
+    q('#ib-time').textContent = remaining; q('#ib-time-l').textContent = PL || ring || ready ? 'CROLLO' : 'FINE';
+    q('#ib-time-chip').classList.toggle('hurry', warning || (!PL && !ring && !ready && !s.end));
     let clock = v.world.closest('.ib-wrap')?.querySelector('#ib-clock'); if (clock) clock.textContent = remaining;
     let layer = C.RING + 1 - ring;
-    q('#ib-layer-t').textContent = ready ? 'Isola di ' + ctx.tiles.length + ' pilastri' : s.end ? 'Sfida conclusa' : ring ? 'Strato ' + layer + ' di ' + (C.RING + 1) + ' · ' + ctx.tiles.filter(t => t.ring <= ring).length + ' pilastri' : 'Ultimo pilastro · spareggio';
-    q('#ib-meter').style.width = (ready ? 100 : s.end ? 0 : ring ? until / BREAK * 100 : (1 - (s.tick % BREAK) / BREAK) * 100) + '%';
+    q('#ib-layer-t').textContent = ready ? 'Isola di ' + ctx.tiles.length + ' pilastri' : s.end ? 'Sfida conclusa' : PL ? 'Pilastri rimasti ' + PL.gone.filter(g => g > s.tick).length + ' di ' + ctx.tiles.length : ring ? 'Strato ' + layer + ' di ' + (C.RING + 1) + ' · ' + ctx.tiles.filter(t => t.ring <= ring).length + ' pilastri' : 'Ultimo pilastro · spareggio';
+    q('#ib-meter').style.width = (ready ? 100 : s.end ? 0 : PL ? until / PL.every * 100 : ring ? until / BREAK * 100 : (1 - (s.tick % BREAK) / BREAK) * 100) + '%';
     q('#ib-layer').classList.toggle('warn', warning);
     let sb = q('#ib-shove'), cd = me?.alive ? clamp(me.cooldown / SHOVE_CD, 0, 1) : 0;
     sb.style.setProperty('--cd', cd * 100 + '%'); sb.classList.toggle('cool', cd > 0); sb.classList.toggle('ready', cd <= 0 && playing && now >= m.startsAt && !s.end);
@@ -639,9 +650,10 @@ function hud(v, s, now, st) {
     let info = q('#ib-info'), text = '', kind = '';
     if (playing && now >= m.startsAt && !s.end) {
       if (wind.dir) { text = (wind.warning ? '⚠ Raffica in arrivo ' : '💨 Raffica di vento ') + (wind.dir < 0 ? '← · vai verso destra →' : '→ · vai verso sinistra ←'); kind = 'wind' }
+      else if (warning && PL) { let mine = me?.alive && st.plusMine; text = mine ? '⚠ Il tuo pilastro trema! Spostati subito' : '⚠ Un pilastro trema: sta per crollare!'; kind = mine ? 'bad' : 'warn' }
       else if (warning) { text = '⚠ Crepe sul bordo! Spostati verso il centro'; kind = 'warn' }
       else if (isRacer && me && !me.alive) { text = 'Sei caduto: tifa per gli altri!'; kind = 'bad' }
-      else if (!ring) { text = '🏁 Spareggio: resta al centro del pilastro!'; kind = 'warn' }
+      else if (!ring && !PL) { text = '🏁 Spareggio: resta al centro del pilastro!'; kind = 'warn' }
     } else if (s.end && !recap && playing) { text = 'Fine della sfida · verdetto in arrivo…' }
     if (info.dataset.t !== text + kind) { info.dataset.t = text + kind; info.textContent = text; info.className = 'ib-info ' + kind; info.style.display = text ? 'block' : 'none' }
     // Conto alla rovescia.
@@ -653,11 +665,11 @@ function hud(v, s, now, st) {
     if (v.ovSig !== sig) {
       v.ovSig = sig;
       let html = '';
-      if (stage === 'welcome') html = '<small>SFIDA SUI GHIACCI</small><strong>🧊 L’ULTIMO ICEBERG!</strong><span>Un’isola di pilastri di ghiaccio in mezzo al mare gelido</span>';
+      if (stage === 'welcome') html = '<small>' + (PL ? 'PARTITA LIBERA PLUS · REGOLE NUOVE' : 'SFIDA SUI GHIACCI') + '</small><strong>🧊 L’ULTIMO ICEBERG' + (PL ? ' PLUS' : '') + '!</strong><span>Un’isola di pilastri di ghiaccio in mezzo al mare gelido</span>';
       else if (stage === 'ready') { let humans = r.order.filter(id => !r.players[id].cpu), n = humans.filter(id => m.ready?.[id]).length, done = !!m.ready?.[ctx.uid]; html = '<small>PREPARATI A SCIVOLARE</small><strong>Resta l’ultimo in piedi!</strong><div class="mini-ready-actions"><button class="primary ready-button" data-action="miniReady" ' + (done || !r.order.includes(ctx.uid) ? 'disabled' : '') + '>' + (done ? '✓ Sei pronto!' : '✓ Sono pronto!') + '</button>' + (ctx.practiceButton?.() || '') + '</div><small class="practice-note">Allenamento senza premi</small><span>' + n + '/' + humans.length + ' giocatori pronti</span>' }
       else if (stage === 'recap') { let win = m.revealRows?.[0]; html = '<small>👑 ULTIMO RIMASTO</small><strong>' + esc(r.players[win?.id]?.name || '') + '</strong><span>Ha conquistato l’ultimo iceberg!</span>' }
       ov.innerHTML = html; ov.style.display = html ? 'flex' : 'none';
-      let tt = stage === 'tour' ? '🧊 Ogni 10 secondi l’anello esterno di pilastri trema, si crepa e crolla!' : stage === 'cast' ? '💥 Spingi gli avversari giù dai pilastri con SPAZIO o SPINTA, e attento alle raffiche!' : '';
+      let tt = stage === 'tour' ? (PL ? '🧊 PLUS · Ogni 5 secondi un pilastro a caso trema e crolla nel mare. Niente timer!' : '🧊 Ogni 10 secondi l’anello esterno di pilastri trema, si crepa e crolla!') : stage === 'cast' ? '💥 Spingi gli avversari giù dai pilastri con SPAZIO o SPINTA, e attento alle raffiche!' : '';
       tour.textContent = tt; tour.style.display = tt ? 'block' : 'none';
     }
   }

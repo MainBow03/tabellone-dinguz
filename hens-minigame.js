@@ -5,6 +5,10 @@
 // in testa, ma più ne porti più sei lento. Con la SPINTA travolgi chi ti passa davanti: se porta delle galline
 // gli cadono tutte e scappano via. Dopo 1:30 vince chi ha più galline nel recinto.
 // Personaggi e visuale come in Tronchi Rotanti e Caccia alle stelle.
+// VERSIONE PLUS (Partita libera Plus, r.plus): al posto del pollaio c'è la collina di Re Polly, il re del pollaio.
+// Ogni 20 secondi Re Polly teletrasporta tutti sulla sua collina (spaventati, fermi), conta le galline di ognuno
+// (nel recinto + in testa) e chi ne ha meno viene mangiato ed è eliminato. Nessuna classifica: le galline degli
+// altri sono ???. Vince l'ultimo rimasto; gli altri in ordine inverso di eliminazione.
 // La simulazione gira a passo fisso (50 ms) ed è identica su ogni dispositivo (solo + - * / sqrt floor, niente
 // Math.random né trigonometria di sistema). I comandi viaggiano come quelli di Ruba Corona (crownKey /
 // crownInputs, azione crownInput, stream Realtime 'crown'), quindi le regole Firebase non cambiano.
@@ -21,6 +25,14 @@ const HEN_R = .3, HEN_WALK = 1.4, HEN_FLEE = 4.6, FLEE_R = 3.2, PEN_FLEE = 2.4, 
 const HATCH_EVERY = 120, GOLD_AT = [1200, 1500], HEN_MAX = 64;
 export const HENS_GOLD_AT = GOLD_AT;
 const PW = 2.7, PD = 2.4, GATE = 1.35;
+// Plus: un ciclo = 20 s di gioco + POLLY_T tick sulla collina (teletrasporto, conta a P_COUNT, pasto a P_EAT).
+const POLLY_PLAY = 400, POLLY_T = 90, CYCLE = POLLY_PLAY + POLLY_T, P_COUNT = 26, P_EAT = 62, HILL_R = 3.3;
+export const HENS_POLLY = { PLAY: POLLY_PLAY, T: POLLY_T, CYCLE, COUNT: P_COUNT, EAT: P_EAT };
+const isPlus = r => !!r?.plus;
+// Ultimo tick della versione Plus con n concorrenti: n-1 pasti, l'ultimo chiude la sfida.
+export const hensPlusTicks = n => Math.max(1, n - 1) * CYCLE - POLLY_T + P_EAT;
+// Evento di Re Polly in corso al tick t (k = numero del pasto da 1, a = tick dall'inizio) oppure null.
+export function hensPolly(t, n) { let k = Math.floor(t / CYCLE) + 1, a = t - (k * CYCLE - POLLY_T); return a >= 0 && k <= n - 1 ? { k, a } : null }
 const check = (v, msg) => { if (!v) throw Error(msg) };
 
 // ---------------------------------------------------------------------------------------------
@@ -101,6 +113,7 @@ function collide(o, rad, L, segs, bounce = 0) {
 // ---------------------------------------------------------------------------------------------
 function ids(r) { return r.mini.hensIds || r.order }
 function layoutOf(r) { return hensLayout(ids(r).length) }
+function ticksOf(r) { return isPlus(r) ? hensPlusTicks(ids(r).length) : TICKS }
 function cpuAt(r, id, t) { let sw = r.mini?.cpuSwitch?.[id]; return Number.isInteger(sw) ? t >= sw : !!r.players[id]?.cpu }
 function profile(r, id) {
   let base = hash(String(id) + '|' + (r.players[id]?.char ?? '')), seed = hash((r.mini.crownKey || 'x') + '|' + id);
@@ -113,10 +126,10 @@ function newHen(s, x, z, st, own, val) {
 }
 function initial(r) {
   let list = ids(r), n = list.length, L = layoutOf(r), seed = hash(r.mini.crownKey || 'x');
-  let s = { tick: 0, seed, end: 0, ev: [], evn: 0, hens: [], hatched: 0 };
+  let s = { tick: 0, seed, end: 0, ev: [], evn: 0, hens: [], hatched: 0, plus: isPlus(r), T: ticksOf(r), alive: n, polly: null };
   s.players = list.map((id, i) => {
     let P = L.pens[i], a = profile(r, id), x = P.fx, z = P.fz;
-    return { id, i, x, z, px: x, pz: z, vx: 0, vz: 0, fx: P.nx, fz: P.nz, mv: 0, mask: 0, prev: 0, cpu: false, stun: 0, imm: 0, cd: 0, dash: 0, ddx: 0, ddz: 0, pickCd: 0, carry: [], score: 0, steals: 0, lost: 0, tackles: 0, caught: 0, dropped: 0, grabs: 0,
+    return { id, i, x, z, px: x, pz: z, vx: 0, vz: 0, fx: P.nx, fz: P.nz, mv: 0, mask: 0, prev: 0, cpu: false, stun: 0, imm: 0, cd: 0, dash: 0, ddx: 0, ddz: 0, pickCd: 0, carry: [], score: 0, out: 0, owned: 0, steals: 0, lost: 0, tackles: 0, caught: 0, dropped: 0, grabs: 0,
       skill: a.skill, aggr: a.aggr, mul: a.mul, seed: a.seed, tg: -1, tgT: 0, want: 1, fails: 0, ban: -1, banT: 0, stk: 0, side: 0, sideT: 0, chkT: 0, chkD: 0, foe: -1 };
   });
   // Due galline per recinto e un bel gruppo libero attorno al pollaio.
@@ -146,11 +159,32 @@ function move(s, p, L) {
   collide(p, R, L, L.segs);
 }
 function step(r, s, L, maps) {
-  let t = ++s.tick, P = s.players, H = s.hens;
+  let t = ++s.tick, all = s.players, P = s.plus ? all.filter(p => !p.out) : all, H = s.hens;
+  // Re Polly (solo Plus): teletrasporto sulla collina, tutti fermi e spaventati, conta e pasto.
+  let ph = s.plus ? hensPolly(t, all.length) : null; s.polly = ph;
+  if (ph && ph.a === 0) {
+    P.forEach((p, j) => { let a = HPI + (j + .5) / P.length * TAU; p.x = p.px = dcos(a) * HILL_R; p.z = p.pz = dsin(a) * HILL_R; p.vx = p.vz = 0; p.fx = -dcos(a); p.fz = -dsin(a); p.dash = 0; p.stun = 0; p.mask = 0 });
+    ev(s, 'pcall', null, 0, 0, { round: ph.k });
+  }
+  if (ph) {
+    for (let p of P) { p.mv = 0; p.px = p.x; p.pz = p.z; p.vx = p.vz = 0; p.mask = 0; p.prev = 0; p.cpu = cpuAt(r, p.id, t); if (p.cd > 0) p.cd--; if (p.pickCd > 0) p.pickCd--; if (p.imm > 0) p.imm-- }
+    if (ph.a === P_COUNT) ev(s, 'pcount', null, 0, 0, { round: ph.k });
+    if (ph.a === P_EAT) {
+      let cnt = p => { let n = p.score; for (let hid of p.carry) n += H[hid].val; return n }, low = Infinity;
+      for (let p of P) { p.owned = cnt(p); if (p.owned < low) low = p.owned }
+      let tied = P.filter(p => p.owned === low), vic = tied[Math.floor(roll(s.seed, ph.k, 777) * tied.length) % tied.length];
+      dropAll(s, vic, t); vic.out = t; s.alive--;
+      ev(s, 'peat', vic, vic.x, vic.z, { round: ph.k, tie: tied.length > 1 });
+      if (s.alive <= 1) s.end = t;
+    }
+    hensMove(s, L, t, H, all);
+    if (ph.a === POLLY_T - 1) { ev(s, 'pgo', null, 0, 0, { round: ph.k }); hatch(s, t, 3) }
+    return;
+  }
   for (let p of P) {
     let dx = p.x - p.px, dz = p.z - p.pz; p.mv = Math.sqrt(dx * dx + dz * dz);
     p.px = p.x; p.pz = p.z; p.cpu = cpuAt(r, p.id, t); p.prev = p.mask;
-    if (p.cpu) p.mask = cpuMask(s, L, p);
+    if (p.cpu) p.mask = cpuMask(s, L, p, P);
     else { let m = maps.get(p.id)?.get(t); if (m !== undefined) p.mask = m }
     if (p.stun > 0) p.stun--; if (p.imm > 0) p.imm--; if (p.cd > 0) p.cd--; if (p.pickCd > 0) p.pickCd--;
     let lvl = p.mask >> 4 & 3; if (lvl && p.stun <= 0) { let d = DIRS[p.mask & 15]; p.fx = d[0]; p.fz = d[1] }
@@ -190,7 +224,7 @@ function step(r, s, L, maps) {
       if (best) {
         let from = best.st === 1 ? best.own : -1;
         best.st = 2; best.by = p.i; best.own = -1; best.kx = best.kz = 0; p.carry.push(best.id); p.pickCd = PICK_CD; p.grabs++; p.fails = 0;
-        if (from >= 0) { p.steals++; P[from].lost++; ev(s, 'steal', p, best.x, best.z, { from: P[from].id, gold: best.val > 1 }) }
+        if (from >= 0) { p.steals++; all[from].lost++; ev(s, 'steal', p, best.x, best.z, { from: all[from].id, gold: best.val > 1 }) }
         else ev(s, 'grab', p, best.x, best.z, { gold: best.val > 1 });
       }
     }
@@ -201,10 +235,24 @@ function step(r, s, L, maps) {
       ev(s, 'dep', p, p.x, p.z, { n, pts });
     }
   }
-  // Galline: girano a caso e scappano da chi si avvicina.
+  hensMove(s, L, t, H, all);
+  // Dal pollaio escono nuove galline; verso la fine arrivano le galline d'oro.
+  if (t % HATCH_EVERY === 0 && t < s.T - 40) { let free = 0; for (let h of H) if (h.st === 0) free++; if (free < P.length + 3) hatch(s, t, 1) }
+  if (!s.plus && GOLD_AT.includes(t)) hatch(s, t, 3);
+  if (!s.end && t >= s.T) s.end = t;
+}
+function hatch(s, t, val) {
+  let H = s.hens; if (H.length >= HEN_MAX) return null;
+  let a = roll(s.seed, t, 501) * TAU, cs = dcos(a), sn = dsin(a), rr = s.plus ? 2.4 : 2.4, h = newHen(s, cs * rr, sn * rr, 0, -1, val);
+  h.kx = cs * 5; h.kz = sn * 5; h.arm = 6; h.wd = Math.floor(roll(s.seed, t, 502) * 16) & 15; h.wt = 10; s.hatched++;
+  ev(s, val > 1 ? 'gold' : 'hatch', null, h.x, h.z, { hen: h.id }); return h;
+}
+// Galline: girano a caso e scappano da chi si avvicina. Poi si ricalcolano le galline nei recinti.
+function hensMove(s, L, t, H, all) {
+  let P = s.plus ? all.filter(p => !p.out) : all;
   for (let h of H) {
     h.px = h.x; h.pz = h.z;
-    if (h.st === 2) { let p = P[h.by]; h.x = p.x; h.z = p.z; h.vx = p.vx; h.vz = p.vz; continue }
+    if (h.st === 2) { let p = all[h.by]; h.x = p.x; h.z = p.z; h.vx = p.vx; h.vz = p.vz; continue }
     if (h.arm > 0) h.arm--;
     let pen = h.st === 1 ? L.pens[h.own] : null, rr = pen ? PEN_FLEE_R : FLEE_R, best = null, bd = rr * rr;
     for (let q of P) {
@@ -234,7 +282,7 @@ function step(r, s, L, maps) {
     }
     h.x = o.x; h.z = o.z; h.vx = o.vx; h.vz = o.vz;
     // Una gallina libera che resta dentro un recinto (caduta a un ladro travolto lì dentro) diventa di quel recinto.
-    if (h.st === 0) { let k = penAt(L, h.x, h.z, .2); if (k >= 0) { h.st = 1; h.own = k; h.arm = 0; h.kx = h.kz = 0; ev(s, 'back', P[k], h.x, h.z) } }
+    if (h.st === 0) { let k = penAt(L, h.x, h.z, .2); if (k >= 0) { h.st = 1; h.own = k; h.arm = 0; h.kx = h.kz = 0; ev(s, 'back', all[k], h.x, h.z) } }
   }
   // Le galline non si sovrappongono troppo.
   for (let a = 0; a < H.length; a++) {
@@ -246,18 +294,8 @@ function step(r, s, L, maps) {
     }
     if (h.st === 1) { let pen = L.pens[h.own], [u, w] = local(pen, h.x, h.z), m = .35, cu = clampN(u, -PW + m, PW - m), cw = clampN(w, -PD + m, PD - m); h.x = pen.cx + cu * pen.tx + cw * pen.nx; h.z = pen.cz + cu * pen.tz + cw * pen.nz }
   }
-  // Dal pollaio escono nuove galline; verso la fine arrivano le galline d'oro.
-  let hatch = (val) => {
-    if (H.length >= HEN_MAX) return null;
-    let a = roll(s.seed, t, 501) * TAU, cs = dcos(a), sn = dsin(a), h = newHen(s, cs * 2.4, sn * 2.4, 0, -1, val);
-    h.kx = cs * 5; h.kz = sn * 5; h.arm = 6; h.wd = Math.floor(roll(s.seed, t, 502) * 16) & 15; h.wt = 10; s.hatched++;
-    ev(s, val > 1 ? 'gold' : 'hatch', null, h.x, h.z, { hen: h.id }); return h;
-  };
-  if (t % HATCH_EVERY === 0 && t < TICKS - 40) { let free = 0; for (let h of H) if (h.st === 0) free++; if (free < P.length + 3) hatch(1) }
-  if (GOLD_AT.includes(t)) hatch(3);
-  for (let p of P) p.score = 0;
-  for (let h of H) if (h.st === 1) P[h.own].score += h.val;
-  if (!s.end && t >= TICKS) s.end = t;
+  for (let p of all) p.score = 0;
+  for (let h of H) if (h.st === 1) all[h.own].score += h.val;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -291,9 +329,9 @@ function detour(L, p, gx, gz, skip) {
   let [u] = local(best, p.x, p.z), sg = u < 0 ? -1 : 1, cx = best.cx + best.tx * sg * (PW + 1.1) + best.nx * (PD + 1.1), cz = best.cz + best.tz * sg * (PW + 1.1) + best.nz * (PD + 1.1);
   return [cx, cz];
 }
-function cpuMask(s, L, p) {
+function cpuMask(s, L, p, live) {
   if (p.stun > 0) return 0;
-  let t = s.tick, P = s.players, H = s.hens, own = L.pens[p.i], gx = p.x, gz = p.z, dash = false, ddir = null;
+  let t = s.tick, P = live || s.players, all = s.players, H = s.hens, own = L.pens[p.i], gx = p.x, gz = p.z, dash = false, ddir = null;
   // 1) Difesa e agguati: chi porta galline (o sta rubando nel mio recinto) ed è vicino viene travolto.
   let foe = null, fd = 1e9;
   if (p.cd <= 0) for (let q of P) {
@@ -307,7 +345,7 @@ function cpuMask(s, L, p) {
     let dx = foe.x + foe.vx * .25 - p.x, dz = foe.z + foe.vz * .25 - p.z, d = Math.sqrt(dx * dx + dz * dz) || 1;
     let fp = penAt(L, foe.x, foe.z, -.2); [gx, gz] = fp >= 0 ? route(L, p, fp, foe.x, foe.z) : route(L, p, -1, foe.x, foe.z);
     if (d < 2.4 && roll(p.seed, t, 12) < .25 + p.skill * .4) { dash = true; ddir = [dx / d, dz / d] }
-  } else if (p.carry.length && (p.carry.length >= p.want || t > TICKS - 140 || !H.some(h => h.st === 0 && h.arm <= 0 && (h.x - p.x) * (h.x - p.x) + (h.z - p.z) * (h.z - p.z) < 16))) {
+  } else if (p.carry.length && (p.carry.length >= p.want || t > (s.T || TICKS) - 140 || !H.some(h => h.st === 0 && h.arm <= 0 && (h.x - p.x) * (h.x - p.x) + (h.z - p.z) * (h.z - p.z) < 16))) {
     // 2) Si torna a casa a consegnare.
     let [u, w] = [0, -.5];
     [gx, gz] = route(L, p, p.i, own.cx + own.tx * u + own.nx * w, own.cz + own.tz * u + own.nz * w);
@@ -319,7 +357,7 @@ function cpuMask(s, L, p) {
       for (let h of H) {
         if (h.st === 2 || (h.st === 0 && h.arm > 4) || (h.st === 1 && h.own === p.i) || (h.id === p.ban && t < p.banT)) continue;
         let dx = h.x - p.x, dz = h.z - p.z, c = Math.sqrt(dx * dx + dz * dz);
-        if (h.st === 1) { let o = P[h.own]; c += 3.5 - (lead > 0 ? o.score / lead * 3 : 0); if (hensInPen(L.pens[h.own], o.x, o.z, -.6)) c += 5 + p.skill * 3 }
+        if (h.st === 1) { let o = all[h.own]; c += 3.5 - (lead > 0 ? o.score / lead * 3 : 0); if (hensInPen(L.pens[h.own], o.x, o.z, -.6)) c += 5 + p.skill * 3 }
         c -= (h.val - 1) * 5; c += roll(p.seed, h.id, Math.floor(t / 60)) * (1.3 - p.skill) * 7;
         if (h.id === p.tg) c -= 1.5;
         if (c < bc) { bc = c; best = h.id }
@@ -346,7 +384,7 @@ function cpuMask(s, L, p) {
 const caches = new Map();
 const clone = s => typeof structuredClone === 'function' ? structuredClone(s) : JSON.parse(JSON.stringify(s));
 export function hensSim(r, now, extraId = '', extra = []) {
-  let m = r.mini, L = layoutOf(r), tick = Math.max(0, Math.min(TICKS, Math.floor((now - m.startsAt) / DT)));
+  let m = r.mini, L = layoutOf(r), tick = Math.max(0, Math.min(ticksOf(r), Math.floor((now - m.startsAt) / DT)));
   let all = { ...(m.crownInputs || {}) };
   if (extraId && extra.length) { let mp = new Map((all[extraId] || []).map(v => [v.tick, v.mask])); for (let v of extra) if (!mp.has(v.tick)) mp.set(v.tick, v.mask); all[extraId] = [...mp].sort((a, b) => a[0] - b[0]).map(([tick, mask]) => ({ tick, mask })) }
   let key = m.crownKey + '|' + extraId + '|' + JSON.stringify(m.cpuSwitch || {}), sig = Object.entries(all).map(([id, a]) => id + ':' + a.length + ':' + (a.at(-1)?.tick || 0) + ':' + (a.at(-1)?.mask ?? '')).join('|');
@@ -380,19 +418,21 @@ export function hensStart(r, now) {
   check(r.order.length >= 2, 'Servono almeno due concorrenti.');
   let m = r.mini; m.stage = 'crownPlay'; m.parallelInputs = false;
   m.crownKey = r.code + ':' + r.round + ':' + m.seed + ':' + now; m.hensIds = r.order.slice(0, 8);
-  m.tourAt = now; m.startsAt = now + TOUR + (r.code === 'LOCALE' ? 2500 : 5000); m.deadline = m.startsAt + HENS_MS;
+  m.tourAt = now; m.startsAt = now + TOUR + (r.code === 'LOCALE' ? 2500 : 5000); m.deadline = m.startsAt + ticksOf(r) * DT;
   m.crownInputs = Object.fromEntries(m.hensIds.filter(id => !r.players[id].cpu).map(id => [id, []]));
 }
 export function hensInput(r, actor, a, now) {
   let m = r.mini;
   check(r.phase === 'mini' && m?.type === 'hens' && m.stage === 'crownPlay' && ids(r).includes(actor) && !r.players[actor]?.cpu && a.key === m.crownKey && now >= m.startsAt && now <= m.deadline + GRACE && Array.isArray(a.inputs) && a.inputs.length <= 96, 'Comandi non validi.');
-  let limit = Math.min(TICKS, Math.floor((now - m.startsAt) / DT) + 8), map = new Map((m.crownInputs[actor] || []).map(v => [v.tick, v.mask]));
+  let limit = Math.min(ticksOf(r), Math.floor((now - m.startsAt) / DT) + 8), map = new Map((m.crownInputs[actor] || []).map(v => [v.tick, v.mask]));
   for (let v of a.inputs) { check(Number.isInteger(v.tick) && v.tick >= 1 && v.tick <= limit && hensValidMask(v.mask), 'Comando non valido.'); if (!map.has(v.tick)) map.set(v.tick, v.mask) }
   m.crownInputs[actor] = [...map].sort((x, y) => x[0] - y[0]).map(([tick, mask]) => ({ tick, mask }));
 }
 function rowsOf(s) {
-  return [...s.players].sort((a, b) => b.score - a.score || b.steals - a.steals || a.lost - b.lost || a.i - b.i)
-    .map((p, i) => ({ id: p.id, place: i + 1, score: p.score, steals: p.steals, lost: p.lost, tackles: p.tackles, caught: p.caught, dropped: p.dropped }));
+  // Plus: prima chi non è stato mangiato, poi gli altri dall'ultimo pasto al primo.
+  let sort = s.plus ? (a, b) => (a.out ? 1 : 0) - (b.out ? 1 : 0) || b.out - a.out || b.score - a.score || b.steals - a.steals || a.i - b.i : (a, b) => b.score - a.score || b.steals - a.steals || a.lost - b.lost || a.i - b.i;
+  return [...s.players].sort(sort)
+    .map((p, i) => ({ id: p.id, place: i + 1, score: p.score, steals: p.steals, lost: p.lost, tackles: p.tackles, caught: p.caught, dropped: p.dropped, ...(s.plus ? { eatenAt: p.out ? p.out * DT : 0, owned: p.owned } : {}) }));
 }
 export function hensRows(r, now) { let m = r.mini; return rowsOf(hensSim(r, Math.min(now, m.deadline))) }
 export function hensComplete(r, now) {
@@ -400,7 +440,7 @@ export function hensComplete(r, now) {
   if (r.phase !== 'mini' || m?.type !== 'hens' || m.stage !== 'crownPlay' || now < m.startsAt) return false;
   return now >= m.deadline + END_SHOW;
 }
-export const __hensTest = { initial, step, cpuMask, rowsOf, hensLayout, hensInPen, route, TICKS, DT, RUN, PW, PD, GATE };
+export const __hensTest = { initial, step, cpuMask, rowsOf, hensLayout, hensInPen, route, TICKS, DT, RUN, PW, PD, GATE, ticksOf };
 
 
 // =============================================================================================
@@ -498,6 +538,18 @@ const css = `
 .hg-fallback{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:20px;z-index:9;background:#2a1608e0;font-weight:900}
 .hg-cine .hg-pad,.hg-cine .hg-dash,.hg-cine .hg-help,.hg-cine .hg-top,.hg-cine .hg-board,.hg-cine .hg-labels{opacity:0;transition:opacity .4s}
 .hg-wrap .sp-conclude{border-radius:22px}
+.hg-plus{display:inline-block;vertical-align:middle;margin-left:8px;padding:4px 10px;border-radius:10px;background:linear-gradient(180deg,#ff8ae0,#c43fd6);border:2px solid #fff;color:#fff;-webkit-text-fill-color:#fff;font-size:.34em;letter-spacing:.14em;transform:rotate(-6deg);filter:none}
+.hg-row.out{opacity:.45;filter:grayscale(.8)}.hg-row.out b{text-decoration:line-through}
+.hg-row .hg-q{color:#ffb0f0;letter-spacing:.08em}
+.hg-board-h{font-size:.56rem;letter-spacing:.16em;font-weight:900;text-align:right;padding:0 6px;color:#ffe08a;text-shadow:0 1px 2px #000}
+.hg-timer.polly{background:linear-gradient(180deg,#8a2bd0e8,#4a1280e8);border-color:#ffd34a;color:#fff}
+.hg-timer.polly.hot{background:#b8261ae8}
+.hg-tag.scared .hg-pic{animation:hg-wob .12s infinite alternate}
+.hg-tag.gone{display:none!important}
+.hg-polly{position:absolute;inset:0;z-index:5;pointer-events:none;display:none;background:radial-gradient(circle at 50% 40%,#0000 30%,#2a0a40aa 90%);animation:hg-fade .4s ease both}
+.hg-polly.on{display:block}
+@keyframes hg-fade{from{opacity:0}to{opacity:1}}
+.hg-banner.polly{background:linear-gradient(180deg,#fff2c0,#ffcf4a);color:#4a1a00;border:3px solid #8a2bd0;box-shadow:0 0 30px #c43fd6aa,0 10px 30px #0006}
 @media(pointer:fine){.hg-pad{opacity:.45}.hg-dash{width:96px;height:96px;opacity:.9}}
 @media(pointer:coarse){.hg-help{display:none}.hg-dash small{display:none}}
 @media(max-width:980px){.hg-head{display:none}.hg-stage{height:calc(100svh - 110px);min-height:380px;border-radius:18px}}
@@ -514,10 +566,12 @@ export function hensDispose() {
   try { v.audio?.ctx.close() } catch { }
   try { v.scene?.traverse(o => { o.geometry?.dispose?.(); let m = o.material; (Array.isArray(m) ? m : m ? [m] : []).forEach(q => { q.map?.dispose?.(); q.dispose?.() }) }); v.renderer?.dispose(); v.renderer?.forceContextLoss?.() } catch { }
 }
+const plusOn = v => !!v.r.plus;
+function meOut(v) { let me = v.sim?.players.find(p => p.id === v.ctx.uid); return !!me?.out }
 function playing(v) { let r = v.r, m = r.mini; return ids(r).includes(v.ctx.uid) && !r.players[v.ctx.uid]?.cpu && !Number.isInteger(m.cpuSwitch?.[v.ctx.uid]) }
 function curTick(v) { return Math.floor((v.ctx.now() - v.r.mini.startsAt) / DT) }
 function mySim(v) { let m = v.r.mini, now = Math.min(v.ctx.now(), m.deadline); return playing(v) ? hensSim(v.r, now, v.ctx.uid, v.pending) : hensSim(v.r, now) }
-function racing(v) { let m = v.r.mini, now = v.ctx.now(); return m.stage === 'crownPlay' && now >= m.startsAt && now < m.deadline && playing(v) }
+function racing(v) { let m = v.r.mini, now = v.ctx.now(); return m.stage === 'crownPlay' && now >= m.startsAt && now < m.deadline && playing(v) && !meOut(v) && !v.sim?.polly }
 const name = (v, id) => v.r.players[id]?.name || 'Concorrente';
 
 export function hensView(r, ctx) {
@@ -526,13 +580,15 @@ export function hensView(r, ctx) {
     hensDispose();
     if (!document.getElementById('hg-style')) { let st = document.createElement('style'); st.id = 'hg-style'; st.textContent = css; document.head.append(st) }
     let list = ids(r), L = layoutOf(r);
-    ctx.app.innerHTML = `<section class="hg-wrap"><header class="hg-head"><div><small class="eyebrow">STAR PARTY · FATTORIA 3D</small><h1>Ladri di <em>galline</em></h1><p>Ruba le galline dai recinti degli altri e <b>portale nel tuo</b>!</p></div><div class="hg-clock"><small>TEMPO</small><b id="hg-clock">1:30</b></div></header>
+    ctx.app.innerHTML = `<section class="hg-wrap"><header class="hg-head"><div><small class="eyebrow">STAR PARTY · FATTORIA 3D</small><h1>Ladri di <em>galline</em>${r.plus ? '<span class="hg-plus">PLUS</span>' : ''}</h1><p>${r.plus ? 'Ogni 20 secondi <b>Re Polly</b> mangia chi ha meno galline. Quante ne hanno gli altri? <b>???</b>' : 'Ruba le galline dai recinti degli altri e <b>portale nel tuo</b>!'}</p></div><div class="hg-clock"><small>${r.plus ? 'RE POLLY TRA' : 'TEMPO'}</small><b id="hg-clock">${r.plus ? '0:20' : '1:30'}</b></div></header>
 <div class="hg-stage hg-cine" id="hg-stage"><div class="hg-labels" id="hg-labels"></div>
-<div class="hg-top"><div class="hg-chip hg-mine" id="hg-mine"><span>🐔</span><b id="hg-my">0</b><small>NEL TUO RECINTO</small></div><div class="hg-chip"><b id="hg-pos">1°</b><small>POSIZIONE</small></div><div class="hg-carry" id="hg-carry"><small>IN TESTA</small><i>🐔</i><i>🐔</i><i>🐔</i></div></div>
-<div class="hg-timer" id="hg-timer">1:30</div><div class="hg-board" id="hg-board"></div>
-<div class="hg-intro" id="hg-intro"><small>STAR PARTY · MINIGIOCO · FATTORIA DELLE STELLE</small><h2>🐔 LADRI DI GALLINE!</h2>
+<div class="hg-top"><div class="hg-chip hg-mine" id="hg-mine"><span>🐔</span><b id="hg-my">0</b><small>NEL TUO RECINTO</small></div><div class="hg-chip"><b id="hg-pos">${r.plus ? list.length : '1°'}</b><small>${r.plus ? 'IN GARA' : 'POSIZIONE'}</small></div><div class="hg-carry" id="hg-carry"><small>IN TESTA</small><i>🐔</i><i>🐔</i><i>🐔</i></div></div>
+<div class="hg-timer${r.plus ? ' polly' : ''}" id="hg-timer">${r.plus ? '👑 0:20' : '1:30'}</div><div class="hg-board" id="hg-board"></div><div class="hg-polly" id="hg-polly"></div>
+<div class="hg-intro" id="hg-intro">${r.plus ? `<small>PARTITA LIBERA PLUS · LA COLLINA DI RE POLLY</small><h2>👑 LADRI DI GALLINE PLUS!</h2>
+<p>Ruba galline e portale nel <b>tuo recinto</b>. Ogni <b>20 secondi Re Polly</b>, il re del pollaio, vi teletrasporta sulla sua collina, conta le galline di ognuno (recinto + in testa) e <b>chi ne ha meno viene mangiato!</b></p>
+<div class="hg-legend"><span>👑 Un pasto ogni 20 s</span><span>❓ Le galline degli altri sono ???</span><span>💥 SPINTA: chi la prende perde le galline</span><span>🏆 Vince l’ultimo rimasto</span></div>` : `<small>STAR PARTY · MINIGIOCO · FATTORIA DELLE STELLE</small><h2>🐔 LADRI DI GALLINE!</h2>
 <p>Ognuno ha il suo <b>recinto del suo colore</b>. Acchiappa le galline (scappano!), <b>ruba quelle dei recinti degli altri</b> e portale nel TUO recinto. Dopo 1:30 vince chi ne ha di più.</p>
-<div class="hg-legend"><span>🐔 Fino a 3 in testa (più lento)</span><span>💥 SPINTA: chi la prende perde le galline</span><span>🏠 Dal pollaio escono galline nuove</span><span>🌟 Gallina d’oro = 3</span></div>
+<div class="hg-legend"><span>🐔 Fino a 3 in testa (più lento)</span><span>💥 SPINTA: chi la prende perde le galline</span><span>🏠 Dal pollaio escono galline nuove</span><span>🌟 Gallina d’oro = 3</span></div>`}
 <p>WASD o frecce per correre · SPAZIO o E per la SPINTA (su telefono pad e pulsante SPINTA).</p></div>
 <div class="hg-count" id="hg-count"><span>3</span></div><div class="hg-banner" id="hg-banner"></div><div class="hg-hint" id="hg-hint"></div>
 <div class="hg-spec"><button id="hg-spec" aria-label="Cambia concorrente da guardare"><span>👁️</span><span><small>SPETTATORE · TOCCA PER CAMBIARE</small><b id="hg-spec-name">—</b></span></button></div>
@@ -552,14 +608,14 @@ export function hensView(r, ctx) {
     let labels = stage.querySelector('#hg-labels');
     list.forEach((id, i) => {
       let el = document.createElement('div'); el.className = 'hg-pen' + (id === ctx.uid ? ' me' : ''); el.style.setProperty('--ink', ctx.color(id));
-      el.innerHTML = avatar(v, id) + `<span>${id === ctx.uid ? 'TU' : esc(name(v, id).slice(0, 10))}</span><b>🐔 0</b>`;
+      el.innerHTML = avatar(v, id) + `<span>${id === ctx.uid ? 'TU' : esc(name(v, id).slice(0, 10))}</span><b>🐔 ${r.plus && id !== ctx.uid ? '???' : 0}</b>`;
       labels.append(el); v.pens[i] = { el, b: el.querySelector('b'), shown: -1 };
     });
     requestAnimationFrame(() => { let b = stage.getBoundingClientRect(); if (b.bottom > innerHeight + 4 || b.top < -4) stage.scrollIntoView({ block: b.height > innerHeight - 10 ? 'start' : 'end' }) });
     const on = (el, type, fn, opt) => { el.addEventListener(type, fn, opt); v.listeners.push([el, type, fn]) };
     bindPad({ pad: stage.querySelector('#hg-pad'), stick: stage.querySelector('#hg-stick'), on, tuning: { curve: 1.25 }, set: (x, y) => { v.padX = x; v.padY = y }, onDown: () => unlockAudio(v) });
     on(stage.querySelector('#hg-dash'), 'pointerdown', e => { e.preventDefault(); unlockAudio(v); pressDash(v) }, { passive: false });
-    on(stage.querySelector('#hg-spec'), 'click', e => { e.preventDefault(); let s = v.sim; if (!s) return; let others = s.players.filter(p => p.id !== v.ctx.uid); if (!others.length) return; let i = others.findIndex(p => p.id === v.watch); v.watch = others[(i + 1) % others.length].id; v.watchSet = true });
+    on(stage.querySelector('#hg-spec'), 'click', e => { e.preventDefault(); let s = v.sim; if (!s) return; let others = s.players.filter(p => p.id !== v.ctx.uid && !p.out); if (!others.length) return; let i = others.findIndex(p => p.id === v.watch); v.watch = others[(i + 1) % others.length].id; v.watchSet = true });
     on(stage, 'contextmenu', e => e.preventDefault());
     on(stage, 'pointerdown', () => unlockAudio(v));
     on(window, 'keydown', e => {
@@ -613,7 +669,7 @@ function sampleInput(v) {
   let last = v.pending.at(-1);
   if (last && !last.sent && !v.sending && last.tick >= cur + 1) { last.mask = mask; v.lastMask = mask; return }
   let tick = Math.max(cur + 1, v.lastTick + 1);
-  if (tick > cur + 3 || tick > TICKS) return;
+  if (tick > cur + 3 || tick > (v.sim?.T || TICKS)) return;
   v.pending.push({ tick, mask }); v.lastTick = tick; v.lastMask = mask;
 }
 async function flush(v) {
@@ -658,6 +714,10 @@ function sfx(v, kind, k = 1) {
   else if (kind === 'hit') { noise('lowpass', 1800, 120, .35, .9); tone('square', 260, 70, .25, .14); [0, .1, .2].forEach(d => cluck(700 + d * 900, .12 + d)) }
   else if (kind === 'hatch') { tone('sine', 900, 1500, .08, .08); tone('sine', 1100, 1700, .08, .08, .1) }
   else if (kind === 'gold') { [784, 988, 1175, 1568].forEach((f, i) => tone('triangle', f, f, .22, .14, i * .07)); cluck(560, .3) }
+  else if (kind === 'polly') { tone('sawtooth', 300, 600, .18, .16); tone('sawtooth', 450, 900, .2, .14, .18); tone('sawtooth', 700, 500, .5, .16, .38); [392, 523, 659].forEach((f, i) => tone('triangle', f, f, .18, .12, .9 + i * .1)) }
+  else if (kind === 'drum') { for (let i = 0; i < 12; i++) noise('lowpass', 400, 120, .08, .5 * (.4 + i / 12), i * .1) }
+  else if (kind === 'eat') { noise('lowpass', 900, 100, .3, .9); tone('square', 200, 60, .3, .2); [0, .18].forEach(d => tone('sawtooth', 160, 90, .14, .12, .35 + d)) }
+  else if (kind === 'warn') { [880, 880].forEach((f, i) => tone('square', f, f, .08, .08, i * .16)) }
   else if (kind === 'end') { [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, .3, .2, i * .11)) }
 }
 
@@ -766,6 +826,7 @@ if(y<0.)c=mix(hor,vec3(.45,.62,.35),clamp(-y*5.,0.,1.));gl_FragColor=vec4(pow(c,
   add(new T.CylinderGeometry(.03, .03, .9, 6), M({ color: '#3a3a40', metalness: .6, roughness: .4 }), 0, .1, 0, vane);
   let rooster = new T.Shape(); rooster.moveTo(-.35, 0); rooster.lineTo(.2, 0); rooster.quadraticCurveTo(.4, .15, .32, .35); rooster.lineTo(.38, .5); rooster.lineTo(.25, .45); rooster.quadraticCurveTo(.1, .3, 0, .25); rooster.quadraticCurveTo(-.3, .45, -.45, .2); rooster.closePath();
   add(new T.ExtrudeGeometry(rooster, { depth: .03, bevelEnabled: false }), M({ color: '#2a2a30', metalness: .7, roughness: .35 }), 0, .45, 0, vane);
+  if (v.r.plus) buildPolly(v, T, add, M, tx, wall, trim);
   // ---- Covoni di fieno ----
   let hayGeo = new T.CylinderGeometry(.95, 1, 1.05, 16), capGeo = new T.SphereGeometry(.95, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2);
   for (let c of L.circles) if (c.k === 'hay') { add(hayGeo, strawMat, c.x, .52, c.z); let cp = add(capGeo, strawMat, c.x, 1.04, c.z); cp.scale.y = .45 }
@@ -820,6 +881,45 @@ if(y<0.)c=mix(hor,vec3(.45,.62,.35),clamp(-y*5.,0.,1.));gl_FragColor=vec4(pow(c,
   v.confetti.mesh.frustumCulled = false; v.confetti.mesh.count = 0; scene.add(v.confetti.mesh);
   v.dm = dm; v.col = new T.Color();
   resize(v); v.ready = true;
+}
+// Plus: la collina di Re Polly al posto del pollaio, con il re sul trono.
+function buildPolly(v, T, add, M, tx, wall, trim) {
+  v.house.visible = false;
+  let hill = new T.Group(); v.scene.add(hill);
+  let grassM = M({ color: '#6fbf4a', flatShading: true }), dirtM = M({ map: tx.dirt, color: '#b89060' });
+  let mound = add(new T.SphereGeometry(2.25, 22, 12, 0, Math.PI * 2, 0, Math.PI / 2), grassM, 0, 0, 0, hill); mound.scale.y = .62;
+  let path = add(new T.CylinderGeometry(1.2, 1.4, .1, 20), dirtM, 0, 1.36, 0, hill);
+  for (let k = 0; k < 9; k++) { let a = k / 9 * Math.PI * 2, f = add(new T.SphereGeometry(.12, 8, 6), M({ color: ['#ffd34a', '#ff7ad9', '#ffffff'][k % 3], emissive: '#402000', emissiveIntensity: .2 }), Math.cos(a) * 1.75, .55, Math.sin(a) * 1.75, hill, false); f.scale.y = .7 }
+  // trono
+  let throne = new T.Group(); throne.position.set(0, 1.4, 0); hill.add(throne);
+  let gold = M({ color: '#ffc21a', metalness: .6, roughness: .3 }), velvet = M({ color: '#a0207a', roughness: .8 });
+  add(new T.BoxGeometry(1.3, .35, 1.1), gold, 0, .18, 0, throne); add(new T.BoxGeometry(1.15, .12, .95), velvet, 0, .41, 0, throne);
+  add(new T.BoxGeometry(1.3, 1.4, .18), gold, 0, .95, .5, throne); add(new T.BoxGeometry(1.1, 1.15, .06), velvet, 0, .95, .41, throne);
+  for (let sx of [-1, 1]) add(new T.SphereGeometry(.13, 10, 8), gold, sx * .62, 1.7, .5, throne);
+  // Re Polly: un gallo enorme con corona e mantello
+  let polly = new T.Group(), rig = new T.Group(); polly.add(rig); polly.position.set(0, 1.85, -.05); hill.add(polly);
+  let feat = M({ color: '#fff8ec', roughness: .85 }), red = M({ color: '#e5322d', roughness: .55 }), orange = M({ color: '#ffa024', roughness: .5 }), black = new T.MeshBasicMaterial({ color: '#141414' }), cape = M({ color: '#b0208a', roughness: .7, side: T.DoubleSide });
+  const part = (geo, mat, x, y, z, parent = rig) => { let o = new T.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = true; parent.add(o); return o };
+  let body = part(new T.SphereGeometry(.75, 22, 16), feat, 0, .55, 0); body.scale.set(.95, .9, 1.1);
+  let capeM = part(new T.SphereGeometry(.82, 20, 14, 0, Math.PI * 2, 0, Math.PI * .6), cape, 0, .62, .12); capeM.rotation.x = .5; capeM.scale.set(1, 1.05, 1);
+  let tail = new T.Group(); tail.position.set(0, .8, .65); rig.add(tail);
+  ['#2a7a3a', '#1f5f8a', '#7a2a8a', '#2a7a3a', '#1f5f8a'].forEach((c, i) => { let f = part(new T.ConeGeometry(.16, 1.1, 8), M({ color: c, roughness: .4, metalness: .2 }), (i - 2) * .16, .35, 0, tail); f.rotation.x = -.5; f.rotation.z = (i - 2) * .28 });
+  let head = new T.Group(); head.position.set(0, 1.35, -.45); rig.add(head);
+  part(new T.SphereGeometry(.42, 18, 14), feat, 0, 0, 0, head);
+  let beakU = part(new T.ConeGeometry(.14, .42, 10), orange, 0, -.02, -.5, head); beakU.rotation.x = -Math.PI / 2;
+  let jaw = new T.Group(); jaw.position.set(0, -.1, -.3); head.add(jaw);
+  let beakL = part(new T.ConeGeometry(.1, .3, 10), orange, 0, 0, -.16, jaw); beakL.rotation.x = -Math.PI / 2;
+  for (let sx of [-1, 1]) { part(new T.SphereGeometry(.09, 10, 8), new T.MeshBasicMaterial({ color: '#ffffff' }), sx * .2, .1, -.32, head); part(new T.SphereGeometry(.05, 8, 6), black, sx * .21, .1, -.39, head) }
+  for (let k = 0; k < 3; k++) { let c = part(new T.SphereGeometry(.13 - k * .015, 10, 8), red, 0, .38 + (k === 1 ? .08 : 0), -.18 + k * .18, head); c.scale.set(.7, 1.3, 1) }
+  let wat = part(new T.SphereGeometry(.12, 8, 6), red, 0, -.3, -.38, head); wat.scale.set(.8, 1.5, .8);
+  // corona
+  let crown = new T.Group(); crown.position.set(0, .42, .08); head.add(crown);
+  part(new T.CylinderGeometry(.3, .3, .2, 16, 1, true), gold, 0, .12, 0, crown);
+  for (let k = 0; k < 5; k++) { let a = k / 5 * Math.PI * 2, sp = part(new T.ConeGeometry(.07, .22, 6), gold, Math.cos(a) * .28, .32, Math.sin(a) * .28, crown); part(new T.SphereGeometry(.045, 8, 6), M({ color: ['#ff2a5a', '#2ad1ff', '#7dff8a'][k % 3], emissive: '#ff2a5a', emissiveIntensity: .3 }), Math.cos(a) * .28, .45, Math.sin(a) * .28, crown) }
+  let wings = [-1, 1].map(sx => { let w = new T.Group(); w.position.set(sx * .72, .7, 0); rig.add(w); let m = part(new T.SphereGeometry(.42, 14, 10), feat, sx * .08, -.12, 0, w); m.scale.set(.35, .9, 1.15); return w });
+  for (let sx of [-1, 1]) { let l = part(new T.CylinderGeometry(.05, .05, .42, 6), orange, sx * .28, -.12, -.05); part(new T.BoxGeometry(.24, .05, .3), orange, sx * .28, -.33, -.15) }
+  let halo = new T.Sprite(new T.SpriteMaterial({ map: tx.halo, color: '#ff9ae6', transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false })); halo.scale.setScalar(6); halo.position.set(0, 1.2, 0); halo.visible = false; polly.add(halo);
+  v.polly = { g: polly, rig, head, jaw, wings, tail, crown, halo, throne, yaw: 0, scale: 1 };
 }
 function resize(v) {
   let b = v.stage.getBoundingClientRect(); v.w = Math.max(200, b.width); v.h = Math.max(200, b.height); v.portrait = v.h > v.w * 1.1;
@@ -896,10 +996,40 @@ function updateParticles(v, dt) {
 // ---------------------------------------------------------------------------------------------
 function focusOf(v, s) {
   let me = s.players.find(p => p.id === v.ctx.uid);
-  if (me && playing(v)) return me;
-  let w = s.players.find(p => p.id === v.watch);
-  if (!w || !v.watchSet) { w = [...s.players].sort((a, b) => b.score - a.score || a.i - b.i)[0]; v.watch = w?.id || '' }
+  if (me && playing(v) && !me.out) return me;
+  let w = s.players.find(p => p.id === v.watch && !p.out);
+  if (!w || !v.watchSet) { let live = s.players.filter(p => !p.out); w = s.plus ? live[0] : [...live].sort((a, b) => b.score - a.score || a.i - b.i)[0]; v.watch = w?.id || '' }
   return w || s.players[0];
+}
+// Plus: animazione di Re Polly (si alza e cresce quando chiama, guarda tutti mentre conta, poi becca la vittima).
+function pollyFrame(v, s, ph, wt, dt) {
+  let P = v.polly, want = ph ? 1.55 : 1, vic = null;
+  if (ph && ph.a >= P_EAT - 8) vic = s.players.find(p => p.out && s.tick - p.out < 40) || s.players.filter(p => p.out).sort((a, b) => b.out - a.out)[0];
+  P.scale += (want - P.scale) * (1 - Math.exp(-dt * 6)); P.g.scale.setScalar(P.scale);
+  let yawT = 0;
+  if (ph && ph.a < P_COUNT) yawT = Math.sin(wt * 3) * .6;
+  else if (ph && ph.a < P_EAT) yawT = (wt * 1.6) % (Math.PI * 2);
+  else if (vic) { let k = v.runners.get(vic.id); yawT = Math.atan2(-(k?.ex ?? vic.x), -(k?.ez ?? vic.z)) }
+  else { let c = v.camera.position; yawT = Math.atan2(-c.x, -c.z) + Math.sin(wt * .5) * .35 }
+  let d = angDiff(yawT, P.yaw); P.yaw += d * (1 - Math.exp(-dt * (ph && ph.a >= P_COUNT && ph.a < P_EAT ? 20 : 5))); P.g.rotation.y = P.yaw; P.throne.rotation.y = P.yaw;
+  let flap = ph && ph.a < 14 ? Math.sin(wt * 28) * .9 : Math.sin(wt * 3) * .08;
+  P.wings.forEach((w, i) => w.rotation.z = (i ? -1 : 1) * (.15 + Math.max(0, flap)));
+  P.g.position.y = 1.85 + (ph && ph.a < 14 ? Math.abs(Math.sin(wt * 10)) * .4 : Math.abs(Math.sin(wt * 2)) * .04);
+  let eat = vic && ph && ph.a >= P_EAT - 4 ? clamp((ph.a - (P_EAT - 4)) / 14, 0, 1) : 0;
+  P.head.rotation.x = eat ? Math.sin(eat * Math.PI) * .9 : ph && ph.a >= P_COUNT && ph.a < P_EAT ? Math.sin(wt * 9) * .15 : 0;
+  P.jaw.rotation.x = eat ? Math.sin(eat * Math.PI * 3) * .5 + .2 : ph && ph.a < 14 ? .45 : 0;
+  P.halo.visible = !!ph; P.halo.material.opacity = .5 + Math.sin(wt * 6) * .2;
+  P.crown.rotation.y = wt * .6;
+}
+// Plus: chi viene mangiato vola nel becco di Re Polly e sparisce.
+function pollyEaten(v, s, p, k, now, m) {
+  let age = (s.tick - p.out) * DT / 1000 + (now - m.startsAt) / 1000 % (DT / 1000) * 0;
+  if (k.ex === undefined) { k.ex = k.x; k.ez = k.z }
+  let e = clamp(age / .7, 0, 1), y = 2.9 * (v.polly?.scale || 1), ease2 = e * e * (3 - 2 * e);
+  k.g.visible = e < 1; k.trail.visible = false; k.dizzy.visible = false;
+  k.g.position.set(lerp(k.ex, 0, ease2), lerp(0, y, ease2) + Math.sin(e * Math.PI) * 1.5, lerp(k.ez, 0, ease2));
+  k.g.scale.setScalar(1 - e * .85); k.rig.rotation.set(e * 6, e * 9, 0);
+  k.ring.visible = false;
 }
 function frame(v, dt) {
   let r = v.r, m = r.mini, ctx = v.ctx, now = ctx.now(), L = v.L;
@@ -913,8 +1043,10 @@ function frame(v, dt) {
   let T = v.T, cam = v.camera, wt = performance.now() / 1000, f = focusOf(v, s);
   v.stage.classList.toggle('hg-cine', now < m.startsAt - 3300);
   // ---- Concorrenti ----
+  let ph = s.polly, scared = !!ph;
   for (let p of s.players) {
     let k = v.runners.get(p.id); if (!k) { k = makeRunner(v, p.id); v.runners.set(p.id, k) }
+    if (p.out) { pollyEaten(v, s, p, k, now, m); continue }
     let tx = lerp(p.px, p.x, alpha), tz = lerp(p.pz, p.z, alpha);
     if (!k.init || p.id === ctx.uid && !ctx.watch || Math.abs(tx - k.x) + Math.abs(tz - k.z) > 5) { k.x = tx; k.z = tz; k.init = true }
     else { let q = 1 - Math.exp(-dt * 16); k.x += (tx - k.x) * q; k.z += (tz - k.z) * q }
@@ -929,7 +1061,8 @@ function frame(v, dt) {
     let dizzy = p.stun > 0;
     if (dizzy) { k.rig.rotation.y = wt * 14; k.rig.rotation.z = Math.sin(wt * 9) * .25; aL = aR = -1.2 }
     if (!started) { aR = -2.6 + Math.sin(wt * 9 + p.i) * .4; k.rig.position.y = Math.abs(Math.sin(wt * 4 + p.i)) * .12 }
-    if (recap || s.end) { let top = [...s.players].sort((a, b) => b.score - a.score)[0]; if (top === p) { k.rig.position.y = Math.abs(Math.sin(wt * 6)) * .45; aL = aR = -2.9 } }
+    if (scared) { k.yaw += angDiff(Math.atan2(k.x, k.z), k.yaw) * (1 - Math.exp(-dt * 10)); k.g.rotation.y = k.yaw; aL = aR = -2.9 + Math.sin(wt * 30 + p.i) * .15; lL = lR = 0; k.rig.rotation.z = Math.sin(wt * 40 + p.i) * .07; k.rig.position.y = Math.abs(Math.sin(wt * 18 + p.i)) * .08; k.head.rotation.x = .25 }
+    if (recap || s.end) { let top = s.plus ? s.players.find(q => !q.out) : [...s.players].sort((a, b) => b.score - a.score)[0]; if (top === p) { k.rig.position.y = Math.abs(Math.sin(wt * 6)) * .45; aL = aR = -2.9 } }
     k.armL.rotation.x = aL; k.armR.rotation.x = aR; k.legL.rotation.x = lL; k.legR.rotation.x = lR;
     k.armL.rotation.z = carry ? .35 : -.12; k.armR.rotation.z = carry ? -.35 : .12;
     k.dizzy.visible = dizzy; k.dizzy.rotation.y = wt * 6;
@@ -940,7 +1073,7 @@ function frame(v, dt) {
   drawHens(v, s, alpha, dt, wt);
   // ---- Freccia verso casa ----
   let fk = f ? v.runners.get(f.id) : null, home = f ? L.pens[f.i] : null;
-  v.arrow.visible = !!(fk && f.carry.length && m.stage === 'crownPlay' && started && !hensInPen(home, f.x, f.z));
+  v.arrow.visible = !!(fk && f.carry.length && m.stage === 'crownPlay' && started && !scared && !f.out && !hensInPen(home, f.x, f.z));
   if (v.arrow.visible) {
     let [gx, gz] = route(L, f, f.i, home.cx, home.cz), yaw = Math.atan2(-(gx - fk.x), -(gz - fk.z));
     v.arrowYaw = v.arrowYaw === undefined ? yaw : v.arrowYaw + angDiff(yaw, v.arrowYaw) * (1 - Math.exp(-dt * 10));
@@ -948,6 +1081,7 @@ function frame(v, dt) {
   }
   // ---- Recinti e ambiente ----
   v.penGroups.forEach((pg, i) => { let mine = ids(r)[i] === ctx.uid; pg.glow.material.opacity = mine ? .3 + (me?.carry.length ? .25 + Math.sin(wt * 6) * .2 : Math.sin(wt * 2) * .08) : .2 });
+  if (v.polly) pollyFrame(v, s, ph, wt, dt);
   v.vane.rotation.y = Math.sin(wt * .4) * 1.2 + wt * .1; v.blades.rotation.z = wt * .7; v.sky.material.uniforms.time.value = wt;
   updateParticles(v, dt);
   // ---- Telecamera ----
@@ -959,6 +1093,7 @@ function frame(v, dt) {
     let k = toFollow > 0 ? 0 : ease(clamp(-toFollow / 2000, 0, 1));
     want = orb.lerp(want, k); lk = ol.lerp(lk, k); smooth = 30;
   }
+  if (scared && started) { let a = (fk ? Math.atan2(fk.x, fk.z) : 0) + Math.sin(wt * .3) * .15, rad = P ? 15 : 12.5; want = new T.Vector3(Math.sin(a) * rad, P ? 13 : 9.5, Math.cos(a) * rad); lk = new T.Vector3(0, 1.6, 0); smooth = 4 }
   if (!v.camInit) { cam.position.copy(want); v.look = lk.clone(); v.camInit = true }
   else { let q = 1 - Math.exp(-dt * smooth); cam.position.lerp(want, q); v.look.lerp(lk, q * 1.3) }
   if (v.shake > 0) { v.shake = Math.max(0, v.shake - dt); cam.position.x += (Math.random() - .5) * v.shake * .6; cam.position.y += (Math.random() - .5) * v.shake * .5 }
@@ -973,10 +1108,10 @@ function frame(v, dt) {
   // ---- Etichette (dopo aver mosso la telecamera) ----
   let W = v.w, Hh = v.h, vec = v.tmpV || (v.tmpV = new T.Vector3());
   for (let p of s.players) {
-    let k = v.runners.get(p.id); vec.set(k.x, 2.55 + k.carry * .48, k.z).project(cam);
+    let k = v.runners.get(p.id); if (p.out) { k.tagEl.classList.add('gone'); continue } vec.set(k.x, 2.55 + k.carry * .48, k.z).project(cam);
     let vis = vec.z < 1 && Math.abs(vec.x) < 1.15 && Math.abs(vec.y) < 1.15 && cam.position.distanceTo(k.g.position) < 70;
     k.tagEl.style.display = vis ? 'flex' : 'none';
-    if (vis) { k.tagEl.style.transform = `translate(${(vec.x * .5 + .5) * W}px,${(-vec.y * .5 + .5) * Hh}px) translate(-50%,-100%)`; k.tagEl.style.zIndex = String(1000 - Math.round(cam.position.distanceTo(k.g.position) * 10)); let tag = p.carry.length ? '🐔' + p.carry.length : ''; if (k.shown !== tag) { k.shown = tag; k.cnt.textContent = tag } k.tagEl.classList.toggle('stun', p.stun > 0) }
+    if (vis) { k.tagEl.style.transform = `translate(${(vec.x * .5 + .5) * W}px,${(-vec.y * .5 + .5) * Hh}px) translate(-50%,-100%)`; k.tagEl.style.zIndex = String(1000 - Math.round(cam.position.distanceTo(k.g.position) * 10)); let tag = p.carry.length ? '🐔' + p.carry.length : ''; if (k.shown !== tag) { k.shown = tag; k.cnt.textContent = tag } k.tagEl.classList.toggle('stun', p.stun > 0); k.tagEl.classList.toggle('scared', scared) }
   }
   L.pens.forEach((Pn, i) => {
     let b = v.pens[i]; vec.set(Pn.cx + Pn.nx * PD, 2.95, Pn.cz + Pn.nz * PD).project(cam);
@@ -1033,8 +1168,10 @@ function drawHens(v, s, alpha, dt, wt) {
 function events(v, s, me) {
   let uid = v.ctx.uid, nm = id => name(v, id), last = s.ev.at(-1)?.n ?? 0;
   if (v.evSeen < 0) { v.evSeen = last; return }
+  let gone = !!me?.out && plusOn(v);
   for (let e of s.ev) {
     if (e.n <= v.evSeen) continue;
+    if (gone && e.k !== 'peat' && (e.id === uid || e.from === uid || e.by === uid)) continue;   // mangiato: niente avvisi personali
     let mine = e.id === uid, k = v.runners.get(e.id), near = me ? Math.hypot(e.x - me.x, e.z - me.z) < 14 : true;
     if (e.k === 'grab') { feathers(v, e.x, .5, e.z, e.gold ? 10 : 5, e.gold); if (mine || near) sfx(v, 'grab', mine ? 1 : .4); if (mine && e.gold) banner(v, '🌟 Hai preso la gallina d’oro!', 'Portala nel tuo recinto: vale 3', 1800, 'gold') }
     else if (e.k === 'steal') {
@@ -1054,26 +1191,43 @@ function events(v, s, me) {
       else if (e.by === uid) banner(v, '💥 Hai travolto ' + nm(e.id) + '!', e.n ? (e.n > 1 ? e.n + ' galline a terra: prendile!' : '1 gallina a terra: prendila!') : '', 1300, 'good');
     }
     else if (e.k === 'hatch') { burst(v, e.x, .6, e.z, 10, '#ffffff', 2, 2, .5); if (near) sfx(v, 'hatch', .5) }
-    else if (e.k === 'gold') { burst(v, e.x, .8, e.z, 30, '#ffd24a', 4, 4, .8, 1.4); sfx(v, 'gold'); banner(v, '🌟 Dal pollaio esce una GALLINA D’ORO!', 'Vale 3 galline', 2200, 'gold') }
+    else if (e.k === 'gold') { burst(v, e.x, .8, e.z, 30, '#ffd24a', 4, 4, .8, 1.4); sfx(v, 'gold'); if (!plusOn(v)) banner(v, '🌟 Dal pollaio esce una GALLINA D’ORO!', 'Vale 3 galline', 2200, 'gold') }
+    else if (e.k === 'pcall') { sfx(v, 'polly'); v.shake = .5; banner(v, '👑 RE POLLY vi chiama sulla collina!', 'Fermi tutti… è ora di contare le galline', 1700, 'polly'); if (v.ready) for (let p of s.players) if (!p.out) { let k = v.runners.get(p.id); burst(v, p.x, 1, p.z, 18, '#ff9ae6', 3, 3, .6, 1.2); if (k) k.init = false } }
+    else if (e.k === 'pcount') { sfx(v, 'drum'); banner(v, '🔍 Re Polly conta le galline…', 'Recinto + galline in testa: chi ne ha meno?', 1500, 'polly') }
+    else if (e.k === 'peat') {
+      let left = s.players.filter(p => !p.out).length; sfx(v, 'eat'); v.shake = .7; feathers(v, 0, 3, 0, 26, false);
+      if (mine) banner(v, '🍗 Re Polly ti ha mangiato!', e.tie ? 'Eri a pari merito con il meno… e il re ha scelto te' : 'Avevi meno galline di tutti · ora guardi la sfida', 2600, 'bad');
+      else banner(v, '🍗 GNAM! Re Polly ha mangiato ' + nm(e.id) + '!', left > 1 ? 'Aveva meno galline' + (e.tie ? ' (pari merito: scelto dal re)' : '') + ' · restate in ' + left : 'Aveva meno galline', 2400, 'polly');
+    }
+    else if (e.k === 'pgo') { if (s.players.find(p => p.id === uid && !p.out)) banner(v, '🐔 Via! Re Polly torna tra 20 secondi', 'Dalla collina esce una gallina d’oro (vale 3)', 1800, 'gold') }
   }
   v.evSeen = Math.max(v.evSeen, last);
   let left = (TICKS - s.tick) * DT;
-  if (s.tick > 0 && left <= 10000 && left > 9000 && !v.once.has('ten')) { v.once.add('ten'); banner(v, '⏰ Ultimi 10 secondi!', 'Svelti, al recinto!', 1300, 'bad') }
+  if (plusOn(v)) { let nx = pollyNext(s), k = 'p5-' + nx.k; if (!s.polly && s.tick > 0 && nx.ms <= 5000 && nx.ms > 4000 && !v.once.has(k)) { v.once.add(k); sfx(v, 'warn'); banner(v, '⏰ Re Polly arriva tra 5 secondi!', 'Porta le galline al sicuro (contano anche quelle in testa)', 1500, 'bad') } }
+  else if (s.tick > 0 && left <= 10000 && left > 9000 && !v.once.has('ten')) { v.once.add('ten'); banner(v, '⏰ Ultimi 10 secondi!', 'Svelti, al recinto!', 1300, 'bad') }
+  if (s.end && plusOn(v) && !v.once.has('end')) {
+    v.once.add('end'); let w = s.players.find(p => !p.out);
+    setTimeout(() => { if (view !== v) return; sfx(v, 'end'); banner(v, '👑 ' + (w?.id === uid ? 'Sei l’ultimo ladro rimasto!' : (w ? nm(w.id) : '') + ' è l’ultimo ladro rimasto!'), 'Re Polly è sazio: la fattoria è sua', 2600, 'gold'); if (v.camera) confetti(v, v.camera.position.x, 6, v.camera.position.z - 9, 120) }, 1400);
+  }
   if (s.end && !v.once.has('end')) {
     v.once.add('end'); let top = [...s.players].sort((a, b) => b.score - a.score || b.steals - a.steals || a.i - b.i)[0];
     sfx(v, 'end'); banner(v, '⏰ Tempo scaduto!', top ? 'Il recinto più pieno è ' + (top.id === uid ? 'il tuo!' : 'di ' + nm(top.id)) : '', 2400, 'gold');
     if (v.camera) confetti(v, v.camera.position.x, 6, v.camera.position.z - 9, 120);
   }
 }
+// Plus: quanto manca alla prossima chiamata di Re Polly.
+function pollyNext(s) { let k = Math.floor(s.tick / CYCLE) + 1; return { k, ms: Math.max(0, (k * CYCLE - POLLY_T - s.tick) * DT) } }
 function hud(v, s, me, now) {
   let r = v.r, m = r.mini, st = v.stage, q = sel => st.querySelector(sel) || st.closest('.hg-wrap')?.querySelector(sel), ctx = v.ctx, started = now >= m.startsAt;
   const set = (sel, val) => { let el = q(sel); if (el && el.textContent !== String(val)) el.textContent = val };
-  let left = s.end ? 0 : started ? Math.max(0, m.deadline - now) : HENS_MS, tl = fmt(left);
-  set('#hg-timer', tl); set('#hg-clock', tl); q('#hg-timer')?.classList.toggle('hot', started && left <= 10000 && left > 0);
-  let rows = [...s.players].sort((a, b) => b.score - a.score || b.steals - a.steals || a.i - b.i), spect = !playing(v);
+  let plus = plusOn(v), left = s.end ? 0 : started ? Math.max(0, m.deadline - now) : HENS_MS, tl = fmt(left);
+  if (plus) { let nx = pollyNext(s); left = s.end ? 0 : s.polly ? 0 : started ? nx.ms - (now - m.startsAt - s.tick * DT) : POLLY_PLAY * DT; tl = s.end ? '👑' : s.polly ? '👑 ORA!' : fmt(left); set('#hg-timer', '👑 ' + tl.replace('👑 ', '').replace('👑', '')); set('#hg-clock', tl.replace('👑 ', '')); q('#hg-timer')?.classList.toggle('hot', started && !s.end && (!!s.polly || left <= 5000)); let po = q('#hg-polly'); po?.classList.toggle('on', !!s.polly) }
+  else { set('#hg-timer', tl); set('#hg-clock', tl); q('#hg-timer')?.classList.toggle('hot', started && left <= 10000 && left > 0) }
+  let rows = [...s.players].sort((a, b) => b.score - a.score || b.steals - a.steals || a.i - b.i), spect = !playing(v) || !!me?.out;
+  if (plus) set('#hg-pos', s.players.filter(p => !p.out).length);
   st.classList.toggle('hg-spect', spect);
   if (me && !spect) {
-    set('#hg-my', me.score); set('#hg-pos', (rows.indexOf(me) + 1) + '°');
+    set('#hg-my', me.score); if (!plus) set('#hg-pos', (rows.indexOf(me) + 1) + '°');
     let c = q('#hg-carry'), ch = '<small>IN TESTA</small>' + [0, 1, 2].map(i => { let h = s.hens[me.carry[i]]; return `<i class="${h ? 'on' : ''}">${h?.val > 1 ? '🌟' : '🐔'}</i>` }).join('');
     if (c && c.dataset.h !== ch) { c.dataset.h = ch; c.innerHTML = ch } c?.classList.toggle('full', me.carry.length >= CARRY_MAX);
     let db = q('#hg-dash'); if (db) { db.style.setProperty('--cd', (me.cd > 0 ? me.cd / DASH_CD * 100 : 0) + '%'); db.classList.toggle('wait', me.cd > 0) }
@@ -1088,10 +1242,12 @@ function hud(v, s, me, now) {
     }
     if (hint) { hint.style.display = txt ? 'block' : 'none'; hint.classList.toggle('home', home); if (hint.textContent !== txt) hint.textContent = txt }
   }
-  if (spect) { let w = s.players.find(p => p.id === v.watch), t = w ? name(v, w.id) + ' · 🐔' + w.score : '—'; set('#hg-spec-name', t); q('#hg-spec')?.style.setProperty('--ink', w ? ctx.color(w.id) : '#fff') }
-  let bh = rows.map(p => `<div class="hg-row ${p.id === ctx.uid ? 'me' : ''}" style="--ink:${ctx.color(p.id)}">${avatar(v, p.id)}<span class="hg-rn">${esc(p.id === ctx.uid ? 'Tu' : name(v, p.id))}</span><b>🐔 ${p.score}</b></div>`).join(''), board = q('#hg-board');
+  if (spect) { let w = s.players.find(p => p.id === v.watch), t = w ? name(v, w.id) + (plus ? '' : ' · 🐔' + w.score) : '—'; set('#hg-spec-name', t); q('#hg-spec')?.style.setProperty('--ink', w ? ctx.color(w.id) : '#fff') }
+  // Plus: niente classifica. In ordine fisso, le galline degli altri sono ???; chi è stato mangiato è barrato.
+  let bh = plus ? '<div class="hg-board-h">LADRI IN GARA</div>' + s.players.map(p => `<div class="hg-row ${p.id === ctx.uid ? 'me' : ''} ${p.out ? 'out' : ''}" style="--ink:${ctx.color(p.id)}">${avatar(v, p.id)}<span class="hg-rn">${esc(p.id === ctx.uid ? 'Tu' : name(v, p.id))}</span><b class="${p.id === ctx.uid || p.out ? '' : 'hg-q'}">${p.out ? '🍗' : p.id === ctx.uid ? '🐔 ' + p.score : '🐔 ???'}</b></div>`).join('')
+    : rows.map(p => `<div class="hg-row ${p.id === ctx.uid ? 'me' : ''}" style="--ink:${ctx.color(p.id)}">${avatar(v, p.id)}<span class="hg-rn">${esc(p.id === ctx.uid ? 'Tu' : name(v, p.id))}</span><b>🐔 ${p.score}</b></div>`).join(''), board = q('#hg-board');
   if (board && board.dataset.h !== bh) { board.dataset.h = bh; board.innerHTML = bh }
-  s.players.forEach(p => { let b = v.pens[p.i]; if (b && b.shown !== p.score) { b.shown = p.score; b.b.textContent = '🐔 ' + p.score } });
+  s.players.forEach(p => { let b = v.pens[p.i], val = plus && p.id !== ctx.uid ? (p.out ? '🍗' : '???') : p.score; if (b && b.shown !== val) { b.shown = val; b.b.textContent = (p.out && plus ? '' : '🐔 ') + val; b.el.style.opacity = p.out ? .55 : '' } });
   let intro = q('#hg-intro'), showIntro = now < m.startsAt - 3300 && now >= (m.tourAt || 0) + 1200; if (intro.style.display !== (showIntro ? 'block' : 'none')) intro.style.display = showIntro ? 'block' : 'none';
   let cEl = q('#hg-count'), l2 = m.startsAt - now, n = l2 > 0 && l2 <= 3300 ? Math.ceil(l2 / 1100) : l2 <= 0 && l2 > -800 ? 0 : -1;
   if (n !== v.count) { v.count = n; if (n < 0) cEl.style.display = 'none'; else { cEl.style.display = 'grid'; cEl.innerHTML = n ? '<span>' + n + '</span>' : '<span class="go">VIA!</span>'; try { ctx.sfx?.(n ? 'count' : 'go') } catch { } } }
@@ -1105,7 +1261,7 @@ function showConclusion(v, rows) {
   let r = v.r, ctx = v.ctx, until = (r.mini.revealAt || ctx.now()) + (ctx.recapMs || 5000), medal = ['🥇', '🥈', '🥉'];
   v.stage.querySelector('.sp-conclude')?.remove();
   let el = document.createElement('div'); el.className = 'sp-conclude';
-  el.innerHTML = `<div class="sp-conclude-card"><small class="eyebrow">SFIDA TERMINATA · LADRI DI GALLINE</small><h2>CONCLUSIONE</h2><ol>${rows.slice(0, 8).map((x, i) => `<li class="${x.id === ctx.uid ? 'me' : ''}" style="--ink:${ctx.color(x.id)};--d:${600 + i * 160}ms"><span>${medal[i] || (i + 1) + '°'}</span><b>${esc(name(v, x.id))}${x.id === ctx.uid ? ' (tu)' : ''}</b><em>🐔 ${x.score} · 🦊 ${x.steals || 0} rubate · 💥 ${x.tackles || 0}</em></li>`).join('')}</ol><p class="sp-conclude-next">Classifica finale tra <b data-until>…</b></p></div>`;
+  el.innerHTML = `<div class="sp-conclude-card"><small class="eyebrow">SFIDA TERMINATA · LADRI DI GALLINE${r.plus ? ' PLUS' : ''}</small><h2>CONCLUSIONE</h2><ol>${rows.slice(0, 8).map((x, i) => `<li class="${x.id === ctx.uid ? 'me' : ''}" style="--ink:${ctx.color(x.id)};--d:${600 + i * 160}ms"><span>${medal[i] || (i + 1) + '°'}</span><b>${esc(name(v, x.id))}${x.id === ctx.uid ? ' (tu)' : ''}</b><em>${r.plus ? (x.eatenAt ? '🍗 ' + fmt(x.eatenAt) + ' · 🐔 ' + (x.owned ?? x.score) : '👑 ultimo rimasto · 🐔 ' + x.score) : '🐔 ' + x.score + ' · 🦊 ' + (x.steals || 0) + ' rubate · 💥 ' + (x.tackles || 0)}</em></li>`).join('')}</ol><p class="sp-conclude-next">Classifica finale tra <b data-until>…</b></p></div>`;
   v.stage.append(el); try { ctx.sfx?.('win') } catch { }
   let tick = () => { if (!el.isConnected) return; let b = el.querySelector('[data-until]'); if (b) b.textContent = Math.max(0, Math.ceil((until - ctx.now()) / 1000)) + ' s'; setTimeout(tick, 250) }; tick();
 }

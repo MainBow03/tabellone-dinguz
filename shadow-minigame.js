@@ -9,6 +9,9 @@
 // La simulazione gira a passo fisso (50 ms) ed è identica su ogni dispositivo (solo + - * / sqrt floor, niente
 // Math.random né trigonometria). I comandi viaggiano come quelli di Ruba Corona (crownKey / crownInputs, azione
 // crownInput, stream Realtime 'crown'), quindi le regole Firebase non cambiano.
+// VERSIONE PLUS (Partita libera Plus, r.plus): niente Guardiani. Un concorrente estratto a sorte è il Gufo (esce
+// dalla botola dopo 5 s). Chi viene toccato da un gufo è trovato: resta fermo 5 s, poi si trasforma in gufo e caccia
+// anche lui. Il Gufo vince se trova tutti entro 1:30; gli altri in classifica secondo quando sono stati trovati.
 import { bindPad } from './touch-pad.js?v=3';
 
 export const SHADOW_MS = 90000;
@@ -80,6 +83,14 @@ const SW_C = .9945218954, SW_S = .1045284633;   // rotazione di 6° per la torci
 const PR = .29, SPEED = 3.3, SLOW = .5;
 const PATROL = 2.8, HUNT = 3.3, FURY_PATROL = 3.25, FURY_CHASE = .45, RADIO = 12, FURY_RADIO = 20, R_SEE = 5.8, COS_SEE = .8660254038, R_CHASE = 6.4, COS_CHASE = .5, R_TOUCH = .95, R_CATCH = .58;
 const LOOK_T = 26, SEARCH_T = 40, CATCH_T = 30, ENTER_T = 34;
+// Plus: velocità dei gufi giocatori, risveglio del primo Gufo, tempo di trasformazione, raggio di cattura.
+const OWL_SPEED = 3.75, OWL_WAKE = 100, OWL_MORPH = 100, OWL_CATCH = .62;
+export const SHADOW_PLUS = { OWL_WAKE, OWL_MORPH, OWL_SPEED, SPEED };
+const isPlus = r => !!r?.plus;
+// Il Gufo iniziale: sempre lo stesso su ogni dispositivo (dipende solo dalla chiave della partita).
+export function shadowFirstOwl(r) { let list = ids(r); return list[Math.floor(roll(hash(r.mini.crownKey || 'x'), 91) * list.length) % list.length] }
+// Cacciatori attivi: i Guardiani nella versione normale, i gufi svegli nella Plus.
+function hunters(s) { return s.plus ? s.players.filter(p => p.owl && s.tick >= p.owlAt) : s.guards.filter(G => G.st !== 'off') }
 
 // Comando: bit 0-3 direzione (16), bit 4 = in movimento, bit 5 = piano (pad poco inclinato).
 export const shadowValidMask = m => Number.isInteger(m) && m >= 0 && m <= 63;
@@ -128,12 +139,15 @@ function skillOf(r, id) { let p = r.players[id]; return clampN(p?.cpuSkill ?? (.
 function initial(r) {
   let list = ids(r), seed = hash(r.mini.crownKey || 'x'), n = list.length;
   let rot = Math.floor(roll(seed, 1) * SPAWNS.length);
-  let s = { tick: 0, seed, end: 0, alive: n, outs: [], spots: [], arrivals: [], visit: new Int16Array(COLS * ROWS).fill(-3000) };
+  let plus = isPlus(r), first = plus ? shadowFirstOwl(r) : '';
+  let s = { tick: 0, seed, end: 0, plus, alive: plus ? n - 1 : n, outs: [], spots: [], arrivals: [], morphs: [], visit: new Int16Array(COLS * ROWS).fill(-3000) };
+  let k = 0;
   s.players = list.map((id, i) => {
-    let sp = SPAWNS[(i + rot) % SPAWNS.length];
-    return { id, i, x: sp[0] + .5, z: sp[1] + .5, fx: 0, fz: 1, vx: 0, vz: 0, out: 0, by: -1, mask: 0, last: 0, lit: 0, shadow: 0, spotted: 0, skill: skillOf(r, id), goal: -1, path: [], plan: 0 };
+    let owl = id === first, sp = owl ? HATCH : SPAWNS[(k++ + rot) % SPAWNS.length];
+    return { id, i, x: sp[0] + .5, z: sp[1] + .5, fx: 0, fz: 1, vx: 0, vz: 0, out: 0, by: -1, mask: 0, last: 0, lit: 0, shadow: 0, spotted: 0, skill: skillOf(r, id), goal: -1, path: [], plan: 0,
+      ...(plus ? { k: 10 + i, owl: owl ? 1 : 0, first: owl ? 1 : 0, owlAt: owl ? OWL_WAKE : 0, caught: 0, st: 'patrol', t: 0, tg: '', lx: 0, lz: 0, lt: 0 } : {}) };
   });
-  s.guards = GUARDS.map((D, k) => ({ k, st: 'off', x: HATCH[0] + .5, z: HATCH[1] + .5, fx: 0, fz: 1, t: 0, path: [], goal: -1, tg: '', lx: 0, lz: 0, lt: 0, sw: 0, plan: 0, caught: 0, moving: 0 }));
+  s.guards = plus ? [] : GUARDS.map((D, k) => ({ k, st: 'off', x: HATCH[0] + .5, z: HATCH[1] + .5, fx: 0, fz: 1, t: 0, path: [], goal: -1, tg: '', lx: 0, lz: 0, lt: 0, sw: 0, plan: 0, caught: 0, moving: 0 }));
   return s;
 }
 
@@ -177,21 +191,21 @@ function pickGoal(s, G, t, near) {
     let age = clampN(t - s.visit[i], 0, 700) / 700, sc = age * 6 - d[i] * .16 + roll(s.seed, t, G.k * 977 + j) * 2.2;
     if (EXITS[i] === 1) sc += 1.2;   // i vicoli ciechi sono nascondigli: vanno controllati
     if (near) { let dx = cx(i) - near[0], dz = cz(i) - near[1], dd = Math.sqrt(dx * dx + dz * dz); sc += dd < 6 ? 5 - dd * .6 : -2 }
-    for (let o of s.guards) if (o !== G && o.st !== 'off' && o.goal >= 0) { let dx = cx(o.goal) - cx(i), dz = cz(o.goal) - cz(i); if (dx * dx + dz * dz < 25) sc -= 3 }
+    for (let o of (s.plus ? s.players.filter(q => q.owl) : s.guards)) if (o !== G && o.st !== 'off' && o.goal >= 0) { let dx = cx(o.goal) - cx(i), dz = cz(o.goal) - cz(i); if (dx * dx + dz * dz < 25) sc -= 3 }
     if (sc > bs) { bs = sc; best = i }
   }
   G.goal = best; G.path = best >= 0 ? pathTo(from, best) || [] : []; G.st = 'patrol'; G.t = t;
 }
 function startChase(s, G, p, t) {
-  if (G.st !== 'chase') { s.spots.push({ t, g: G.k, id: p.id }); p.spotted++; radio(s, G, p, t) }
+  if (G.st !== 'chase') { s.spots.push({ t, g: s.plus ? G.i : G.k, id: p.id }); p.spotted++; radio(s, G, p, t) }
   G.st = 'chase'; G.tg = p.id; G.lx = p.x; G.lz = p.z; G.lt = t; G.plan = 0; G.goal = -1;
 }
 
 // Chiamata via radio: chi avvista un Fuggitivo avvisa i Guardiani liberi abbastanza vicini (nel percorso),
 // che corrono sul punto e poi perlustrano la zona.
 function radio(s, G, p, t) {
-  let pc = cellOf(p.x, p.z), d = bfs(pc), R = t >= FURY ? FURY_RADIO : RADIO;
-  for (let o of s.guards) {
+  let pc = cellOf(p.x, p.z), d = bfs(pc), R = s.plus ? FURY_RADIO : t >= FURY ? FURY_RADIO : RADIO;
+  for (let o of (s.plus ? hunters(s).filter(q => q.cpuOwl) : s.guards)) {
     if (o === G || o.st === 'off' || o.st === 'enter' || o.st === 'catch' || o.st === 'chase') continue;
     let oc = cellOf(o.x, o.z); if (d[oc] < 0 || d[oc] > R) continue;
     o.st = 'hunt'; o.t = t; o.lx = p.x; o.lz = p.z; o.goal = pc; o.path = pathTo(oc, pc) || [];
@@ -249,7 +263,7 @@ const cpuCache = { s: null, t: -1, maps: [] };
 function guardMaps(s, t) {
   if (cpuCache.s === s && cpuCache.t === t) return cpuCache.maps;
   cpuCache.s = s; cpuCache.t = t;
-  cpuCache.maps = s.guards.filter(G => G.st !== 'off').map(G => ({ G, d: bfs(cellOf(G.x, G.z)) }));
+  cpuCache.maps = hunters(s).map(G => ({ G, d: bfs(cellOf(G.x, G.z)) }));
   return cpuCache.maps;
 }
 function cpuCmd(r, s, p, t) {
@@ -260,7 +274,7 @@ function cpuCmd(r, s, p, t) {
   let aware = 3 + Math.floor(p.skill * 6);
   maps = maps.filter(q => q.d[mc] >= 0 && (q.d[mc] <= aware || (q.G.st === 'chase' && q.G.tg === p.id)));
   let danger = i => { let m = 99; for (let q of maps) { let d = q.d[i]; if (d >= 0 && d < m) m = d } return m };
-  let here = danger(mc), chased = s.guards.some(G => G.st === 'chase' && G.tg === p.id), lit = s.guards.some(G => G.st !== 'off' && G.st !== 'enter' && lights(G, p));
+  let hs = hunters(s), here = danger(mc), chased = hs.some(G => G.st === 'chase' && G.tg === p.id), lit = hs.some(G => G.st !== 'off' && G.st !== 'enter' && lights(G, p));
   let alert = 2 + Math.floor(p.skill * 3), threat = chased || lit || here <= alert;
   if (threat || p.goal < 0 || t >= p.plan) {
     let block = new Uint8Array(COLS * ROWS);
@@ -305,9 +319,9 @@ function moveAxis(p, dx, dz) {
     else { let r = Math.floor(p.z - PR); for (let c = c0; c <= c1; c++) if (!open(c, r)) { p.z = r + 1 + PR + 1e-4; break } }
   }
 }
-function playerMove(p, mask) {
+function playerMove(p, mask, speed = SPEED) {
   if (!(mask & 16)) { p.vx = 0; p.vz = 0; return }
-  let D = DIRS[mask & 15], sp = SPEED * (mask & 32 ? SLOW : 1) * H, wx = D[0] * sp, wz = D[1] * sp;
+  let D = DIRS[mask & 15], sp = speed * (mask & 32 ? SLOW : 1) * H, wx = D[0] * sp, wz = D[1] * sp;
   let x0 = p.x, z0 = p.z;
   moveAxis(p, wx, 0); moveAxis(p, 0, wz);
   // Aiuto agli angoli: se si spinge contro un muro scivola verso il centro del corridoio.
@@ -318,8 +332,69 @@ function playerMove(p, mask) {
   if (absN(p.vx) + absN(p.vz) > .3) { let l = Math.sqrt(p.vx * p.vx + p.vz * p.vz); p.fx = p.vx / l; p.fz = p.vz / l }
 }
 
+// Gufo CPU (Plus): stessa testa dei Guardiani (pattuglia, sbircia, insegue, perlustra) ma si muove come un
+// giocatore, col joystick. Vede i Fuggitivi solo nel fascio della lanterna e chiama via radio gli altri gufi CPU.
+function owlBrain(s, o, t) {
+  o.cpuOwl = 1; o.moving = 0;
+  let live = s.players.filter(q => !q.out && !q.owl), toward = (x, z) => { let dx = x - o.x, dz = z - o.z, l = Math.sqrt(dx * dx + dz * dz); if (l < .06) return 0; o.moving = 2; return shadowMaskFor(dx / l, dz / l) };
+  const follow = () => { let c = cellOf(o.x, o.z); while (o.path.length && o.path[0] === c && absN(o.x - cx(c)) + absN(o.z - cz(c)) < .3) o.path.shift(); return o.path.length ? toward(cx(o.path[0]), cz(o.path[0])) : 0 };
+  if (o.st === 'enter' || !o.st) pickGoal(s, o, t);
+  markVisit(s, o, t);
+  if (o.st === 'chase') {
+    let p = live.find(q => q.id === o.tg);
+    if (!p) { pickGoal(s, o, t); return follow() }
+    let vis = sees(o, p, true);
+    if (vis) { o.lx = p.x; o.lz = p.z; o.lt = t }
+    if (vis && absN(p.x - o.x) + absN(p.z - o.z) < 1.6) return toward(p.x, p.z);
+    let tc = cellOf(o.lx, o.lz), gc = cellOf(o.x, o.z);
+    if (t >= o.plan || !o.path.length) { o.path = pathTo(gc, tc) || []; o.plan = t + 4 }
+    if (o.path.length) return follow();
+    if (absN(o.lx - o.x) + absN(o.lz - o.z) > .15) return toward(o.lx, o.lz);
+    if (!vis) { o.st = 'search'; o.t = t }
+    return 0;
+  }
+  let seen = null, bd = 1e9;
+  for (let p of live) if (sees(o, p, false)) { let d = (p.x - o.x) * (p.x - o.x) + (p.z - o.z) * (p.z - o.z); if (d < bd) { bd = d; seen = p } }
+  if (seen) { startChase(s, o, seen, t); return toward(seen.x, seen.z) }
+  if (o.st === 'look' || o.st === 'search') {
+    let T = (o.st === 'look' ? LOOK_T : SEARCH_T) * .6, k = t - o.t, q = T / 4;
+    rotate(o, k < q || k >= 3 * q ? 1 : -1); rotate(o, k < q || k >= 3 * q ? 1 : -1);
+    if (k >= T) { if (o.st === 'search') pickGoal(s, o, t, [o.lx, o.lz]); else pickGoal(s, o, t) }
+    return 0;
+  }
+  if (!o.path.length) { if (o.st === 'hunt') { o.st = 'search'; o.t = t } else { o.st = 'look'; o.t = t } return 0 }
+  let m = follow();
+  if (o.st === 'patrol' && o.path.length && EXITS[cellOf(o.x, o.z)] >= 3 && roll(s.seed, t, o.i + 51) < .04) { o.st = 'look'; o.t = t }
+  return m;
+}
+function stepPlus(r, s, maps) {
+  let t = ++s.tick, n = s.players.length;
+  for (let p of s.players) {
+    if (p.out && !p.owl && t >= p.owlAt) { p.owl = 1; p.st = 'enter'; p.path = []; p.goal = -1; s.morphs.push({ t, id: p.id }) }
+    let human = !cpuAt(r, p.id, t), mask = 0;
+    if (human) { let cmd = maps.get(p.id)?.get(t); if (cmd !== undefined) { p.mask = cmd; p.last = t } if (t - p.last > 60) p.mask = 0; mask = p.mask }
+    if (p.out && !p.owl) { p.vx = p.vz = 0; continue }           // trovato: fermo mentre si trasforma
+    if (p.owl && t < p.owlAt) { p.vx = p.vz = 0; continue }      // il primo Gufo aspetta nella botola
+    if (!human) mask = p.owl ? owlBrain(s, p, t) : cpuCmd(r, s, p, t);
+    playerMove(p, mask, p.owl ? OWL_SPEED : SPEED);
+  }
+  // Cattura: un gufo sveglio che tocca un Fuggitivo lo trova.
+  let hs = hunters(s);
+  for (let o of hs) for (let p of s.players) {
+    if (p.out || p.owl) continue;
+    let dx = p.x - o.x, dz = p.z - o.z;
+    if (dx * dx + dz * dz < OWL_CATCH * OWL_CATCH) { p.out = t; p.by = o.i; p.owlAt = t + OWL_MORPH; s.alive--; o.caught++; s.outs.push({ t, id: p.id, by: o.i, x: p.x, z: p.z }); if (o.st === 'chase' && o.tg === p.id) { o.st = 'look'; o.t = t } }
+  }
+  for (let p of s.players) { if (p.out || p.owl) continue; p.lit = hs.some(o => lights(o, p)) ? 1 : 0; if (!p.lit) p.shadow++ }
+  if (s.outs.length > 40) s.outs = s.outs.slice(-40);
+  if (s.spots.length > 40) s.spots = s.spots.slice(-40);
+  if (s.morphs.length > 40) s.morphs = s.morphs.slice(-40);
+  if (s.alive <= 0 && n > 0) s.end = t;
+  if (!s.end && t >= TICKS) s.end = t;
+}
 function step(r, s, maps) {
   if (s.end) return;
+  if (s.plus) return stepPlus(r, s, maps);
   let t = ++s.tick, n = s.players.length;
   for (let p of s.players) {
     if (p.out) continue;
@@ -388,6 +463,13 @@ export function shadowInput(r, actor, a, now) {
 // dall'ultimo al primo.
 function rowsOf(s) {
   let end = s.end || s.tick;
+  if (s.plus) {
+    // Plus: se il Gufo ha trovato tutti è primo; altrimenti prima i sopravvissuti, poi il Gufo. Poi i trovati,
+    // dall'ultimo al primo.
+    let all = !s.players.some(p => !p.out && !p.owl), grp = p => p.first ? (all ? 0 : 1) : p.out ? 2 : 0;
+    return [...s.players].sort((a, b) => grp(a) - grp(b) || (b.out || 0) - (a.out || 0) || b.shadow - a.shadow || a.spotted - b.spotted || a.i - b.i)
+      .map((p, i) => ({ id: p.id, place: i + 1, arrived: p.first ? all : !p.out, time: (p.first ? end : p.out || end) * DT, score: Math.floor(p.shadow * DT / 1000), shadowT: p.shadow, spotted: p.spotted, by: p.by, owl: p.first ? 1 : 0, found: p.caught || 0, allFound: all }));
+  }
   return [...s.players].sort((a, b) => (a.out ? 1 : 0) - (b.out ? 1 : 0) || (b.out || 0) - (a.out || 0) || b.shadow - a.shadow || a.spotted - b.spotted || a.i - b.i)
     .map((p, i) => ({ id: p.id, place: i + 1, arrived: !p.out, time: (p.out || end) * DT, score: Math.floor(p.shadow * DT / 1000), shadowT: p.shadow, spotted: p.spotted, by: p.by }));
 }
@@ -399,7 +481,7 @@ export function shadowComplete(r, now) {
   let s = shadowSim(r, Math.min(now, m.deadline));
   return !!s.end && now >= m.startsAt + s.end * DT + END_SHOW;
 }
-export const __shadowTest = { FURY, initial, step, cpuCmd, rowsOf, los, bfs, pathTo, sees, lights, TICKS, DT, AT, INTEREST, CELLS, open, playerMove };
+export const __shadowTest = { FURY, initial, step, owlBrain, hunters, cpuCmd, rowsOf, los, bfs, pathTo, sees, lights, TICKS, DT, AT, INTEREST, CELLS, open, playerMove };
 
 // =============================================================================================
 // Vista 3D: labirinto notturno dall'alto, fasci delle torce calcolati sui muri (illuminano solo dove
@@ -432,6 +514,18 @@ const css = `
 .uo-tag.me .uo-pic{width:48px;height:48px;box-shadow:0 0 0 2px #fff,0 4px 14px #000a}
 .uo-tag.me:after{content:'TU';margin-top:1px;padding:0 6px;border-radius:8px;background:#fff;color:#22104a;font:1000 .6rem system-ui;letter-spacing:.08em}
 .uo-tag.dark{filter:brightness(.55) saturate(.7)}
+.uo-plus{display:inline-block;vertical-align:middle;padding:3px 9px;border-radius:10px;background:linear-gradient(180deg,#ff8ae0,#c43fd6);border:2px solid #fff;color:#fff;font-size:.42em;font-style:normal;letter-spacing:.14em;transform:rotate(-6deg)}
+.uo-tag.owl .uo-pic{border-color:#ffe46a;box-shadow:0 0 0 2px #ffe46a,0 0 16px #ffe46a99}
+.uo-tag.owl:before{content:'🦉';position:absolute;top:-14px;right:-12px;font-size:1.2rem;filter:drop-shadow(0 2px 2px #000)}
+.uo-tag.morph .uo-pic{animation:uo-morph .25s infinite alternate}
+@keyframes uo-morph{from{transform:rotate(-14deg) scale(.95)}to{transform:rotate(14deg) scale(1.08)}}
+.uo-tag.hid{opacity:0}
+.uo-morphing .uo-pad{display:none}
+.uo-owlpic{position:relative;display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#ffe46a 75%);border:3px solid #ffe46a;font-size:1.6rem;overflow:visible}
+.uo-owlpic img{width:100%!important;height:100%!important;border-radius:50%;object-fit:contain;object-position:center top}
+.uo-owlpic i{position:absolute;right:-12px;bottom:-6px;font-style:normal;font-size:1.6rem}
+.uo-cast-plus div{width:130px}
+.uo-score{padding:6px 12px!important;opacity:1!important;font-size:.78rem!important;border-color:#ffe46a!important}
 .uo-tag.lit .uo-pic{box-shadow:0 0 0 3px #fff6b0,0 0 22px 6px #ffe46acc}
 .uo-tag.caught{animation:uo-caught 1.6s ease-in forwards}
 @keyframes uo-caught{0%{transform:var(--tr) scale(1)}15%{transform:var(--tr) scale(1.35) rotate(-12deg)}30%{transform:var(--tr) scale(1.2) rotate(12deg);filter:brightness(1.8)}100%{transform:var(--tr) translateY(-90px) scale(.2) rotate(540deg);opacity:0}}
@@ -548,24 +642,30 @@ export function shadowDispose() {
 function playing(v) { let r = v.r, m = r.mini; return ids(r).includes(v.ctx.uid) && !r.players[v.ctx.uid]?.cpu && !Number.isInteger(m.cpuSwitch?.[v.ctx.uid]) }
 function curTick(v) { return Math.floor((v.ctx.now() - v.r.mini.startsAt) / DT) }
 function mySim(v) { let m = v.r.mini, now = Math.min(v.ctx.now(), m.deadline); return playing(v) ? shadowSim(v.r, now, v.ctx.uid, v.pending) : shadowSim(v.r, now) }
-function active(v) { let me = v.sim?.players.find(p => p.id === v.ctx.uid); return !!me && !me.out && !v.sim?.end }
+function active(v) { let me = v.sim?.players.find(p => p.id === v.ctx.uid); return !!me && (!me.out || !!me.owl) && !v.sim?.end }
 function racing(v) { let m = v.r.mini, now = v.ctx.now(); return m.stage === 'crownPlay' && now >= m.startsAt && now < m.deadline && playing(v) && active(v) }
 function inkOf(v, id) { let i = ids(v.r).indexOf(id); return INKS[(i < 0 ? 0 : i) % INKS.length] }
 
+function plusIntro(r, ctx) {
+  let owl = shadowFirstOwl(r), ch = ctx.roster?.[r.players[owl]?.char], me = owl === ctx.uid, nm = esc(r.players[owl]?.name || 'Concorrente');
+  return `<small>PARTITA LIBERA PLUS · 🌙 LABIRINTO DELLA LUNA</small><h2>🦉 L’ULTIMO NELL’OMBRA PLUS!</h2>
+<div class="uo-cast uo-cast-plus"><div style="--ink:#ffe46a;--d:200ms"><span class="uo-owlpic">${ch?.img ? `<img src="${esc(ch.img)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : esc(ch?.icon || '★')}<i>🦉</i></span><b>${me ? 'TU' : nm}</b><em>IL GUFO</em></div></div>
+<p>${me ? '<b>Sei tu il Gufo!</b> Esci dalla botola tra 5 secondi e tocca i Fuggitivi per trovarli.' : '<b>' + nm + '</b> è il Gufo: tra 5 secondi esce dalla botola. <b>Nasconditi!</b>'} Chi viene trovato <b>diventa gufo dopo 5 secondi</b> e aiuta a cercare. Il Gufo vince se trova tutti in 1:30.</p>`;
+}
 export function shadowView(r, ctx) {
   let m = r.mini;
   if (view && view.key === m.crownKey && view.stage.isConnected) { view.r = r; view.ctx = ctx; return }
   shadowDispose();
   if (!document.getElementById('uo-style')) { let st = document.createElement('style'); st.id = 'uo-style'; st.textContent = css; document.head.append(st) }
   let list = ids(r);
-  ctx.app.innerHTML = `<section class="uo-wrap"><header class="uo-head"><div><small class="eyebrow">STAR PARTY · LABIRINTO DELLA LUNA</small><h1>L’Ultimo nell’Ombra</h1><p>Nasconditi dai Guardiani con la torcia · <b>vince chi resta nascosto fino alla fine</b></p></div><div class="uo-clock"><small>TEMPO</small><b id="uo-clock">00:00</b></div></header>
+  ctx.app.innerHTML = `<section class="uo-wrap"><header class="uo-head"><div><small class="eyebrow">STAR PARTY · LABIRINTO DELLA LUNA</small><h1>L’Ultimo nell’Ombra${r.plus ? ' <span class="uo-plus">PLUS</span>' : ''}</h1><p>${r.plus ? 'Un concorrente è il <b>Gufo</b>: chi viene trovato diventa gufo dopo 5 secondi' : 'Nasconditi dai Guardiani con la torcia · <b>vince chi resta nascosto fino alla fine</b>'}</p></div><div class="uo-clock"><small>TEMPO</small><b id="uo-clock">00:00</b></div></header>
 <div class="uo-stage" id="uo-stage">
 <div class="uo-layer" id="uo-layer"></div><div class="uo-danger" id="uo-danger"></div><div class="uo-flash" id="uo-flash"></div>
 <div class="uo-top" id="uo-top"></div><div class="uo-timer" id="uo-timer"><b>1:30</b><small>RESISTI</small></div><div class="uo-guards" id="uo-guards"></div>
 <div class="uo-title" id="uo-title"><h2>L’Ultimo<br><em>nell’Ombra</em></h2><p>LABIRINTO DELLA LUNA</p></div>
-<div class="uo-intro" id="uo-intro"><small>STAR PARTY · MINIGIOCO · 🌙 LABIRINTO DELLA LUNA</small><h2>🔦 L’ULTIMO NELL’OMBRA!</h2>
+<div class="uo-intro" id="uo-intro">${r.plus ? plusIntro(r, ctx) : `<small>STAR PARTY · MINIGIOCO · 🌙 LABIRINTO DELLA LUNA</small><h2>🔦 L’ULTIMO NELL’OMBRA!</h2>
 <div class="uo-cast">${GUARDS.map((D, k) => `<div style="--ink:${D.ink};--d:${200 + k * 260}ms"><img src="${guardPortrait(k)}" alt=""><b>${esc(D.name)}</b><em>${fmtT(D.at * DT).replace(/^0:00$/, 'subito')}</em></div>`).join('')}</div>
-<p>Siete tutti <b>Fuggitivi</b>. I Guardiani pattugliano il labirinto con la torcia: se ti illuminano ti inseguono, se ti raggiungono <b>sei preso</b>. Sfrutta angoli bui e passaggi alternativi: <b>resisti 1:30</b>!</p></div>
+<p>Siete tutti <b>Fuggitivi</b>. I Guardiani pattugliano il labirinto con la torcia: se ti illuminano ti inseguono, se ti raggiungono <b>sei preso</b>. Sfrutta angoli bui e passaggi alternativi: <b>resisti 1:30</b>!</p>`}</div>
 <div class="uo-count" id="uo-count"></div><div class="uo-banner" id="uo-banner"></div>
 <div class="uo-pad" id="uo-pad" role="application" aria-label="Movimento"><div class="uo-stick" id="uo-stick"></div></div>
 <p class="uo-help">WASD o frecce per muoverti · resta fuori dai fasci di luce!</p>
@@ -589,7 +689,7 @@ export function shadowView(r, ctx) {
   on(window, 'blur', () => { v.keys.clear(); sampleInput(v) });
   on(stage, 'pointerdown', () => unlockAudio(v));
   on(stage, 'contextmenu', e => e.preventDefault());
-  on(stage.querySelector('#uo-spect-b'), 'click', () => { let live = v.sim?.players.filter(p => !p.out) || []; if (!live.length) return; let i = live.findIndex(p => p.id === v.watch); v.watch = live[(i + 1) % live.length].id });
+  on(stage.querySelector('#uo-spect-b'), 'click', () => { let live = v.sim?.players.filter(p => !p.out || p.owl) || []; if (!live.length) return; let i = live.findIndex(p => p.id === v.watch); v.watch = live[(i + 1) % live.length].id });
   if (MOBILE) {
     const fit = () => requestAnimationFrame(() => { if (view !== v) return; let b = stage.getBoundingClientRect(); if (Math.abs(b.top) > 4) window.scrollTo({ top: Math.max(0, scrollY + b.top - 5), behavior: 'instant' }) });
     fit(); on(window, 'orientationchange', () => setTimeout(fit, 350));
@@ -617,7 +717,8 @@ function sampleInput(v) {
   let mask = shadowMaskFor(x, z);
   if (v.bot && v.sim) { // pilota automatico solo per i test (#uobot)
     let me = v.sim.players.find(p => p.id === v.ctx.uid);
-    if (me && !me.out) { let c = { ...me, skill: 1, path: [...(v.botPath || [])], goal: v.botGoal ?? -1, plan: v.botPlan || 0, cmd: undefined }; mask = cpuCmd(v.r, v.sim, c, v.sim.tick + 1); v.botPath = c.path; v.botGoal = c.goal; v.botPlan = c.plan }
+    if (me && me.owl) { let c = { ...me, path: [...(v.botPath || [])], goal: v.botGoal ?? -1, plan: v.botPlan || 0, st: v.botSt || 'enter', t: v.botT || 0, tg: v.botTg || '', lx: v.botLx || 0, lz: v.botLz || 0 }; mask = owlBrain(v.sim, c, v.sim.tick + 1); v.botPath = c.path; v.botGoal = c.goal; v.botPlan = c.plan; v.botSt = c.st; v.botT = c.t; v.botTg = c.tg; v.botLx = c.lx; v.botLz = c.lz }
+    else if (me && !me.out) { let c = { ...me, skill: 1, path: [...(v.botPath || [])], goal: v.botGoal ?? -1, plan: v.botPlan || 0, cmd: undefined }; mask = cpuCmd(v.r, v.sim, c, v.sim.tick + 1); v.botPath = c.path; v.botGoal = c.goal; v.botPlan = c.plan }
   }
   if (mask === v.lastMask) return;
   let last = v.pending.at(-1);
@@ -755,17 +856,18 @@ function build(v, T) {
   // Fasci delle torce: ventaglio calcolato sui muri (pavimento) + velo più tenue a mezz'altezza.
   let N = MOBILE ? 34 : 48;
   v.beamN = N;
-  for (let k = 0; k < GUARDS.length; k++) {
+  let defs = v.r.plus ? ids(v.r).map(id => owlDef(v, id)) : GUARDS;
+  for (let k = 0; k < defs.length; k++) {
     let mk = (y, alpha) => {
       let geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(new Float32Array((N + 2) * 3), 3)); geo.setAttribute('color', new T.BufferAttribute(new Float32Array((N + 2) * 3), 3));
       let idx = []; for (let i = 0; i < N; i++) idx.push(0, i + 1, i + 2); geo.setIndex(idx);
       let mesh = new T.Mesh(geo, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false, opacity: alpha, side: T.DoubleSide, fog: false }));
       mesh.position.y = y; mesh.frustumCulled = false; mesh.userData.spFxSkip = true; mesh.visible = false; mesh.renderOrder = 3; scene.add(mesh); return mesh;
     };
-    let gview = { beam: mk(.06, 1), haze: mk(1.1, .22), model: makeGuard(v, T, k), x: 0, z: 0, fx: 0, fz: 1, y: -3, hop: 0, phase: 0, light: null };
-    let sp = new T.SpotLight(new T.Color(...GUARDS[k].beam), 0, R_SEE * S * 1.15, .62, .55, 1); sp.position.set(0, 1.2, 0); scene.add(sp, sp.target); gview.light = sp;
+    let gview = { beam: mk(.06, 1), haze: mk(1.1, .22), model: makeGuard(v, T, defs[k]), D: defs[k], x: 0, z: 0, fx: 0, fz: 1, y: -3, hop: 0, phase: 0, light: null };
+    let sp = new T.SpotLight(new T.Color(...defs[k].beam), 0, R_SEE * S * 1.15, .62, .55, 1); sp.position.set(0, 1.2, 0); scene.add(sp, sp.target); gview.light = sp;
     v.gviews.push(gview);
-    let mark = document.createElement('div'); mark.className = 'uo-mark'; mark.style.setProperty('--ink', GUARDS[k].ink); v.stage.querySelector('#uo-layer').append(mark); gview.mark = mark;
+    let mark = document.createElement('div'); mark.className = 'uo-mark'; mark.style.setProperty('--ink', defs[k].ink); v.stage.querySelector('#uo-layer').append(mark); gview.mark = mark;
   }
   // Fuggitivi: pedina incappucciata del colore del giocatore + ritratto del personaggio sopra.
   for (let id of ids(v.r)) makePawn(v, T, id);
@@ -776,8 +878,13 @@ function build(v, T) {
   v.ready = true;
 }
 
-function makeGuard(v, T, k) {
-  let D = GUARDS[k], g = new T.Group(), rig = new T.Group(); g.add(rig); g.scale.setScalar(1.3);
+// Plus: il gufo di un concorrente ha i colori del concorrente.
+function owlDef(v, id) {
+  let ink = inkOf(v, id), c = [1, 3, 5].map(i => parseInt(ink.slice(i, i + 2), 16) / 255), dk = c.map(x => Math.round(x * 150).toString(16).padStart(2, '0')).join('');
+  return { key: id, name: v.r.players[id]?.name || 'Gufo', ink, body: '#' + dk, cap: ink, beam: c.map(x => .55 + x * .45), chase: OWL_SPEED };
+}
+function makeGuard(v, T, D) {
+  let g = new T.Group(), rig = new T.Group(); g.add(rig); g.scale.setScalar(1.3);
   let body = new T.MeshStandardMaterial({ color: D.body, roughness: .55 }), belly = new T.MeshStandardMaterial({ color: '#f4ecff', roughness: .7 }), cap = new T.MeshStandardMaterial({ color: D.cap, roughness: .45, emissive: D.cap, emissiveIntensity: .25 }), dark = new T.MeshStandardMaterial({ color: '#1a0c3a', roughness: .6 }), white = new T.MeshStandardMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: .45, roughness: .3 }), beak = new T.MeshStandardMaterial({ color: '#ffb03a', roughness: .5 });
   const part = (geo, mat, x, y, z, parent = rig) => { let o = new T.Mesh(geo, mat); o.position.set(x, y, z); parent.add(o); return o };
   let b = part(new T.SphereGeometry(.72, 22, 16), body, 0, .85, 0); b.scale.set(1, 1.08, .92);
@@ -836,7 +943,7 @@ function castRay(x, z, dx, dz, max) {
   return max;
 }
 function updateBeam(v, gv, k, on, k2) {
-  let D = GUARDS[k];
+  let D = gv.D || GUARDS[k];
   for (let [mesh, mul] of [[gv.beam, 1], [gv.haze, 1]]) {
     mesh.visible = on; if (!on) continue;
     let pos = mesh.geometry.attributes.position, colA = mesh.geometry.attributes.color, N = v.beamN, half = Math.acos(COS_SEE) * 1.04, base = Math.atan2(gv.fz, gv.fx);
@@ -866,8 +973,10 @@ function frame(v, dt) {
   if (w !== v.size.w || h !== v.size.h) { v.size = { w, h }; v.renderer.setSize(w, h, false); v.camera.aspect = w / Math.max(1, h); v.camera.updateProjectionMatrix() }
   let alpha = now >= m.startsAt && !s.end ? clamp((Math.min(now, m.deadline) - m.startsAt) / DT - s.tick, 0, 1) : 0;
   // Fuggitivi
+  let plus = s.plus, eyeP0 = plus ? viewTarget(v, s) : null, eyeOwl = !!(eyeP0 && (eyeP0.owl || eyeP0.out));
   for (let p of s.players) {
     let pv = v.pawns.get(p.id); if (!pv) continue;
+    if (plus) { plusPawn(v, s, p, pv, alpha, dt, eyeP0, eyeOwl, now); continue }
     let tx = p.out ? p.x : p.x + p.vx * alpha * H, tz = p.out ? p.z : p.z + p.vz * alpha * H;
     if (!pv.init || Math.abs(tx - pv.x) + Math.abs(tz - pv.z) > 2.5) { pv.x = tx; pv.z = tz; pv.init = true }
     let kk = 1 - Math.exp(-dt / (p.id === ctx.uid ? .03 : .08)); pv.x += (tx - pv.x) * kk; pv.z += (tz - pv.z) * kk;
@@ -881,7 +990,8 @@ function frame(v, dt) {
   }
   // Guardiani (visti dagli occhi di chi segue la telecamera)
   let nearest = 99, nearInk = '#ffb43a', eyeP = viewTarget(v, s), eye = eyeP && now >= m.startsAt ? { x: v.pawns.get(eyeP.id)?.x ?? eyeP.x, z: v.pawns.get(eyeP.id)?.z ?? eyeP.z } : null;
-  s.guards.forEach((G, k) => {
+  let GL = plus ? s.players.map(p => { let st0 = p.owlAt - ENTER_T, pv = v.pawns.get(p.id); if (!(p.owl || p.out) || s.tick < st0) return { st: 'off' }; return { x: pv?.x ?? p.x, z: pv?.z ?? p.z, fx: p.fx, fz: p.fz, st: s.tick < p.owlAt ? 'enter' : p.cpuOwl && ['chase', 'search', 'hunt'].includes(p.st) ? p.st : 'patrol', t: st0, moving: Math.abs(p.vx) + Math.abs(p.vz) > .3 ? 2 : 0, pid: p.id } }) : s.guards;
+  GL.forEach((G, k) => {
     let gv = v.gviews[k]; if (!gv) return;
     let off = G.st === 'off', model = gv.model;
     model.g.visible = !off; gv.light.intensity = 0;
@@ -900,17 +1010,17 @@ function frame(v, dt) {
     let lightOn = !entering || et > .5, k2 = entering ? clamp((et - .5) * 2, 0, 1) : G.st === 'catch' ? .6 + .4 * Math.sin(v.time * 30) : 1;
     // Dentro il labirinto non si sa dove sono i Guardiani: il gufo si vede solo da vicino (o in vista diretta),
     // la luce della torcia si intravede quando si avvicina.
-    let ed = eye ? Math.hypot(gv.x - eye.x, gv.z - eye.z) : 0, seen = !eye || ed < 2.6 || (ed < 7.5 && los(eye.x, eye.z, gv.x, gv.z));
+    let ed = eye ? Math.hypot(gv.x - eye.x, gv.z - eye.z) : 0, seen = !eye || eyeOwl || ed < 2.6 || (ed < 7.5 && los(eye.x, eye.z, gv.x, gv.z));
     gv.vis = lerp(gv.vis ?? 0, seen ? 1 : 0, 1 - Math.exp(-dt / .12));
     model.g.visible = gv.vis > .05; model.g.scale.setScalar(1.25 * (.6 + .4 * gv.vis));
-    let fade = eye ? clamp(1 - (ed - 7) / 6, 0, 1) : 1;
+    let fade = eye && !(eyeOwl && G.pid === eyeP0?.id) ? clamp(1 - (ed - 7) / 6, 0, 1) : 1;
     updateBeam(v, gv, k, lightOn && fade > .01, k2 * fade * (G.st === 'chase' ? 1.25 : 1));
     gv.light.position.set(WX(gv.x + gv.fx * .3), 1.2, WZ(gv.z + gv.fz * .3)); gv.light.target.position.set(WX(gv.x + gv.fx * 3), 0, WZ(gv.z + gv.fz * 3)); gv.light.intensity = lightOn ? 90 * k2 * fade : 0;
     // "!" quando insegue, "?" quando cerca chi ha perso (solo se il gufo si vede)
     let mk = gv.vis > .5 ? G.st === 'chase' ? '!' : G.st === 'search' || G.st === 'hunt' ? '?' : '' : '';
     if (gv.mark.textContent !== mk) { gv.mark.textContent = mk; gv.mark.classList.toggle('on', !!mk); if (mk) { gv.mark.classList.remove('on'); void gv.mark.offsetWidth; gv.mark.classList.add('on') } }
     if (mk) { v.tmp.set(WX(gv.x), 3.4, WZ(gv.z)).project(v.camera); gv.mark.style.transform = `translate(${(v.tmp.x * .5 + .5) * w - 10}px,${(-v.tmp.y * .5 + .5) * h - 34}px)` }
-    if (me && !me.out && !entering && gv.vis > .5) { let d = Math.hypot(G.x - me.x, G.z - me.z); if (d < nearest) { nearest = d; nearInk = GUARDS[k].ink } }
+    if (me && !me.out && !me.owl && !entering && gv.vis > .5) { let d = Math.hypot(G.x - me.x, G.z - me.z); if (d < nearest) { nearest = d; nearInk = gv.D.ink } }
   });
   v.hatch.material.color.setHSL(.13, 1, .55 + .15 * Math.sin(v.time * 4));
   // Lucciole
@@ -924,6 +1034,7 @@ function frame(v, dt) {
   // ritratti sopra i Fuggitivi
   for (let p of s.players) {
     let pv = v.pawns.get(p.id); if (!pv) continue;
+    if (plus) { let owlish = p.owl || (p.out && s.tick >= p.owlAt - ENTER_T), gv = v.gviews[p.i], hide = owlish ? (gv?.vis ?? 1) < .4 : (pv.vis ?? 1) < .4; v.tmp.set(WX(owlish && gv ? gv.x : pv.x), owlish ? 3.1 : 2.4, WZ(owlish && gv ? gv.z : pv.z)).project(v.camera); pv.tag.style.transform = `translate(${(v.tmp.x * .5 + .5) * w}px,${(-v.tmp.y * .5 + .5) * h}px) translate(-50%,-100%)`; pv.tag.classList.toggle('owl', !!owlish); pv.tag.classList.toggle('morph', !!(p.out && !p.owl)); pv.tag.classList.toggle('hid', hide); pv.tag.classList.toggle('lit', !!p.lit && !owlish && !p.out); pv.tag.classList.toggle('dark', !owlish && !p.out && !p.lit && p.id !== v.ctx.uid); continue }
     let tag = pv.tag, outT = p.out ? (s.tick - p.out) * DT / 1000 : -1;
     if (p.out && outT > 1.7) { if (tag.style.display !== 'none') tag.style.display = 'none'; continue }
     v.tmp.set(WX(pv.x), 2.4, WZ(pv.z)).project(v.camera);
@@ -936,8 +1047,8 @@ function frame(v, dt) {
 
 function viewTarget(v, s) {
   let me = s.players.find(p => p.id === v.ctx.uid);
-  if (me && !me.out) return me;
-  let live = s.players.filter(p => !p.out); if (!live.find(p => p.id === v.watch)) v.watch = live[0]?.id || '';
+  if (me && (!me.out || s.plus)) return me;
+  let live = s.players.filter(p => !p.out || (s.plus && p.owl)); if (!live.find(p => p.id === v.watch)) v.watch = live[0]?.id || '';
   return live.find(p => p.id === v.watch) || null;
 }
 // Telecamera dentro il labirinto: bassa e vicina, alle spalle (da sud) del personaggio seguito.
@@ -946,7 +1057,7 @@ function camera(v, s, me, now, dt, w, h) {
   let mw = COLS * S + 3, md = ROWS * S + 3;
   let dAll = Math.max((md + 4) / 2 / tf, mw / 2 / (tf * asp)) * 1.05;
   let target = viewTarget(v, s);
-  if (target && !(me && !me.out)) { let lb = v.stage.querySelector('#uo-spect-l'); if (lb) { let t = '👀 Guardi ' + (v.r.players[target.id]?.name || 'Concorrente'); if (lb.textContent !== t) lb.textContent = t } }
+  if (target && !(me && (!me.out || v.sim?.plus))) { let lb = v.stage.querySelector('#uo-spect-l'); if (lb) { let t = '👀 Guardi ' + (v.r.players[target.id]?.name || 'Concorrente'); if (lb.textContent !== t) lb.textContent = t } }
   let intro = now < m.startsAt, tau = (now - (m.tourAt || now)) / 1000;
   if (intro && m.startsAt - now > 2600 || !target) {
     // giro d'ingresso (e fine partita senza superstiti): il labirinto dall'alto
@@ -980,8 +1091,11 @@ function miniMap(v, s) {
     v.miniBg = b;
   }
   g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(v.miniBg, 0, 0); g.setTransform(2, 0, 0, 2, 0, 0);
+  let eye = s.plus ? viewTarget(v, s) : null, eyeOwl = !!(eye && (eye.owl || eye.out));
   for (let p of s.players) {
-    if (p.out) continue; let pv = v.pawns.get(p.id), x = (pv?.x ?? p.x) * k, z = (pv?.z ?? p.z) * k, mine = p.id === v.ctx.uid;
+    // Plus: chi è gufo vede solo i gufi, i Fuggitivi vedono solo i Fuggitivi.
+    if (s.plus) { let owlish = !!(p.owl || p.out); if (p.id !== eye?.id && (owlish !== eyeOwl || (p.out && !p.owl))) continue } else if (p.out) continue;
+    let pv = v.pawns.get(p.id), x = (pv?.x ?? p.x) * k, z = (pv?.z ?? p.z) * k, mine = p.id === v.ctx.uid;
     if (mine) { g.fillStyle = 'rgba(255,255,255,' + (.25 + .2 * Math.sin(v.time * 6)) + ')'; g.beginPath(); g.arc(x, z, k * 1.3, 0, 7); g.fill() }
     g.fillStyle = inkOf(v, p.id); g.strokeStyle = '#fff'; g.lineWidth = mine ? 1.6 : 1; g.beginPath(); g.arc(x, z, mine ? k * .62 : k * .48, 0, 7); g.fill(); g.stroke();
   }
@@ -998,6 +1112,7 @@ function updateParticles(v, dt) {
 }
 
 function events(v, s, me, now) {
+  if (s.plus) return eventsPlus(v, s, me, now);
   let ctx = v.ctx, name = id => v.r.players[id]?.name || 'Concorrente', m = v.r.mini;
   if (now < m.startsAt) { v.arrSeen = 0; return }
   // arrivo dei Guardiani
@@ -1034,6 +1149,55 @@ function events(v, s, me, now) {
     else banner(v, '🔦 Tutti catturati!', 'I Guardiani hanno vinto questa notte', 2800, 'bad');
   }
 }
+// Plus: gufo estratto, risveglio, avvistamenti, trovati, trasformazioni e finale.
+function eventsPlus(v, s, me, now) {
+  let ctx = v.ctx, name = id => v.r.players[id]?.name || 'Concorrente', m = v.r.mini, first = s.players.find(p => p.first), owlPic = id => v.imgs[id]?.src || '', ink = id => inkOf(v, id);
+  if (now < m.startsAt) return;
+  if (!v.once) v.once = new Set();
+  if (s.tick < OWL_WAKE && !v.once.has('who')) { v.once.add('who'); if (first?.id === ctx.uid) banner(v, '🦉 Sei tu il Gufo!', 'Tra 5 secondi esci dalla botola: trova tutti!', 2600, 'guard', owlPic(first.id), ink(first.id)); else if (first) banner(v, '🦉 ' + name(first.id) + ' è il Gufo!', 'Esce dalla botola tra 5 secondi: nasconditi!', 2600, 'guard', owlPic(first.id), ink(first.id)) }
+  if (s.tick >= OWL_WAKE && !v.once.has('wake')) { v.once.add('wake'); if (s.tick - OWL_WAKE < 40) { sfx(v, 'arrive'); flash(v, .2); banner(v, first?.id === ctx.uid ? '🦉 Vai! A caccia di Fuggitivi' : '🦉 Il Gufo è uscito dalla botola!', first?.id === ctx.uid ? 'Toccali per trovarli' : 'Resta nell’ombra', 2000, 'guard', owlPic(first?.id), ink(first?.id)); if (v.ready) burst(v, WX(HATCH[0] + .5), .5, WZ(HATCH[1] + .5), 26, '#ffe46a', 5, 6, 1.1) } }
+  for (let q of s.spots.slice(v.spotSeen)) if (s.tick - q.t < 12) { let o = s.players[q.g]; if (q.id === ctx.uid) { sfx(v, 'spot', 1); banner(v, '❗ ' + name(o?.id) + ' ti ha visto!', 'Scappa e sparisci dalla sua vista!', 1500, 'bad', owlPic(o?.id), ink(o?.id)) } else sfx(v, 'spot', .35) }
+  v.spotSeen = s.spots.length;
+  if (s.outs.length > v.outSeen) {
+    for (let q of s.outs.slice(v.outSeen)) if (s.tick - q.t < 40) {
+      let o = s.players[q.by], left = s.players.filter(p => !p.out && !p.owl).length;
+      sfx(v, 'catch', q.id === ctx.uid || o?.id === ctx.uid ? 1 : .6); flash(v, q.id === ctx.uid ? .9 : .35);
+      burst(v, WX(q.x), 1.2, WZ(q.z), 34, '#fff6b0', 6, 7, 1.2); burst(v, WX(q.x), 1.2, WZ(q.z), 18, ink(o?.id), 4, 9, 1.4);
+      if (q.id === ctx.uid) { v.shake = 1.2; banner(v, '🦉 ' + name(o?.id) + ' ti ha trovato!', 'Tra 5 secondi diventi un gufo: poi aiuta a cercare gli altri', 2800, 'bad', owlPic(o?.id), ink(o?.id)) }
+      else if (o?.id === ctx.uid) banner(v, '🦉 Hai trovato ' + name(q.id) + '!', left ? 'Ne restano ' + left + ' da trovare' : 'Erano gli ultimi!', 1800, 'good', owlPic(q.id), ink(q.id));
+      else if (!s.end) banner(v, '🦉 ' + name(o?.id) + ' ha trovato ' + name(q.id) + '!', 'Tra 5 s diventa un gufo · restano ' + left, 1600, '', owlPic(q.id), ink(q.id));
+    }
+    v.outSeen = s.outs.length;
+  }
+  for (let q of s.morphs.slice(v.morphSeen || 0)) if (s.tick - q.t < 40) {
+    let p = s.players.find(x => x.id === q.id); if (v.ready && p) { burst(v, WX(p.x), 1, WZ(p.z), 30, ink(p.id), 4, 6, 1); burst(v, WX(p.x), 1, WZ(p.z), 16, '#ffffff', 3, 5, .9) }
+    if (q.id === ctx.uid) { sfx(v, 'arrive'); banner(v, '🦉 Ora sei un gufo!', 'Tocca i Fuggitivi per trovarli', 2200, 'guard', owlPic(q.id), ink(q.id)) }
+    else if (!s.end) { sfx(v, 'whoosh', .5); banner(v, '🦉 ' + name(q.id) + ' è diventato un gufo!', 'Ora caccia anche lui', 1400, 'guard', owlPic(q.id), ink(q.id)) }
+  }
+  v.morphSeen = s.morphs.length;
+  if (s.end && !v.endShown) {
+    v.endShown = true; let live = s.players.filter(p => !p.out && !p.owl);
+    if (live.length) { let mine = live.some(p => p.id === ctx.uid); banner(v, mine ? '🌙 Il Gufo non ti ha trovato!' : '⏰ Tempo scaduto!', 'Mai trovati: ' + live.map(p => name(p.id)).join(', '), 3000, 'good'); sfx(v, 'win') }
+    else { banner(v, '🦉 Tutti trovati!', first?.id === ctx.uid ? 'Hai vinto tu, Gufo!' : 'Vince il Gufo ' + name(first?.id), 3000, 'guard', owlPic(first?.id), ink(first?.id)); sfx(v, 'win') }
+  }
+}
+// Plus: pedina del concorrente. Sparisce quando diventa gufo (al suo posto il modello del gufo), trema mentre
+// si trasforma; se chi guarda è un gufo, i Fuggitivi si vedono solo da vicino o in vista diretta.
+function plusPawn(v, s, p, pv, alpha, dt, eye, eyeOwl, now) {
+  let frozen = p.out || (p.owl && s.tick < p.owlAt), tx = frozen ? p.x : p.x + p.vx * alpha * H, tz = frozen ? p.z : p.z + p.vz * alpha * H;
+  if (!pv.init || Math.abs(tx - pv.x) + Math.abs(tz - pv.z) > 2.5) { pv.x = tx; pv.z = tz; pv.init = true }
+  let kk = 1 - Math.exp(-dt / (p.id === v.ctx.uid ? .03 : .08)); pv.x += (tx - pv.x) * kk; pv.z += (tz - pv.z) * kk;
+  let owlish = p.owl || (p.out && s.tick >= p.owlAt - ENTER_T), morph = p.out && !p.owl;
+  let moving = !frozen && Math.abs(p.vx) + Math.abs(p.vz) > .3; pv.walk = moving ? pv.walk + dt * 14 : pv.walk * .9;
+  if (moving) { let yaw = Math.atan2(p.fx, p.fz), d = ((yaw - pv.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI; pv.yaw += d * Math.min(1, dt * 12) }
+  let seen = true;
+  if (eyeOwl && !owlish && eye && p.id !== eye.id) { let ex = v.pawns.get(eye.id)?.x ?? eye.x, ez = v.pawns.get(eye.id)?.z ?? eye.z, d = Math.hypot(pv.x - ex, pv.z - ez); seen = d < 2.6 || !!p.lit || (d < 7.5 && los(ex, ez, pv.x, pv.z)) }
+  pv.vis = lerp(pv.vis ?? 1, seen ? 1 : 0, 1 - Math.exp(-dt / .12));
+  pv.g.visible = !owlish && pv.vis > .05; pv.g.scale.setScalar(.6 + .4 * pv.vis);
+  pv.g.position.set(WX(pv.x), 0, WZ(pv.z)); pv.rig.rotation.y = pv.yaw; pv.rig.position.y = Math.abs(Math.sin(pv.walk)) * .12; pv.rig.rotation.z = Math.sin(pv.walk) * .08;
+  if (morph) { let k = clamp((s.tick - p.out) / OWL_MORPH, 0, 1); pv.rig.rotation.z = Math.sin(v.time * 30) * (.1 + k * .2); pv.rig.position.y = Math.abs(Math.sin(v.time * 12)) * .2 * k; pv.g.scale.setScalar(1 + Math.sin(v.time * 20) * .05 * k) }
+  pv.halo.visible = !owlish;
+}
 function flash(v, k) { let f = v.stage.querySelector('#uo-flash'); f.animate?.([{ opacity: k }, { opacity: 0 }], { duration: 450, easing: 'ease-out' }) }
 
 // ---------------------------------------------------------------------------------------------
@@ -1046,12 +1210,13 @@ function hud(v, s, me, now) {
   let mm = String(Math.floor(el / 60000)).padStart(2, '0') + ':' + String(Math.floor(el / 1000) % 60).padStart(2, '0');
   let cl = q('#uo-clock'); if (cl && cl.textContent !== mm) cl.textContent = mm;
   let tm = q('#uo-timer'), tb = tm.querySelector('b'), ts = fmtT(left); if (tb.textContent !== ts) tb.textContent = ts; tm.classList.toggle('hot', !s.end && left < 10000 && now >= m.startsAt);
-  let html = s.players.map(p => `<div class="uo-chip ${p.id === v.ctx.uid ? 'me' : ''} ${p.out ? 'out' : ''}" style="--ink:${inkOf(v, p.id)}">${avatar(v, p.id)}<i>${p.out ? '📸' : p.lit ? '🔦' : '🌙'}</i></div>`).join(''), top = q('#uo-top');
+  let html = s.players.map(p => `<div class="uo-chip ${p.id === v.ctx.uid ? 'me' : ''} ${p.out && !s.plus ? 'out' : ''}" style="--ink:${inkOf(v, p.id)}">${avatar(v, p.id)}<i>${s.plus ? (p.owl ? '🦉' : p.out ? '⏳' : p.lit ? '🔦' : '🌙') : p.out ? '📸' : p.lit ? '🔦' : '🌙'}</i></div>`).join(''), top = q('#uo-top');
   if (top.dataset.h !== html) { top.dataset.h = html; top.innerHTML = html }
   let started = now >= m.startsAt, nextK = GUARDS.findIndex(D => s.tick < D.at || !started);
-  let gh = GUARDS.map((D, k) => { let on = started && s.tick >= D.at, nx = k === nextK && started; return `<span class="${on ? 'on' : nx ? 'next' : ''}" style="--ink:${D.ink}"><img src="${guardPortrait(k, 64)}" alt=""><b>${nx ? 'tra ' + fmtT((D.at - s.tick) * DT) : fmtT(D.at * DT)}</b><i>${esc(D.name)}</i></span>` }).join(''), go = q('#uo-guards');
+  let gh = s.plus ? `<span class="on uo-score" style="--ink:#ffe46a">🦉 <b>${s.players.filter(p => p.owl || p.out).length}</b> gufi · 🌙 <b>${s.players.filter(p => !p.out && !p.owl).length}</b> nascosti</span>` : GUARDS.map((D, k) => { let on = started && s.tick >= D.at, nx = k === nextK && started; return `<span class="${on ? 'on' : nx ? 'next' : ''}" style="--ink:${D.ink}"><img src="${guardPortrait(k, 64)}" alt=""><b>${nx ? 'tra ' + fmtT((D.at - s.tick) * DT) : fmtT(D.at * DT)}</b><i>${esc(D.name)}</i></span>` }).join(''), go = q('#uo-guards');
   if (go.dataset.h !== gh) { go.dataset.h = gh; go.innerHTML = gh }
-  if (me?.out && !st.classList.contains('uo-spect')) st.classList.add('uo-spect');
+  if (s.plus) { st.classList.toggle('uo-spect', !playing(v)); st.classList.toggle('uo-morphing', !!(me && me.out && !me.owl)); let hp = q('.uo-help'), ht = me?.owl ? 'WASD o frecce · sei un gufo: tocca i Fuggitivi per trovarli!' : me?.out ? 'Ti stai trasformando in gufo…' : 'WASD o frecce · resta lontano dai gufi e dalle lanterne!'; if (hp && hp.textContent !== ht) hp.textContent = ht; let tm2 = q('#uo-timer small'), tt = me?.owl ? 'TROVALI' : 'RESISTI'; if (tm2 && tm2.textContent !== tt) tm2.textContent = tt }
+  else if (me?.out && !st.classList.contains('uo-spect')) st.classList.add('uo-spect');
   let tau = now - (m.tourAt || now), l2 = m.startsAt - now;
   let showTitle = l2 > 3300 && tau < 3600, showIntro = l2 > 3300 && tau >= 3600;
   let ti = q('#uo-title'); if (ti.style.display !== (showTitle ? 'block' : 'none')) ti.style.display = showTitle ? 'block' : 'none';
@@ -1068,7 +1233,7 @@ function showConclusion(v, rows) {
   let r = v.r, ctx = v.ctx, until = (r.mini.revealAt || ctx.now()) + (ctx.recapMs || 5000), medal = ['🥇', '🥈', '🥉'];
   v.stage.querySelector('.sp-conclude')?.remove();
   let el = document.createElement('div'); el.className = 'sp-conclude';
-  el.innerHTML = `<div class="sp-conclude-card"><small class="eyebrow">SFIDA TERMINATA · L’ULTIMO NELL’OMBRA</small><h2>CONCLUSIONE</h2><ol>${rows.slice(0, 8).map((x, i) => `<li class="${x.id === ctx.uid ? 'me' : ''}" style="--ink:${inkOf(v, x.id)};--d:${600 + i * 160}ms"><span>${medal[i] || (i + 1) + '°'}</span><b>${esc(r.players[x.id]?.name || 'Concorrente')}${x.id === ctx.uid ? ' (tu)' : ''}</b><em>${x.arrived ? '🌙 sopravvissuto · ' + x.score + ' s nell’ombra' : '📸 preso a ' + fmtT(x.time) + (GUARDS[x.by] ? ' da ' + esc(GUARDS[x.by].name) : '')}</em></li>`).join('')}</ol><p class="sp-conclude-next">Classifica finale tra <b data-until>…</b></p></div>`;
+  el.innerHTML = `<div class="sp-conclude-card"><small class="eyebrow">SFIDA TERMINATA · L’ULTIMO NELL’OMBRA${r.plus ? ' PLUS' : ''}</small><h2>CONCLUSIONE</h2><ol>${rows.slice(0, 8).map((x, i) => `<li class="${x.id === ctx.uid ? 'me' : ''}" style="--ink:${inkOf(v, x.id)};--d:${600 + i * 160}ms"><span>${medal[i] || (i + 1) + '°'}</span><b>${esc(r.players[x.id]?.name || 'Concorrente')}${x.id === ctx.uid ? ' (tu)' : ''}</b><em>${r.plus ? (x.owl ? (x.allFound ? '🦉 il Gufo · ha trovato tutti!' : '🦉 il Gufo · trovati ' + (x.found || 0)) : x.arrived ? '🌙 mai trovato · ' + x.score + ' s nell’ombra' : '🦉 trovato a ' + fmtT(x.time)) : x.arrived ? '🌙 sopravvissuto · ' + x.score + ' s nell’ombra' : '📸 preso a ' + fmtT(x.time) + (GUARDS[x.by] ? ' da ' + esc(GUARDS[x.by].name) : '')}</em></li>`).join('')}</ol><p class="sp-conclude-next">Classifica finale tra <b data-until>…</b></p></div>`;
   v.stage.append(el); try { ctx.sfx?.('win') } catch { }
   let tick = () => { if (!el.isConnected) return; let b = el.querySelector('[data-until]'); if (b) b.textContent = Math.max(0, Math.ceil((until - ctx.now()) / 1000)) + ' s'; setTimeout(tick, 250) }; tick();
 }
