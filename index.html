@@ -765,7 +765,7 @@ import {board3dMount} from "./city-xl-3d.js?v=3";
 import {COORDS as CITY_XL_COORDS,PATHS as CITY_XL_PATHS,cityXLArt} from "./city-xl-layout.js?v=3";
 import {COORDS as SLEEPY_XL_COORDS,PATHS as SLEEPY_XL_PATHS,sleepyXLArt} from "./sleepy-layout.js?v=1";
 import {bindArrows,getPadStyle,setPadStyle,PAD_STYLES,bindPad as touchPadBind} from "./touch-pad.js?v=2";
-import {tourneyCfg,tourneyConfigure,tourneyStart,tourneyNext,tourneyAward,tourneyRanking,tourneyGhosts,tourneyView,tourneyLobbyPanel,matchName as tourneyMatchName} from "./tourney-mode.js?v=5";
+import {tourneyCfg,tourneyConfigure,tourneyStart,tourneyNext,tourneyAward,tourneyRanking,tourneyGhosts,tourneyView,tourneyLobbyPanel,matchName as tourneyMatchName} from "./tourney-mode.js?v=6";
 import {islandStart,islandAward,islandBeginMoves,islandAction,islandAuto,islandRanking,islandView,islandTick,islandDispose,islandDuelReturn} from "./island-mode.js?v=3";
 let gameClockOffset=0;const realNow=()=>Date.now();const gameNow=()=>Math.round(realNow()+gameClockOffset);const ROSTER = [
  {"name":"SpongeBob","icon":"🧽","color":"#f9d24e","img":"https://www.freeiconspng.com/uploads/spongebob-png-0.png","idle":"sponge","marbleImg":"https://i.pinimg.com/736x/81/a4/54/81a4540d87e82eeec67a7afab530b73f.jpg"},
@@ -1280,7 +1280,7 @@ function starPrice(q){return q.stellarCoupon?10:STAR_COST}
 function commonClones(q){return [...new Set(q.bag||[])].filter(id=>SHOP_ITEMS[id]?.price<=10)}
 function duelLimit(q,other){return Math.min(20,q.coins,other.coins)}
 function duelStarAvailable(r,q,other){return r.mode==='party'&&r.round>=Math.max(1,r.rounds-4)&&r.round<=r.rounds&&q?.stars>=1&&other?.stars>=1}
-function boardVSPool(r){return configuredMiniIds(r).filter(id=>miniCompatible({...r,order:['vs1','vs2'],survival:null},id))}
+function boardVSPool(r){return enabledMiniIds({...r,order:['vs1','vs2'],survival:null,vs1v1:true})}
 function duelEligible(r,q,other){return boardVSPool(r).length>0&&!!other&&other.id!==q.id&&(duelLimit(q,other)>=5||duelStarAvailable(r,q,other))}
 function duelStakeAsset(m){return m.boardDuel?.asset==='stars'?'stars':'coins'}
 function duelStakeLabel(m,total=false){const n=m.boardDuel.stake*(total?2:1);return duelStakeAsset(m)==='stars'?n+(n===1?' stella':' stelle'):n+' monete di gioco'}
@@ -1540,13 +1540,15 @@ function survivalRanking(r){let v=r.survival;return [...(v.champion?[v.champion]
 function survivalReadyDue(r,now){let m=r.mini;return (['survival','energy','tourney'].includes(r.mode)||!!boardVSActive(r))&&r.phase==='mini'&&r.order.every(id=>r.players[id].cpu)&&['ready','rhythmLoad'].includes(m.stage)&&!(m.stage==='ready'&&m.type==='paint'&&now<(m.paintTourAt||0)+PAINT_TOUR)&&!(m.stage==='ready'&&m.type==='ice'&&now<(m.iceTourAt||0)+ICE_TOUR)}
 function survivalAutoReady(r,now){if(!survivalReadyDue(r,now))return false;let m=r.mini;if(m.stage==='ready'){beginMini(r,now);return true}if(m.stage==='rhythmLoad'){rhythmBegin(r,now);return true}return false}
 function configuredMiniIds(r){let all=Object.keys(MINI_INFO);return Array.isArray(r?.enabledMinis)?all.filter(id=>r.enabledMinis.includes(id)):all}
-function miniCompatible(r,id){return id!=='stairs'||(r?.mode==='tourney'&&r.tourney?(r.tourney.live?.ids.length||4):r?.survival?.all?.length||r?.order?.length||2)<=5}
-function enabledMiniIds(r){return configuredMiniIds(r).filter(id=>miniCompatible(r,id))}
+const MINI_NO_1V1=new Set(['majority','brawl','park','hens','tnt']);
+function miniIs1v1(r){return !!r?.vs1v1||r?.mode==='tourney'&&r.tourney?.live?.ids?.length===2}
+function miniCompatible(r,id,any1v1=false){if(!any1v1&&MINI_NO_1V1.has(id)&&miniIs1v1(r))return false;return id!=='stairs'||(r?.mode==='tourney'&&r.tourney?(r.tourney.live?.ids.length||4):r?.survival?.all?.length||r?.order?.length||2)<=5}
+function enabledMiniIds(r){let all=configuredMiniIds(r),ok=all.filter(id=>miniCompatible(r,id));return ok.length||!miniIs1v1(r)?ok:all.filter(id=>miniCompatible(r,id,true))}
 function miniEnabled(r,id){return Object.prototype.propertyIsEnumerable.call(MINI_INFO,id)&&miniCompatible(r,id)&&configuredMiniIds(r).includes(id)}
 // Isola dei Dadi: le caselle VS avviano un minigioco 1 contro 1 tra lo sfidante e il rivale scelto.
 function islandStartVS(r,now,seed,ids){let pool=boardVSPool(r);let used=(r.vsUsed||[]).filter(id=>pool.includes(id)),available=pool.filter(id=>!used.includes(id));if(!available.length){used=[];available=pool.slice()}if(available.length>1)available=available.filter(id=>id!==r.lastVS);let type=available[seed%available.length];r.vsUsed=[...used,type];r.lastVS=type;r.phase='mini';r.mini={type,seed,candidates:available,stage:'transition',transitionAt:now,transitionEnd:now+2800,revealAt:now+6500,ready:{},deadline:0,entries:{},prizes:shuffle([20,16,12,10,8,6,4,2],seed),boardVS:{ids:ids.slice(),all:r.order.slice(),stake:0,asset:'coins',island:true}};log(r,'⚔️ '+r.players[ids[0]].name+' sfida '+r.players[ids[1]].name+' · minigioco VS!')}
 const ISLAND_HOOKS={startVS:islandStartVS,vsReady:r=>boardVSPool(r).length>0};
-function tourneyHooks(r){return {roster:ROSTER,isHuman:id=>!!r.players[id]&&(!r.players[id].cpu||tnyWatchDebug()&&!String(id).startsWith('cpu-t')),types:enabledMiniIds({...r,tourney:{live:{ids:[1,2,3,4]}}}),startMini:tourneyStartMini}}
+function tourneyHooks(r){return {roster:ROSTER,isHuman:id=>!!r.players[id]&&(!r.players[id].cpu||tnyWatchDebug()&&!String(id).startsWith('cpu-t')),types:enabledMiniIds({...r,tourney:{live:{ids:[1,2,3,4]}}}),duelTypes:enabledMiniIds({...r,tourney:{live:{ids:[1,2]}}}),startMini:tourneyStartMini}}
 function tourneyLiveName(t){try{return t?.live?tourneyMatchName(t,t.live.r,t.live.m):''}catch{return ''}}
 function tourneyStartMini(r,now,seed){let previous=r.lastMiniType;startMini(r,now,seed);let t=r.tourney,ids=t?.live?.ids||[],H=tourneyHooks(r),humans=ids.filter(id=>H.isHuman(id));if(humans.length===1)tourneyPickSetup(r,seed,{ids:enabledMiniIds(r),picker:humans[0],previous,label:tourneyLiveName(t)})}
 function islandStartMini(r,now,seed){let previous=r.lastMiniType;startMini(r,now,seed);islandPickSetup(r,seed,{ids:enabledMiniIds(r),ranking:islandRanking,previous})}
