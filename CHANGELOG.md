@@ -1,5 +1,15 @@
 # Registro aggiornamenti — Star Party
 
+## 21 dicembre 2026 — Nuovo minigioco: Uno, due, tre, stella! 🦉⭐
+
+- In fondo al percorso c'è un **gufo gigante** voltato di spalle che canta «Uno… due… tre…» a ritmo sempre diverso: tutti **corrono** verso di lui.
+- Quando grida **STELLA!** si gira (hai circa mezzo secondo per fermarti): se ti vede ancora muovere ti **rimanda alla partenza**. Gli occhi diventano rossi e un ventaglio rosso illumina la pista finché guarda. Ogni tanto fa anche **una finta**.
+- **A eliminazione**: a ogni round chi **arriva ultimo va in panchina** (si vede seduto sulla panchina accanto alla partenza) e si riparte su un percorso nuovo, finché resta un solo vincitore.
+- **10 percorsi** diversi, estratti in ordine casuale: Prato dei Girasoli, Ponti del Laghetto, Lago Ghiacciato (sul ghiaccio scivoli, fermati prima!), Palude Melmosa, Labirinto di Siepi, Fabbrica dei Nastri (i nastri ti spingono indietro), Viale dei Funghi Turbo (pedane che ti lanciano in avanti), Canyon dei Cactus, Spiaggia degli Ombrelloni e Giardino delle Statue. Nei **cespugli** e sotto gli **ombrelloni** il gufo non ti vede; in **acqua** e nelle **buche** torni alla partenza.
+- **Più giocatori ci sono, più il percorso è corto** (32 m in 8, 77 m in 2), così la partita dura circa 3 minuti anche in tanti.
+- **Timer per ogni round**: allo scadere **tutti** quelli ancora in corsa vanno in panchina insieme.
+- Categoria **Riflessi e abilità**, statistiche, 3 achievement, missione giornaliera, musica e anteprima nuove. Online usa lo stesso canale di Ruba Corona: nessuna regola Firebase da ripubblicare.
+
 ## 21 dicembre 2026 — Menu: cast che sfila e riquadri come Wii Party 🎭🟥🟩🟧
 
 - **Il cast sfila**: tutti i personaggi scorrono da destra a sinistra sul palco, uno dopo l'altro, e poi ricominciano senza stacchi. Passandoci sopra col mouse si fermano; toccandoli saltano.

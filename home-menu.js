@@ -33,7 +33,7 @@ const HOME_GROUP_LIST=[
 export const HOME_GROUPS=HOME_GROUP_LIST.map(g=>g.id==='mini'?{...g,modes:[...g.modes,...HOME_MODES.map(m=>m.id).filter(id=>!HOME_GROUP_LIST.some(x=>x.modes.includes(id)))]}:g);
 
 // I più recenti per primi.
-export const HOME_NEW_MINIS=['chairs','press','hens','sled','manor','shadow','cards','bombs','bumper','brawl','pogo'];
+export const HOME_NEW_MINIS=['owl','chairs','press','hens','sled','manor','shadow','cards','bombs','bumper','brawl','pogo'];
 
 const TIPS=[
   'Nella partita libera puoi filtrare i minigiochi per categoria.',
