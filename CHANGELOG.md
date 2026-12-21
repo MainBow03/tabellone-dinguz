@@ -7,6 +7,16 @@
 - Quattro zone sempre più difficili: **Cielo** (uccelli e mongolfiere), **Tempesta** (fulmini segnalati da una colonna gialla e vento che ti sposta), **Orbita** (satelliti e rottami), **Spazio** (meteoriti e buchi neri che ti attirano).
 - A serbatoio vuoto si apre il paracadute e guardi chi è ancora in volo. Vince chi arriva più in alto (volo massimo 1:15).
 
+## 21 dicembre 2026 — Menu principale ancora più bello ✨🎭
+
+- **Palco del cast**: 9 personaggi in fila su un palco illuminato, che dondolano (il tuo preferito al centro con la corona). Toccali e saltano. Cambiano ogni giorno.
+- **Titolo animato**: STAR PARTY con un font nuovo, le lettere entrano rimbalzando e poi ondeggiano. Saluto personale ("Buonasera, simo!") che cambia con l'ora.
+- **Cielo interattivo**: stelle con parallasse che seguono il mouse, stelle cadenti, scintille a ogni tocco e scia di stelline sul PC. Il cielo e i colori della pagina **prendono il colore della modalità scelta**.
+- **Scheda modalità in 3D**: si inclina seguendo il mouse, bordo luminoso che gira, riflesso che passa sull'immagine, scorre a destra o a sinistra quando cambi modalità, suono di selezione.
+- **Sezioni che compaiono** con un'animazione mentre scorri.
+- **Barra in basso su telefono**: Gioca, Al volo, Missioni (con quante ne mancano oggi), Novità, Profilo.
+- Font propri (Lilita One e Outfit, salvati nel gioco: niente download esterni).
+
 ## 21 dicembre 2026 — Colore del giocatore in tutte le modalità 🎨
 - La scelta tra 32 colori ora c'è nella lobby di ogni modalità (Party, Isola, Partita libera, Torneo…), sotto la scelta del personaggio. I colori presi dagli altri restano bloccati; 🎲 lascia il colore automatico.
 - Chi non sceglie tiene il colore classico del suo posto, a meno che somigli a uno scelto: in quel caso prende il primo colore libero ben distinto.
