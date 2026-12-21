@@ -1,5 +1,10 @@
 # Registro aggiornamenti — Star Party
 
+## 21 dicembre 2026 — Uno, due, tre, stella!: più tempo per fermarsi ⏱️
+
+- Quando il gufo grida **STELLA!** ora hai **quasi un secondo** (0,9 s) per fermarti, prima era poco più di mezzo secondo (0,6 s). Il gufo si gira anche un po' più piano.
+- Le CPU restano battibili: ogni tanto reagiscono in ritardo e vengono beccate come prima.
+
 ## 21 dicembre 2026 — Equilibrio sul filo 🪢
 
 - Nuovo minigioco 3D: ognuno cammina sul **proprio filo** teso tra due montagne innevate, sopra il **mare di nuvole**, e vede gli altri sui fili accanto.
