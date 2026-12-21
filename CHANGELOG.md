@@ -1,5 +1,12 @@
 # Registro aggiornamenti — Star Party
 
+## 21 dicembre 2026 — Equilibrio sul filo 🪢
+
+- Nuovo minigioco 3D: ognuno cammina sul **proprio filo** teso tra due montagne innevate, sopra il **mare di nuvole**, e vede gli altri sui fili accanto.
+- Nel riquadro in basso appare una **freccia** con un **cerchio che si stringe**: premi la freccia giusta quando combacia. **PERFETTO** = passo lungo (5 di fila = **corsetta**), **BUONO** = passo corto.
+- Freccia sbagliata, in ritardo o premuta a vuoto = **barcolli**. Alla terza barcollata **cadi** (si apre l'ombrellino) e sei fuori; 8 frecce giuste di fila ti fanno recuperare una barcollata.
+- Più vai avanti più le frecce sono veloci. **Raffica di vento** 💨 = 3 frecce di fila; **piccione** 🐦 sull'asta = freccia da premere **al contrario**.
+- Classifica: prima chi arriva sull'altra montagna, in ordine di arrivo; poi gli altri per metri percorsi. Su telefono 4 pulsanti freccia grandi in basso, su PC frecce o WASD.
 ## 21 dicembre 2026 — Razzi al decollo Plus visto di lato 🚀
 
 - Nuova visuale **di lato**: il razzo sale verso l'alto dello schermo e gli ostacoli arrivano dall'alto, molto più facile da leggere.

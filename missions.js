@@ -52,6 +52,7 @@ const CHALLENGES=[
   {id:'hens',game:'hens',icon:'🐔',text:'Porta 6 galline nel tuo recinto in Ladri di galline',target:6,key:'hensCaught'},
   {id:'brawl',game:'brawl',icon:'💎',text:'Raccogli 8 gemme nell’Arena delle Gemme',target:8,key:'brawlGems'},
   {id:'owl',game:'owl',icon:'🦉',text:'Supera 3 round in Uno, due, tre, stella!',target:3,key:'owlRounds'},
+  {id:'wire',game:'wire',icon:'🪢',text:'Fai 25 frecce perfette in Equilibrio sul filo',target:25,key:'wirePerfect'},
   {id:'press',game:'press',icon:'🛡️',text:'Supera 4 round nella Pressa delle Botole',target:4,key:'pressRounds'},
   {id:'manor',game:'manor',icon:'🗝️',text:'Apri 15 porte in Fuga dalla Magione',target:15,key:'manorDoors'},
   {id:'bumper',game:'bumper',icon:'🎈',text:'Scoppia 8 palloncini in Palloncini-scontro',target:8,key:'bumperPops'},
