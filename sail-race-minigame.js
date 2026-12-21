@@ -587,12 +587,14 @@ void main(){
   v.wake = makeWake(T, scene); v.spray = makeSpray(T, scene);
   let lane = 0;
   for (let id of r.mini.sail.ids) {
-    if (id === v.ctx.uid) continue;
+    if (id === v.ctx.uid && !v.ctx.watch) continue;
     let p = r.players[id], b = makeBoat(T, v.ctx.color(id), v.ctx.roster[p?.char]?.icon || '⛵', p?.name || 'Concorrente');
     scene.add(b.root);
     let label = tagFor(id, (p?.cpu && !/^CPU/.test(p?.name || '') ? 'CPU ' : '') + (p?.name || 'Equipaggio'), false);
     v.ghosts.set(id, { boat: b, p: 0, shown: 0, lane: [-9, 9, -18, 18, -27, 27, -36][lane++ % 7], label, wake: makeWake(T, scene, .7) });
   }
+  // Spettatore del torneo: la barca seguita è una delle altre, la nostra non c'è.
+  if (v.ctx.watch) { v.boat.root.visible = false; v.meTag.style.display = 'none'; v.world.classList.add('watch'); if (!document.getElementById('sr-watch-style')) { let st = document.createElement('style'); st.id = 'sr-watch-style'; st.textContent = '.sr-world.watch .sr-top,.sr-world.watch .sr-pad,.sr-world.watch .sr-boost-btn,.sr-world.watch .sr-charges,.sr-world.watch .sr-arrow{display:none!important}'; document.head.append(st) } }
 
   // Pioggia
   const RAIN = MOBILE ? 1400 : 3200;
@@ -861,11 +863,11 @@ function frame(v, dt) {
     v.world.querySelector('.sr-finish')?.remove();
     showConclusion(v.world, m.revealRows || [], r, ctx, SAIL_MS, m.revealAt + SAIL_RECAP);
   }
-  let active = started && !v.done;
+  let active = started && !v.done && !ctx.watch, watched = ctx.watch ? v.ghosts.get(ctx.uid) : null;
   if (!v.ready3d) { hud(v); return }
   const T = v.T, t = (performance.now() - v.t0) / 1000, elapsed = Math.max(0, now - m.startsAt);
   // Temporale: arriva a metà gara (o dopo 65 secondi).
-  if (!v.stormOn && started && (v.progress >= .42 || elapsed > 65000)) {
+  if (!v.stormOn && started && ((watched ? watched.shown : v.progress) >= .42 || elapsed > 65000)) {
     v.stormOn = true; v.stormAt = now;
     showBanner(v, '⛈️ ARRIVA IL TEMPORALE! TIENI LA ROTTA', 3600, true);
   }
@@ -940,7 +942,7 @@ function frame(v, dt) {
   if (v.speed > 5.5 && Math.random() < dt * (v.speed - 4) * 3) emitSpray(v.spray, bow[0], v.boat.y + .3, bow[1], Math.cos(v.heading) * (Math.random() < .5 ? -2 : 2), 2.4 + S * 2, 0, 3 + Math.round(S * 4));
   if (v.burst) { emitSpray(v.spray, bow[0], v.boat.y + .3, bow[1], 0, 4, 0, 50); v.burst = 0 }
   updateSpray(v.spray, dt);
-  updateWake(v.wake, v.x, v.z, v.heading, v.speed, t, amp);
+  if (!ctx.watch) updateWake(v.wake, v.x, v.z, v.heading, v.speed, t, amp);
 
   // Avversari fantasma
   let i = 0;
@@ -1015,6 +1017,7 @@ function frame(v, dt) {
 
   // Telecamera: giro cinematografico prima del via, poi inseguimento alle spalle.
   let cam = v.camera, bh = v.heading, bx = v.x, bz = v.z, by = v.boat.y;
+  if (watched?.pos) { bh = watched.h; bx = watched.pos[0]; bz = watched.pos[2]; by = watched.boat.y }
   let shake = v.shake > 0 ? (v.shake -= dt) : 0;
   let desired, look;
   if (!started) {
@@ -1055,7 +1058,7 @@ function frame(v, dt) {
     g.label.style.display = visible ? 'flex' : 'none';
     if (visible) { g.label.style.left = (vec.x * .5 + .5) * w + 'px'; g.label.style.top = (-vec.y * .5 + .5) * h + 'px'; g.label.style.opacity = clamp(1.4 - dd / 160, .3, 1); g.label.style.zIndex = String(1000 - Math.round(dd)) }
   }
-  if (v.meTag) { vec.set(v.x, by + 3.2, v.z).project(cam); let ok = vec.z < 1 && Math.abs(vec.x) < 1.1 && Math.abs(vec.y) < 1.1; v.meTag.style.display = ok ? 'flex' : 'none'; if (ok) { v.meTag.style.left = (vec.x * .5 + .5) * w + Math.min(90, w * .13) + 'px'; v.meTag.style.top = (-vec.y * .5 + .5) * h + 'px'; v.meTag.style.zIndex = '1001' } }
+  if (v.meTag && !v.ctx.watch) { vec.set(v.x, by + 3.2, v.z).project(cam); let ok = vec.z < 1 && Math.abs(vec.x) < 1.1 && Math.abs(vec.y) < 1.1; v.meTag.style.display = ok ? 'flex' : 'none'; if (ok) { v.meTag.style.left = (vec.x * .5 + .5) * w + Math.min(90, w * .13) + 'px'; v.meTag.style.top = (-vec.y * .5 + .5) * h + 'px'; v.meTag.style.zIndex = '1001' } }
   // Freccia verso la prossima boa
   let arrow = v.world.querySelector('#sr-arrow'), gate = v.gates[v.next];
   if (arrow) {
@@ -1108,7 +1111,7 @@ function showConclusion(world, rows, r, ctx, limit, until) {
   world.querySelector('.sp-conclude')?.remove();
   let el = document.createElement('div'); el.className = 'sp-conclude';
   let medal = ['🥇', '🥈', '🥉'];
-  el.innerHTML = `<div class="sp-conclude-card"><small class="eyebrow">REGATA TERMINATA</small><h2>CONCLUSIONE</h2><ol>${rows.slice(0, 8).map((x, i) => `<li class="${x.id === ctx.uid ? 'me' : ''}" style="--ink:${ctx.color(x.id)};--d:${600 + i * 160}ms"><span>${medal[i] || (i + 1) + '°'}</span><b>${esc(r.players[x.id]?.name || 'Equipaggio')}${x.id === ctx.uid ? ' (tu)' : ''}</b><em>${x.time !== null && x.time <= limit ? fmt(x.time) : 'Non arrivato · ' + Math.round((x.progress || 0) * 100) + '%'}</em></li>`).join('')}</ol><p class="sp-conclude-next">Classifica finale tra <b data-until="${until}">…</b></p></div>`;
+  el.innerHTML = `<div class="sp-conclude-card"><small class="eyebrow">REGATA TERMINATA</small><h2>CONCLUSIONE</h2><ol>${rows.slice(0, 8).map((x, i) => `<li class="${x.id === ctx.uid ? 'me' : ''}" style="--ink:${ctx.color(x.id)};--d:${600 + i * 160}ms"><span>${medal[i] || (i + 1) + '°'}</span><b>${esc(r.players[x.id]?.name || 'Equipaggio')}${x.id === ctx.uid && !ctx.watch ? ' (tu)' : ''}</b><em>${x.time !== null && x.time <= limit ? fmt(x.time) : 'Non arrivato · ' + Math.round((x.progress || 0) * 100) + '%'}</em></li>`).join('')}</ol><p class="sp-conclude-next">Classifica finale tra <b data-until="${until}">…</b></p></div>`;
   world.append(el);
   let tick = () => { if (!el.isConnected) return; let b = el.querySelector('[data-until]'); if (b) b.textContent = Math.max(0, Math.ceil((until - ctx.now()) / 1000)) + ' s'; setTimeout(tick, 250) }; tick();
 }
@@ -1135,8 +1138,8 @@ function hud(v, force) {
   if (!started && !v.introShown) { v.introShown = true; showBanner(v, '⛵ Tramonto sulla baia · preparati alla partenza', 4500) }
   // classifica
   let rows = d.ids.map(id => {
-    let p = id === ctx.uid ? (v.done ? 1 : v.progress) : (d.finish[id] ? 1 : r.players[id]?.cpu ? Math.min(1, Math.max(0, now - m.startsAt) * cpuPace(id, m.sailKey)) : d.progress[id] || 0);
-    let fin = d.finish[id] || (id === ctx.uid && v.done ? (v.finishAt - m.startsAt) : null) || (r.players[id]?.cpu && p >= 1 ? Math.round(1 / cpuPace(id, m.sailKey)) : null);
+    let p = id === ctx.uid && !ctx.watch ? (v.done ? 1 : v.progress) : (d.finish[id] ? 1 : r.players[id]?.cpu ? Math.min(1, Math.max(0, now - m.startsAt) * cpuPace(id, m.sailKey)) : d.progress[id] || 0);
+    let fin = d.finish[id] || (id === ctx.uid && !ctx.watch && v.done ? (v.finishAt - m.startsAt) : null) || (r.players[id]?.cpu && p >= 1 ? Math.round(1 / cpuPace(id, m.sailKey)) : null);
     return { id, p, fin, me: id === ctx.uid };
   }).sort((a, b) => a.fin && b.fin ? a.fin - b.fin : a.fin ? -1 : b.fin ? 1 : b.p - a.p);
   let myPos = rows.findIndex(x => x.me) + 1;
@@ -1148,7 +1151,7 @@ function hud(v, force) {
     let key = rows.map(x => x.id + ':' + Math.round(x.p * 200) + ':' + x.fin).join('|');
     if (v.rankKey !== key) {
       v.rankKey = key;
-      root.innerHTML = rows.map((x, i) => `<div class="sr-rank ${x.me ? 'me' : ''}"><div class="sr-rank-top"><span class="sr-dot" style="--ink:${ctx.color(x.id)}"></span><b>${i + 1}° · ${esc(r.players[x.id]?.name || 'Equipaggio')}${x.me ? ' (tu)' : ''}</b><small>${x.fin && x.fin <= SAIL_MS ? '🏁 ' + fmt(x.fin) : x.fin ? 'Tempo scaduto' : Math.round(x.p * 100) + '%'}</small></div><div class="sr-bar"><i style="width:${x.p * 100}%"></i></div></div>`).join('');
+      root.innerHTML = rows.map((x, i) => `<div class="sr-rank ${x.me ? 'me' : ''}"><div class="sr-rank-top"><span class="sr-dot" style="--ink:${ctx.color(x.id)}"></span><b>${i + 1}° · ${esc(r.players[x.id]?.name || 'Equipaggio')}${x.me && !ctx.watch ? ' (tu)' : ''}</b><small>${x.fin && x.fin <= SAIL_MS ? '🏁 ' + fmt(x.fin) : x.fin ? 'Tempo scaduto' : Math.round(x.p * 100) + '%'}</small></div><div class="sr-bar"><i style="width:${x.p * 100}%"></i></div></div>`).join('');
     }
   }
   // vento

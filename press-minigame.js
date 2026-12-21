@@ -502,6 +502,7 @@ function press(v, what) {
   } else v.jumpUntil = curTick(v) + 2;
 }
 function sampleInput(v) {
+  if (v.ctx.watch) return;
   if (!racing(v)) return;
   let cur = curTick(v), k = v.keys, has = a => a.some(c => k.has(c));
   let ix = (has(KEYS.right) ? 1 : 0) - (has(KEYS.left) ? 1 : 0), iz = (has(KEYS.down) ? 1 : 0) - (has(KEYS.up) ? 1 : 0), vx, vz;
@@ -519,6 +520,7 @@ function sampleInput(v) {
   v.pending.push({ tick, mask }); v.lastTick = tick; v.lastMask = mask;
 }
 async function flush(v) {
+  if (v.ctx.watch) return;
   let m = v.r.mini, now = v.ctx.now();
   if (m.stage !== 'crownPlay' || v.sending || now - v.lastSend < 90 || now > m.deadline + GRACE) return;
   let ack = new Set((m.crownInputs?.[v.ctx.uid] || []).map(x => x.tick));
@@ -835,7 +837,7 @@ function frame(v, dt) {
   for (let p of s.players) {
     let k = v.runners.get(p.id); if (!k) { k = makeRunner(v, p.id); v.runners.set(p.id, k) }
     let tx = lerp(p.px, p.x, alpha), tz = lerp(p.pz, p.z, alpha), ty = lerp(p.py ?? p.y, p.y, alpha);
-    if (!k.init || p.id === ctx.uid || Math.abs(tx - k.x) + Math.abs(tz - k.z) > 5) { k.x = tx; k.z = tz; k.init = true }
+    if (!k.init || p.id === ctx.uid && !ctx.watch || Math.abs(tx - k.x) + Math.abs(tz - k.z) > 5) { k.x = tx; k.z = tz; k.init = true }
     else { let q = 1 - Math.exp(-dt * 16); k.x += (tx - k.x) * q; k.z += (tz - k.z) * q }
     let inside = p.in >= 0, sink = inside ? -.95 : 0;
     if (inside && s.ph === 'slam') sink = -2.4;
