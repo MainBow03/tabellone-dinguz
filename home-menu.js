@@ -23,7 +23,7 @@ export const HOME_MODES=[
 ];
 
 // I più recenti per primi.
-export const HOME_NEW_MINIS=['chairs','press','hens','sled','manor','shadow','cards','bombs','bumper','starhunt','brawl','pogo'];
+export const HOME_NEW_MINIS=['chairs','press','hens','sled','manor','shadow','cards','bombs','bumper','brawl','pogo'];
 
 const TIPS=[
   'Nella partita libera puoi filtrare i minigiochi per categoria.',
