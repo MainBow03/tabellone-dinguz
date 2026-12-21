@@ -23,6 +23,15 @@ export const HOME_MODES=[
   {id:'island',icon:'🌋',tag:'Spedizione leggendaria',name:'L’Isola dei Dadi',line:'120 caselle · 2 mappe: Isola o Foresta',desc:'Conquista una gigantesca isola 3D tra statue, UFO e un vulcano, oppure scala l’Albero Madre nella nuova Foresta delle Liane tra scimmie, banane e liane.',chips:['👥 2–6','🏝️ 120 caselle','🌳 Nuova: Foresta'],online:'islandOnline',local:'islandLocal',acc:'#ff8ad8',deep:'#a2347e'}
 ];
 
+// Riquadri della home (ispirati al menu di Wii Party): modalità raggruppate per tipo.
+// NUOVA MODALITÀ: aggiungi il suo id nel gruppo giusto (se manca va in "Sfide a minigiochi").
+const HOME_GROUP_LIST=[
+  {id:'board',icon:'🎲',name:'Party sul tabellone',players:'2–8 giocatori',modes:['party','island']},
+  {id:'quick',icon:'⚡',name:'Gioca subito',players:'2–8 giocatori',modes:['free','plus']},
+  {id:'mini',icon:'🏆',name:'Sfide a minigiochi',players:'2–8 giocatori',modes:['stepup','survival','points','energy','tourney']}
+];
+export const HOME_GROUPS=HOME_GROUP_LIST.map(g=>g.id==='mini'?{...g,modes:[...g.modes,...HOME_MODES.map(m=>m.id).filter(id=>!HOME_GROUP_LIST.some(x=>x.modes.includes(id)))]}:g);
+
 // I più recenti per primi.
 export const HOME_NEW_MINIS=['chairs','press','hens','sled','manor','shadow','cards','bombs','bumper','brawl','pogo'];
 
@@ -54,7 +63,7 @@ export {dailyMini};
 function greeting(){let hr=new Date().getHours();return hr<5?'Notte di stelle':hr<12?'Buongiorno':hr<18?'Buon pomeriggio':'Buonasera'}
 function letters(word,cls,start){return `<span class="${cls}">${[...word].map((c,i)=>`<span class="sph-l" style="--i:${start+i}">${c}</span>`).join('')}</span>`}
 // Personaggi sul palco: il preferito al centro, gli altri cambiano ogni giorno.
-function paradeIds(roster,fav,n){let ids=roster.map((_,i)=>i),seed=hash('parade-'+dayKey());for(let i=ids.length-1;i>0;i--){seed=Math.imul(seed^seed>>>15,2246822507)>>>0;let j=seed%(i+1);[ids[i],ids[j]]=[ids[j],ids[i]]}if(fav!=null){ids=ids.filter(x=>x!==fav);ids.splice(Math.floor(n/2),0,fav)}return ids.slice(0,n)}
+function paradeIds(roster,fav,n){let ids=roster.map((_,i)=>i),seed=hash('parade-'+dayKey());for(let i=ids.length-1;i>0;i--){seed=Math.imul(seed^seed>>>15,2246822507)>>>0;let j=seed%(i+1);[ids[i],ids[j]]=[ids[j],ids[i]]}if(fav!=null){ids=ids.filter(x=>x!==fav);ids.unshift(fav)}return ids.slice(0,n)}
 
 function rememberedMode(){try{let m=localStorage.getItem('sp-home-mode');if(HOME_MODES.some(x=>x.id===m))return m}catch{}return 'party'}
 
@@ -72,7 +81,12 @@ export function homeMenuHTML(ctx){
   let tabs=HOME_MODES.map((m,i)=>`<button type="button" class="sph-tab" role="tab" data-home-mode="${m.id}" aria-selected="${m.id===cur}" style="--acc:${m.acc};--deep:${m.deep}"><span class="sph-tab-ico" aria-hidden="true">${m.icon}</span><span class="sph-tab-txt"><strong>${h(m.name)}</strong><small>${h(m.line)}</small></span><kbd aria-hidden="true">${i+1}</kbd></button>`).join('');
   let panels=HOME_MODES.map(m=>`<article class="sph-panel" role="tabpanel" data-home-panel="${m.id}" ${m.id===cur?'':'hidden'} style="--acc:${m.acc};--deep:${m.deep}"><i class="sph-ring" aria-hidden="true"></i><i class="sph-glare" aria-hidden="true"></i><div class="sph-art">${ctx.art(m.id)}<span class="sph-art-glow" aria-hidden="true"></span><span class="sph-art-tag">${h(m.tag)}</span><span class="sph-art-emblem" aria-hidden="true">${m.icon}</span></div><div class="sph-info"><h3>${h(m.name)}</h3><p>${h(m.desc)}</p><ul class="sph-chips">${m.chips.map(c=>`<li>${h(c.replace('{minis}',nMini))}</li>`).join('')}</ul><div class="sph-go-row"><button class="sph-go sph-go-local" data-action="${m.local}"><span class="sph-go-ico" aria-hidden="true">🤖</span><span><strong>Gioca in locale</strong><small>con le CPU, su questo dispositivo</small></span></button><button class="sph-go sph-go-online" data-action="${m.online}" ${off}><span class="sph-go-ico" aria-hidden="true">🌐</span><span><strong>Crea stanza online</strong><small>invita gli amici col codice</small></span></button></div></div></article>`).join('');
   let news=HOME_NEW_MINIS.filter(id=>info[id]).map((id,i)=>`<button type="button" class="sph-new-card" data-home-mini="${id}"><span class="sph-new-img"><img src="${ctx.preview(id)}" alt="" loading="lazy" decoding="async" draggable="false">${i<3?'<b class="sph-badge">NUOVO</b>':''}</span><span class="sph-new-txt"><strong>${info[id].icon} ${h(info[id].name)}</strong><small>${h(ctx.category(id).name)}</small></span></button>`).join('');
-  let favId=fav?+fav[0]:null,parade=paradeIds(ctx.roster,favId,9).map((id,i)=>`<button type="button" class="sph-pc${id===favId?' sph-pc-fav':''}" data-home-char="${id}" style="--i:${i};--c:${ctx.roster[id].color}" title="${h(ctx.roster[id].name)}"><span class="sph-pc-name">${h(ctx.roster[id].name)}</span>${ctx.avatar({char:id},'sph-pc-ava')}<i class="sph-pc-shadow"></i></button>`).join('');
+  let favId=fav?+fav[0]:null,castIds=paradeIds(ctx.roster,favId,ctx.roster.length);
+  // Nastro del cast: tutti i personaggi da destra a sinistra, ripetuti due volte per un giro senza stacchi.
+  let castRun=copy=>castIds.map((id,i)=>`<button type="button" class="sph-pc${id===favId?' sph-pc-fav':''}" data-home-char="${id}" style="--i:${i};--c:${ctx.roster[id].color}" title="${h(ctx.roster[id].name)}" ${copy?'aria-hidden="true" tabindex="-1"':''}><span class="sph-pc-name">${h(ctx.roster[id].name)}</span>${ctx.avatar({char:id},'sph-pc-ava')}<i class="sph-pc-shadow"></i></button>`).join(''),parade=`<div class="sph-cast-track" style="--n:${castIds.length}">${castRun(false)}${castRun(true)}</div>`;
+  let misLeft=ctx.missionSum?Math.max(0,ctx.missionSum.dayTotal-ctx.missionSum.dayDone):0;
+  let modeTile=id=>{let m=HOME_MODES.find(x=>x.id===id);if(!m)return '';return `<article class="sph-tile" style="--acc:${m.acc};--deep:${m.deep}"><button type="button" class="sph-tile-top" data-home-info="${m.id}" aria-label="Scopri ${h(m.name)}"><strong>${h(m.name)}</strong><span class="sph-tile-art">${ctx.art(m.id)}<i class="sph-tile-emb" aria-hidden="true">${m.icon}</i></span><small>${h(m.line)}</small></button><span class="sph-tile-go"><button class="sph-tg sph-tg-local" data-action="${m.local}" title="Gioca in locale con le CPU">🤖 Locale</button><button class="sph-tg sph-tg-online" data-action="${m.online}" ${off} title="Crea una stanza online">🌐 Online</button></span></article>`};
+  let groups=HOME_GROUPS.map(g=>`<section class="sph-group g-${g.id}"><header class="sph-group-head"><h2><span aria-hidden="true">${g.icon}</span>${h(g.name)}</h2><span class="sph-group-pl">${h(g.players)}<i aria-hidden="true">${'●'.repeat(4)}</i></span></header><div class="sph-tiles">${g.modes.map(modeTile).join('')}${g.id==='quick'?`<article class="sph-tile sph-tile-flash" style="--acc:#ffd76e;--deep:#7a3fd1"><button type="button" class="sph-tile-top" data-action="quickStart" data-game="random"><strong>Partita lampo</strong><span class="sph-tile-art sph-flash-art"><i aria-hidden="true">⚡</i><em>?</em></span><small>Minigioco a sorpresa + 3 CPU</small></button><span class="sph-tile-go"><button class="sph-tg sph-tg-local sph-tg-wide" data-action="quickStart" data-game="random">⚡ Via!</button></span></article><article class="sph-tile sph-tile-daily" style="--acc:#5fe3ff;--deep:#1f6fa8"><button type="button" class="sph-tile-top" data-home-mini="${daily}"><strong>Del giorno</strong><span class="sph-tile-art"><img src="${ctx.preview(daily)}" alt="" loading="lazy" decoding="async" draggable="false"><b class="sph-badge">+160 XP</b></span><small>${di.icon||'🎮'} ${h(di.name||'')}</small></button><span class="sph-tile-go"><button class="sph-tg sph-tg-local sph-tg-wide" data-action="quickStart" data-game="${daily}">🤖 Gioca</button></span></article>`:''}</div></section>`).join('');
   let curM=HOME_MODES.find(m=>m.id===cur)||HOME_MODES[0];
   return `<div class="sph" data-home-root style="--mode-acc:${curM.acc};--mode-deep:${curM.deep}">
 <div class="sph-sky" aria-hidden="true"><i class="sph-neb n1"></i><i class="sph-neb n2"></i><i class="sph-neb n3"></i><i class="sph-aurora"></i><canvas class="sph-fx" data-home-fx></canvas><i class="sph-planet"></i><i class="sph-moon"></i></div>
@@ -95,35 +109,18 @@ export function homeMenuHTML(ctx){
   <div class="sph-parade" aria-label="Il cast sul palco">${parade}<i class="sph-floor" aria-hidden="true"></i></div>
 </section>
 ${ctx.resume?`<div class="sph-resume">${ctx.resume}</div>`:''}
-<section class="sph-play" id="sphPlay" aria-labelledby="sphPlayTitle" data-reveal>
-  <div class="sph-head"><div><span class="sph-kicker">SCEGLI COME GIOCARE</span><h2 id="sphPlayTitle">Che festa facciamo?</h2></div><span class="sph-head-hint">${HOME_MODES.length} modalità<span class="sph-kbd-hint"> · tasti ← →</span></span></div>
-  <div class="sph-stage">
-    <div class="sph-tabs" role="tablist" aria-label="Modalità di gioco">${tabs}</div>
-    <div class="sph-show">${panels}</div>
-  </div>
-</section>
-<section class="sph-quick" id="sphQuick" aria-label="Gioca al volo" data-reveal>
-  <div class="sph-q sph-q-join"><span class="sph-q-ico" aria-hidden="true">🔑</span><div class="sph-q-body"><strong>Entra in una stanza</strong><small>Hai un codice da un amico?</small><div class="join sph-join"><input id="code" maxlength="6" placeholder="ABC123" aria-label="Codice stanza" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="sph-join-btn" data-action="join">Unisciti</button></div></div></div>
-  <button type="button" class="sph-q sph-q-flash" data-action="quickStart" data-game="random"><span class="sph-q-ico" aria-hidden="true">⚡</span><span class="sph-q-body"><span class="sph-q-new">NOVITÀ</span><strong>Partita lampo</strong><small>Un minigioco a sorpresa con 3 CPU, subito in lobby</small></span><span class="sph-q-arrow" aria-hidden="true">➜</span></button>
-  <div class="sph-q sph-q-daily"><span class="sph-daily-img"><img src="${ctx.preview(daily)}" alt="" loading="lazy" decoding="async" draggable="false"></span><div class="sph-q-body"><span class="sph-q-new">MINIGIOCO DEL GIORNO</span><strong>${di.icon||'🎮'} ${h(di.name||'')}</strong><small>Cambia ogni giorno · ${h(ctx.category(daily).name)} · <b class="sph-daily-xp">+160 XP</b> con le missioni</small><div class="sph-daily-btns"><button data-action="quickStart" data-game="${daily}">🤖 Gioca</button><button type="button" class="sph-ghost" data-home-mini="${daily}">Scopri</button></div></div></div>
-</section>
-${ctx.missions?`<section class="sph-missions" id="sphMissions" aria-labelledby="sphMisTitle" data-reveal>
-  <div class="sph-head"><div><span class="sph-kicker">ESPERIENZA EXTRA · SALI DI LIVELLO PIÙ IN FRETTA</span><h2 id="sphMisTitle">Missioni</h2></div><button type="button" class="sph-head-btn" data-action="careerMissions">${ctx.missionSum?ctx.missionSum.dayDone+'/'+ctx.missionSum.dayTotal+' oggi · ':''}Tutte le missioni ➜</button></div>
-  ${ctx.missions}
-</section>`:''}
-<section class="sph-new" id="sphNew" aria-labelledby="sphNewTitle" data-reveal>
-  <div class="sph-head"><div><span class="sph-kicker">APPENA ARRIVATI</span><h2 id="sphNewTitle">Ultimi minigiochi</h2></div><span class="sph-head-hint">tocca per i dettagli</span></div>
-  <div class="sph-new-row">${news}</div>
-</section>
-<section class="sph-more" aria-label="Il tuo universo" data-reveal>
-  <button type="button" class="sph-m" data-action="careerStats" style="--acc:#69c8ff"><span aria-hidden="true">📊</span><strong>Statistiche</strong><small>Vittorie, record, preferiti</small></button>
-  <button type="button" class="sph-m" data-action="careerAchievements" style="--acc:#ffcf5c"><span aria-hidden="true">🏅</span><strong>Achievement</strong><small>${ctx.career.unlocked} su ${ctx.career.achTotal} sbloccati</small></button>
-  <button type="button" class="sph-m" data-home-cast style="--acc:#ff8ad8"><span aria-hidden="true">🎭</span><strong>Il cast</strong><small>${ctx.roster.length} personaggi</small></button>
-  <button type="button" class="sph-m" data-action="settings" style="--acc:#6df2a4"><span aria-hidden="true">⚙️</span><strong>Impostazioni</strong><small>Comandi touch</small></button>
-</section>
+<section class="sph-code" id="sphCode" aria-label="Entra con un codice"><span class="sph-code-ico" aria-hidden="true">🔑</span><label for="code"><strong>Hai un codice stanza?</strong><small>Entra nella festa di un amico</small></label><div class="join sph-join"><input id="code" maxlength="6" placeholder="ABC123" aria-label="Codice stanza" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="sph-join-btn" data-action="join">Unisciti ➜</button></div></section>
+<section class="sph-groups" id="sphPlay" aria-label="Scegli come giocare">${groups}</section>
+<nav class="sph-pills" aria-label="Il tuo universo">
+  <button type="button" class="sph-pill p-mis" data-action="careerMissions"><span aria-hidden="true">🎯</span>Missioni${misLeft?`<b>${misLeft}</b>`:''}</button>
+  <button type="button" class="sph-pill p-stat" data-action="careerStats"><span aria-hidden="true">📊</span>Statistiche</button>
+  <button type="button" class="sph-pill p-ach" data-action="careerAchievements"><span aria-hidden="true">🏅</span>Trofei</button>
+  <button type="button" class="sph-pill p-cast" data-home-cast><span aria-hidden="true">🎭</span>Il cast</button>
+  <button type="button" class="sph-pill p-set" data-action="settings"><span aria-hidden="true">⚙️</span>Impostazioni</button>
+</nav>
 <details class="party-roster-drawer sph-cast" id="sphCast"><summary><span class="party-extra-icon">🎭</span><span><strong>Il cast di Star Party</strong><small>${ctx.roster.length} personaggi · Apri il roster</small></span><b class="party-drawer-arrow">⌄</b></summary><div class="party-roster-content">${ctx.rosterHTML}</div></details>
 ${!ctx.online?'<p class="muted small sph-offline">La modalità locale è attiva. Per le stanze online configura Firebase.</p>':''}
-<nav class="sph-dock" aria-label="Vai a"><button type="button" data-home-jump="sphPlay"><span aria-hidden="true">🎮</span>Gioca</button><button type="button" data-home-jump="sphQuick"><span aria-hidden="true">⚡</span>Al volo</button>${ctx.missions?`<button type="button" data-home-jump="sphMissions"><span aria-hidden="true">🎯</span>Missioni${ctx.missionSum&&ctx.missionSum.dayDone<ctx.missionSum.dayTotal?`<b>${ctx.missionSum.dayTotal-ctx.missionSum.dayDone}</b>`:''}</button>`:''}<button type="button" data-home-jump="sphNew"><span aria-hidden="true">✨</span>Novità</button><button type="button" data-home-jump="sphProfile"><span aria-hidden="true">👤</span>Profilo</button></nav>
+<nav class="sph-dock" aria-label="Vai a"><button type="button" data-home-jump="sphPlay"><span aria-hidden="true">🎮</span>Gioca</button><button type="button" data-home-jump="sphCode"><span aria-hidden="true">🔑</span>Codice</button><button type="button" data-action="careerMissions"><span aria-hidden="true">🎯</span>Missioni${misLeft?`<b>${misLeft}</b>`:''}</button><button type="button" data-action="careerStats"><span aria-hidden="true">👤</span>Profilo</button></nav>
 <footer class="sph-foot"><span>STAR PARTY / ${h(ctx.version)}</span><span>Fan project non ufficiale</span></footer>
 <div class="sph-sheet" data-home-sheet hidden><div class="sph-sheet-back" data-home-close></div><div class="sph-sheet-card" role="dialog" aria-modal="true" aria-labelledby="sphSheetTitle"><button type="button" class="sph-sheet-x" data-home-close aria-label="Chiudi">✕</button><div class="sph-sheet-img"><img alt="" draggable="false"></div><div class="sph-sheet-body"><span class="sph-kicker" data-sheet-cat></span><h3 id="sphSheetTitle" data-sheet-title></h3><p data-sheet-desc></p><div class="sph-go-row"><button class="sph-go sph-go-local" data-action="quickStart" data-sheet-play><span class="sph-go-ico" aria-hidden="true">🤖</span><span><strong>Gioca con le CPU</strong><small>3 CPU già pronte in lobby</small></span></button><button class="sph-go sph-go-online" data-action="quickStart" data-online="1" data-sheet-play ${off}><span class="sph-go-ico" aria-hidden="true">🌐</span><span><strong>Online con amici</strong><small>stanza col minigioco già scelto</small></span></button></div></div></div></div>
 </div>`;
@@ -146,20 +143,33 @@ export function homeMenuBind(app,ctx){
     try{localStorage.setItem('sp-home-mode',id)}catch{}
   }
   for(let b of tabs)b.tabIndex=b.getAttribute('aria-selected')==='true'?0:-1;
-  function step(d){let i=tabs.findIndex(b=>b.getAttribute('aria-selected')==='true');pick(tabs[(i+d+tabs.length)%tabs.length].dataset.homeMode,document.activeElement?.closest?.('[data-home-mode]'))}
-  function openSheet(id){
-    let m=ctx.info[id];if(!m||!sheet)return;
-    sheet.querySelector('img').src=ctx.preview(id);
-    sheet.querySelector('[data-sheet-title]').textContent=m.icon+' '+m.name;
-    let c=ctx.category(id);sheet.querySelector('[data-sheet-cat]').textContent=c.icon+' '+c.name.toUpperCase();
-    let d=String(m.desc||'');sheet.querySelector('[data-sheet-desc]').textContent=d.length>320?d.slice(0,d.lastIndexOf(' ',310))+'…':d;
-    for(let b of sheet.querySelectorAll('[data-sheet-play]'))b.dataset.game=id;
-    sheet.hidden=false;document.body.classList.add('sph-lock');sheet.querySelector('.sph-sheet-x').focus({preventScroll:true});
+  function step(d){if(!tabs.length)return;let i=tabs.findIndex(b=>b.getAttribute('aria-selected')==='true');pick(tabs[(i+d+tabs.length)%tabs.length].dataset.homeMode,document.activeElement?.closest?.('[data-home-mode]'))}
+  function openSheet(id,kind='mini'){
+    if(!sheet)return;let title,cat,desc,artHTML,plays=[...sheet.querySelectorAll('[data-sheet-play]')];
+    if(kind==='mode'){
+      let m=HOME_MODES.find(x=>x.id===id);if(!m)return;
+      title=m.icon+' '+m.name;cat=m.tag.toUpperCase()+' · '+m.chips.join(' · ').replace('{minis}',Object.keys(ctx.info).length);desc=m.desc;artHTML=ctx.art(m.id);
+      plays[0].dataset.action=m.local;delete plays[0].dataset.game;plays[1].dataset.action=m.online;delete plays[1].dataset.game;
+      plays[0].querySelector('strong').textContent='Gioca in locale';plays[0].querySelector('small').textContent='con le CPU, su questo dispositivo';
+      plays[1].querySelector('strong').textContent='Crea stanza online';plays[1].querySelector('small').textContent='invita gli amici col codice';
+      root.style.setProperty('--mode-acc',m.acc);root.style.setProperty('--mode-deep',m.deep);try{localStorage.setItem('sp-home-mode',m.id)}catch{}
+    }else{
+      let m=ctx.info[id];if(!m)return;
+      title=m.icon+' '+m.name;let c=ctx.category(id);cat=c.icon+' '+c.name.toUpperCase();
+      let d=String(m.desc||'');desc=d.length>320?d.slice(0,d.lastIndexOf(' ',310))+'…':d;artHTML=`<img src="${ctx.preview(id)}" alt="" draggable="false">`;
+      for(let b of plays){b.dataset.action='quickStart';b.dataset.game=id}
+      plays[0].querySelector('strong').textContent='Gioca con le CPU';plays[0].querySelector('small').textContent='3 CPU già pronte in lobby';
+      plays[1].querySelector('strong').textContent='Online con amici';plays[1].querySelector('small').textContent='stanza col minigioco già scelto';
+    }
+    sheet.querySelector('.sph-sheet-img').innerHTML=artHTML;
+    sheet.querySelector('[data-sheet-title]').textContent=title;sheet.querySelector('[data-sheet-cat]').textContent=cat;sheet.querySelector('[data-sheet-desc]').textContent=desc;
+    sfx('select');sheet.hidden=false;document.body.classList.add('sph-lock');sheet.querySelector('.sph-sheet-x').focus({preventScroll:true});
   }
   function closeSheet(){if(sheet&&!sheet.hidden){sheet.hidden=true;document.body.classList.remove('sph-lock')}}
   root.addEventListener('click',ev=>{
     let m=ev.target.closest('[data-home-mode]');if(m){pick(m.dataset.homeMode);return}
     let g=ev.target.closest('[data-home-mini]');if(g){openSheet(g.dataset.homeMini);return}
+    let mi=ev.target.closest('[data-home-info]');if(mi){openSheet(mi.dataset.homeInfo,'mode');return}
     if(ev.target.closest('[data-home-close]')){closeSheet();return}
     if(ev.target.closest('[data-sheet-play]'))closeSheet();
     let pc=ev.target.closest('[data-home-char]');if(pc){pc.classList.remove('sph-pc-jump');void pc.offsetWidth;pc.classList.add('sph-pc-jump');sfx('bonus');return}
@@ -173,10 +183,9 @@ export function homeMenuBind(app,ctx){
     if(!root.isConnected){homeMenuUnbind();return}
     if(ev.key==='Escape'){closeSheet();return}
     let el=document.activeElement;if(ev.ctrlKey||ev.metaKey||ev.altKey||el&&(el.matches('input,select,textarea')||el.closest('[role=tablist]'))||sheet&&!sheet.hidden)return;
-    if(ev.key==='ArrowRight'){step(1);ev.preventDefault()}else if(ev.key==='ArrowLeft'){step(-1);ev.preventDefault()}
-    else if(/^[1-9]$/.test(ev.key)&&HOME_MODES[+ev.key-1])pick(HOME_MODES[+ev.key-1].id);
   };
   addEventListener('keydown',keyHandler);
+  root.addEventListener('pointerover',ev=>{let t=ev.target.closest('.sph-tile');if(!t)return;let a=t.style.getPropertyValue('--acc'),d=t.style.getPropertyValue('--deep');if(a){root.style.setProperty('--mode-acc',a);root.style.setProperty('--mode-deep',d)}});
   fxStop=homeFxStart(root);
   for(let im of root.querySelectorAll('.sph-parade img'))im.loading='eager';
   let nm=root.querySelector('#nickname'),nmOut=root.querySelector('[data-home-name]');
