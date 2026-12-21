@@ -1191,7 +1191,7 @@ function plusPawn(v, s, p, pv, alpha, dt, eye, eyeOwl, now) {
   let moving = !frozen && Math.abs(p.vx) + Math.abs(p.vz) > .3; pv.walk = moving ? pv.walk + dt * 14 : pv.walk * .9;
   if (moving) { let yaw = Math.atan2(p.fx, p.fz), d = ((yaw - pv.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI; pv.yaw += d * Math.min(1, dt * 12) }
   let seen = true;
-  if (eyeOwl && !owlish && eye && p.id !== eye.id) { let ex = v.pawns.get(eye.id)?.x ?? eye.x, ez = v.pawns.get(eye.id)?.z ?? eye.z, d = Math.hypot(pv.x - ex, pv.z - ez); seen = d < 2.6 || !!p.lit || (d < 7.5 && los(ex, ez, pv.x, pv.z)) }
+  if (eyeOwl && !owlish && eye && p.id !== eye.id) { let ex = v.pawns.get(eye.id)?.x ?? eye.x, ez = v.pawns.get(eye.id)?.z ?? eye.z, d = Math.hypot(pv.x - ex, pv.z - ez); seen = (d < 7.5 || (!!p.lit && d < 14)) && los(ex, ez, pv.x, pv.z) }   // il gufo umano non vede attraverso i muri
   pv.vis = lerp(pv.vis ?? 1, seen ? 1 : 0, 1 - Math.exp(-dt / .12));
   pv.g.visible = !owlish && pv.vis > .05; pv.g.scale.setScalar(.6 + .4 * pv.vis);
   pv.g.position.set(WX(pv.x), 0, WZ(pv.z)); pv.rig.rotation.y = pv.yaw; pv.rig.position.y = Math.abs(Math.sin(pv.walk)) * .12; pv.rig.rotation.z = Math.sin(pv.walk) * .08;
