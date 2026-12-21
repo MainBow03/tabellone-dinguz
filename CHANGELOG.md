@@ -1,5 +1,15 @@
 # Registro aggiornamenti — Star Party
 
+## 21 dicembre 2026 — La Pressa delle Botole: 3 secondi di preavviso ⏳
+
+- Le botole restano illuminate **3 secondi** (prima erano 2) prima di aprirsi: c'è più tempo per capire dove correre.
+
+## 21 dicembre 2026 — La Pressa delle Botole: chi entra è al sicuro 🔒
+
+- Chi entra in una botola **scende in fondo** e il **coperchio si richiude** sopra di lui: è al sicuro e nessuno può più prenderlo a pugni (e lui non può colpire nessuno).
+- Il **pugno** serve per sbalzare chi corre con te verso la stessa botola. Quando tutte le botole sono occupate la pressa cala subito, senza aspettare la fine del tempo.
+- Le statistiche contano i pugni a segno al posto degli avversari cacciati.
+
 ## 21 dicembre 2026 — Torneo: la scelta del minigioco non si blocca più 🔧
 
 - Se chi deve scegliere non sceglie in 20 secondi, il minigioco viene scelto in automatico anche quando l'host sta guardando da spettatore (prima la scelta automatica veniva scartata e il torneo restava fermo su "Scelta automatica…"). Come rete di sicurezza, dopo altri 4 secondi può sbloccarla anche un altro giocatore dello scontro.

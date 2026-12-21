@@ -1,9 +1,9 @@
 // Star Party · La Pressa delle Botole
 // Tutti contro tutti nel cortile dell'Officina Stellare. Nel pavimento ci sono 8 botole e sopra il cortile pende
-// una pressa gigante. A ogni round alcune botole si illuminano (2 secondi di preavviso), poi si aprono: sono
-// sempre una in meno dei giocatori ancora in gara. Entra in una botola aperta per metterti al sicuro: chi resta
-// fuori quando cala la pressa viene schiacciato. Puoi correre, saltare e dare PUGNI per sbalzare gli avversari e
-// rubare il posto a chi è già dentro. Vince l'ultimo a restare in piedi.
+// una pressa gigante. A ogni round alcune botole si illuminano (3 secondi di preavviso), poi si aprono: sono
+// sempre una in meno dei giocatori ancora in gara. Chi entra in una botola aperta scende in fondo e il coperchio si
+// richiude sopra di lui: è al sicuro e nessuno può più toccarlo. Chi resta fuori quando cala la pressa viene
+// schiacciato. Puoi correre, saltare e dare PUGNI per sbalzare chi corre verso la tua botola. Vince l'ultimo in piedi.
 // La simulazione gira a passo fisso (50 ms) ed è identica su ogni dispositivo (solo + - * / sqrt floor, niente
 // Math.random né trigonometria di sistema). I comandi viaggiano come quelli di Ruba Corona (crownKey /
 // crownInputs, azione crownInput, stream Realtime 'crown'), quindi le regole Firebase non cambiano.
@@ -18,7 +18,7 @@ const PUNCH_CD = 22, PUNCH_R = 1.5, PUNCH_T = 6, KNOCK = 10.5, STUN_T = 12, HIT_
 const HS = 10.5, HR = 1.05, ENTER_R = .8, HG = 6;
 export const PRESS_HATCHES = [[-HG, -HG], [0, -HG], [HG, -HG], [-HG, 0], [HG, 0], [-HG, HG], [0, HG], [HG, HG]];
 const HATCH = PRESS_HATCHES;
-const ROAM_T = n => n === 1 ? 50 : 40, GLOW_T = 40, OPEN_T = n => Math.max(50, 100 - (n - 1) * 9), SLAM_T = 30, IMPACT = 12, RISE_T = 30;
+const ROAM_T = n => n === 1 ? 50 : 40, GLOW_T = 60, OPEN_T = n => Math.max(50, 100 - (n - 1) * 9), SLAM_T = 30, IMPACT = 12, RISE_T = 30;
 const check = (v, msg) => { if (!v) throw Error(msg) };
 
 // ---------------------------------------------------------------------------------------------
@@ -76,7 +76,7 @@ function punch(s, p) {
   if (p.in < 0 && p.y < .05) { p.vx += p.fx * 4; p.vz += p.fz * 4 }
   let best = null, bd = 1e9;
   for (let q of s.players) {
-    if (q === p || q.out || q.imm > 0) continue;
+    if (q === p || q.out || q.imm > 0 || q.in >= 0) continue; // chi è dentro una botola è al sicuro
     let dx = q.x - p.x, dz = q.z - p.z, d = Math.sqrt(dx * dx + dz * dz);
     if (d > PUNCH_R || d < 1e-6) continue;
     if (Math.abs(q.y - p.y) > .9) continue; // un salto schiva il pugno
@@ -86,11 +86,7 @@ function punch(s, p) {
   if (!best) { ev(s, 'whiff', p, p.x + p.fx, p.z + p.fz); return }
   let q = best, dx = q.x - p.x, dz = q.z - p.z, d = Math.sqrt(dx * dx + dz * dz) || 1, nx = dx / d * .6 + p.fx * .4, nz = dz / d * .6 + p.fz * .4, nl = Math.sqrt(nx * nx + nz * nz) || 1;
   nx /= nl; nz /= nl; p.hits++;
-  if (q.in >= 0) {
-    let k = q.in, [hx, hz] = HATCH[k]; s.hat[k].occ = -1; q.in = -1; q.lost++; p.ejects++;
-    q.x = clampN(hx + nx * (HR + R + .1), -HS + R, HS - R); q.z = clampN(hz + nz * (HR + R + .1), -HS + R, HS - R); q.px = q.x; q.pz = q.z;
-    ev(s, 'eject', q, q.x, q.z, { by: p.id, hatch: k });
-  } else ev(s, 'hit', q, q.x, q.z, { by: p.id });
+  ev(s, 'hit', q, q.x, q.z, { by: p.id });
   q.stun = STUN_T; q.imm = HIT_IMM; q.entryCd = ENTRY_CD; q.vx = nx * KNOCK; q.vz = nz * KNOCK; q.vy = 4; q.y = Math.max(q.y, .02);
 }
 function move(s, p) {
@@ -124,20 +120,19 @@ function step(r, s, maps) {
     let busy = s.ph === 'slam' && t - s.phT >= IMPACT;
     if (busy) continue;
     if ((p.mask & 64) && !(p.prev & 64) && p.in < 0 && p.y <= .02 && p.stun <= 0) { p.vy = JUMP_V; p.y = .03; p.jumps++; ev(s, 'jump', p) }
-    if ((p.mask & 128) && !(p.prev & 128) && p.cd <= 0 && p.stun <= 0) punch(s, p);
+    if ((p.mask & 128) && !(p.prev & 128) && p.cd <= 0 && p.stun <= 0 && p.in < 0) punch(s, p);
   }
   let live = P.filter(p => !p.out);
   for (let k = 0; k < SUB; k++) {
     for (let p of live) { if (p.in >= 0) { p.vx = p.vz = 0; p.x = HATCH[p.in][0]; p.z = HATCH[p.in][1]; p.y = 0; p.vy = 0 } else move(s, p) }
     for (let a = 0; a < live.length; a++) for (let b = a + 1; b < live.length; b++) {
-      let p = live[a], q = live[b]; if (p.in >= 0 && q.in >= 0) continue;
+      let p = live[a], q = live[b]; if (p.in >= 0 || q.in >= 0) continue;
       if (Math.abs(p.y - q.y) > .9) continue;
       let dx = q.x - p.x, dz = q.z - p.z, d2 = dx * dx + dz * dz, mn = 2 * R;
       if (d2 >= mn * mn) continue;
       let d = Math.sqrt(d2); if (d < 1e-5) { dx = (b - a) * .01 + .01; dz = .01; d = Math.sqrt(dx * dx + dz * dz) }
       let o = (mn - d) / d;
-      if (p.in >= 0) { q.x += dx * o; q.z += dz * o } else if (q.in >= 0) { p.x -= dx * o; p.z -= dz * o }
-      else { o /= 2; p.x -= dx * o; p.z -= dz * o; q.x += dx * o; q.z += dz * o }
+      o /= 2; p.x -= dx * o; p.z -= dz * o; q.x += dx * o; q.z += dz * o;
     }
   }
   // Entrare in una botola aperta e libera (va a chi ci sta più vicino, a terra).
@@ -154,7 +149,8 @@ function step(r, s, maps) {
   dur = t - s.phT;
   if (s.ph === 'roam' && dur >= ROAM_T(s.round)) { s.ph = 'glow'; s.phT = t; s.lit = shuffleLit(s); for (let p of live) p.react = Math.floor(3 + (1 - p.skill) * 14 + roll(p.seed, s.round, 7) * 6); ev(s, 'glow', null, 0, 0, { lit: s.lit.slice(), round: s.round }) }
   else if (s.ph === 'glow' && dur >= GLOW_T) { s.ph = 'open'; s.phT = t; for (let k of s.lit) s.hat[k].open = true; ev(s, 'open', null, 0, 0, { round: s.round }) }
-  else if (s.ph === 'open' && dur >= OPEN_T(s.round)) { s.ph = 'slam'; s.phT = t; for (let h of s.hat) h.open = false; ev(s, 'close', null, 0, 0, { round: s.round }) }
+  else if (s.ph === 'open' && !s.fullT && s.lit.every(k => s.hat[k].occ >= 0)) { s.fullT = t; ev(s, 'full', null, 0, 0, { round: s.round }) }
+  if (s.ph === 'open' && (t - s.phT >= OPEN_T(s.round) || (s.fullT && t - s.fullT >= 14))) { s.fullT = 0; s.ph = 'slam'; s.phT = t; for (let h of s.hat) h.open = false; ev(s, 'close', null, 0, 0, { round: s.round }) }
   else if (s.ph === 'slam' && dur === IMPACT) {
     let out = [];
     for (let p of live) {
@@ -188,13 +184,7 @@ function cpuMask(s, p) {
     let dx = p.x - q.x, dz = p.z - q.z, d = Math.sqrt(dx * dx + dz * dz);
     if (d < 1.6 && d > .01 && (dx * q.fx + dz * q.fz) / d > .5 && roll(p.seed, t, 21) < p.skill * .1) { jump = true; break }
   }
-  if (p.in >= 0) {
-    // Dentro la botola: si difende a pugni da chi si avvicina.
-    let [q, d] = near(live.filter(o => o.in < 0), 2.6);
-    if (q) { face = [q.x - p.x, q.z - p.z]; if (d < PUNCH_R * .92 && p.cd <= 0 && Math.abs(q.y) < .6 && roll(p.seed, t, 22) < .12 + p.skill * .3) doPunch = true }
-    let mask = face ? pressMaskFor(face[0], face[1], false, false) & 15 | 16 : 0;
-    return mask | (doPunch && !(p.prev & 128) ? 128 : 0);
-  }
+  if (p.in >= 0) return 0; // al sicuro in fondo alla botola
   let hunting = (ph === 'glow' && dur >= p.react) || ph === 'open';
   if (hunting) {
     let cur = p.tg >= 0 ? p.tg : -1;
@@ -215,15 +205,7 @@ function cpuMask(s, p) {
       [gx, gz] = HATCH[p.tg];
       // Chi mi passa davanti verso la stessa botola si prende un pugno.
       let [q, d] = near(live.filter(o => o.in < 0), 1.35);
-      if (q && p.cd <= 0) { let dt = Math.sqrt((gx - q.x) ** 2 + (gz - q.z) ** 2), dm = Math.sqrt((gx - p.x) ** 2 + (gz - p.z) ** 2); if (dt < dm + .4 && roll(p.seed, t, 23) < .1 + p.aggr * .25) { face = [q.x - p.x, q.z - p.z]; doPunch = true } }
-    } else if (ph === 'open') {
-      // Tutte occupate: si attacca l'occupante più vicino.
-      let [q, d] = near(live.filter(o => o.in >= 0), 99);
-      if (q) {
-        let dx = q.x - p.x, dz = q.z - p.z, l = d || 1;
-        gx = q.x - dx / l * .95; gz = q.z - dz / l * .95;
-        if (d < 1.4) { face = [dx, dz]; if (p.cd <= 0 && roll(p.seed, t, 24) < .2 + p.skill * .45) doPunch = true }
-      }
+      if (q && p.cd <= 0) { let dt = Math.sqrt((gx - q.x) ** 2 + (gz - q.z) ** 2), dm = Math.sqrt((gx - p.x) ** 2 + (gz - p.z) ** 2); if (dt < dm + .6 && roll(p.seed, t, 23) < .14 + p.aggr * .3) { face = [q.x - p.x, q.z - p.z]; doPunch = true } }
     }
   } else if (ph === 'slam' || ph === 'end') {
     gx = p.x; gz = p.z;
@@ -294,7 +276,7 @@ export function pressInput(r, actor, a, now) {
 }
 function rowsOf(s) {
   let end = s.end || s.tick;
-  return [...s.players].sort((a, b) => (a.out ? 1 : 0) - (b.out ? 1 : 0) || (b.out || 0) - (a.out || 0) || a.dist - b.dist || b.ejects - a.ejects || a.i - b.i)
+  return [...s.players].sort((a, b) => (a.out ? 1 : 0) - (b.out ? 1 : 0) || (b.out || 0) - (a.out || 0) || a.dist - b.dist || b.hits - a.hits || a.i - b.i)
     .map((p, i) => ({ id: p.id, place: i + 1, arrived: !p.out, score: p.out ? p.out - 1 : s.round, round: p.out || 0, dist: p.out ? p.dist : 0, ejects: p.ejects, hits: p.hits, punches: p.punches, enters: p.enters, time: (p.out ? 0 : end) * DT }));
 }
 export function pressRows(r, now) { let m = r.mini; return rowsOf(pressSim(r, Math.min(now, m.deadline))) }
@@ -437,15 +419,15 @@ export function pressView(r, ctx) {
 <div class="pz-top"><div class="pz-chip pz-me idle" id="pz-me"><span>🏃</span><b id="pz-state">PRONTO</b></div><div class="pz-chip"><b id="pz-round">1</b><small>ROUND</small></div><div class="pz-chip"><b id="pz-alive">0</b><small>IN PIEDI</small></div></div>
 <div class="pz-phase" id="pz-phase"><b id="pz-ph">Preparati…</b><i id="pz-bar"></i></div><div class="pz-board" id="pz-board"></div>
 <div class="pz-intro" id="pz-intro"><small>STAR PARTY · MINIGIOCO · OFFICINA STELLARE</small><h2>🕳️ LA PRESSA DELLE BOTOLE!</h2>
-<p>Nel cortile ci sono <b>8 botole</b>. A ogni round alcune <b>si illuminano</b> e dopo 2 secondi <b>si aprono</b>: sono sempre <b>una in meno</b> dei giocatori. Entra in una botola aperta prima che cali la pressa. Chi resta fuori viene schiacciato!</p>
-<div class="pz-legend"><span>💡 Illuminata = sta per aprirsi</span><span>👊 PUGNO: ruba il posto a chi è dentro</span><span>🦘 SALTO: schiva i pugni</span><span>🏆 Vince l’ultimo in piedi</span></div>
+<p>Nel cortile ci sono <b>8 botole</b>. A ogni round alcune <b>si illuminano</b> e dopo 3 secondi <b>si aprono</b>: sono sempre <b>una in meno</b> dei giocatori. Entra in una botola aperta: scendi in fondo e il coperchio si chiude sopra di te. Chi resta fuori quando cala la pressa viene schiacciato!</p>
+<div class="pz-legend"><span>💡 Illuminata = sta per aprirsi</span><span>🔒 Chi entra è al sicuro: la botola si chiude</span><span>👊 PUGNO: sbalza chi corre con te</span><span>🦘 SALTO: schiva i pugni</span><span>🏆 Vince l’ultimo in piedi</span></div>
 <p>WASD o frecce per correre · SPAZIO per saltare · E per il PUGNO (su telefono pad e pulsanti).</p></div>
 <div class="pz-count" id="pz-count"><span>3</span></div><div class="pz-banner" id="pz-banner"></div><div class="pz-hint" id="pz-hint"></div>
 <div class="pz-spec"><button id="pz-spec" aria-label="Cambia concorrente da guardare"><span>👁️</span><span><small>SPETTATORE · TOCCA PER CAMBIARE</small><b id="pz-spec-name">—</b></span></button></div>
 <div class="pz-fallback" id="pz-fallback">Il 3D non si è caricato su questo dispositivo. Ricarica la pagina per riprovare.</div>
 <div class="pz-pad" id="pz-pad" role="application" aria-label="Joystick"><div class="pz-stick" id="pz-stick"></div></div>
 <div class="pz-btns"><button class="pz-btn pz-jump" id="pz-jump" aria-label="Salta"><b>SALTA<small>SPAZIO</small></b></button><button class="pz-btn pz-punch" id="pz-punch" aria-label="Pugno"><span id="pz-cd"></span><b>👊 PUGNO<small>E</small></b></button></div>
-<p class="pz-help">WASD / frecce per correre · SPAZIO per saltare · E per il PUGNO · entra in una botola aperta!</p>
+<p class="pz-help">WASD / frecce per correre · SPAZIO per saltare · E per il PUGNO · entra in una botola aperta e sei al sicuro!</p>
 </div></section>`;
     let stage = ctx.app.querySelector('#pz-stage');
     let v = view = { key: m.crownKey, r, ctx, stage, listeners: [], pending: [], sending: false, lastSend: 0, lastTick: 0, lastMask: 0, keys: new Set(), padX: 0, padY: 0, jumpUntil: 0, punchUntil: 0, raf: 0, lastFrame: 0, runners: new Map(), evSeen: -1, count: -1, shake: 0, hudAt: 0, bot: /pzbot/.test(location.hash), recapShown: false, watch: '', once: new Set(), w: 0, h: 0, plateY: PRESS_IDLE, flash: 0 };
@@ -824,9 +806,9 @@ function frame(v, dt) {
   let lit = new Set(s.lit);
   v.hatches.forEach((h, k) => {
     let isLit = lit.has(k) && ['glow', 'open'].includes(s.ph), hs = s.hat[k], occ = hs.occ >= 0 ? s.players[hs.occ] : null;
-    let open = (s.ph === 'open' && lit.has(k)) || (s.ph === 'rise' && lit.has(k) && dur < 14);
+    let open = (s.ph === 'open' && lit.has(k) && !occ) || (s.ph === 'rise' && lit.has(k) && dur < 14);
     let want = open ? -1.95 : 0; h.ang += (want - h.ang) * (1 - Math.exp(-dt * (open ? 9 : 16))); h.hinge.rotation.x = h.ang;
-    let gl = isLit && !occ ? (s.ph === 'glow' ? .55 + Math.sin(wt * 14) * .35 : .75 + Math.sin(wt * 6) * .15) : occ && s.ph === 'open' ? .5 : 0;
+    let gl = isLit && !occ ? (s.ph === 'glow' ? .55 + Math.sin(wt * 14) * .35 : .75 + Math.sin(wt * 6) * .15) : occ && s.ph === 'open' ? .7 : 0;
     h.glow += (gl - h.glow) * (1 - Math.exp(-dt * 12));
     h.ring.material.opacity = h.glow; h.ring.material.color.set(occ ? ctx.color(occ.id) : s.ph === 'open' ? '#7dff8a' : '#ffe35a');
     h.beam.material.opacity = isLit && !occ ? h.glow * .7 : 0; h.beam.material.color.set(s.ph === 'open' ? '#9dffb0' : '#ffe35a');
@@ -839,8 +821,7 @@ function frame(v, dt) {
     let tx = lerp(p.px, p.x, alpha), tz = lerp(p.pz, p.z, alpha), ty = lerp(p.py ?? p.y, p.y, alpha);
     if (!k.init || p.id === ctx.uid && !ctx.watch || Math.abs(tx - k.x) + Math.abs(tz - k.z) > 5) { k.x = tx; k.z = tz; k.init = true }
     else { let q = 1 - Math.exp(-dt * 16); k.x += (tx - k.x) * q; k.z += (tz - k.z) * q }
-    let inside = p.in >= 0, sink = inside ? -.95 : 0;
-    if (inside && s.ph === 'slam') sink = -2.4;
+    let inside = p.in >= 0, sink = inside ? -2.4 : 0;
     let wantY = ty + .1 + sink; k.y += (wantY - k.y) * (1 - Math.exp(-dt * (inside ? 10 : 30)));
     let crushed = p.out && p.out === s.round && (s.ph === 'slam' && dur >= IMPACT || s.ph === 'rise' || s.ph === 'end');
     if (crushed) { k.flat = Math.min(1, k.flat + dt * 8) } else if (!p.out) k.flat = 0;
@@ -923,13 +904,14 @@ function events(v, s, me) {
     }
     else if (e.k === 'enter') {
       burst(v, e.x, .6, e.z, 16, ['#7dff8a', '#ffffff'], 2.5, 4, .5); sfx(v, 'enter', mine ? 1 : .35);
-      if (mine) banner(v, '🕳️ Sei dentro!', 'Difendi la botola con i PUGNI', 1100, 'good');
+      if (mine) banner(v, '🔒 Sei al sicuro!', 'La botola si è chiusa sopra di te', 1200, 'good');
     }
     else if (e.k === 'glow') {
       sfx(v, 'glow'); let n = e.lit.length;
       banner(v, '💡 Round ' + e.round + ': si illuminano ' + n + (n === 1 ? ' botola!' : ' botole!'), n === 1 ? 'Ce n’è una sola: tutti lì!' : 'Una in meno dei giocatori: corri!', 1600, 'gold');
     }
     else if (e.k === 'open') { sfx(v, 'open'); for (let k of s.lit) { let [x, z] = HATCH[k]; burst(v, x, .4, z, 8, '#c8ccd8', 2.5, 2, .5) } }
+    else if (e.k === 'full') { if (me && !me.out && me.in < 0) banner(v, '😱 Tutte le botole sono chiuse!', 'Arriva la pressa…', 1200, 'bad') }
     else if (e.k === 'close') { sfx(v, 'clang'); sfx(v, 'hiss', .8) }
     else if (e.k === 'crush') {
       v.shake = 1.4; v.flash = .55; sfx(v, 'slam');
@@ -956,6 +938,7 @@ function hud(v, s, me, now) {
   if (!started) txt = 'Preparati…';
   else if (s.ph === 'roam') { txt = '👀 Tieniti pronto…'; k = dur / ROAM_T(s.round) }
   else if (s.ph === 'glow') { txt = '💡 Si illuminano! Corri!'; k = dur / GLOW_T; cls = 'glow' }
+  else if (s.ph === 'open' && s.fullT) { txt = '🔒 Tutte chiuse: arriva la pressa!'; k = 1; cls = 'slam' }
   else if (s.ph === 'open') { txt = '🕳️ APERTE! Entra! ' + Math.max(0, (OPEN_T(s.round) - dur) * DT / 1000).toFixed(1) + ' s'; k = 1 - dur / OPEN_T(s.round); cls = 'open' }
   else if (s.ph === 'slam') { txt = '💥 CALA LA PRESSA!'; k = 1; cls = 'slam' }
   else if (s.ph === 'rise') { txt = '⬆️ La pressa risale…'; k = dur / RISE_T }
@@ -969,10 +952,10 @@ function hud(v, s, me, now) {
     let hint = q('#pz-hint'), t = '', kind = '';
     if (racing(v) && me.stun <= 0) {
       let free = s.lit.filter(k => s.hat[k].occ < 0);
-      if (safe && s.ph === 'open') { t = '🛡️ Sei dentro! Difendi la botola con i PUGNI'; kind = 'safe' }
+      if (safe && s.ph === 'open') { t = '🔒 Sei al sicuro in fondo alla botola'; kind = 'safe' }
       else if (s.ph === 'glow') { t = '💡 Mettiti sopra una botola illuminata'; kind = 'go' }
       else if (s.ph === 'open' && free.length) { t = '🕳️ Corri dentro una botola aperta!'; kind = 'go' }
-      else if (s.ph === 'open') t = (MOBILE ? '👊 Tutte occupate! PUGNO a chi è dentro' : '👊 Tutte occupate! Premi E su chi è dentro');
+      else if (s.ph === 'open') t = '😱 Tutte le botole sono chiuse!';
     }
     if (hint) { hint.style.display = t ? 'block' : 'none'; hint.className = 'pz-hint ' + kind; if (hint.textContent !== t) hint.textContent = t }
   }
@@ -995,7 +978,7 @@ function showConclusion(v, rows) {
   let r = v.r, ctx = v.ctx, until = (r.mini.revealAt || ctx.now()) + (ctx.recapMs || 5000), medal = ['🥇', '🥈', '🥉'];
   v.stage.querySelector('.sp-conclude')?.remove();
   let el = document.createElement('div'); el.className = 'sp-conclude';
-  el.innerHTML = `<div class="sp-conclude-card"><small class="eyebrow">SFIDA TERMINATA · LA PRESSA DELLE BOTOLE</small><h2>CONCLUSIONE</h2><ol>${rows.slice(0, 8).map((x, i) => `<li class="${x.id === ctx.uid ? 'me' : ''}" style="--ink:${ctx.color(x.id)};--d:${600 + i * 160}ms"><span>${medal[i] || (i + 1) + '°'}</span><b>${esc(name(v, x.id))}${x.id === ctx.uid ? ' (tu)' : ''}</b><em>${x.arrived ? '🏆 Ultimo in piedi' : '🥞 Schiacciato al round ' + x.round} · 👊 ${x.ejects || 0} cacciati</em></li>`).join('')}</ol><p class="sp-conclude-next">Classifica finale tra <b data-until>…</b></p></div>`;
+  el.innerHTML = `<div class="sp-conclude-card"><small class="eyebrow">SFIDA TERMINATA · LA PRESSA DELLE BOTOLE</small><h2>CONCLUSIONE</h2><ol>${rows.slice(0, 8).map((x, i) => `<li class="${x.id === ctx.uid ? 'me' : ''}" style="--ink:${ctx.color(x.id)};--d:${600 + i * 160}ms"><span>${medal[i] || (i + 1) + '°'}</span><b>${esc(name(v, x.id))}${x.id === ctx.uid ? ' (tu)' : ''}</b><em>${x.arrived ? '🏆 Ultimo in piedi' : '🥞 Schiacciato al round ' + x.round} · 👊 ${x.hits || 0} colpi</em></li>`).join('')}</ol><p class="sp-conclude-next">Classifica finale tra <b data-until>…</b></p></div>`;
   v.stage.append(el); try { ctx.sfx?.('win') } catch { }
   let tick = () => { if (!el.isConnected) return; let b = el.querySelector('[data-until]'); if (b) b.textContent = Math.max(0, Math.ceil((until - ctx.now()) / 1000)) + ' s'; setTimeout(tick, 250) }; tick();
 }
