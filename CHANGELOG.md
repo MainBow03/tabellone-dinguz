@@ -3,12 +3,19 @@
 ## 21 dicembre 2026 — Nuovo minigioco: Uno, due, tre, stella! 🦉⭐
 
 - In fondo al percorso c'è un **gufo gigante** voltato di spalle che canta «Uno… due… tre…» a ritmo sempre diverso: tutti **corrono** verso di lui.
-- Quando grida **STELLA!** si gira (hai circa mezzo secondo per fermarti): se ti vede ancora muovere ti **rimanda alla partenza**. Gli occhi diventano rossi e un ventaglio rosso illumina la pista finché guarda. Ogni tanto fa anche **una finta**.
+- Quando grida **STELLA!** si gira (hai poco più di mezzo secondo per fermarti): se ti vede ancora muovere ti **rimanda alla partenza**. Gli occhi diventano rossi e un ventaglio rosso illumina la pista finché guarda. Ogni tanto fa anche **una finta**.
 - **A eliminazione**: a ogni round chi **arriva ultimo va in panchina** (si vede seduto sulla panchina accanto alla partenza) e si riparte su un percorso nuovo, finché resta un solo vincitore.
 - **10 percorsi** diversi, estratti in ordine casuale: Prato dei Girasoli, Ponti del Laghetto, Lago Ghiacciato (sul ghiaccio scivoli, fermati prima!), Palude Melmosa, Labirinto di Siepi, Fabbrica dei Nastri (i nastri ti spingono indietro), Viale dei Funghi Turbo (pedane che ti lanciano in avanti), Canyon dei Cactus, Spiaggia degli Ombrelloni e Giardino delle Statue. Nei **cespugli** e sotto gli **ombrelloni** il gufo non ti vede; in **acqua** e nelle **buche** torni alla partenza.
 - **Più giocatori ci sono, più il percorso è corto** (32 m in 8, 77 m in 2), così la partita dura circa 3 minuti anche in tanti.
 - **Timer per ogni round**: allo scadere **tutti** quelli ancora in corsa vanno in panchina insieme.
 - Categoria **Riflessi e abilità**, statistiche, 3 achievement, missione giornaliera, musica e anteprima nuove. Online usa lo stesso canale di Ruba Corona: nessuna regola Firebase da ripubblicare.
+
+## 21 dicembre 2026 — Razzi al decollo Plus 🚀
+
+- Nuovo minigioco nella **Partita libera Plus**: dopo 10 secondi di carica a clic, **il razzo lo piloti tu** in 3D, con la visuale dietro al tuo razzo e tutti nello stesso cielo.
+- Ti muovi a destra, sinistra, su e giù (WASD/frecce o pad); tenendo premuto **TURBO** sali più veloce ma consumi il doppio. Le **taniche ⛽** danno carburante, gli **anelli 🟡** una spinta gratis; se sbatti perdi carburante e sbandi un attimo. Ci si può spintonare (col turbo fai sbandare gli altri).
+- Quattro zone sempre più difficili: **Cielo** (uccelli e mongolfiere), **Tempesta** (fulmini segnalati da una colonna gialla e vento che ti sposta), **Orbita** (satelliti e rottami), **Spazio** (meteoriti e buchi neri che ti attirano).
+- A serbatoio vuoto si apre il paracadute e guardi chi è ancora in volo. Vince chi arriva più in alto (volo massimo 1:15).
 
 ## 21 dicembre 2026 — Menu: cast che sfila e riquadri come Wii Party 🎭🟥🟩🟧
 
