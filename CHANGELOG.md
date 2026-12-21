@@ -7,6 +7,11 @@
 - Freccia sbagliata, in ritardo o premuta a vuoto = **barcolli**. Alla terza barcollata **cadi** (si apre l'ombrellino) e sei fuori; 8 frecce giuste di fila ti fanno recuperare una barcollata.
 - Più vai avanti più le frecce sono veloci. **Raffica di vento** 💨 = 3 frecce di fila; **piccione** 🐦 sull'asta = freccia da premere **al contrario**.
 - Classifica: prima chi arriva sull'altra montagna, in ordine di arrivo; poi gli altri per metri percorsi. Su telefono 4 pulsanti freccia grandi in basso, su PC frecce o WASD.
+## 21 dicembre 2026 — Razzi al decollo Plus visto di lato 🚀
+
+- Nuova visuale **di lato**: il razzo sale verso l'alto dello schermo e gli ostacoli arrivano dall'alto, molto più facile da leggere.
+- Comandi semplificati e nel verso giusto: **A/D o ← →** (o il pad) per spostarti a destra e sinistra, **TURBO** con SPAZIO, ↑ o il pulsante.
+- Ostacoli ribilanciati per il volo su un piano, zone più vicine (Tempesta da 17,5 km, Orbita da 36 km, Spazio da 54 km).
 
 ## 21 dicembre 2026 — Nuovo minigioco: Uno, due, tre, stella! 🦉⭐
 
