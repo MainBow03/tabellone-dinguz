@@ -810,7 +810,8 @@ let gameClockOffset=0;const realNow=()=>Date.now();const gameNow=()=>Math.round(
  {"name":"Penny","icon":"👑","color":"#7fe0c8","img":"images/personaggi/penny.png","idle":"zatch","marbleImg":"https://i.pinimg.com/736x/f5/c2/17/f5c21738d5b922e6108b7b72bc33a25b.jpg"},
  {"name":"Finn","icon":"🗡️","color":"#5fb8ff","img":"https://static.wikia.nocookie.net/adventuretime/images/c/cf/Finn.png/revision/latest?cb=20140427220128&path-prefix=it","idle":"zatch","marbleImg":"https://i.pinimg.com/1200x/8c/26/de/8c26de758b55ec626323f5332b481a28.jpg"},
  {"name":"Beast Boy","icon":"🦍","color":"#7ad957","img":"https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Beast_Boy_%28Teen_Titans_Go%21%29.svg/1920px-Beast_Boy_%28Teen_Titans_Go%21%29.svg.png","idle":"gumball","marbleImg":"https://i.pinimg.com/736x/02/e9/62/02e96265969ee0668ce2a8883172b218.jpg"},
- {"name":"Grookey","icon":"🥁","color":"#8fd46a","img":"https://www.pokemon.com/static-assets/content-assets/cms2/img/pokedex/full/810.png","idle":"piplup","marbleImg":"https://i.pinimg.com/736x/b4/96/ef/b496efa07b22706a2e7f1fa42c14ceb2.jpg"}
+ {"name":"Grookey","icon":"🥁","color":"#8fd46a","img":"https://www.pokemon.com/static-assets/content-assets/cms2/img/pokedex/full/810.png","idle":"piplup","marbleImg":"https://i.pinimg.com/736x/b4/96/ef/b496efa07b22706a2e7f1fa42c14ceb2.jpg"},
+ {"name":"Jake Chibi","icon":"🐕","color":"#f6b73c","img":"https://youtooz.com/cdn/shop/files/661p4q7b41.png?v=1783354335","idle":"gumball","marbleImg":"https://i.pinimg.com/736x/fa/f0/16/faf016fb1d3e9a9685581794c9404a6e.jpg"}
 ];
 const N=88, STAR_COST=20, COLORS=['#ffdc62','#51d8ff','#ff7b96','#9a8bff','#63e8a7','#ffab65','#f5a4fa','#f4f7ff'];
 const tiles=Array.from({length:N},(_,i)=>i===0?'start':i===6?'event':i===7?'fountain':i===14?'balloon':i===40?'limo':i===54?'event':i===39?'tornado':i===83?'swap':i===72?'taxi':[18,46].includes(i)?'lucky':[9,21,74].includes(i)?'unlucky':[35,56].includes(i)?'shop':[4,19,30,45].includes(i)?'fork':[8,23,37,48,57,65,75,84].includes(i)?'bank':[15,34,51,63,80].includes(i)?'portal':[27,42,54,69,76,86].includes(i)?'fountain':[11,25,40,49,59,72,81].includes(i)?'gift':[17,29,44,55,66,78,87].includes(i)?'toll':i%9===0?'bonus':i%5===0?'red':i%7===0?'event':'blue');
@@ -2233,7 +2234,7 @@ else if(tab==='missions'){let L=homeLevel(c,unlocked);html+='<div class="career-
 else{html+='<div class="career-ach-summary"><div><strong>'+unlocked+' / '+ach.length+'</strong><small>Achievement sbloccati</small></div>'+careerBar(unlocked,ach.length)+'</div>'+careerAchSections(p,c,ach)}
 app.innerHTML=html+'<p class="muted small career-note">Progressi salvati in questo browser. Contano solo i risultati ufficiali ottenuti come giocatore; le prove e i risultati delle CPU sono esclusi. Le statistiche del tabellone si consolidano a fine partita.</p><button class="primary wide" data-action="home">Torna al menu</button></section>'}
 
-const ROSTER_NEWS=['Finn','Beast Boy','Grookey','Penny','Flins','Victoream','Roselia','Daffy Duck','Stewie','Lisa'];
+const ROSTER_NEWS=['Jake Chibi','Finn','Beast Boy','Grookey','Penny','Flins','Victoream','Roselia','Daffy Duck','Stewie','Lisa'];
 const rosterUI={home:{query:'',letter:'',scroll:0},lobby:{query:'',letter:'',scroll:0}};
 function rosterNormalize(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()}
 function rosterMatches(c,state){let name=rosterNormalize(c.name);return name.includes(rosterNormalize(state.query))&&(!state.letter||name.startsWith(state.letter.toLowerCase()))}
