@@ -648,7 +648,7 @@ function inkOf(v, id) { let i = ids(v.r).indexOf(id); return INKS[(i < 0 ? 0 : i
 
 function plusIntro(r, ctx) {
   let owl = shadowFirstOwl(r), ch = ctx.roster?.[r.players[owl]?.char], me = owl === ctx.uid, nm = esc(r.players[owl]?.name || 'Concorrente');
-  return `<small>PARTITA LIBERA PLUS · 🌙 LABIRINTO DELLA LUNA</small><h2>🦉 L’ULTIMO NELL’OMBRA PLUS!</h2>
+  return `<small>VERSIONE PLUS · 🌙 LABIRINTO DELLA LUNA</small><h2>🦉 L’ULTIMO NELL’OMBRA PLUS!</h2>
 <div class="uo-cast uo-cast-plus"><div style="--ink:#ffe46a;--d:200ms"><span class="uo-owlpic">${ch?.img ? `<img src="${esc(ch.img)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : esc(ch?.icon || '★')}<i>🦉</i></span><b>${me ? 'TU' : nm}</b><em>IL GUFO</em></div></div>
 <p>${me ? '<b>Sei tu il Gufo!</b> Esci dalla botola tra 5 secondi e tocca i Fuggitivi per trovarli.' : '<b>' + nm + '</b> è il Gufo: tra 5 secondi esce dalla botola. <b>Nasconditi!</b>'} Chi viene trovato <b>diventa gufo dopo 5 secondi</b> e aiuta a cercare. Il Gufo vince se trova tutti in 1:30.</p>`;
 }
