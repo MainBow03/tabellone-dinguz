@@ -1,5 +1,12 @@
 # Registro aggiornamenti — Star Party
 
+## 21 dicembre 2026 — Razzi al decollo Plus 🚀
+
+- Nuovo minigioco nella **Partita libera Plus**: dopo 10 secondi di carica a clic, **il razzo lo piloti tu** in 3D, con la visuale dietro al tuo razzo e tutti nello stesso cielo.
+- Ti muovi a destra, sinistra, su e giù (WASD/frecce o pad); tenendo premuto **TURBO** sali più veloce ma consumi il doppio. Le **taniche ⛽** danno carburante, gli **anelli 🟡** una spinta gratis; se sbatti perdi carburante e sbandi un attimo. Ci si può spintonare (col turbo fai sbandare gli altri).
+- Quattro zone sempre più difficili: **Cielo** (uccelli e mongolfiere), **Tempesta** (fulmini segnalati da una colonna gialla e vento che ti sposta), **Orbita** (satelliti e rottami), **Spazio** (meteoriti e buchi neri che ti attirano).
+- A serbatoio vuoto si apre il paracadute e guardi chi è ancora in volo. Vince chi arriva più in alto (volo massimo 1:15).
+
 ## 21 dicembre 2026 — Menu: cast che sfila e riquadri come Wii Party 🎭🟥🟩🟧
 
 - **Il cast sfila**: tutti i personaggi scorrono da destra a sinistra sul palco, uno dopo l'altro, e poi ricominciano senza stacchi. Passandoci sopra col mouse si fermano; toccandoli saltano.
