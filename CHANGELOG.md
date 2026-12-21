@@ -1,5 +1,9 @@
 # Registro aggiornamenti — Star Party
 
+## 21 dicembre 2026 — La Pressa delle Botole: 3 secondi di preavviso ⏳
+
+- Le botole restano illuminate **3 secondi** (prima erano 2) prima di aprirsi: c'è più tempo per capire dove correre.
+
 ## 21 dicembre 2026 — La Pressa delle Botole: chi entra è al sicuro 🔒
 
 - Chi entra in una botola **scende in fondo** e il **coperchio si richiude** sopra di lui: è al sicuro e nessuno può più prenderlo a pugni (e lui non può colpire nessuno).

@@ -1,6 +1,6 @@
 // Star Party · La Pressa delle Botole
 // Tutti contro tutti nel cortile dell'Officina Stellare. Nel pavimento ci sono 8 botole e sopra il cortile pende
-// una pressa gigante. A ogni round alcune botole si illuminano (2 secondi di preavviso), poi si aprono: sono
+// una pressa gigante. A ogni round alcune botole si illuminano (3 secondi di preavviso), poi si aprono: sono
 // sempre una in meno dei giocatori ancora in gara. Chi entra in una botola aperta scende in fondo e il coperchio si
 // richiude sopra di lui: è al sicuro e nessuno può più toccarlo. Chi resta fuori quando cala la pressa viene
 // schiacciato. Puoi correre, saltare e dare PUGNI per sbalzare chi corre verso la tua botola. Vince l'ultimo in piedi.
@@ -18,7 +18,7 @@ const PUNCH_CD = 22, PUNCH_R = 1.5, PUNCH_T = 6, KNOCK = 10.5, STUN_T = 12, HIT_
 const HS = 10.5, HR = 1.05, ENTER_R = .8, HG = 6;
 export const PRESS_HATCHES = [[-HG, -HG], [0, -HG], [HG, -HG], [-HG, 0], [HG, 0], [-HG, HG], [0, HG], [HG, HG]];
 const HATCH = PRESS_HATCHES;
-const ROAM_T = n => n === 1 ? 50 : 40, GLOW_T = 40, OPEN_T = n => Math.max(50, 100 - (n - 1) * 9), SLAM_T = 30, IMPACT = 12, RISE_T = 30;
+const ROAM_T = n => n === 1 ? 50 : 40, GLOW_T = 60, OPEN_T = n => Math.max(50, 100 - (n - 1) * 9), SLAM_T = 30, IMPACT = 12, RISE_T = 30;
 const check = (v, msg) => { if (!v) throw Error(msg) };
 
 // ---------------------------------------------------------------------------------------------
@@ -150,7 +150,7 @@ function step(r, s, maps) {
   if (s.ph === 'roam' && dur >= ROAM_T(s.round)) { s.ph = 'glow'; s.phT = t; s.lit = shuffleLit(s); for (let p of live) p.react = Math.floor(3 + (1 - p.skill) * 14 + roll(p.seed, s.round, 7) * 6); ev(s, 'glow', null, 0, 0, { lit: s.lit.slice(), round: s.round }) }
   else if (s.ph === 'glow' && dur >= GLOW_T) { s.ph = 'open'; s.phT = t; for (let k of s.lit) s.hat[k].open = true; ev(s, 'open', null, 0, 0, { round: s.round }) }
   else if (s.ph === 'open' && !s.fullT && s.lit.every(k => s.hat[k].occ >= 0)) { s.fullT = t; ev(s, 'full', null, 0, 0, { round: s.round }) }
-  if (s.ph === 'open' && (dur >= OPEN_T(s.round) || (s.fullT && t - s.fullT >= 14))) { s.fullT = 0; s.ph = 'slam'; s.phT = t; for (let h of s.hat) h.open = false; ev(s, 'close', null, 0, 0, { round: s.round }) }
+  if (s.ph === 'open' && (t - s.phT >= OPEN_T(s.round) || (s.fullT && t - s.fullT >= 14))) { s.fullT = 0; s.ph = 'slam'; s.phT = t; for (let h of s.hat) h.open = false; ev(s, 'close', null, 0, 0, { round: s.round }) }
   else if (s.ph === 'slam' && dur === IMPACT) {
     let out = [];
     for (let p of live) {
@@ -419,7 +419,7 @@ export function pressView(r, ctx) {
 <div class="pz-top"><div class="pz-chip pz-me idle" id="pz-me"><span>🏃</span><b id="pz-state">PRONTO</b></div><div class="pz-chip"><b id="pz-round">1</b><small>ROUND</small></div><div class="pz-chip"><b id="pz-alive">0</b><small>IN PIEDI</small></div></div>
 <div class="pz-phase" id="pz-phase"><b id="pz-ph">Preparati…</b><i id="pz-bar"></i></div><div class="pz-board" id="pz-board"></div>
 <div class="pz-intro" id="pz-intro"><small>STAR PARTY · MINIGIOCO · OFFICINA STELLARE</small><h2>🕳️ LA PRESSA DELLE BOTOLE!</h2>
-<p>Nel cortile ci sono <b>8 botole</b>. A ogni round alcune <b>si illuminano</b> e dopo 2 secondi <b>si aprono</b>: sono sempre <b>una in meno</b> dei giocatori. Entra in una botola aperta: scendi in fondo e il coperchio si chiude sopra di te. Chi resta fuori quando cala la pressa viene schiacciato!</p>
+<p>Nel cortile ci sono <b>8 botole</b>. A ogni round alcune <b>si illuminano</b> e dopo 3 secondi <b>si aprono</b>: sono sempre <b>una in meno</b> dei giocatori. Entra in una botola aperta: scendi in fondo e il coperchio si chiude sopra di te. Chi resta fuori quando cala la pressa viene schiacciato!</p>
 <div class="pz-legend"><span>💡 Illuminata = sta per aprirsi</span><span>🔒 Chi entra è al sicuro: la botola si chiude</span><span>👊 PUGNO: sbalza chi corre con te</span><span>🦘 SALTO: schiva i pugni</span><span>🏆 Vince l’ultimo in piedi</span></div>
 <p>WASD o frecce per correre · SPAZIO per saltare · E per il PUGNO (su telefono pad e pulsanti).</p></div>
 <div class="pz-count" id="pz-count"><span>3</span></div><div class="pz-banner" id="pz-banner"></div><div class="pz-hint" id="pz-hint"></div>
