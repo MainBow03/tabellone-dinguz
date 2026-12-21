@@ -8,7 +8,7 @@
 // La simulazione gira a passo fisso (50 ms) ed è identica su ogni dispositivo (solo + - * / sqrt floor).
 // I comandi viaggiano come quelli di Ruba Corona (crownKey / crownInputs, azione crownInput, stream
 // Realtime 'crown'), quindi le regole Firebase non cambiano.
-import { bindPad } from './touch-pad.js?v=2';
+import { bindPad } from './touch-pad.js?v=3';
 
 export const MANOR_MS = 120000;
 export const MANOR_DT = 50;

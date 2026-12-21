@@ -4,36 +4,52 @@
 export const PAD_TUNING = {
   travel: .46,  // corsa del dito per arrivare al massimo, in frazione della larghezza del pad (prima .34-.36)
   look: .34,    // quanto si sposta la levetta disegnata, in frazione della larghezza del pad
-  dead: .16,    // zona morta al centro: sotto questa frazione della corsa il comando è zero
-  curve: 1.6    // curva di risposta: >1 rende i piccoli movimenti più delicati
+  dead: .16,    // zona morta al centro per partire: sotto questa frazione della corsa il comando è zero
+  live: .07,    // zona morta più piccola mentre ti stai già muovendo: le inversioni non hanno vuoti
+  full: .8,     // da questa frazione della corsa in poi si va già al massimo (bordo del pad non necessario)
+  vy: 1.2,      // il su/giù del pollice è più corto del destra/sinistra: conta un po' di più
+  curve: 1.4    // curva di risposta: >1 rende i piccoli movimenti più delicati
 };
 
-// Valore di uscita da -1 a 1 a partire dallo spostamento normalizzato (0..1 della corsa).
-export function padShape(r, t = PAD_TUNING) {
-  if (r <= t.dead) return 0;
-  return Math.pow(Math.min(1, (r - t.dead) / (1 - t.dead)), t.curve);
+// Valore di uscita da 0 a 1 a partire dallo spostamento normalizzato (0..1 della corsa).
+// `moving`: già in movimento, si usa la zona morta piccola.
+export function padShape(r, t = PAD_TUNING, moving = false) {
+  let dead = moving ? Math.min(t.dead, t.live ?? t.dead) : t.dead, full = Math.max(dead + .05, t.full ?? 1);
+  if (r <= dead) return 0;
+  return Math.pow(Math.min(1, (r - dead) / (full - dead)), t.curve);
 }
 
 // Collega il pad. `set(x, y)` riceve i valori già ammorbiditi, (0, 0) al rilascio.
 // axis: 'x' per i giochi che usano solo lo sterzo, 'xy' per il movimento libero.
 // arrows: false per i pad che non sono di movimento (es. mira), che restano sempre a scorrimento.
+// Il centro "segue" il dito quando esce dalla corsa massima: tornando indietro la risposta è immediata,
+// senza dover prima riportare il dito fino al bordo del pad.
 export function bindPad({ pad, stick, on, set, onDown, axis = 'xy', tuning, arrows = true, style }) {
   let st = style || (arrows ? getPadStyle() : 'pad');
   if (st !== 'pad') return bindArrows({ pad, on, set, onDown, axis, style: st });
   const t = { ...PAD_TUNING, ...tuning };
-  let pid = null;
+  let pid = null, ox = 0, oy = 0, moving = false;
   const move = e => {
     if (pid !== e.pointerId) return; e.preventDefault();
-    let b = pad.getBoundingClientRect(), dx = e.clientX - (b.left + b.width / 2), dy = e.clientY - (b.top + b.height / 2), max = b.width * t.travel, len = Math.hypot(dx, dy);
-    if (len > max) { dx = dx / len * max; dy = dy / len * max; len = max }
-    let k = t.look / t.travel;
-    stick.style.left = 50 + dx * k / b.width * 100 + '%'; stick.style.top = 50 + dy * k / b.height * 100 + '%';
-    if (axis === 'x') { let r = Math.abs(dx) / max; set(padShape(r, t) * Math.sign(dx), 0); return }
-    let r = len / max, s = len ? padShape(r, t) / len * max : 0;
-    set(dx / max * s, dy / max * s);
+    let b = pad.getBoundingClientRect(), max = b.width * t.travel, vy = axis === 'x' ? 1 : (t.vy || 1);
+    let dx = e.clientX - (b.left + b.width / 2) - ox, dy = (e.clientY - (b.top + b.height / 2) - oy) * vy;
+    if (axis === 'x') dy = 0;
+    let len = Math.hypot(dx, dy);
+    if (len > max) { // il centro trascinato verso il dito
+      let k = (len - max) / len; ox += dx * k; oy += dy * k / vy;
+      // ma senza uscire dal pad, così la levetta resta sotto il pollice
+      let o = Math.hypot(ox, oy), lim = b.width * .5; if (o > lim) { ox *= lim / o; oy *= lim / o }
+      dx *= max / len; dy *= max / len; len = max;
+    }
+    let k = t.look / t.travel, sy = axis === 'x' ? 0 : dy / vy;
+    stick.style.left = 50 + dx * k / b.width * 100 + '%'; stick.style.top = 50 + sy * k / b.height * 100 + '%';
+    let r = len / max, p = padShape(r, t, moving);
+    moving = p > 0;
+    if (axis === 'x') { set(p * Math.sign(dx), 0); return }
+    set(len ? dx / len * p : 0, len ? dy / len * p : 0);
   };
-  const up = e => { if (pid !== e.pointerId) return; pid = null; set(0, 0); stick.style.left = '50%'; stick.style.top = '50%' };
-  on(pad, 'pointerdown', e => { e.preventDefault(); pid = e.pointerId; pad.setPointerCapture?.(e.pointerId); move(e); onDown?.(e) }, { passive: false });
+  const up = e => { if (pid !== e.pointerId) return; pid = null; ox = oy = 0; moving = false; set(0, 0); stick.style.left = '50%'; stick.style.top = '50%' };
+  on(pad, 'pointerdown', e => { e.preventDefault(); pid = e.pointerId; ox = oy = 0; moving = false; pad.setPointerCapture?.(e.pointerId); move(e); onDown?.(e) }, { passive: false });
   on(pad, 'pointermove', move, { passive: false }); on(pad, 'pointerup', up); on(pad, 'pointercancel', up); on(pad, 'lostpointercapture', up);
 }
 
