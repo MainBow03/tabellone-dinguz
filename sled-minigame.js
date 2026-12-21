@@ -21,7 +21,7 @@ export const SL_LEN = 1250;
 const SEG = 70, OFF = 90, BK = 8;
 // Fisica (unità al secondo / tick)
 const MAXS = 22, ICE_S = 27.5, DEEP_S = 12.5, BOOST_ADD = 9, LAT = 14, PR = .62, EDGE = 4.5;
-const HOP_T = 9, RAMP_T = 22, JUMP_CD = 34, STUN_T = 16, FALL_T = 30, INV_T = 34, BOOST_T = 30, TRICK_BOOST = 26;
+const HOP_T = 9, RAMP_T = 22, JUMP_CD = 15, STUN_T = 16, FALL_T = 30, INV_T = 34, BOOST_T = 30, TRICK_BOOST = 26;
 // Valanga: parte dietro la linea di partenza, accelera col tempo e non resta mai troppo lontana dall'ultimo.
 const AV_START = -40, AV0 = 11, AV_ACC = .26, AV_MAX = 31, AV_GAP = 42;
 const check = (v, msg) => { if (!v) throw Error(msg) };
@@ -554,6 +554,9 @@ const css = `
 .sl-banner{top:25%;font-size:1rem;padding:6px 14px;max-width:78%}.sl-chip{font-size:.74rem;padding:2px 7px 2px 2px}.sl-chip .sl-av{width:22px;height:22px}.sl-pad{width:136px;height:136px;left:10px;bottom:14px}.sl-stick{width:54px;height:54px}.sl-jump{width:104px;height:104px;right:10px;bottom:24px}.sl-danger{top:auto;bottom:168px;font-size:.8rem}.sl-item{width:60px;height:60px;font-size:2rem;top:80px;right:40px}.sl-use{right:18px;bottom:138px;width:76px;height:76px}.sl-pos{top:80px;font-size:1.25rem}}
 @media(max-height:520px) and (orientation:landscape){
 .sl-banner{top:30%;font-size:.95rem;padding:5px 14px}.sl-head{display:none}.sl-stage{height:calc(100svh - 12px);min-height:260px;border-radius:14px}.sl-pad{width:124px;height:124px;left:12px;bottom:12px}.sl-jump{width:94px;height:94px;bottom:20px}.sl-intro{transform:translateX(-50%) scale(.78);transform-origin:50% 100%;bottom:2%}.sl-chip{font-size:.72rem}.sl-chip .sl-av{width:20px;height:20px}.sl-timer{top:38px;font-size:1.05rem}.sl-pos{top:72px;font-size:1.15rem}.sl-danger{top:38px}.sl-item{top:38px;width:56px;height:56px;font-size:1.8rem}.sl-use{bottom:120px;right:22px;width:70px;height:70px}}
+/* telefono: avvisi piccoli in alto (una riga, senza sottotitolo), mai sopra la pista */
+@media(pointer:coarse),(max-width:560px){.sl-stage .sl-banner{top:168px;font-size:.82rem;padding:4px 12px;border-radius:11px;max-width:64%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 4px 12px #0005;opacity:.93}.sl-stage .sl-banner small{display:none}}
+@media(max-height:520px) and (orientation:landscape){.sl-stage .sl-banner{top:118px;max-width:44%}}
 `;
 
 
@@ -1252,7 +1255,7 @@ function events(v, s, me, now) {
     else if (e.k === 'fall') { if (mine) { sfx(v, 'fall'); banner(v, '🕳️ Nel crepaccio!', 'Serviva il trampolino o un salto', 1400, 'bad') } emit(v, e.x, gh, e.y, 14, { sp: 3, up: 3 }) }
     else if (e.k === 'short') { if (mine) { sfx(v, 'short'); banner(v, '🔀 Scorciatoia!', 'Ghiaccio veloce, ma attento ai crepacci', 1300, 'gold') } }
     else if (e.k === 'box') { if (mine) sfx(v, 'box'); emit(v, e.x, gh + 1.1, e.y, 16, { sp: 4, up: 3, size: .4, col: [1, .85, .3], g: 3, life: .5 }) }
-    else if (e.k === 'got') { if (mine) { v.rollUntil = now + 700 } }
+    else if (e.k === 'got') { if (mine) { v.rollUntil = now + 400 } }
     else if (e.k === 'use') {
       let k = ITEM_KEYS[e.o], I = SLED_ITEMS[k];
       if (mine || near) sfx(v, k === 'rocket' ? 'rocket' : k === 'bomb' || k === 'shell' || k === 'banana' || k === 'log' ? 'throw' : k === 'shield' ? 'shield' : k === 'skis' ? 'skis' : k === 'ink' ? 'ink' : 'boost', mine ? 1 : .4);
