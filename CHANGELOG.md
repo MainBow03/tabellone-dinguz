@@ -1,5 +1,11 @@
 # Registro aggiornamenti — Star Party
 
+## 21 dicembre 2026 — Torneo: tabellone tra le nuvole e 32 colori 🌤️
+
+- Il tabellone 3D ora **fluttua nel cielo**: cielo azzurro, sole, nuvole che passano (alcune davanti al tabellone), montagne innevate all'orizzonte e sotto un paesaggio che scorre piano con prati, campi, foreste, un lago, una spiaggia col mare, un villaggio e montagne. Il tabellone ondeggia leggermente.
+- **32 colori** nel torneo, tutti diversi: nessuno ha più lo stesso colore dell'avversario nei minigiochi. Le basi delle pedine sul tabellone usano lo stesso colore.
+- In lobby ogni giocatore umano può **scegliere il suo colore** (🎲 = automatico). I colori già presi dagli altri sono bloccati con l'iniziale di chi li ha presi; le CPU prendono i colori liberi.
+
 ## 21 dicembre 2026 — Torneo: votazione del minigioco 🗳️
 
 - Quando in uno scontro ci sono **due o più giocatori umani**, escono **4 minigiochi a caso** e ognuno vota quello che vuole giocare (20 secondi, si può cambiare voto finché votano gli altri). Vince il **più votato**; a pari voti si estrae a sorte tra i più votati. Se nessuno vota se ne estrae uno a caso.
