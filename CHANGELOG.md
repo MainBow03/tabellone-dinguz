@@ -1,5 +1,16 @@
 # Registro aggiornamenti — Star Party
 
+## 21 dicembre 2026 — Menu: cast che sfila e riquadri come Wii Party 🎭🟥🟩🟧
+
+- **Il cast sfila**: tutti i personaggi scorrono da destra a sinistra sul palco, uno dopo l'altro, e poi ricominciano senza stacchi. Passandoci sopra col mouse si fermano; toccandoli saltano.
+- **Parte bassa rifatta** prendendo spunto dal menu di Wii Party: tre riquadri colorati per tipo di modalità, ciascuno con anteprime grandi e i pulsanti Locale / Online sotto ogni modalità.
+  - 🟥 **Party sul tabellone**: Party, L'Isola dei Dadi.
+  - 🟩 **Gioca subito**: Partita libera, Partita libera Plus, Partita lampo, Minigioco del giorno.
+  - 🟧 **Sfide a minigiochi**: Scalata, Star Survival, Punti a non finire, Energia Critica, Torneo.
+- Toccando l'immagine di una modalità si apre la scheda con la descrizione completa.
+- **Barra del codice stanza** subito sotto il palco.
+- In fondo **pulsanti grandi**: Missioni, Statistiche, Trofei, Il cast, Impostazioni. Tolte le sezioni lunghe (elenco missioni, ultimi minigiochi).
+
 ## 21 dicembre 2026 — Menu principale ancora più bello ✨🎭
 
 - **Palco del cast**: 9 personaggi in fila su un palco illuminato, che dondolano (il tuo preferito al centro con la corona). Toccali e saltano. Cambiano ogni giorno.
