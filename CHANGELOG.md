@@ -1,5 +1,11 @@
 # Registro aggiornamenti — Star Party
 
+## 21 dicembre 2026 — Torneo: votazione del minigioco 🗳️
+
+- Quando in uno scontro ci sono **due o più giocatori umani**, escono **4 minigiochi a caso** e ognuno vota quello che vuole giocare (20 secondi, si può cambiare voto finché votano gli altri). Vince il **più votato**; a pari voti si estrae a sorte tra i più votati. Se nessuno vota se ne estrae uno a caso.
+- Sopra ci sono i volti dei votanti con ✓ quando hanno votato, e su ogni carta il numero di voti e chi l'ha scelta.
+- Con un solo umano nello scontro resta la scelta tra 3 minigiochi.
+
 ## 21 dicembre 2026 — La Pressa delle Botole: 3 secondi di preavviso ⏳
 
 - Le botole restano illuminate **3 secondi** (prima erano 2) prima di aprirsi: c'è più tempo per capire dove correre.
