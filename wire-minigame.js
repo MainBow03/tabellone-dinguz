@@ -254,12 +254,12 @@ const css = `
 .wf-next{display:flex;gap:6px;align-items:center;opacity:.9}
 .wf-next span{width:40px;height:40px;border-radius:12px;background:rgba(16,24,40,.62);border:2px solid #ffffff88;display:grid;place-items:center;fill:#fff}
 .wf-next span svg{width:70%;height:70%}.wf-next span.gust{border-color:#5ae0ff;fill:#9ff0ff}.wf-next span.pigeon{border-color:#ff7a7a;fill:#ff8a8a}
-.wf-next.left{flex-direction:row-reverse;visibility:hidden}
+.wf-next{display:none!important}
 .wf-judge{position:absolute;left:50%;bottom:calc(100% + 34px);transform:translateX(-50%);font-weight:1000;font-size:clamp(1.2rem,3.4vw,2rem);white-space:nowrap;color:#fff;text-shadow:0 3px 0 #1c2a4a,0 0 14px #000a;opacity:0}
 .wf-judge.on{animation:wf-pop .6s ease-out}
 .wf-judge.g2{color:#ffe35a}.wf-judge.g1{color:#7dff8a}.wf-judge.g0{color:#ff8a8a}
 @keyframes wf-pop{0%{opacity:0;transform:translate(-50%,10px) scale(.7)}15%{opacity:1;transform:translate(-50%,0) scale(1.12)}70%{opacity:1;transform:translate(-50%,-6px) scale(1)}100%{opacity:0;transform:translate(-50%,-14px)}}
-.wf-keys{position:absolute;z-index:7;left:10px;right:10px;bottom:10px;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.wf-keys{position:absolute;z-index:7;left:10px;right:10px;bottom:10px;display:grid;grid-template-columns:1fr 1fr 14px 1fr 1fr;gap:10px}.wf-keys .wf-key:nth-child(3){grid-column:4}.wf-keys .wf-key:nth-child(4){grid-column:5}
 .wf-key{height:88px;border-radius:20px!important;border:3px solid #fff;background:linear-gradient(180deg,#3a5a8a,#1c2a4a);box-shadow:0 6px 0 #0c1628,0 10px 20px #0006;display:grid;place-items:center;padding:0;fill:#fff;touch-action:none;-webkit-tap-highlight-color:transparent;cursor:pointer}
 .wf-key svg{width:46px;height:46px}
 .wf-key.on{transform:translateY(4px);box-shadow:0 2px 0 #0c1628;background:linear-gradient(180deg,#ffe98a,#ffb02a);fill:#3a2a06}
@@ -321,7 +321,7 @@ export function wireView(r, ctx) {
   if (!view || view.key !== m.crownKey || !view.stage.isConnected) {
     wireDispose();
     if (!document.getElementById('wf-style')) { let st = document.createElement('style'); st.id = 'wf-style'; st.textContent = css; document.head.append(st) }
-    let keys = [0, 2, 1, 3].map(d => `<button class="wf-key" data-d="${d}" aria-label="Freccia ${ARROW_NAMES[d]}">${arrowSvg(d)}</button>`).join('');
+    let keys = [1, 2, 0, 3].map(d => `<button class="wf-key" data-d="${d}" aria-label="Freccia ${ARROW_NAMES[d]}">${arrowSvg(d)}</button>`).join('');
     ctx.app.innerHTML = `<section class="wf-wrap"><header class="wf-head"><div><small class="eyebrow">STAR PARTY · CIME GEMELLE</small><h1>Equilibrio sul <em>filo</em></h1><p>Premi la <b>freccia giusta</b> quando il cerchio combacia e attraversa fino all’altra montagna!</p></div><div class="wf-clock"><small>TEMPO</small><b id="wf-clock">1:40</b></div></header>
 <div class="wf-stage wf-cine" id="wf-stage"><div class="wf-labels" id="wf-labels"></div>
 <div class="wf-top"><div class="wf-chip" id="wf-me"><b id="wf-m">0 m</b><small>DI ${LEN} M</small></div><div class="wf-chip" id="wf-balc"><div class="wf-bal" id="wf-bal"><i></i><i></i><i></i></div><small>EQUILIBRIO</small></div><div class="wf-chip"><b id="wf-time">1:40</b><small>TEMPO</small></div></div>
@@ -790,10 +790,10 @@ function box(v, s, me, et, P) {
     arrowEl.innerHTML = show ? arrowSvg(q.d) : ''; arrowEl.style.opacity = show ? 1 : 0;
     frameEl.classList.toggle('gust', !!show && q.k === 1); frameEl.classList.toggle('pigeon', !!show && q.k === 2);
     tagk.textContent = show ? (q.k === 1 ? '💨 RAFFICA ' + (q.g + 1) + '/3' : q.k === 2 ? '🐦 AL CONTRARIO!' : '') : '';
-    let nx = ''; if (show) for (let j = 1; j <= 2; j++) { let qq = P[me.k + j]; if (qq && et >= qq.t - LEAD - 6) nx += `<span class="${qq.k === 1 ? 'gust' : qq.k === 2 ? 'pigeon' : ''}">${arrowSvg(qq.d)}</span>` }
+    let nx = ''; if (show && 0) for (let j = 1; j <= 2; j++) { let qq = P[me.k + j]; if (qq && et >= qq.t - LEAD - 6) nx += `<span class="${qq.k === 1 ? 'gust' : qq.k === 2 ? 'pigeon' : ''}">${arrowSvg(qq.d)}</span>` }
     v.nextHtml = nx; next.innerHTML = nx;
   } else if (show) {
-    let nx = ''; for (let j = 1; j <= 2; j++) { let qq = P[me.k + j]; if (qq && et >= qq.t - LEAD - 6) nx += `<span class="${qq.k === 1 ? 'gust' : qq.k === 2 ? 'pigeon' : ''}">${arrowSvg(qq.d)}</span>` }
+    let nx = ''; if (0) for (let j = 1; j <= 2; j++) { let qq = P[me.k + j]; if (qq && et >= qq.t - LEAD - 6) nx += `<span class="${qq.k === 1 ? 'gust' : qq.k === 2 ? 'pigeon' : ''}">${arrowSvg(qq.d)}</span>` }
     if (nx !== v.nextHtml) { v.nextHtml = nx; next.innerHTML = nx }
   }
   if (show) { let left = q.t - et, sc = left > 0 ? 1 + left / LEAD * 1.5 : Math.max(.82, 1 + left / GOOD * .18); ring.style.opacity = left > -GOOD ? clamp(1.4 - left / LEAD, .2, 1) : 0; ring.style.transform = `scale(${sc})` }
