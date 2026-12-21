@@ -1,5 +1,14 @@
 # Registro aggiornamenti — Star Party
 
+## 21 dicembre 2026 — Nuovo minigioco: La Pressa delle Botole 🕳️
+
+- Un **cortile 3D** nell'Officina Stellare con **8 botole** nel pavimento e una **pressa gigante** appesa a quattro pistoni sopra la testa di tutti.
+- A ogni round alcune botole **si illuminano** (con un fascio di luce) e **dopo 2 secondi si aprono**: sono sempre **una in meno** dei giocatori ancora in gara, quindi uno resta fuori per forza.
+- Entra in una botola aperta per metterti al sicuro. Quando il tempo finisce i coperchi si chiudono, **la pressa cala** e chi è rimasto fuori viene schiacciato (ed eliminato). Round dopo round le botole restano aperte sempre meno.
+- **PUGNO** (E, pulsante sul telefono): sbalza gli avversari e **caccia chi è già dentro** una botola per rubargli il posto. Chi è dentro può difendersi a pugni. **SALTO** (Spazio): schiva i pugni.
+- Vince **l'ultimo a restare in piedi**. In 1 contro 1 si apre una sola botola.
+- Categoria **Fortuna**, statistiche, 3 achievement, musica e anteprima nuove. Online usa lo stesso canale di Ruba Corona: nessuna regola Firebase da ripubblicare.
+
 ## 20 dicembre 2026 — Foresta delle Liane: niente più personaggi visti attraverso gli alberi 🌳
 
 - Nella mappa della foresta un personaggio nascosto dietro un albero gigante, una chioma o il tronco dell'Albero Madre non compare più disegnato sopra l'albero: resta coperto finché non torna in vista. Gli alberi vicinissimi alla telecamera, che diventano trasparenti, non lo nascondono.
