@@ -183,7 +183,7 @@ export function mplusView(r, ctx) {
     mplusDispose();
     if (!document.getElementById('mpx-style')) { let st = document.createElement('style'); st.id = 'mpx-style'; st.textContent = css; document.head.append(st) }
     let N = d.deck.length;
-    ctx.app.innerHTML = `<section class="mpx"><header class="mpx-head"><div><small class="eyebrow">PARTITA LIBERA PLUS · UN TAVOLO PER TUTTI</small><h1>Memory <em>cosmico</em><span class="mpx-plus">PLUS</span></h1><p>${N / 2} coppie · a turni · ogni carta vale 1 punto · trovi una coppia? Tocca ancora a te!</p></div><div class="mpx-left"><small>COPPIE RIMASTE</small><b id="mpx-left">${N / 2}</b></div></header>
+    ctx.app.innerHTML = `<section class="mpx"><header class="mpx-head"><div><small class="eyebrow">VERSIONE PLUS · UN TAVOLO PER TUTTI</small><h1>Memory <em>cosmico</em><span class="mpx-plus">PLUS</span></h1><p>${N / 2} coppie · a turni · ogni carta vale 1 punto · trovi una coppia? Tocca ancora a te!</p></div><div class="mpx-left"><small>COPPIE RIMASTE</small><b id="mpx-left">${N / 2}</b></div></header>
 <div class="mpx-players" id="mpx-players"></div>
 <div class="mpx-status" id="mpx-status"></div>
 <div class="mpx-table"><div class="mpx-grid" id="mpx-grid">${d.deck.map((s, i) => `<button class="mpx-card" data-mp="${i}" aria-label="Carta ${i + 1}"><span class="mpx-in"><span class="mpx-b">✦</span><span class="mpx-f">${s}</span></span></button>`).join('')}</div><div class="mpx-banner" id="mpx-banner"></div></div></section>`;

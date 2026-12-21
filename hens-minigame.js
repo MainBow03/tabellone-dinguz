@@ -628,7 +628,7 @@ export function hensView(r, ctx) {
 <div class="hg-stage hg-cine" id="hg-stage"><div class="hg-labels" id="hg-labels"></div>
 <div class="hg-top"><div class="hg-chip hg-mine" id="hg-mine"><span>🐔</span><b id="hg-my">0</b><small>NEL TUO RECINTO</small></div><div class="hg-chip"><b id="hg-pos">${r.plus ? list.length : '1°'}</b><small>${r.plus ? 'IN GARA' : 'POSIZIONE'}</small></div><div class="hg-carry" id="hg-carry"><small>IN TESTA</small><i>🐔</i><i>🐔</i><i>🐔</i></div></div>
 <div class="hg-timer${r.plus ? ' polly' : ''}" id="hg-timer">${r.plus ? '👑 0:20' : '1:30'}</div><div class="hg-board" id="hg-board"></div><div class="hg-polly" id="hg-polly"></div>
-<div class="hg-intro" id="hg-intro">${r.plus ? `<small>PARTITA LIBERA PLUS · LA COLLINA DI RE POLLY</small><h2>👑 LADRI DI GALLINE PLUS!</h2>
+<div class="hg-intro" id="hg-intro">${r.plus ? `<small>VERSIONE PLUS · LA COLLINA DI RE POLLY</small><h2>👑 LADRI DI GALLINE PLUS!</h2>
 <p>Ruba galline e portale nel <b>tuo recinto</b>. Ogni <b>20 secondi Re Polly</b>, il re del pollaio, vi teletrasporta sulla sua collina, conta le galline di ognuno (recinto + in testa) e <b>chi ne ha meno viene mangiato!</b></p>
 <div class="hg-legend"><span>👑 Un pasto ogni 20 s</span><span>❓ Le galline degli altri sono ???</span><span>💥 SPINTA: chi la prende perde le galline</span><span>🏆 Vince l’ultimo rimasto</span></div>` : `<small>STAR PARTY · MINIGIOCO · FATTORIA DELLE STELLE</small><h2>🐔 LADRI DI GALLINE!</h2>
 <p>Ognuno ha il suo <b>recinto del suo colore</b>. Acchiappa le galline (scappano!), <b>ruba quelle dei recinti degli altri</b> e portale nel TUO recinto. Dopo 1:30 vince chi ne ha di più.</p>

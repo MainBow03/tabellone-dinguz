@@ -665,7 +665,7 @@ function hud(v, s, now, st) {
     if (v.ovSig !== sig) {
       v.ovSig = sig;
       let html = '';
-      if (stage === 'welcome') html = '<small>' + (PL ? 'PARTITA LIBERA PLUS · REGOLE NUOVE' : 'SFIDA SUI GHIACCI') + '</small><strong>🧊 L’ULTIMO ICEBERG' + (PL ? ' PLUS' : '') + '!</strong><span>Un’isola di pilastri di ghiaccio in mezzo al mare gelido</span>';
+      if (stage === 'welcome') html = '<small>' + (PL ? 'VERSIONE PLUS · REGOLE NUOVE' : 'SFIDA SUI GHIACCI') + '</small><strong>🧊 L’ULTIMO ICEBERG' + (PL ? ' PLUS' : '') + '!</strong><span>Un’isola di pilastri di ghiaccio in mezzo al mare gelido</span>';
       else if (stage === 'ready') { let humans = r.order.filter(id => !r.players[id].cpu), n = humans.filter(id => m.ready?.[id]).length, done = !!m.ready?.[ctx.uid]; html = '<small>PREPARATI A SCIVOLARE</small><strong>Resta l’ultimo in piedi!</strong><div class="mini-ready-actions"><button class="primary ready-button" data-action="miniReady" ' + (done || !r.order.includes(ctx.uid) ? 'disabled' : '') + '>' + (done ? '✓ Sei pronto!' : '✓ Sono pronto!') + '</button>' + (ctx.practiceButton?.() || '') + '</div><small class="practice-note">Allenamento senza premi</small><span>' + n + '/' + humans.length + ' giocatori pronti</span>' }
       else if (stage === 'recap') { let win = m.revealRows?.[0]; html = '<small>👑 ULTIMO RIMASTO</small><strong>' + esc(r.players[win?.id]?.name || '') + '</strong><span>Ha conquistato l’ultimo iceberg!</span>' }
       ov.innerHTML = html; ov.style.display = html ? 'flex' : 'none';
