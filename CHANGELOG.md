@@ -1,5 +1,10 @@
 # Registro aggiornamenti — Star Party
 
+## 21 dicembre 2026 — Slittino a valanga: salto più rapido, avvisi piccoli sul telefono 🛷
+
+- Il SALTA si ricarica in 0,75 s invece di 1,7 s. Il cubo oggetto gira per 0,4 s invece di 0,7 s prima di poterlo usare.
+- Sul telefono gli avvisi ("Schianto!", "TRICK!", "Valanga accelera"…) sono una piccola etichetta di una riga in alto, sopra il cielo: non coprono più gli ostacoli al centro dello schermo.
+
 ## 21 dicembre 2026 — Uno, due, tre, stella!: timer del round più lungo ⏰
 
 - Il **timer di ogni round** dura di più: circa 39 secondi in 8 giocatori (prima 30), 65 in 4 (prima 50), 79 in 2 (prima 60).
