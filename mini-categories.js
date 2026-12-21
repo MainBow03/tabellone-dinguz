@@ -10,7 +10,7 @@ export const MINI_CATEGORIES=[
   {id:'survival',icon:'🧊',name:'Sopravvivenza ed esplorazione',hint:'Resisti, esplora, raccogli',games:['ice','bombs','shadow','manor','floor','tower','hotel','starhunt','museum']},
   {id:'skill',icon:'⚡',name:'Riflessi e abilità',hint:'Tempismo e mano veloce',games:['clock','cake','veg','cosmic','fish','rhythm']},
   {id:'mind',icon:'🧠',name:'Mente e strategia',hint:'Memoria, logica e astuzia',games:['majority','painting','memory','cups','puzzle','liquid','ceramic','stairs','park','cards']},
-  {id:'luck',icon:'🍀',name:'Fortuna',hint:'Incrocia le dita',games:['press','luck','tooth','balloon','pinball']}
+  {id:'luck',icon:'🍀',name:'Fortuna',hint:'Incrocia le dita',games:['chairs','press','luck','tooth','balloon','pinball']}
 ];
 export const MINI_OTHER_CATEGORY={id:'other',icon:'🎲',name:'Altri',hint:'Nuovi arrivi',games:[]};
 
