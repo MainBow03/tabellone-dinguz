@@ -2,7 +2,7 @@
 // Le regole del torneo (sorteggio con le palline, coppie, gironi, 10 cuori, sfere magiche e spada di luce)
 // restano in index.html (startDuel, duelPick, duelStep, duelSim, duelFinish...). Qui c'è solo come si vede e
 // come si comanda: la simulazione condivisa e il formato dei comandi inviati sono invariati.
-import { bindPad } from './touch-pad.js?v=2';
+import { bindPad } from './touch-pad.js?v=3';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
