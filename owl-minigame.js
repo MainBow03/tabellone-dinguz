@@ -13,7 +13,7 @@ export const OWL_DT = 50;
 const DT = OWL_DT, TICKS = OWL_MS / DT, SUB = 2, SDT = DT / 1000 / SUB;
 const TOUR = 7600, GRACE = 4000, END_SHOW = 3200;
 const RUN = 5.6, R = .42, ACC = 46, ICE_ACC = 11, MOVE_EPS = .55, BOOST_V = 11, BOOST_T = 14;
-const TURN_T = 12, CAUGHT_T = 18, INTRO_FIRST = 8, INTRO_T = 62, OUTRO_T = 66;
+const TURN_T = 18, CAUGHT_T = 18, INTRO_FIRST = 8, INTRO_T = 62, OUTRO_T = 66;
 const START_Z = 1.6, BACK_Z = 3.4, ARRIVE_Z = 2.4;
 const check = (v, msg) => { if (!v) throw Error(msg) };
 
