@@ -37,7 +37,7 @@ export function islandPickBegin(r,now){let m=r.mini;m.stage='islandPick';m.islan
 export function islandPickChoose(r,actor,game,now,{seed=0}={}){
  let m=r.mini,p=m?.islandPick;
  if(!(r.phase==='mini'&&m.stage==='islandPick'&&p&&!p.chosen))throw Error('Scelta già fatta.');
- let picker=r.players[p.picker],byPicker=actor===p.picker&&!picker.cpu,byHost=actor===r.host&&(picker.cpu||now>=p.deadline);
+ let picker=r.players[p.picker],byPicker=actor===p.picker&&!picker.cpu,byHost=(actor===r.host||r.mode==='tourney'&&actor!==p.picker&&!!r.tourney?.live?.ids?.includes(actor)&&now>=p.deadline+4000)&&(picker.cpu||now>=p.deadline);
  if(!(byPicker||byHost))throw Error('Sceglie chi è all’ultimo posto.');
  if(!p.options.includes(game)){if(!byHost||game!=null)throw Error('Minigioco non valido.');game=p.options[seed%p.options.length]}
  p.chosen=game;p.auto=!byPicker;p.doneAt=now+ISLAND_PICK_SHOW_MS;
