@@ -1,5 +1,11 @@
 # Registro aggiornamenti — Star Party
 
+## 21 dicembre 2026 — Razzi al decollo Plus visto di lato 🚀
+
+- Nuova visuale **di lato**: il razzo sale verso l'alto dello schermo e gli ostacoli arrivano dall'alto, molto più facile da leggere.
+- Comandi semplificati e nel verso giusto: **A/D o ← →** (o il pad) per spostarti a destra e sinistra, **TURBO** con SPAZIO, ↑ o il pulsante.
+- Ostacoli ribilanciati per il volo su un piano, zone più vicine (Tempesta da 17,5 km, Orbita da 36 km, Spazio da 54 km).
+
 ## 21 dicembre 2026 — Razzi al decollo Plus 🚀
 
 - Nuovo minigioco nella **Partita libera Plus**: dopo 10 secondi di carica a clic, **il razzo lo piloti tu** in 3D, con la visuale dietro al tuo razzo e tutti nello stesso cielo.
