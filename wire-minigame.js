@@ -39,7 +39,7 @@ export function wirePrompts(seed) {
     let gap = Math.max(10, Math.round(19 - 9 * Math.min(1, t / 1300)));
     if (n >= nextSp) {
       let kind = roll(seed, 200 + n) < .3 ? lastKind : 3 - lastKind; lastKind = kind;
-      if (kind === 1) { let sp = t < 900 ? 8 : 7; for (let j = 0; j < 3; j++) { out.push({ t: t + j * sp, d: dir(), k: 1, g: j }); n++ } t += 2 * sp + gap + 4 }
+      if (kind === 1) { let sp = Math.max(10, Math.round(gap * .75)); for (let j = 0; j < 3; j++) { out.push({ t: t + j * sp, d: dir(), k: 1, g: j }); n++ } t += 2 * sp + gap + 4 }
       else { out.push({ t, d: dir(), k: 2 }); n++; t += gap + 4 }
       nextSp = n + 6 + Math.floor(roll(seed, 300 + n) * 5);
     } else { out.push({ t, d: dir(), k: 0 }); n++; t += gap }
