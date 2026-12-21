@@ -13,14 +13,14 @@ export const OWL_DT = 50;
 const DT = OWL_DT, TICKS = OWL_MS / DT, SUB = 2, SDT = DT / 1000 / SUB;
 const TOUR = 7600, GRACE = 4000, END_SHOW = 3200;
 const RUN = 5.6, R = .42, ACC = 46, ICE_ACC = 11, MOVE_EPS = .55, BOOST_V = 11, BOOST_T = 14;
-const TURN_T = 18, CAUGHT_T = 18, INTRO_FIRST = 8, INTRO_T = 62, OUTRO_T = 66;
+const TURN_T = 12, CAUGHT_T = 18, INTRO_FIRST = 8, INTRO_T = 62, OUTRO_T = 66;
 const START_Z = 1.6, BACK_Z = 3.4, ARRIVE_Z = 2.4;
 const check = (v, msg) => { if (!v) throw Error(msg) };
 
 // Più concorrenti = percorso più corto, così la partita non diventa infinita.
 export const owlLength = n => Math.round((32 + (8 - Math.max(2, Math.min(8, n))) * 7.5) * 10) / 10;
-// Timer del round: circa 3,8 volte il tempo di corsa pura, più 8 secondi.
-export const owlLimit = L => Math.round(L / RUN * 3.8 * 1000 / DT) + 160;
+// Timer del round: circa 5 volte il tempo di corsa pura, più 10 secondi.
+export const owlLimit = L => Math.round(L / RUN * 5 * 1000 / DT) + 200;
 
 // ---------------------------------------------------------------------------------------------
 // I 10 percorsi. Posizioni: x in metri (0 = centro), f = frazione del percorso (0 partenza, 1 gufo).
