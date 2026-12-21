@@ -25,8 +25,12 @@ export const SC_PERKS = {
   soft: { icon: '🛡️', name: 'Non esageriamo', desc: 'Quando ti tocca un +2 peschi 1 carta, con un +4 ne peschi 3.' },
   dup: { icon: '♻️', name: 'Più butto e meglio è', desc: 'Quando giochi un numero puoi buttare insieme anche i doppioni con lo stesso numero (non le carte speciali).' },
   spy: { icon: '👁️', name: 'Io spio con il mio piccolo occhio…', desc: 'Puoi guardare le carte di un avversario a tua scelta, 3 volte per partita.' },
-  chaos: { icon: '🌀', name: 'Re del caos', desc: 'Inizi con metà mano di carte speciali.' }
+  chaos: { icon: '🌀', name: 'Re del caos', desc: 'Inizi con metà mano di carte speciali.' },
+  pick: { icon: '🔁', name: 'Ci ripenso', desc: 'Quando peschi vedi due carte e ne tieni una sola: l’altra torna sotto il mazzo.' },
+  sprint: { icon: '🏃', name: 'Partenza sprint', desc: 'Parti con 6 carte invece di 9.' }
 };
+export const SPRINT_HAND = 6;
+const handSize = (d, id) => d.perks?.[id] === 'sprint' ? SPRINT_HAND : CARDS_HAND;
 const PERK_IDS = Object.keys(SC_PERKS);
 // Valore delle carte a fine partita: 0 vale 0,5, i numeri il loro valore, le speciali 10, il +4 11.
 export const cardPoints = id => { let v = cardOf(id).v; return v === 0 ? .5 : v <= 9 ? v : v === V_FOUR ? 11 : 10 };
@@ -60,17 +64,26 @@ function nextFrom(d, id, steps = 1) {
   return d.ids[i];
 }
 function event(d, now, e, delay = 0) { d.evn = (d.evn || 0) + 1; d.ev.push({ ...e, k: d.evn, at: now + delay }); if (d.ev.length > 10) d.ev.splice(0, d.ev.length - 10) }
-function drawCards(d, id, n, rnd) {
+function takeCards(d, n, rnd) {
   let got = [];
   for (let i = 0; i < n; i++) {
     if (!d.deck.length) {
       let keep = d.pile.pop(); d.deck = shuffle(d.pile.slice(), rnd); d.pile = [keep];
       if (!d.deck.length) break;
     }
-    let c = d.deck.pop(); d.hands[id].push(c); got.push(c);
+    got.push(d.deck.pop());
   }
   return got;
 }
+function drawCards(d, id, n, rnd) { let got = takeCards(d, n, rnd); d.hands[id].push(...got); return got }
+// Ci ripenso: tra due carte pescate si tiene la giocabile, altrimenti quella che vale meno punti.
+function bestKeep(d, cs) { return cs.slice().sort((a, b) => (cardsPlayable(d, b) - cardsPlayable(d, a)) || cardPoints(a) - cardPoints(b))[0] }
+// Dopo aver pescato: se la carta è giocabile si può giocare (fase 'drawn'), altrimenti tocca al prossimo.
+function afterDraw(r, d, id, card, now) {
+  if (card != null && cardsPlayable(d, card)) { d.phase = 'drawn'; d.drawn = card; d.choice = []; d.at = now; d.until = now + DRAWN_MS; d.serial++ }
+  else startTurn(r, d, nextFrom(d, id), now, 650);
+}
+function keepCard(d, id, card) { let other = d.choice.filter(c => c !== card); d.hands[id].push(card); d.deck.unshift(...other); d.choice = [] }
 
 export function cardsStart(r, now) {
   let n = r.order.length;
@@ -83,12 +96,12 @@ export function cardsStart(r, now) {
   if (plus) for (let id of ids) if (perks[id] === 'chaos') {
     for (let k = 0; k < Math.ceil(CARDS_HAND / 2); k++) { let sp = deck.map((c, i) => [c, i]).filter(([c]) => cardOf(c).v > 9); if (!sp.length) break; let [c, i] = sp[Math.floor(rnd() * sp.length)]; deck.splice(i, 1); hands[id].push(c) }
   }
-  for (let k = 0; k < CARDS_HAND; k++) for (let id of ids) if (hands[id].length < CARDS_HAND) hands[id].push(deck.pop());
+  for (let k = 0; k < CARDS_HAND; k++) for (let id of ids) if (hands[id].length < (plus && perks[id] === 'sprint' ? SPRINT_HAND : CARDS_HAND)) hands[id].push(deck.pop());
   for (let id of ids) shuffle(hands[id], rnd);
   // La prima carta scoperta è sempre un numero.
   let first = deck.pop(), guard = 0;
   while (cardOf(first).v > 9 && guard++ < 40) { deck.unshift(first); first = deck.pop() }
-  m.cards = { ids, hands, deck, pile: [first], color: cardOf(first).c, dir: 1, turn: ids[0], phase: 'intro', at: now, until: now + INTRO_MS + (plus ? WHEEL_MS : 0), serial: 1, out: [], ev: [], evn: 0, turns: 0, drawn: -1, rows: null, fin: null, plus, perks, spies: plus ? Object.fromEntries(ids.filter(id => perks[id] === 'spy').map(id => [id, 3])) : null };
+  m.cards = { ids, hands, deck, pile: [first], color: cardOf(first).c, dir: 1, turn: ids[0], phase: 'intro', at: now, until: now + INTRO_MS + (plus ? WHEEL_MS : 0), serial: 1, out: [], ev: [], evn: 0, turns: 0, drawn: -1, choice: [], rows: null, fin: null, plus, perks, spies: plus ? Object.fromEntries(ids.filter(id => perks[id] === 'spy').map(id => [id, 3])) : null };
 }
 
 // Ultimi giri: dopo che il primo ha finito le carte ognuno gioca ancora CARDS_GIRI turni.
@@ -96,13 +109,14 @@ function giro(d, id) { if (d.fin) d.fin.turns[id] = (d.fin.turns[id] || 0) + 1 }
 function startTurn(r, d, id, now, delay = 0) {
   if (d.fin && left(d).every(x => (d.fin.turns[x] || 0) >= CARDS_GIRI)) { finish(r, d, now, delay + 400); return }
   giro(d, id);
-  d.turn = id; d.phase = 'turn'; d.drawn = -1; d.at = now + delay; d.until = d.at + (r.players[id]?.cpu ? CPU_MS : TURN_MS); d.serial++; d.turns++;
+  d.turn = id; d.phase = 'turn'; d.drawn = -1; d.choice = []; d.at = now + delay; d.until = d.at + (r.players[id]?.cpu ? CPU_MS : TURN_MS); d.serial++; d.turns++;
 }
 export function cardsRows(r, d) {
   let rest = left(d).sort((a, b) => handPoints(d.hands[a]) - handPoints(d.hands[b]) || d.hands[a].length - d.hands[b].length || d.ids.indexOf(a) - d.ids.indexOf(b));
   return [...d.out, ...rest].map((id, i) => ({ id, place: i + 1, arrived: d.out.includes(id), cards: d.hands[id].length, pts: handPoints(d.hands[id]), hand: d.out.includes(id) ? [] : sortHand(d.hands[id]).slice(0, 20), score: d.ids.length - i }));
 }
 function finish(r, d, now, delay = 0) {
+  if (d.choice?.length) { d.deck.unshift(...d.choice); d.choice = [] }
   d.rows = cardsRows(r, d); d.phase = 'recap'; d.at = now + delay; d.until = d.at + RECAP_MS; d.serial++;
 }
 function playCard(r, d, id, card, color, star, now, rnd, delay = 0, extra = []) {
@@ -164,11 +178,13 @@ function autoMove(r, d, id, now, rnd) {
   let cpu = !!r.players[id]?.cpu, star = cpu ? rnd() < .88 : true;
   if (cpu && d.spies?.[id] > 0 && d.phase === 'turn' && rnd() < .12) { let t = left(d).filter(x => x !== id); if (t.length) { d.spies[id]--; event(d, now, { t: 'spy', by: id, target: t[Math.floor(rnd() * t.length)] }) } }
   const dups = c => perkOf(d, id) === 'dup' && cardOf(c).v <= 9 ? d.hands[id].filter(x => x !== c && cardOf(x).v === cardOf(c).v) : [];
+  if (d.phase === 'choose') { let c = bestKeep(d, d.choice); keepCard(d, id, c); if (cardsPlayable(d, c)) playCard(r, d, id, c, bestColor(d.hands[id].filter(x => x !== c), rnd), star, now, rnd, 300); else startTurn(r, d, nextFrom(d, id), now, 650); return }
   if (d.phase === 'drawn') { let ex = cpu ? dups(d.drawn) : []; playCard(r, d, id, d.drawn, bestColor(d.hands[id].filter(c => c !== d.drawn && !ex.includes(c)), rnd), star, now, rnd, 0, ex); return }
   let pick = cpuChoose(d, id, rnd);
   if (pick != null) { let ex = cpu ? dups(pick) : []; playCard(r, d, id, pick, bestColor(d.hands[id].filter(c => c !== pick && !ex.includes(c)), rnd), star, now, rnd, 0, ex); return }
-  let got = drawCards(d, id, 1, rnd);
-  event(d, now, { t: 'draw', by: id, n: got.length });
+  let got = perkOf(d, id) === 'pick' ? takeCards(d, 2, rnd) : drawCards(d, id, 1, rnd);
+  if (perkOf(d, id) === 'pick' && got.length) { d.choice = got; let c = bestKeep(d, got); keepCard(d, id, c); got = [c]; event(d, now, { t: 'draw', by: id, n: 1, pick: 1 }) }
+  else event(d, now, { t: 'draw', by: id, n: got.length });
   if (got.length && cardsPlayable(d, got[0])) { playCard(r, d, id, got[0], bestColor(d.hands[id].filter(c => c !== got[0]), rnd), star, now, rnd, 700); return }
   startTurn(r, d, nextFrom(d, id), now, 650);
 }
@@ -182,7 +198,7 @@ export function cardsDue(r, now) {
 export function cardsAct(r, actor, action, now, seed) {
   let m = r.mini, d = m?.cards, rnd = rng((seed ^ (d?.serial || 0) * 0x9e3779b1) >>> 0);
   if (action.type === 'cardsSpy') {
-    check(r.phase === 'mini' && m?.type === 'cards' && m.stage === 'cardsPlay' && d && action.key === m.cardsKey && ['turn', 'drawn'].includes(d.phase), 'Non ora.');
+    check(r.phase === 'mini' && m?.type === 'cards' && m.stage === 'cardsPlay' && d && action.key === m.cardsKey && ['turn', 'drawn', 'choose'].includes(d.phase), 'Non ora.');
     check(perkOf(d, actor) === 'spy' && (d.spies?.[actor] || 0) > 0 && left(d).includes(actor) && left(d).includes(action.target) && action.target !== actor, 'Niente spia.');
     d.spies[actor]--; event(d, now, { t: 'spy', by: actor, target: action.target }); return;
   }
@@ -194,19 +210,27 @@ export function cardsAct(r, actor, action, now, seed) {
     if (d.phase === 'intro') { startTurn(r, d, d.turn, now); return }
     autoMove(r, d, d.turn, now, rnd); return;
   }
-  check(actor === d.turn && !r.players[actor]?.cpu && ['turn', 'drawn'].includes(d.phase) && now >= d.at - 600 && now <= d.until + 1200, 'Non è il tuo turno.');
+  check(actor === d.turn && !r.players[actor]?.cpu && ['turn', 'drawn', 'choose'].includes(d.phase) && now >= d.at - 600 && now <= d.until + 1200, 'Non è il tuo turno.');
   if (action.type === 'cardsDraw') {
     check(d.phase === 'turn', 'Hai già pescato.');
+    if (perkOf(d, actor) === 'pick') {
+      let got = takeCards(d, 2, rnd);
+      if (got.length === 2) { d.choice = got; d.phase = 'choose'; d.at = now; d.until = now + DRAWN_MS; d.serial++; event(d, now, { t: 'draw', by: actor, n: 1, pick: 1 }); return }
+      d.hands[actor].push(...got); event(d, now, { t: 'draw', by: actor, n: got.length }); afterDraw(r, d, actor, got[0], now); return;
+    }
     let got = drawCards(d, actor, 1, rnd);
     event(d, now, { t: 'draw', by: actor, n: got.length });
-    if (got.length && cardsPlayable(d, got[0])) { d.phase = 'drawn'; d.drawn = got[0]; d.at = now; d.until = now + DRAWN_MS; d.serial++ }
-    else startTurn(r, d, nextFrom(d, actor), now, 650);
+    afterDraw(r, d, actor, got[0], now);
     return;
+  }
+  if (action.type === 'cardsKeep') {
+    check(d.phase === 'choose' && Number.isInteger(action.card) && d.choice.includes(action.card), 'Scegli una delle due carte.');
+    keepCard(d, actor, action.card); afterDraw(r, d, actor, action.card, now); return;
   }
   if (action.type === 'cardsPass') { check(d.phase === 'drawn', 'Non puoi passare.'); startTurn(r, d, nextFrom(d, actor), now, 300); return }
   if (action.type === 'cardsPlay') {
     let card = action.card;
-    check(Number.isInteger(card) && d.hands[actor].includes(card) && cardsPlayable(d, card) && (d.phase === 'turn' || card === d.drawn), 'Carta non giocabile.');
+    check(d.phase !== 'choose' && Number.isInteger(card) && d.hands[actor].includes(card) && cardsPlayable(d, card) && (d.phase === 'turn' || card === d.drawn), 'Carta non giocabile.');
     check(!isWild(card) || [0, 1, 2, 3].includes(action.color), 'Scegli un colore.');
     let extra = Array.isArray(action.extra) ? action.extra : [];
     check(!extra.length || perkOf(d, actor) === 'dup' && cardOf(card).v <= 9 && new Set(extra).size === extra.length && extra.length < d.hands[actor].length && extra.every(c => Number.isInteger(c) && c !== card && d.hands[actor].includes(c) && cardOf(c).v === cardOf(card).v), 'Doppioni non validi.');
@@ -401,6 +425,7 @@ const css = `
 .sc-over button{font:inherit;font-weight:800;color:#2b1400;border:0;border-radius:14px;padding:10px 16px;min-height:44px;cursor:pointer;background:linear-gradient(180deg,#fff3c4,#ffc24a);box-shadow:0 4px 0 #a8650f;display:flex;flex-direction:column;align-items:center}
 .sc-over button small{font-weight:600;font-size:.72rem;opacity:.75}
 .sc-over button.go{background:linear-gradient(180deg,#e9fff1,#5fe39a);color:#063d1c;box-shadow:0 4px 0 #18803f}
+.sc-over button.card{background:rgba(255,255,255,.1);box-shadow:none;border:2px solid rgba(255,255,255,.25);color:#fff;gap:6px;padding:10px}.sc-over button.card.ok{border-color:#7dffb0;box-shadow:0 0 18px rgba(125,255,176,.45)}.sc-over button.card canvas{width:70px;height:102px}
 .sc-over button.x{background:rgba(255,255,255,.14);color:#fff;box-shadow:none;border:1px solid rgba(255,255,255,.3)}
 .sc-peek{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;max-width:560px}.sc-peek canvas{width:46px;height:67px}
 .sc-recap li{flex-wrap:wrap}.sc-flip{flex-basis:100%;display:flex;flex-wrap:wrap;gap:3px;padding-left:44px}.sc-flip canvas{width:22px;height:32px}
@@ -547,6 +572,16 @@ function peek(v, id) {
   for (let c of sortHand(d.hands[id] || [])) { let cv = cardImage(c, 46, 67, 2), cp = document.createElement('canvas'); cp.width = cv.width; cp.height = cv.height; cp.getContext('2d').drawImage(cv, 0, 0); row.append(cp) }
   o.insertBefore(row, o.lastChild); v.peekUntil = ctx.now() + SPY_MS;
 }
+// Ci ripenso: due carte pescate, se ne tiene una.
+function openKeep(v) {
+  let { r, ctx } = v, d = r.mini.cards, o = overlay(v, 'keep', '🔁 Ci ripenso: quale carta tieni?', []), box = o.lastChild;
+  for (let c of d.choice) {
+    let b = document.createElement('button'), cv = cardImage(c, 70, 102, 2), cp = document.createElement('canvas'); b.className = 'card' + (cardsPlayable(d, c) ? ' ok' : '');
+    cp.width = cv.width; cp.height = cv.height; cp.getContext('2d').drawImage(cv, 0, 0); b.append(cp);
+    let sm = document.createElement('small'); sm.textContent = cardsPlayable(d, c) ? 'Si può giocare' : cardPoints(c).toString().replace('.', ',') + ' punti'; b.append(sm);
+    b.onclick = () => { closeOver(v); send(v, { type: 'cardsKeep', card: c }) }; box.append(b);
+  }
+}
 function myTurn(v) {
   let { r, ctx } = v, d = r.mini.cards, now = ctx.now();
   return ['turn', 'drawn'].includes(d.phase) && d.turn === ctx.uid && !r.players[ctx.uid]?.cpu && now >= d.at - 100 && now < d.until && !v.sent;
@@ -556,7 +591,7 @@ function itime(d, raw) { return !d.plus || raw < SIT_MS ? raw : raw < SIT_MS + W
 function wheelT(d, raw) { return d.plus && d.phase === 'intro' && raw >= SIT_MS && raw < SIT_MS + WHEEL_MS ? (raw - SIT_MS) / WHEEL_MS : -1 }
 function introDealt(d, idx, t) {
   let n = d.ids.length, step = DEAL_SPAN / (CARDS_HAND * n), c = 0;
-  for (let j = 0; j < CARDS_HAND; j++) if (t >= DEAL0 + (j * n + idx) * step + FLY_MS * .8) c++;
+  for (let j = 0; j < handSize(d, d.ids[idx]); j++) if (t >= DEAL0 + (j * n + idx) * step + FLY_MS * .8) c++;
   return c;
 }
 function sortHand(h) { return h.slice().sort((a, b) => { let x = cardOf(a), y = cardOf(b); return ((x.c < 0 ? 9 : x.c) - (y.c < 0 ? 9 : y.c)) || x.v - y.v || a - b }) }
@@ -569,14 +604,16 @@ function hud(v) {
   let cc = st.querySelector('.sc-color'); cc.style.visibility = intro && t < FLIP0 ? 'hidden' : ''; cc.querySelector('i').style.setProperty('--c', col.hex); cc.querySelector('span').textContent = col.name;
   let lc = st.querySelector('.sc-left'), lt = d.fin ? 'ULTIMI GIRI' : 'IN GIOCO', lv = d.fin ? Math.min(CARDS_GIRI, (d.fin.turns[left(d).includes(me) ? me : left(d)[0]] || 0)) + '/' + CARDS_GIRI : String(left(d).length);
   if (lc.dataset.k !== lt + lv) { lc.dataset.k = lt + lv; lc.querySelector('small').textContent = lt; lc.querySelector('b').textContent = lv; lc.classList.toggle('fin', !!d.fin) }
-  let timer = st.querySelector('.sc-timer'), human = !r.players[d.turn]?.cpu && ['turn', 'drawn'].includes(d.phase), rem = Math.max(0, d.until - Math.max(now, d.at));
-  if (human && now >= d.at) { timer.style.visibility = ''; timer.querySelector('b').textContent = Math.ceil(rem / 1000); timer.style.setProperty('--t', clamp(rem / (d.phase === 'drawn' ? DRAWN_MS : TURN_MS), 0, 1) * 100 + '%'); timer.classList.toggle('low', rem < 5000) }
+  let timer = st.querySelector('.sc-timer'), human = !r.players[d.turn]?.cpu && ['turn', 'drawn', 'choose'].includes(d.phase), rem = Math.max(0, d.until - Math.max(now, d.at));
+  if (human && now >= d.at) { timer.style.visibility = ''; timer.querySelector('b').textContent = Math.ceil(rem / 1000); timer.style.setProperty('--t', clamp(rem / (d.phase !== 'turn' ? DRAWN_MS : TURN_MS), 0, 1) * 100 + '%'); timer.classList.toggle('low', rem < 5000) }
   else timer.style.visibility = 'hidden';
   let name = id => r.players[id]?.name || 'Concorrente', icon, msg, place = d.out.indexOf(me);
   if (wt >= 0) { let land = wt > .72; icon = land ? perk?.icon || '🎡' : '🎡'; msg = land ? (perk ? 'Il tuo vantaggio: ' + perk.name + ' — ' + perk.desc : 'Ognuno riceve un vantaggio!') : 'Gira la ruota dei vantaggi…' }
-  else if (intro) { icon = t < SIT_MS ? '🪑' : t < DEAL0 ? '🔀' : t < FLIP0 ? '🃏' : '✨'; msg = t < SIT_MS ? 'Tutti al tavolo delle stelle!' : t < DEAL0 ? 'Il mazzo si mescola…' : t < FLIP0 ? 'Si distribuiscono 9 Star Card a testa…' : 'Prima carta scoperta: si parte!' }
+  else if (intro) { icon = t < SIT_MS ? '🪑' : t < DEAL0 ? '🔀' : t < FLIP0 ? '🃏' : '✨'; msg = t < SIT_MS ? 'Tutti al tavolo delle stelle!' : t < DEAL0 ? 'Il mazzo si mescola…' : t < FLIP0 ? (d.plus && Object.values(d.perks || {}).includes('sprint') ? 'Si distribuiscono le Star Card…' : 'Si distribuiscono 9 Star Card a testa…') : 'Prima carta scoperta: si parte!' }
   else if (d.phase === 'recap') { icon = '🏁'; msg = 'Partita conclusa!' }
   else if (place >= 0) { icon = '🏆'; msg = 'Hai finito le carte: ' + (place + 1) + '° posto! Guarda gli altri.' }
+  else if (d.phase === 'choose' && d.turn === me) { icon = '🔁'; msg = 'Ci ripenso: scegli quale delle due carte tenere.' }
+  else if (d.phase === 'choose') { icon = '🔁'; msg = name(d.turn) + ' sceglie quale carta tenere…' }
   else if (mine) { icon = '👉'; msg = d.phase === 'drawn' ? 'Hai pescato una carta giocabile: giocala o passa.' : starNeeded(v) && !v.star ? 'Tocca a te! Hai 2 carte: premi STAR! prima di giocare.' : 'Tocca a te! Stesso colore o stesso valore.' }
   else if (d.turn === me && now < d.at) { icon = '⏳'; msg = 'Sta per toccare a te…' }
   else { icon = '🤔'; msg = name(d.turn) + ' sta giocando…' }
@@ -625,6 +662,8 @@ function hud(v) {
   } else if (d.phase !== 'recap') recap.classList.remove('show');
   if (!mine && v.pickCard >= 0) { v.pickCard = -1; st.querySelector('.sc-pick').classList.remove('show') }
   let ov = st.querySelector('.sc-over');
+  if (d.phase === 'choose' && d.turn === me && !ov.classList.contains('keep')) openKeep(v);
+  if (ov.classList.contains('keep') && (d.phase !== 'choose' || d.turn !== me)) closeOver(v);
   if (ov.classList.contains('peek') && v.peekUntil && now > v.peekUntil) closeOver(v);
   if (ov.classList.contains('dup') && !mine) closeOver(v);
   if (ov.classList.contains('spy') && (d.phase === 'recap' || !(d.spies?.[me] > 0))) closeOver(v);
@@ -764,7 +803,7 @@ function seatXY(v, G, key) {
 
 // ---------- Fotogramma ----------
 // Ruota dei vantaggi (Star Card Plus): gira e si ferma sul mio vantaggio, poi lo descrive.
-const WHEEL_COLS = { soft: '#3d8bff', dup: '#2fbf71', spy: '#9b5cff', chaos: '#ff5a5a' };
+const WHEEL_COLS = { soft: '#3d8bff', dup: '#2fbf71', spy: '#9b5cff', chaos: '#ff5a5a', pick: '#ff9f2e', sprint: '#22c3d6' };
 function drawWheel(v, g, G, wt, d, me) {
   let mine = perkOf(d, me), target = mine || perkOf(d, d.ids[0]) || 'soft', ti = PERK_IDS.indexOf(target), N = PERK_IDS.length, slice = Math.PI * 2 / N;
   let fade = clamp(wt / .06, 0, 1) * clamp((1 - wt) / .08, 0, 1), spin = ease(wt / .72), side = v.h < 560 && v.w > v.h * 1.4, R = side ? clamp((v.h - 110) * .42, 60, 190) : clamp(Math.min(v.w, v.h) * .23, 70, 190), cx = side ? v.w * .34 : G.cx, cy = side ? clamp(v.h * .5 + 30, R + 40, v.h - R - 12) : clamp(G.cy - R * .15, R + 70, v.h - R - 20);
@@ -878,6 +917,7 @@ function frame(v) {
     let step = DEAL_SPAN / (CARDS_HAND * n), dealt = Math.floor((t - DEAL0) / step);
     if (dealt !== v.dealSfx && dealt < CARDS_HAND * n) { v.dealSfx = dealt; ctx.sfx?.('cardDeal', 70) }
     for (let k = 0; k < CARDS_HAND * n; k++) {
+      if (Math.floor(k / n) >= handSize(d, d.ids[k % n])) continue;
       let st = DEAL0 + k * step, f = (t - st) / FLY_MS; if (f < 0 || f >= 1) continue;
       let to = seatXY(v, G, d.ids[k % n]), e = ease(f);
       blitCard(g, -1, lerp(G.deckX, to.x, e), lerp(G.cy, to.y, e) - Math.sin(f * Math.PI) * G.ch * .35, lerp(G.cw, to.w, e), lerp(G.ch, to.w * 1.45, e), f * Math.PI * 2 * (k % 2 ? 1 : -1), v.dpr);
