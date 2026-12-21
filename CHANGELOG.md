@@ -1,5 +1,10 @@
 # Registro aggiornamenti — Star Party
 
+## 21 dicembre 2026 — Torneo: la scelta del minigioco non si blocca più 🔧
+
+- Se chi deve scegliere non sceglie in 20 secondi, il minigioco viene scelto in automatico anche quando l'host sta guardando da spettatore (prima la scelta automatica veniva scartata e il torneo restava fermo su "Scelta automatica…"). Come rete di sicurezza, dopo altri 4 secondi può sbloccarla anche un altro giocatore dello scontro.
+- Chi guarda da spettatore ora vede "… sta scegliendo" invece di "Scegli tu il minigioco!".
+
 ## 21 dicembre 2026 — Nuovo minigioco: La Pressa delle Botole 🕳️
 
 - Un **cortile 3D** nell'Officina Stellare con **8 botole** nel pavimento e una **pressa gigante** appesa a quattro pistoni sopra la testa di tutti.
