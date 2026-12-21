@@ -7,6 +7,11 @@
 - **Missioni della settimana** (si rinnovano il lunedì): tre obiettivi più grandi da 300–400 XP e **+400 XP** di bonus se le finisci tutte.
 - Il pulsante **Gioca** accanto alle missioni sui minigiochi apre subito una partita con 3 CPU.
 - **26 achievement nuovi** (163 in totale): nuova sezione *Missioni e livelli* (missioni completate, giornate e settimane perfette, giorni di fila, minigioco del giorno, livelli 5/10/20/30) e nuovi traguardi di carriera (500 minigiochi, 200 vittorie, 10 vittorie di fila, 20 minigiochi diversi, 20 personaggi, Torneo a eliminazione e altri).
+## 21 dicembre 2026 — Torneo: tabellone tra le nuvole e 32 colori 🌤️
+
+- Il tabellone 3D ora **fluttua nel cielo**: cielo azzurro, sole, nuvole che passano (alcune davanti al tabellone), montagne innevate all'orizzonte e sotto un paesaggio che scorre piano con prati, campi, foreste, un lago, una spiaggia col mare, un villaggio e montagne. Il tabellone ondeggia leggermente.
+- **32 colori** nel torneo, tutti diversi: nessuno ha più lo stesso colore dell'avversario nei minigiochi. Le basi delle pedine sul tabellone usano lo stesso colore.
+- In lobby ogni giocatore umano può **scegliere il suo colore** (🎲 = automatico). I colori già presi dagli altri sono bloccati con l'iniziale di chi li ha presi; le CPU prendono i colori liberi.
 
 ## 21 dicembre 2026 — Torneo: votazione del minigioco 🗳️
 

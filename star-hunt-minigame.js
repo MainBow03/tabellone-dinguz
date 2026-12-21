@@ -4,7 +4,7 @@
 // Chi ne raccoglie di più in 60 secondi vince. Spintonare un avversario gli fa cadere delle stelle.
 // Come in Tronchi Rotanti ogni dispositivo riceve i comandi di tutti (tick + maschera) e simula la
 // stessa identica partita in modo deterministico.
-import { bindPad } from './touch-pad.js?v=2';
+import { bindPad } from './touch-pad.js?v=3';
 export const STARHUNT_MS = 60000;
 export const STARHUNT_DT = 50;
 const DT = STARHUNT_DT, TICKS = STARHUNT_MS / DT, SUB = 2, SDT = DT / 1000 / SUB;
