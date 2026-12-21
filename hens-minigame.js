@@ -26,11 +26,15 @@ const HATCH_EVERY = 120, GOLD_AT = [1200, 1500], HEN_MAX = 64;
 export const HENS_GOLD_AT = GOLD_AT;
 const PW = 2.7, PD = 2.4, GATE = 1.35;
 // Plus: un ciclo = 20 s di gioco + POLLY_T tick sulla collina (teletrasporto, conta a P_COUNT, pasto a P_EAT).
-const POLLY_PLAY = 400, POLLY_T = 90, CYCLE = POLLY_PLAY + POLLY_T, P_COUNT = 26, P_EAT = 62, HILL_R = 3.3;
-export const HENS_POLLY = { PLAY: POLLY_PLAY, T: POLLY_T, CYCLE, COUNT: P_COUNT, EAT: P_EAT };
+// Evento (11 s): 0 chiamata e paura · P_COUNT inizia la conta, un concorrente alla volta (P_REV tick in tutto)
+// · P_JUDGE verdetto (meno galline / pareggio con estrazione a sorte) · P_EAT pasto · P_AFTER tick per l'animazione.
+const POLLY_PLAY = 400, POLLY_T = 270, CYCLE = POLLY_PLAY + POLLY_T, P_COUNT = 34, P_REV = 96, P_JUDGE = P_COUNT + P_REV + 12, P_EAT = P_JUDGE + 70, P_AFTER = 34, HILL_R = 3.3;
+export const HENS_POLLY = { PLAY: POLLY_PLAY, T: POLLY_T, CYCLE, COUNT: P_COUNT, REV: P_REV, JUDGE: P_JUDGE, EAT: P_EAT, AFTER: P_AFTER };
+// Tick (dall'inizio dell'evento) in cui Re Polly rivela il conto del j-esimo di n concorrenti.
+export const pollyRevealAt = (j, n) => P_COUNT + 8 + Math.floor(j * (P_REV - 8) / Math.max(1, n));
 const isPlus = r => !!r?.plus;
 // Ultimo tick della versione Plus con n concorrenti: n-1 pasti, l'ultimo chiude la sfida.
-export const hensPlusTicks = n => Math.max(1, n - 1) * CYCLE - POLLY_T + P_EAT;
+export const hensPlusTicks = n => Math.max(1, n - 1) * CYCLE - POLLY_T + P_EAT + P_AFTER;
 // Evento di Re Polly in corso al tick t (k = numero del pasto da 1, a = tick dall'inizio) oppure null.
 export function hensPolly(t, n) { let k = Math.floor(t / CYCLE) + 1, a = t - (k * CYCLE - POLLY_T); return a >= 0 && k <= n - 1 ? { k, a } : null }
 const check = (v, msg) => { if (!v) throw Error(msg) };
@@ -168,14 +172,27 @@ function step(r, s, L, maps) {
   }
   if (ph) {
     for (let p of P) { p.mv = 0; p.px = p.x; p.pz = p.z; p.vx = p.vz = 0; p.mask = 0; p.prev = 0; p.cpu = cpuAt(r, p.id, t); if (p.cd > 0) p.cd--; if (p.pickCd > 0) p.pickCd--; if (p.imm > 0) p.imm-- }
-    if (ph.a === P_COUNT) ev(s, 'pcount', null, 0, 0, { round: ph.k });
-    if (ph.a === P_EAT) {
+    if (ph.a === P_COUNT) {
+      // La conta: tutti fermi, quindi i numeri non cambiano più. Ordine di rivelazione casuale, vittima già decisa
+      // (tra i pari merito, a sorte), ma svelata solo al verdetto.
       let cnt = p => { let n = p.score; for (let hid of p.carry) n += H[hid].val; return n }, low = Infinity;
       for (let p of P) { p.owned = cnt(p); if (p.owned < low) low = p.owned }
-      let tied = P.filter(p => p.owned === low), vic = tied[Math.floor(roll(s.seed, ph.k, 777) * tied.length) % tied.length];
-      dropAll(s, vic, t); vic.out = t; s.alive--;
-      ev(s, 'peat', vic, vic.x, vic.z, { round: ph.k, tie: tied.length > 1 });
-      if (s.alive <= 1) s.end = t;
+      let order = P.map(p => p.id), tied = P.filter(p => p.owned === low).map(p => p.id);
+      for (let i = order.length - 1; i > 0; i--) { let j = Math.floor(roll(s.seed, ph.k * 31 + i, 555) * (i + 1)) % (i + 1);[order[i], order[j]] = [order[j], order[i]] }
+      let vic = tied[Math.floor(roll(s.seed, ph.k, 777) * tied.length) % tied.length];
+      s.pc = { k: ph.k, order, n: Object.fromEntries(P.map(p => [p.id, p.owned])), low, tied, vic };
+      ev(s, 'pcount', null, 0, 0, { round: ph.k });
+    }
+    if (s.pc && s.pc.k === ph.k) {
+      let pc = s.pc;
+      pc.order.forEach((id, j) => { if (ph.a === pollyRevealAt(j, pc.order.length)) ev(s, 'preveal', all.find(p => p.id === id), 0, 0, { round: ph.k, cnt: pc.n[id], j }) });
+      if (ph.a === P_JUDGE) ev(s, pc.tied.length > 1 ? 'ptie' : 'plow', null, 0, 0, { round: ph.k, cnt: pc.low, tied: pc.tied.length });
+      if (ph.a === P_EAT) {
+        let vic = all.find(p => p.id === pc.vic);
+        dropAll(s, vic, t); vic.out = t; s.alive--;
+        ev(s, 'peat', vic, vic.x, vic.z, { round: ph.k, tie: pc.tied.length > 1, cnt: pc.low });
+      }
+      if (ph.a >= P_EAT + P_AFTER && s.alive <= 1 && !s.end) s.end = t;
     }
     hensMove(s, L, t, H, all);
     if (ph.a === POLLY_T - 1) { ev(s, 'pgo', null, 0, 0, { round: ph.k }); hatch(s, t, 3) }
@@ -548,6 +565,33 @@ const css = `
 .hg-tag.gone{display:none!important}
 .hg-polly{position:absolute;inset:0;z-index:5;pointer-events:none;display:none;background:radial-gradient(circle at 50% 40%,#0000 30%,#2a0a40aa 90%);animation:hg-fade .4s ease both}
 .hg-polly.on{display:block}
+.hg-tally{position:absolute;z-index:6;left:50%;bottom:44px;transform:translateX(-50%);display:none;max-width:94%;padding:8px 12px 10px;border-radius:18px;background:linear-gradient(180deg,#3a1050ee,#1d0830ee);border:2px solid #c96bff;box-shadow:0 0 26px #c43fd688,0 10px 28px #0008;text-align:center;pointer-events:none}
+.hg-tally.on{display:block;animation:hg-fade .3s ease both}
+.hg-tally h4{margin:0 0 6px;font-size:.62rem;letter-spacing:.2em;color:#ffd6fa}
+.hg-tally .hg-tv{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.hg-tc{position:relative;display:flex;align-items:center;gap:6px;padding:3px 9px 3px 3px;border-radius:999px;background:#ffffff14;border:2px solid #ffffff30;color:#fff;font-weight:900;font-size:.8rem;transition:transform .15s,background .15s,border-color .15s,opacity .3s}
+.hg-tc .hg-av{width:26px;height:26px}
+.hg-tc i{font-style:normal;min-width:30px;padding:1px 7px;border-radius:10px;background:#00000055;color:#ffb0f0;font-size:.95rem}
+.hg-tc.now{transform:scale(1.12);border-color:#ffe08a;background:#ffe08a33}
+.hg-tc.shown i{color:#fff;background:#ffffff26;animation:hg-pop .4s cubic-bezier(.2,1.8,.4,1)}
+.hg-tc.safe{opacity:.55}
+.hg-tc.low{border-color:#ff5a5a;background:#ff3a3a40;animation:hg-shake .5s ease-in-out infinite}
+.hg-tc.low i{background:#ff3a3a;color:#fff}
+.hg-tc.pick{transform:scale(1.18);border-color:#fff;background:#ff3a3a;box-shadow:0 0 18px #ff5a5a}
+.hg-tc.eaten{opacity:1;border-color:#ff5a5a;background:#5a0a0a}
+.hg-tc.eaten i{background:#000;color:#fff}
+.hg-tally .hg-tie{display:none;margin:7px auto 0;padding:3px 12px;border-radius:10px;width:max-content;max-width:100%;background:linear-gradient(180deg,#ffe08a,#ffb23a);color:#4a1a00;font-weight:1000;font-size:.8rem;letter-spacing:.04em}
+.hg-tally.tie .hg-tie,.hg-tally.one .hg-tie{display:block}
+.hg-tally.one .hg-tie{background:linear-gradient(180deg,#ffb0a0,#ff5a5a);color:#fff}
+.hg-spect .hg-tally{bottom:76px}
+.hg-polly-on .hg-board,.hg-polly-on .hg-help,.hg-polly-on .hg-pad,.hg-polly-on .hg-dash,.hg-polly-on .hg-hint{opacity:0;transition:opacity .3s}
+.hg-gnam{position:absolute;z-index:8;left:50%;top:38%;transform:translate(-50%,-50%);display:none;pointer-events:none;font-weight:1000;font-size:clamp(3rem,11vw,7rem);letter-spacing:.04em;color:#fff3b0;-webkit-text-stroke:4px #7a0a3a;text-shadow:0 8px 0 #7a0a3a,0 0 40px #ff3aa0;white-space:nowrap}
+.hg-gnam small{display:block;font-size:.22em;-webkit-text-stroke:0;text-shadow:0 2px 4px #000;color:#fff;letter-spacing:.06em;text-align:center}
+.hg-gnam.on{display:block;animation:hg-gnam 1.6s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes hg-gnam{0%{transform:translate(-50%,-50%) scale(.2) rotate(-14deg);opacity:0}18%{transform:translate(-50%,-50%) scale(1.15) rotate(4deg);opacity:1}30%{transform:translate(-50%,-50%) scale(1) rotate(-2deg)}80%{opacity:1}100%{transform:translate(-50%,-62%) scale(1.05);opacity:0}}
+@keyframes hg-pop{0%{transform:scale(.3)}100%{transform:scale(1)}}
+@keyframes hg-shake{0%,100%{translate:0 0}25%{translate:-2px 0}75%{translate:2px 0}}
+@media(max-width:620px){.hg-tally{bottom:14px;padding:6px 8px 8px}.hg-tc{font-size:.68rem;padding:2px 7px 2px 2px;gap:4px}.hg-tc .hg-av{width:20px;height:20px}.hg-tc i{min-width:24px;font-size:.8rem}.hg-tc .hg-tn{max-width:58px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 @keyframes hg-fade{from{opacity:0}to{opacity:1}}
 .hg-banner.polly{background:linear-gradient(180deg,#fff2c0,#ffcf4a);color:#4a1a00;border:3px solid #8a2bd0;box-shadow:0 0 30px #c43fd6aa,0 10px 30px #0006}
 @media(pointer:fine){.hg-pad{opacity:.45}.hg-dash{width:96px;height:96px;opacity:.9}}
@@ -590,7 +634,7 @@ export function hensView(r, ctx) {
 <p>Ognuno ha il suo <b>recinto del suo colore</b>. Acchiappa le galline (scappano!), <b>ruba quelle dei recinti degli altri</b> e portale nel TUO recinto. Dopo 1:30 vince chi ne ha di più.</p>
 <div class="hg-legend"><span>🐔 Fino a 3 in testa (più lento)</span><span>💥 SPINTA: chi la prende perde le galline</span><span>🏠 Dal pollaio escono galline nuove</span><span>🌟 Gallina d’oro = 3</span></div>`}
 <p>WASD o frecce per correre · SPAZIO o E per la SPINTA (su telefono pad e pulsante SPINTA).</p></div>
-<div class="hg-count" id="hg-count"><span>3</span></div><div class="hg-banner" id="hg-banner"></div><div class="hg-hint" id="hg-hint"></div>
+<div class="hg-count" id="hg-count"><span>3</span></div><div class="hg-banner" id="hg-banner"></div><div class="hg-tally" id="hg-tally"></div><div class="hg-gnam" id="hg-gnam"></div><div class="hg-hint" id="hg-hint"></div>
 <div class="hg-spec"><button id="hg-spec" aria-label="Cambia concorrente da guardare"><span>👁️</span><span><small>SPETTATORE · TOCCA PER CAMBIARE</small><b id="hg-spec-name">—</b></span></button></div>
 <div class="hg-fallback" id="hg-fallback">Il 3D non si è caricato su questo dispositivo. Ricarica la pagina per riprovare.</div>
 <div class="hg-pad" id="hg-pad" role="application" aria-label="Joystick"><div class="hg-stick" id="hg-stick"></div></div>
@@ -717,6 +761,11 @@ function sfx(v, kind, k = 1) {
   else if (kind === 'polly') { tone('sawtooth', 300, 600, .18, .16); tone('sawtooth', 450, 900, .2, .14, .18); tone('sawtooth', 700, 500, .5, .16, .38); [392, 523, 659].forEach((f, i) => tone('triangle', f, f, .18, .12, .9 + i * .1)) }
   else if (kind === 'drum') { for (let i = 0; i < 12; i++) noise('lowpass', 400, 120, .08, .5 * (.4 + i / 12), i * .1) }
   else if (kind === 'eat') { noise('lowpass', 900, 100, .3, .9); tone('square', 200, 60, .3, .2); [0, .18].forEach(d => tone('sawtooth', 160, 90, .14, .12, .35 + d)) }
+  else if (kind === 'reveal') { tone('triangle', 660, 990, .12, .14); noise('highpass', 2000, 5000, .06, .1) }
+  else if (kind === 'tick') { tone('square', 1200, 1100, .04, .09) }
+  else if (kind === 'sting') { [523, 494, 466, 311].forEach((f, i) => tone('sawtooth', f, f * .98, i === 3 ? .6 : .16, .12, i * .17)) }
+  else if (kind === 'whoosh') { noise('bandpass', 300, 3000, .9, .35, 0, 1.4); tone('sine', 300, 900, .9, .08) }
+  else if (kind === 'burp') { tone('sawtooth', 110, 70, .35, .2); noise('lowpass', 500, 150, .3, .3) }
   else if (kind === 'warn') { [880, 880].forEach((f, i) => tone('square', f, f, .08, .08, i * .16)) }
   else if (kind === 'end') { [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, .3, .2, i * .11)) }
 }
@@ -920,6 +969,11 @@ function buildPolly(v, T, add, M, tx, wall, trim) {
   for (let sx of [-1, 1]) { let l = part(new T.CylinderGeometry(.05, .05, .42, 6), orange, sx * .28, -.12, -.05); part(new T.BoxGeometry(.24, .05, .3), orange, sx * .28, -.33, -.15) }
   let halo = new T.Sprite(new T.SpriteMaterial({ map: tx.halo, color: '#ff9ae6', transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false })); halo.scale.setScalar(6); halo.position.set(0, 1.2, 0); halo.visible = false; polly.add(halo);
   v.polly = { g: polly, rig, head, jaw, wings, tail, crown, halo, throne, yaw: 0, scale: 1 };
+  // Raggio di luce che Re Polly punta su chi sta contando (o su chi sta per mangiare).
+  let bg = new T.Group(); bg.visible = false; v.scene.add(bg);
+  let cone = new T.Mesh(new T.CylinderGeometry(.75, 1.25, 9, 24, 1, true), new T.MeshBasicMaterial({ color: '#fff1b0', transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, toneMapped: false })); cone.position.y = 4.5; bg.add(cone);
+  let ring = new T.Mesh(new T.RingGeometry(.95, 1.3, 32), new T.MeshBasicMaterial({ color: '#fff1b0', transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, toneMapped: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = .06; bg.add(ring);
+  v.beam = { g: bg, cone, ring, op: 0, x: 0, z: 0, init: false, col: '#fff1b0' };
 }
 function resize(v) {
   let b = v.stage.getBoundingClientRect(); v.w = Math.max(200, b.width); v.h = Math.max(200, b.height); v.portrait = v.h > v.w * 1.1;
@@ -1001,35 +1055,100 @@ function focusOf(v, s) {
   if (!w || !v.watchSet) { let live = s.players.filter(p => !p.out); w = s.plus ? live[0] : [...live].sort((a, b) => b.score - a.score || a.i - b.i)[0]; v.watch = w?.id || '' }
   return w || s.players[0];
 }
+// Plus: chi sta guardando Re Polly durante la conta. af = tick dell'evento con frazione.
+// Conta: l'ultimo rivelato · verdetto: chi ha meno galline, o la roulette tra i pari merito · pasto: la vittima.
+const ROUL0 = 12, ROULD = 50;
+function pollyTarget(s, ph, af) {
+  let pc = s.pc; if (!ph || !pc || pc.k !== ph.k || ph.a < P_COUNT) return null;
+  if (ph.a < P_JUDGE) { let j = -1; pc.order.forEach((id, i) => { if (ph.a >= pollyRevealAt(i, pc.order.length)) j = i }); return j < 0 ? null : { id: pc.order[j], mode: 'count', j } }
+  if (ph.a >= P_EAT) return { id: pc.vic, mode: 'eat' };
+  if (pc.tied.length < 2) return { id: pc.vic, mode: 'low' };
+  let n = pc.tied.length, vi = pc.tied.indexOf(pc.vic), H = 3 * n + vi, u = clamp((af - P_JUDGE - ROUL0) / ROULD, 0, 1), h = Math.min(H, Math.floor(H * (1 - (1 - u) * (1 - u))));
+  return { id: pc.tied[h % n], mode: u >= 1 ? 'low' : 'roul', h };
+}
+function tallyFrame(v, s, ph, tg) {
+  let el = v.stage.querySelector('#hg-tally'); if (!el) return;
+  let pc = s.pc, on = !!(ph && pc && pc.k === ph.k && ph.a >= P_COUNT);
+  v.stage.classList.toggle('hg-polly-on', !!ph);
+  if (!on) { if (el.classList.contains('on')) { el.classList.remove('on'); v.tallyKey = '' } return }
+  let ctx = v.ctx, judge = ph.a >= P_JUDGE, eaten = ph.a >= P_EAT, tie = pc.tied.length > 1;
+  if (v.tallyK !== pc.k) {
+    v.tallyK = pc.k;
+    el.innerHTML = `<h4>📜 IL CONTO DI RE POLLY</h4><div class="hg-tv">${pc.order.map(id => `<span class="hg-tc" data-id="${esc(id)}" style="--ink:${ctx.color(id)}">${avatar(v, id)}<span class="hg-tn">${esc(id === ctx.uid ? 'Tu' : name(v, id))}</span><i>?</i></span>`).join('')}</div><div class="hg-tie"></div>`;
+  }
+  let key = [ph.k, tg?.id, tg?.mode, judge, eaten, ...pc.order.map((id, j) => ph.a >= pollyRevealAt(j, pc.order.length) ? 1 : 0)].join('|');
+  el.classList.add('on'); if (key === v.tallyKey) return; v.tallyKey = key;
+  el.classList.toggle('tie', judge && tie); el.classList.toggle('one', judge && !tie);
+  let lowN = pc.low, gw = n => n + (n === 1 ? ' gallina' : ' galline'), tn = el.querySelector('.hg-tie'), vn = pc.vic === ctx.uid ? 'te' : name(v, pc.vic);
+  if (tn) tn.textContent = !judge ? '' : tie ? (eaten ? '⚖️ Pareggio a ' + gw(lowN) + ': la sorte ha scelto ' + vn : '⚖️ PAREGGIO a ' + gw(lowN) + '! Re Polly tira a sorte…') : '👇 Il meno: ' + (pc.vic === ctx.uid ? 'tu' : name(v, pc.vic)) + ' con ' + gw(lowN);
+  pc.order.forEach((id, j) => {
+    let c = el.querySelector(`.hg-tc[data-id="${CSS.escape(id)}"]`); if (!c) return;
+    let shown = ph.a >= pollyRevealAt(j, pc.order.length), low = judge && pc.tied.includes(id), i = c.querySelector('i');
+    if (shown && !c.classList.contains('shown')) { c.classList.add('shown'); i.textContent = '🐔 ' + pc.n[id] }
+    c.classList.toggle('now', !judge && tg?.id === id);
+    c.classList.toggle('safe', judge && !low);
+    c.classList.toggle('low', low && !eaten && !(tg?.mode === 'roul' && tg.id === id));
+    c.classList.toggle('pick', judge && !eaten && tg?.id === id && (tg.mode === 'roul' || tg.mode === 'low'));
+    c.classList.toggle('eaten', eaten && id === pc.vic); if (eaten && id === pc.vic) i.textContent = '🍗';
+  });
+}
+function beamFrame(v, s, tg, ph, dt, wt) {
+  let B = v.beam; if (!B) return;
+  let k = tg ? v.runners.get(tg.id) : null, on = !!k && !(tg.mode === 'eat' && ph.a > P_EAT + 26);
+  B.op += ((on ? 1 : 0) - B.op) * (1 - Math.exp(-dt * 10)); B.g.visible = B.op > .02; if (!B.g.visible) return;
+  if (k) { let x = tg.mode === 'eat' ? (k.ex ?? k.x) : k.x, z = tg.mode === 'eat' ? (k.ez ?? k.z) : k.z, q = tg.mode === 'roul' || !B.init ? 1 : 1 - Math.exp(-dt * 14); B.x = B.init ? B.x + (x - B.x) * q : x; B.z = B.init ? B.z + (z - B.z) * q : z; B.init = true }
+  let col = !tg ? B.col : tg.mode === 'count' ? '#fff1b0' : tg.mode === 'roul' ? '#ffb23a' : '#ff3a4a'; B.col = col;
+  B.cone.material.color.set(col); B.ring.material.color.set(col);
+  B.g.position.set(B.x, 0, B.z);
+  B.cone.material.opacity = B.op * (.26 + Math.sin(wt * 9) * .05); B.ring.material.opacity = B.op * .8;
+  B.ring.scale.setScalar(1 + Math.sin(wt * 6) * .08); B.ring.rotation.z = wt * 2;
+}
 // Plus: animazione di Re Polly (si alza e cresce quando chiama, guarda tutti mentre conta, poi becca la vittima).
 function pollyFrame(v, s, ph, wt, dt) {
   let P = v.polly, want = ph ? 1.55 : 1, vic = null;
-  if (ph && ph.a >= P_EAT - 8) vic = s.players.find(p => p.out && s.tick - p.out < 40) || s.players.filter(p => p.out).sort((a, b) => b.out - a.out)[0];
+  if (ph && ph.a >= P_EAT) vic = s.players.find(p => p.out && s.tick - p.out < 60) || s.players.filter(p => p.out).sort((a, b) => b.out - a.out)[0];
+  let tg = v.ptg, tk = tg && tg.mode !== 'eat' ? v.runners.get(tg.id) : null;
   P.scale += (want - P.scale) * (1 - Math.exp(-dt * 6)); P.g.scale.setScalar(P.scale);
   let yawT = 0;
   if (ph && ph.a < P_COUNT) yawT = Math.sin(wt * 3) * .6;
+  else if (tk) yawT = Math.atan2(-tk.x, -tk.z) + (tg.mode === 'roul' ? 0 : Math.sin(wt * 5) * .08);
   else if (ph && ph.a < P_EAT) yawT = (wt * 1.6) % (Math.PI * 2);
   else if (vic) { let k = v.runners.get(vic.id); yawT = Math.atan2(-(k?.ex ?? vic.x), -(k?.ez ?? vic.z)) }
   else { let c = v.camera.position; yawT = Math.atan2(-c.x, -c.z) + Math.sin(wt * .5) * .35 }
-  let d = angDiff(yawT, P.yaw); P.yaw += d * (1 - Math.exp(-dt * (ph && ph.a >= P_COUNT && ph.a < P_EAT ? 20 : 5))); P.g.rotation.y = P.yaw; P.throne.rotation.y = P.yaw;
+  let d = angDiff(yawT, P.yaw); P.yaw += d * (1 - Math.exp(-dt * (tg && tg.mode === 'roul' ? 22 : ph && ph.a >= P_COUNT && ph.a < P_EAT ? 9 : 5))); P.g.rotation.y = P.yaw; P.throne.rotation.y = P.yaw;
   let flap = ph && ph.a < 14 ? Math.sin(wt * 28) * .9 : Math.sin(wt * 3) * .08;
   P.wings.forEach((w, i) => w.rotation.z = (i ? -1 : 1) * (.15 + Math.max(0, flap)));
   P.g.position.y = 1.85 + (ph && ph.a < 14 ? Math.abs(Math.sin(wt * 10)) * .4 : Math.abs(Math.sin(wt * 2)) * .04);
-  let eat = vic && ph && ph.a >= P_EAT - 4 ? clamp((ph.a - (P_EAT - 4)) / 14, 0, 1) : 0;
-  P.head.rotation.x = eat ? Math.sin(eat * Math.PI) * .9 : ph && ph.a >= P_COUNT && ph.a < P_EAT ? Math.sin(wt * 9) * .15 : 0;
-  P.jaw.rotation.x = eat ? Math.sin(eat * Math.PI * 3) * .5 + .2 : ph && ph.a < 14 ? .45 : 0;
+  // Pasto: testa all'indietro e becco spalancato mentre la vittima vola, poi tre morsi, un gonfiore e un ruttino.
+  let et = vic && ph && ph.a >= P_EAT ? (v.paf - P_EAT) * DT / 1000 : -1, bump = 0;
+  if (et >= 0 && et < EAT_GULP) { let o = clamp(et / .4, 0, 1); P.head.rotation.x = -.55 * o; P.jaw.rotation.x = .2 + .75 * o + Math.sin(wt * 20) * .05 }
+  else if (et >= EAT_GULP && et < EAT_GULP + .55) { let c = (et - EAT_GULP) / .55; P.head.rotation.x = .5 * Math.sin(c * Math.PI); P.jaw.rotation.x = Math.abs(Math.sin(c * Math.PI * 3)) * .7; bump = Math.sin(c * Math.PI) * .35 }
+  else if (et >= EAT_GULP + .55) { let c = et - EAT_GULP - .55; P.head.rotation.x = -.15 + Math.sin(wt * 3) * .05; P.jaw.rotation.x = c < .5 ? .35 * Math.sin(c / .5 * Math.PI) : 0; bump = Math.max(0, .12 - c * .1) }
+  else { P.head.rotation.x = ph && ph.a >= P_COUNT && ph.a < P_EAT ? Math.sin(wt * 9) * .12 : 0; P.jaw.rotation.x = ph && ph.a < 14 ? .45 : tg?.mode === 'count' ? Math.abs(Math.sin(wt * 7)) * .25 : 0 }
+  P.g.scale.set(P.scale * (1 + bump * .8), P.scale * (1 + bump * .4), P.scale * (1 + bump * .8));
   P.halo.visible = !!ph; P.halo.material.opacity = .5 + Math.sin(wt * 6) * .2;
   P.crown.rotation.y = wt * .6;
 }
-// Plus: chi viene mangiato vola nel becco di Re Polly e sparisce.
+// Plus: chi viene mangiato si solleva nel raggio, si dimena e vola dritto nel becco di Re Polly.
+const EAT_LIFT = .6, EAT_GULP = 1.2;
 function pollyEaten(v, s, p, k, now, m) {
-  let age = (s.tick - p.out) * DT / 1000 + (now - m.startsAt) / 1000 % (DT / 1000) * 0;
+  let ph = s.polly, af = ph && ph.a >= P_EAT && s.tick - p.out < 60 ? v.paf - P_EAT : (s.tick - p.out) + 60, et = af * DT / 1000, wt = performance.now() / 1000;
   if (k.ex === undefined) { k.ex = k.x; k.ez = k.z }
-  let e = clamp(age / .7, 0, 1), y = 2.9 * (v.polly?.scale || 1), ease2 = e * e * (3 - 2 * e);
-  k.g.visible = e < 1; k.trail.visible = false; k.dizzy.visible = false;
-  k.g.position.set(lerp(k.ex, 0, ease2), lerp(0, y, ease2) + Math.sin(e * Math.PI) * 1.5, lerp(k.ez, 0, ease2));
-  k.g.scale.setScalar(1 - e * .85); k.rig.rotation.set(e * 6, e * 9, 0);
-  k.ring.visible = false;
+  k.trail.visible = false; k.dizzy.visible = false; k.ring.visible = false;
+  if (et >= EAT_GULP) { k.g.visible = false; return }
+  k.g.visible = true;
+  let sc = v.polly?.scale || 1, by = 1.85 + 1.35 * sc, bx = 0, bz = 0;
+  if (v.polly) { let yw = v.polly.yaw; bx = -Math.sin(yw) * .9 * sc; bz = -Math.cos(yw) * .9 * sc }
+  if (et < EAT_LIFT) {
+    let u = et / EAT_LIFT, e2 = u * u * (3 - 2 * u);
+    k.g.position.set(k.ex, e2 * 1.6, k.ez); k.g.scale.setScalar(1); k.rig.rotation.set(Math.sin(wt * 22) * .25, wt * 4, Math.sin(wt * 17) * .3);
+  } else {
+    let u = (et - EAT_LIFT) / (EAT_GULP - EAT_LIFT), e2 = u * u;
+    k.g.position.set(lerp(k.ex, bx, e2), lerp(1.6, by, e2) + Math.sin(u * Math.PI) * 1.8, lerp(k.ez, bz, e2));
+    k.g.scale.setScalar(1 - e2 * .8); k.rig.rotation.set(u * 9, u * 7, 0);
+  }
+  k.armL.rotation.x = -2.6 + Math.sin(wt * 30) * .8; k.armR.rotation.x = -2.6 - Math.sin(wt * 30) * .8;
+  k.legL.rotation.x = Math.sin(wt * 26) * .9; k.legR.rotation.x = -Math.sin(wt * 26) * .9;
 }
 function frame(v, dt) {
   let r = v.r, m = r.mini, ctx = v.ctx, now = ctx.now(), L = v.L;
@@ -1044,6 +1163,9 @@ function frame(v, dt) {
   v.stage.classList.toggle('hg-cine', now < m.startsAt - 3300);
   // ---- Concorrenti ----
   let ph = s.polly, scared = !!ph;
+  v.paf = ph ? ph.a + alpha : 0; let tg = v.ptg = s.plus ? pollyTarget(s, ph, v.paf) : null;
+  if (tg && tg.mode === 'roul' && v.lastHop !== tg.h) { v.lastHop = tg.h; sfx(v, 'tick') }
+  if (s.plus) tallyFrame(v, s, ph, tg);
   for (let p of s.players) {
     let k = v.runners.get(p.id); if (!k) { k = makeRunner(v, p.id); v.runners.set(p.id, k) }
     if (p.out) { pollyEaten(v, s, p, k, now, m); continue }
@@ -1061,7 +1183,12 @@ function frame(v, dt) {
     let dizzy = p.stun > 0;
     if (dizzy) { k.rig.rotation.y = wt * 14; k.rig.rotation.z = Math.sin(wt * 9) * .25; aL = aR = -1.2 }
     if (!started) { aR = -2.6 + Math.sin(wt * 9 + p.i) * .4; k.rig.position.y = Math.abs(Math.sin(wt * 4 + p.i)) * .12 }
-    if (scared) { k.yaw += angDiff(Math.atan2(k.x, k.z), k.yaw) * (1 - Math.exp(-dt * 10)); k.g.rotation.y = k.yaw; aL = aR = -2.9 + Math.sin(wt * 30 + p.i) * .15; lL = lR = 0; k.rig.rotation.z = Math.sin(wt * 40 + p.i) * .07; k.rig.position.y = Math.abs(Math.sin(wt * 18 + p.i)) * .08; k.head.rotation.x = .25 }
+    if (scared) { k.yaw += angDiff(Math.atan2(k.x, k.z), k.yaw) * (1 - Math.exp(-dt * 10)); k.g.rotation.y = k.yaw; aL = aR = -2.9 + Math.sin(wt * 30 + p.i) * .15; lL = lR = 0; k.rig.rotation.z = Math.sin(wt * 40 + p.i) * .07; k.rig.position.y = Math.abs(Math.sin(wt * 18 + p.i)) * .08; k.head.rotation.x = .25;
+      // nel raggio: chi è sotto accusa trema di più; chi si è salvato tira un sospiro (salta di gioia)
+      let pc = s.pc, judged = pc && ph.a >= P_JUDGE && pc.k === ph.k;
+      if (tg && tg.id === p.id && tg.mode !== 'count') { k.rig.rotation.z = Math.sin(wt * 60) * .14; k.rig.position.y = Math.abs(Math.sin(wt * 30)) * .14 }
+      else if (judged && !pc.tied.includes(p.id) && ph.a >= P_JUDGE + 6) { k.rig.rotation.z = 0; k.rig.position.y = Math.abs(Math.sin(wt * 7 + p.i)) * .35; aL = aR = -2.9; k.head.rotation.x = -.15 }
+    }
     if (recap || s.end) { let top = s.plus ? s.players.find(q => !q.out) : [...s.players].sort((a, b) => b.score - a.score)[0]; if (top === p) { k.rig.position.y = Math.abs(Math.sin(wt * 6)) * .45; aL = aR = -2.9 } }
     k.armL.rotation.x = aL; k.armR.rotation.x = aR; k.legL.rotation.x = lL; k.legR.rotation.x = lR;
     k.armL.rotation.z = carry ? .35 : -.12; k.armR.rotation.z = carry ? -.35 : .12;
@@ -1081,7 +1208,7 @@ function frame(v, dt) {
   }
   // ---- Recinti e ambiente ----
   v.penGroups.forEach((pg, i) => { let mine = ids(r)[i] === ctx.uid; pg.glow.material.opacity = mine ? .3 + (me?.carry.length ? .25 + Math.sin(wt * 6) * .2 : Math.sin(wt * 2) * .08) : .2 });
-  if (v.polly) pollyFrame(v, s, ph, wt, dt);
+  if (v.polly) { pollyFrame(v, s, ph, wt, dt); beamFrame(v, s, tg, ph, dt, wt) }
   v.vane.rotation.y = Math.sin(wt * .4) * 1.2 + wt * .1; v.blades.rotation.z = wt * .7; v.sky.material.uniforms.time.value = wt;
   updateParticles(v, dt);
   // ---- Telecamera ----
@@ -1093,7 +1220,14 @@ function frame(v, dt) {
     let k = toFollow > 0 ? 0 : ease(clamp(-toFollow / 2000, 0, 1));
     want = orb.lerp(want, k); lk = ol.lerp(lk, k); smooth = 30;
   }
-  if (scared && started) { let a = (fk ? Math.atan2(fk.x, fk.z) : 0) + Math.sin(wt * .3) * .15, rad = P ? 15 : 12.5; want = new T.Vector3(Math.sin(a) * rad, P ? 13 : 9.5, Math.cos(a) * rad); lk = new T.Vector3(0, 1.6, 0); smooth = 4 }
+  if (scared && started) {
+    let tk = tg ? v.runners.get(tg.id) : null, eating = tg?.mode === 'eat';
+    let a = (fk && !fk.g.visible === false ? Math.atan2(fk.x, fk.z) : 0) + Math.sin(wt * .3) * .15, rad = eating ? (P ? 11.5 : 9) : P ? 15 : 12.5;
+    if (eating && tk) a = Math.atan2(tk.ex ?? tk.x, tk.ez ?? tk.z) + .5;
+    want = new T.Vector3(Math.sin(a) * rad, eating ? (P ? 9 : 6.5) : P ? 13 : 9.5, Math.cos(a) * rad); lk = new T.Vector3(0, eating ? 2.6 : 1.6, 0);
+    if (tk && !eating && tg.mode !== 'roul') lk.lerp(new T.Vector3(tk.x, 1, tk.z), .3);
+    smooth = eating ? 3 : 4;
+  }
   if (!v.camInit) { cam.position.copy(want); v.look = lk.clone(); v.camInit = true }
   else { let q = 1 - Math.exp(-dt * smooth); cam.position.lerp(want, q); v.look.lerp(lk, q * 1.3) }
   if (v.shake > 0) { v.shake = Math.max(0, v.shake - dt); cam.position.x += (Math.random() - .5) * v.shake * .6; cam.position.y += (Math.random() - .5) * v.shake * .5 }
@@ -1193,11 +1327,22 @@ function events(v, s, me) {
     else if (e.k === 'hatch') { burst(v, e.x, .6, e.z, 10, '#ffffff', 2, 2, .5); if (near) sfx(v, 'hatch', .5) }
     else if (e.k === 'gold') { burst(v, e.x, .8, e.z, 30, '#ffd24a', 4, 4, .8, 1.4); sfx(v, 'gold'); if (!plusOn(v)) banner(v, '🌟 Dal pollaio esce una GALLINA D’ORO!', 'Vale 3 galline', 2200, 'gold') }
     else if (e.k === 'pcall') { sfx(v, 'polly'); v.shake = .5; banner(v, '👑 RE POLLY vi chiama sulla collina!', 'Fermi tutti… è ora di contare le galline', 1700, 'polly'); if (v.ready) for (let p of s.players) if (!p.out) { let k = v.runners.get(p.id); burst(v, p.x, 1, p.z, 18, '#ff9ae6', 3, 3, .6, 1.2); if (k) k.init = false } }
-    else if (e.k === 'pcount') { sfx(v, 'drum'); banner(v, '🔍 Re Polly conta le galline…', 'Recinto + galline in testa: chi ne ha meno?', 1500, 'polly') }
+    else if (e.k === 'pcount') { sfx(v, 'drum'); banner(v, '🔍 Re Polly conta le galline…', 'Uno alla volta: recinto + galline in testa', 1800, 'polly') }
+    else if (e.k === 'preveal') { sfx(v, 'reveal', e.id === uid ? 1 : .7); let k = v.runners.get(e.id); if (k && v.ready) burst(v, k.x, 2.4, k.z, 12, '#fff1b0', 2, 2, .5, 1) }
+    else if (e.k === 'plow') { sfx(v, 'sting'); let pc = s.pc, who = pc?.vic; banner(v, who === uid ? '😱 Hai meno galline di tutti!' : '👇 ' + nm(who) + ' ha meno galline di tutti', 'Solo ' + e.cnt + (e.cnt === 1 ? ' gallina' : ' galline') + ' · nessun pareggio', 2400, who === uid ? 'bad' : 'polly') }
+    else if (e.k === 'ptie') { sfx(v, 'sting'); let pc = s.pc, inTie = pc?.tied.includes(uid); banner(v, '⚖️ PAREGGIO! ' + e.tied + ' ladri con ' + e.cnt + (e.cnt === 1 ? ' gallina' : ' galline'), inTie ? 'Ci sei anche tu… Re Polly tira a sorte!' : 'Re Polly tira a sorte chi mangiare…', 2400, inTie ? 'bad' : 'polly') }
     else if (e.k === 'peat') {
-      let left = s.players.filter(p => !p.out).length; sfx(v, 'eat'); v.shake = .7; feathers(v, 0, 3, 0, 26, false);
-      if (mine) banner(v, '🍗 Re Polly ti ha mangiato!', e.tie ? 'Eri a pari merito con il meno… e il re ha scelto te' : 'Avevi meno galline di tutti · ora guardi la sfida', 2600, 'bad');
-      else banner(v, '🍗 GNAM! Re Polly ha mangiato ' + nm(e.id) + '!', left > 1 ? 'Aveva meno galline' + (e.tie ? ' (pari merito: scelto dal re)' : '') + ' · restate in ' + left : 'Aveva meno galline', 2400, 'polly');
+      let left = s.players.filter(p => !p.out).length, late = Math.max(0, (s.tick - e.t) * DT), wait = Math.max(0, EAT_GULP * 1000 - late);
+      sfx(v, 'whoosh'); let k = v.runners.get(e.id); if (k && v.ready) burst(v, k.x, 1, k.z, 26, '#ff9ae6', 3, 5, .7, 1.3);
+      setTimeout(() => {
+        if (view !== v) return;
+        sfx(v, 'eat'); v.shake = .9; let sc = v.polly?.scale || 1.5; feathers(v, 0, 1.85 + 1.35 * sc, 0, 40, false); burst(v, 0, 3.2, 0, 30, '#ffd24a', 5, 4, .8, 1.4);
+        let g = v.stage.querySelector('#hg-gnam'); if (g) { g.innerHTML = 'GNAM!<small>' + esc(mine ? 'Re Polly ti ha mangiato' : nm(e.id) + ' è stato mangiato') + '</small>'; g.classList.remove('on'); void g.offsetWidth; g.classList.add('on') }
+        setTimeout(() => { if (view !== v) return; sfx(v, 'burp');
+          if (mine) banner(v, '🍗 Re Polly ti ha mangiato!', e.tie ? 'Pareggio con il meno… e la sorte ha scelto te' : 'Avevi meno galline di tutti · ora guardi la sfida', 2600, 'bad');
+          else banner(v, '🍗 Re Polly ha mangiato ' + nm(e.id) + '!', (e.tie ? 'Pareggio: scelto a sorte' : 'Aveva meno galline') + (left > 1 ? ' · restate in ' + left : ''), 2400, 'polly');
+        }, 350);
+      }, wait);
     }
     else if (e.k === 'pgo') { if (s.players.find(p => p.id === uid && !p.out)) banner(v, '🐔 Via! Re Polly torna tra 20 secondi', 'Dalla collina esce una gallina d’oro (vale 3)', 1800, 'gold') }
   }
