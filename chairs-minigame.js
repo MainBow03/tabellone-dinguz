@@ -20,6 +20,7 @@ export const CHAIR_FX = [
   { k: 'p1', icon: '⬆️', big: '+1', name: 'Sali di 1', self: 1, w: 5 },
   { k: 'p2', icon: '⏫', big: '+2', name: 'Sali di 2', self: 2, w: 4.6 },
   { k: 'p3', icon: '🚀', big: '+3', name: 'Sali di 3', self: 3, w: 3 },
+  { k: 'p5', icon: '🌟', big: '+5', name: 'Super salto: sali di 5', self: 5, w: 0 },
   { k: 'm1', icon: '⬇️', big: '−1', name: 'Scendi di 1', self: -1, w: 2 },
   { k: 'm2', icon: '⏬', big: '−2', name: 'Scendi di 2', self: -2, w: .7 },
   { k: 't1', icon: '👇', big: '−1', name: '−1 a chi vuoi tu', tgt: -1, w: 2 },
@@ -29,7 +30,7 @@ export const CHAIR_FX = [
   { k: 'all1', icon: '🎊', big: '+1', name: '+1 a tutti', all: 1, w: 1.3 },
   { k: 'p3t', icon: '😈', big: '+3 −1', name: '+3 a te, −1 a chi vuoi tu', self: 3, tgt: -1, w: 1.4 },
   { k: 'steal', icon: '🦹', big: '+1 −1', name: 'Furto: +1 a te, −1 a chi vuoi tu', self: 1, tgt: -1, w: 1.8 },
-  { k: 'swap', icon: '🔄', big: '⇄', name: 'Scambio di sedia con chi vuoi tu', swap: true, w: .8 },
+  { k: 'swap', icon: '🔄', big: '⇄', name: 'Scambio di sedia con chi vuoi tu (oppure rifiuti e sali di 1)', swap: true, w: .8 },
   { k: 'oth', icon: '🌧️', big: '−1', name: '−1 a tutti gli altri', others: -1, w: .8 },
   { k: 'bomb', icon: '💣', big: '−1', name: 'Bomba: −1 a tutti, te compreso', all: -1, w: .5 },
   { k: 'help', icon: '🙌', big: '+2', name: 'Aiuto del pubblico: +2 agli ultimi', last: 2, w: 1 },
@@ -37,7 +38,9 @@ export const CHAIR_FX = [
 ];
 const FX = Object.fromEntries(CHAIR_FX.map((e, i) => [e.k, i]));
 // Le caselle chieste da simo ci sono sempre almeno una volta.
-const MUST = ['p1', 'p2', 'p3', 'm1', 't1', 'pp', 'all2', 'p3t'];
+// Il +5 ha peso 0: c'è sempre, ma una sola volta in tutto il tabellone.
+const MUST = ['p1', 'p2', 'p3', 'm1', 't1', 'pp', 'all2', 'p3t', 'p5'];
+export const CHAIRS_REFUSE = '-';
 export const chairsTileCount = n => 30 + 4 * Math.max(0, n - 4);
 export const chairsNeedsTarget = e => !!(e.tgt || e.swap);
 
@@ -96,7 +99,8 @@ function apply(r, d, id, tgt, now, delay = 0) {
   if (e.others) alive.forEach(x => x !== id && add(x, e.others));
   if (e.last) { let lo = Math.min(...alive.map(x => d.lv[x])); alive.forEach(x => d.lv[x] === lo && add(x, e.last)) }
   let before = { ...d.lv };
-  if (e.swap && tgt) { let a = d.lv[id]; d.lv[id] = d.lv[tgt]; d.lv[tgt] = a }
+  if (e.swap && tgt === CHAIRS_REFUSE) add(id, 1);
+  else if (e.swap && tgt) { let a = d.lv[id]; d.lv[id] = d.lv[tgt]; d.lv[tgt] = a }
   for (let x in delta) d.lv[x] = Math.max(0, Math.min(CHAIRS_TOP, d.lv[x] + delta[x]));
   let moved = Object.fromEntries(d.ids.filter(x => d.lv[x] !== before[x]).map(x => [x, d.lv[x] - before[x]]));
   // Arrivi: prima il concorrente di turno, poi gli altri arrivati insieme (a pari merito, poi spareggio con i dadi).
@@ -114,6 +118,8 @@ function apply(r, d, id, tgt, now, delay = 0) {
 export function chairsAutoTarget(d, id, rnd = Math.random) {
   let e = CHAIR_FX[d.tiles[d.cur]], list = chairsTargets(d, id);
   if (!list.length) return '';
+  // Scambio: lo accetta solo se qualcuno sta più in alto, altrimenti rifiuta e prende +1.
+  if (e.swap) { let hi = list.reduce((b, x) => d.lv[x] > d.lv[b] ? x : b, list[0]); return d.lv[hi] > d.lv[id] + 1 ? hi : CHAIRS_REFUSE }
   let jitter = () => rnd() * .5;
   let score = x => e.swap ? d.lv[x] + jitter() : e.tgt > 0 ? -d.lv[x] + jitter() : d.lv[x] + (d.lv[x] >= CHAIRS_TOP - 2 ? 3 : 0) + jitter();
   return list.reduce((b, x) => score(x) > score(b) ? x : b, list[0]);
@@ -146,7 +152,7 @@ export function chairsAct(r, actor, action, now, seed) {
   }
   if (action.type === 'chairsTarget') {
     check(d.phase === 'target', 'Non puoi scegliere ora.');
-    check(chairsTargets(d, actor).includes(action.target), 'Concorrente non valido.');
+    check(chairsTargets(d, actor).includes(action.target) || action.target === CHAIRS_REFUSE && CHAIR_FX[d.tiles[d.cur]].swap, 'Concorrente non valido.');
     apply(r, d, actor, action.target, now); return;
   }
   throw Error('Azione non valida.');
@@ -240,7 +246,7 @@ const css = `
 .chq-pick button{display:flex;align-items:center;gap:8px;padding:6px 10px 6px 6px;border-radius:14px;border:2px solid var(--ink,#fff);background:#ffffff14;color:#fff;font-weight:900;text-align:left;min-height:52px}
 .chq-pick button:hover{background:#ffffff2e;transform:translateY(-2px)}
 .chq-pick button .chq-pic{width:38px;height:38px;flex:none}.chq-pick button span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}.chq-pick button i{font-style:normal;padding:2px 7px;border-radius:999px;background:var(--ink,#fff);color:#140c22}
-.chq-rank{display:grid;gap:4px}
+.chq-pick button.chq-refuse{grid-column:1/-1;border-style:dashed;background:#ffe07a1f}.chq-rank{display:grid;gap:4px}
 .chq-row{display:flex;align-items:center;gap:7px;padding:2px 9px 2px 2px;border-radius:999px;background:#ffffff10;border:2px solid var(--ink,#fff);font-weight:900;font-size:.78rem}
 .chq-row .chq-pic{width:24px;height:24px;border-width:2px;font-size:.8rem}
 .chq-row .chq-rn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -281,7 +287,7 @@ export function chairsView(r, ctx) {
 <div class="chq-banner" id="chq-banner"></div>
 <div class="chq-intro" id="chq-intro"><small>STAR PARTY · GAMESHOW · ${n} CONCORRENTI</small><h2>🪑 IL QUIZ DELLE SEDIE!</h2>
 <p>Tutti partono dal <b>livello 0</b>. Il riflettore sceglie <b>a caso</b> chi gioca: scopri una delle <b>${N} caselle</b> e la tua sedia sale o scende. Il primo ad arrivare al <b>livello 12</b> vince, poi si continua finché resta un solo concorrente sotto o finiscono le caselle.</p>
-<div class="chq-legend"><span>⬆️ +1 +2 +3</span><span>⬇️ −1 a te</span><span>👇 −1 a chi vuoi</span><span>🤝 +2 a te e a un amico</span><span>🎉 +2 a tutti</span><span>😈 +3 a te, −1 a chi vuoi</span><span>🔄 Scambio</span><span>…e altre sorprese</span></div></div>
+<div class="chq-legend"><span>⬆️ +1 +2 +3</span><span>🌟 un solo +5</span><span>⬇️ −1 a te</span><span>👇 −1 a chi vuoi</span><span>🤝 +2 a te e a un amico</span><span>🎉 +2 a tutti</span><span>😈 +3 a te, −1 a chi vuoi</span><span>🔄 Scambio (o rifiuti: +1)</span><span>…e altre sorprese</span></div></div>
 <div class="chq-fallback" id="chq-fallback">Lo studio 3D non si è caricato su questo dispositivo: il tabellone funziona lo stesso.</div></div>
 <aside class="chq-board" id="chq-board"><div class="chq-turn" id="chq-turn"></div><div class="chq-bar"><i id="chq-bar"></i></div>
 <div class="chq-gridwrap"><div class="chq-grid" id="chq-grid" style="--cols:${N > 38 ? 7 : 6}"></div><div class="chq-pick" id="chq-pick"><h3 id="chq-pick-h"></h3><div id="chq-pick-list"></div></div></div>
@@ -329,7 +335,7 @@ function pick(v, tile) {
   send(v, { type: 'chairsPick', tile });
 }
 function target(v, id) {
-  let d = v.r.mini.chairs; if (!myTurn(v, 'target') || v.ctx.now() < d.at + REVEAL_MS - 200 || !chairsTargets(d, v.ctx.uid).includes(id)) return;
+  let d = v.r.mini.chairs; if (!myTurn(v, 'target') || v.ctx.now() < d.at + REVEAL_MS - 200 || !(chairsTargets(d, v.ctx.uid).includes(id) || id === CHAIRS_REFUSE && CHAIR_FX[d.tiles[d.cur]].swap)) return;
   v.board.querySelector('#chq-pick').classList.remove('show');
   send(v, { type: 'chairsTarget', target: id });
 }
@@ -351,6 +357,7 @@ function shownLevel(v, id, now) {
 function fxText(v, d) {
   let L = d.last; if (!L) return '';
   let e = CHAIR_FX[FX[L.fx]], parts = Object.entries(L.moved).map(([id, k]) => (id === v.ctx.uid ? 'Tu' : pname(v, id)) + ' ' + sign(k));
+  if (e.swap && L.tgt === CHAIRS_REFUSE) return 'Scambio rifiutato · ' + (L.by === v.ctx.uid ? 'Tu' : pname(v, L.by)) + ' +1';
   if (e.swap && L.tgt) return (L.by === v.ctx.uid ? 'Tu' : pname(v, L.by)) + ' ⇄ ' + (L.tgt === v.ctx.uid ? 'te' : pname(v, L.tgt));
   return parts.length ? parts.join(' · ') : 'Nessuno si muove';
 }
@@ -399,7 +406,7 @@ function hud(v) {
     v.pickKey = pkKey; pk.classList.toggle('show', !!pkKey);
     if (pkKey) {
       v.board.querySelector('#chq-pick-h').innerHTML = esc(e.swap ? 'Con chi scambi la sedia?' : e.tgt > 0 ? 'A chi regali il +' + e.tgt + '?' : 'A chi dai il ' + sign(e.tgt) + '?') + `<em>${e.icon} ${esc(e.name)}</em>`;
-      v.board.querySelector('#chq-pick-list').innerHTML = chairsTargets(d, me).sort((a, b) => d.lv[b] - d.lv[a]).map(id => `<button type="button" data-id="${esc(id)}" style="--ink:${ctx.color(id)}">${pic(v, id)}<span>${esc(pname(v, id))}</span><i>${d.lv[id]}</i></button>`).join('');
+      v.board.querySelector('#chq-pick-list').innerHTML = chairsTargets(d, me).sort((a, b) => d.lv[b] - d.lv[a]).map(id => `<button type="button" data-id="${esc(id)}" style="--ink:${ctx.color(id)}">${pic(v, id)}<span>${esc(pname(v, id))}</span><i>${d.lv[id]}</i></button>`).join('') + (e.swap ? `<button type="button" data-id="${CHAIRS_REFUSE}" class="chq-refuse" style="--ink:#ffe07a"><span class="chq-pic" style="--ink:#ffe07a">🙅</span><span>Rifiuto lo scambio e salgo di 1</span><i>+1</i></button>` : '');
     }
   }
   // Classifica laterale.
