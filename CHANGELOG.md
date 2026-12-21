@@ -1,5 +1,11 @@
 # Registro aggiornamenti — Star Party
 
+## 21 dicembre 2026 — Colore del giocatore in tutte le modalità 🎨
+- La scelta tra 32 colori ora c'è nella lobby di ogni modalità (Party, Isola, Partita libera, Torneo…), sotto la scelta del personaggio. I colori presi dagli altri restano bloccati; 🎲 lascia il colore automatico.
+- Chi non sceglie tiene il colore classico del suo posto, a meno che somigli a uno scelto: in quel caso prende il primo colore libero ben distinto.
+- I colori restano uguali per tutta la partita, anche dopo il D12 di partenza che riordina i turni.
+- Guerra di vernice colora il territorio col colore del giocatore.
+
 ## 21 dicembre 2026 — Missioni e 26 nuovi achievement 🎯
 
 - Nuova sezione **Missioni** nel menu e nuova scheda **🎯 Missioni** nel profilo: danno **esperienza extra** per salire di livello più in fretta.
