@@ -248,3 +248,9 @@ body.sph-lock{overflow:hidden}
 @media(prefers-reduced-motion:reduce){
   .sph *,.sph-sky *{animation:none!important;transition:none!important}
 }
+
+/* ---------- Missioni (stile in career-ui.css) ---------- */
+.sph-head-btn{flex:none;padding:8px 13px;border-radius:12px;border:1px solid #ffd76e88;color:#fff;background:#ffffff14;font-size:.76rem;font-weight:900}
+.sph-head-btn:hover:not(:disabled){background:#ffd76e33}
+.sph-daily-xp{color:#ffd76e}
+@media(max-width:520px){.sph-missions .sph-head{flex-wrap:wrap;align-items:center}}

@@ -1,5 +1,12 @@
 # Registro aggiornamenti — Star Party
 
+## 21 dicembre 2026 — Missioni e 26 nuovi achievement 🎯
+
+- Nuova sezione **Missioni** nel menu e nuova scheda **🎯 Missioni** nel profilo: danno **esperienza extra** per salire di livello più in fretta.
+- **Missioni del giorno** (si rinnovano a mezzanotte): gioca il **minigioco del giorno** (+60 XP) e vincilo (+100 XP), due missioni a sorpresa (minigiochi, vittorie, podi, categorie, serie di vittorie, modalità) e una **sfida del giorno** su un minigioco preciso (+90 XP). Completale tutte per **+120 XP** di bonus.
+- **Missioni della settimana** (si rinnovano il lunedì): tre obiettivi più grandi da 300–400 XP e **+400 XP** di bonus se le finisci tutte.
+- Il pulsante **Gioca** accanto alle missioni sui minigiochi apre subito una partita con 3 CPU.
+- **26 achievement nuovi** (163 in totale): nuova sezione *Missioni e livelli* (missioni completate, giornate e settimane perfette, giorni di fila, minigioco del giorno, livelli 5/10/20/30) e nuovi traguardi di carriera (500 minigiochi, 200 vittorie, 10 vittorie di fila, 20 minigiochi diversi, 20 personaggi, Torneo a eliminazione e altri).
 ## 21 dicembre 2026 — Torneo: tabellone tra le nuvole e 32 colori 🌤️
 
 - Il tabellone 3D ora **fluttua nel cielo**: cielo azzurro, sole, nuvole che passano (alcune davanti al tabellone), montagne innevate all'orizzonte e sotto un paesaggio che scorre piano con prati, campi, foreste, un lago, una spiaggia col mare, un villaggio e montagne. Il tabellone ondeggia leggermente.

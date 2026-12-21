@@ -21,3 +21,39 @@
 .career-ach-section[open]>summary::after{transform:rotate(180deg)}
 .career-ach-next .career-ach{border-color:#7cf3c866;background:linear-gradient(145deg,#2f4a5a,#252a44)}
 @media(max-width:600px){.career-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.career-ach-grid{grid-template-columns:1fr}.career-records{grid-template-columns:1fr}}
+
+/* Missioni giornaliere e settimanali (profilo e home). */
+.mis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px;align-items:start;text-align:left}
+.mis-box{min-width:0;border-radius:18px;padding:13px;color:#fff;background:linear-gradient(155deg,#2c2470f0,#191540f0);border:1px solid #8fd8ff55;box-shadow:0 10px 24px #05031a55}
+.mis-week{border-color:#ffd76e55;background:linear-gradient(155deg,#3b2a5ef0,#1b1538f0)}
+.mis-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}
+.mis-head strong{display:block;font-size:1rem;line-height:1.15}
+.mis-kicker{display:block;font-size:.6rem;font-weight:900;letter-spacing:.14em;color:#8fd8ff}
+.mis-week .mis-kicker{color:#ffd76e}
+.mis-timer{flex:none;padding:4px 9px;border-radius:99px;font-size:.7rem;font-weight:800;background:#ffffff14;color:#d8d0ff;white-space:nowrap}
+.mis-list{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.mis-row{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:8px 10px;border-radius:13px;background:#0f0c2acc;border:1px solid #ffffff14}
+.mis-row.done{background:linear-gradient(90deg,#1d5a3fcc,#123a2ecc);border-color:#6df2a466}
+.mis-ico{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;font-size:1.15rem;background:#ffffff14}
+.mis-row.done .mis-ico{background:#6df2a4;color:#0f3a26;font-weight:900}
+.mis-txt{min-width:0;display:flex;flex-direction:column;gap:3px}
+.mis-txt em{font-style:normal;font-size:.58rem;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#ffd76e}
+.mis-txt strong{font-size:.82rem;line-height:1.25;font-weight:800}
+.mis-bar{display:block;height:6px;border-radius:9px;background:#ffffff1a;overflow:hidden}
+.mis-bar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#5fe3ff,#b48bff);transition:width .4s}
+.mis-row.done .mis-bar i{background:#6df2a4}
+.mis-side{display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:right}
+.mis-side b{font-size:.78rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mis-side small{font-size:.68rem;font-weight:900;color:#ffd76e;white-space:nowrap}
+.mis-play{margin-top:2px;padding:4px 10px;border-radius:9px;border:0;font-size:.7rem;font-weight:900;color:#2a1607;background:linear-gradient(180deg,#fff0a6,#ffc24a);box-shadow:0 2px 0 #a85a17;cursor:pointer}
+.mis-bonus{margin:9px 2px 0;font-size:.74rem;color:#d8d0ff}
+.mis-bonus b{color:#ffd76e}
+.mis-bonus.got{color:#6df2a4}
+details.mis-box>summary{list-style:none;cursor:pointer;margin-bottom:0}
+details.mis-box>summary::-webkit-details-marker{display:none}
+details.mis-box>summary::after{content:'⌄';margin-left:6px;font-weight:900;color:#ffd76e}
+details.mis-box[open]>summary{margin-bottom:9px}
+details.mis-box[open]>summary::after{content:'⌃'}
+.mis-level{margin-bottom:6px}
+.mis-explain{margin:4px 0 12px}
+@media(max-width:520px){.mis-box{padding:10px}.mis-row{gap:8px;padding:7px 8px}.mis-ico{width:30px;height:30px;font-size:1rem}.mis-txt strong{font-size:.76rem}}
