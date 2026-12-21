@@ -1,5 +1,10 @@
 # Registro aggiornamenti — Star Party
 
+## 21 dicembre 2026 — Uno, due, tre, stella!: timer del round più lungo ⏰
+
+- Il **timer di ogni round** dura di più: circa 39 secondi in 8 giocatori (prima 30), 65 in 4 (prima 50), 79 in 2 (prima 60).
+- Il tempo per fermarsi quando il gufo grida STELLA! torna come prima (0,6 s).
+
 ## 21 dicembre 2026 — Uno, due, tre, stella!: più tempo per fermarsi ⏱️
 
 - Quando il gufo grida **STELLA!** ora hai **quasi un secondo** (0,9 s) per fermarti, prima era poco più di mezzo secondo (0,6 s). Il gufo si gira anche un po' più piano.
