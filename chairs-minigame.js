@@ -674,12 +674,16 @@ function frame(v, dt) {
   // ---- Riflettore: gira durante l'estrazione, poi si ferma su chi gioca ----
   let spotId = '', spotOn = 0;
   if (d.phase === 'spin') {
-    let k = clamp((now - d.at) / SPIN_MS, 0, 1), cand = alive.length ? alive : d.ids, start = (d.serial * 3) % cand.length;
-    let steps = Math.floor(14 * (1 - (1 - k) ** 2)), fi = cand.indexOf(d.turn), idx = k >= .92 ? fi : (start + steps) % cand.length;
+    // Il riflettore va avanti e indietro da una sedia alla vicina (senza saltarne nessuna in gara) e rallenta
+    // fino a fermarsi esattamente su chi gioca: niente scatti finali.
+    let k = clamp((now - d.at) / SPIN_MS, 0, 1), cand = alive.length ? alive : d.ids, L = cand.length, fi = Math.max(0, cand.indexOf(d.turn));
+    let P = Math.max(1, 2 * (L - 1)), pp = s => { let q = ((s % P) + P) % P; return L < 2 ? 0 : q < L ? q : P - q }, o = (d.serial * 3) % P, S = 12;
+    while (pp(o + S) !== fi && S < 12 + P) S++;
+    let steps = Math.floor(S * (1 - (1 - Math.min(1, k / .9)) ** 2)), idx = pp(o + steps);
     spotId = cand[idx]; spotOn = 1; if (steps !== v.spinStep) { v.spinStep = steps; sfx(v, 'tick') }
   } else if (['pick', 'target', 'show'].includes(d.phase) && d.turn) { spotId = d.turn; spotOn = 1 }
   let sc = v.chairs.get(spotId);
-  if (sc) { v.spot.x = lerp(v.spot.x, sc.x, 1 - Math.exp(-dt * (d.phase === 'spin' ? 22 : 8))); v.spot.z = lerp(v.spot.z ?? 0, sc.z, 1 - Math.exp(-dt * 8)) }
+  if (sc) { v.spot.x = lerp(v.spot.x, sc.x, 1 - Math.exp(-dt * (d.phase === 'spin' ? 30 : 8))); v.spot.z = lerp(v.spot.z ?? 0, sc.z, 1 - Math.exp(-dt * 8)) }
   v.spot.k = lerp(v.spot.k, spotOn, 1 - Math.exp(-dt * 6));
   let spY = sc ? sc.seat.position.y : 2;
   v.cone.position.set(v.spot.x, 9.6, (v.spot.z || 0) + .2); v.cone.material.opacity = .22 * v.spot.k;
