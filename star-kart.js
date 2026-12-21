@@ -8,6 +8,10 @@ export const KART_DT = 50;
 export const KART_GRACE = 4000;
 const DT = KART_DT, TICKS = KART_MS / DT, SUB = 2, SDT = DT / 1000 / SUB;
 const LAPS = 3, RECAP = 6500, TOUR = 6500;
+// Versione Plus (Partita libera Plus, m.kartPlus): niente giri né traguardo; ogni PLUS_ELIM tick (30 s) il kart più
+// indietro sul percorso viene eliminato (sparisce, il pilota diventa spettatore). Vince l'ultimo rimasto.
+const PLUS_ELIM = 600;
+export const KART_PLUS_ELIM_MS = PLUS_ELIM * KART_DT;
 const ROAD = 7.4, WALL = 11.2, VMAX = 27, VBOOST = 36, VOFF = 13.5, ACC = 12, TURN = 2.05, HMAX = 1.1;
 // Bomba: vola a velocità costante per BOMB_FUSE tick e scoppia dove atterra (lontano da chi la lancia).
 const BOMB_ADD = 18, BOMB_FUSE = 20, BOMB_R = 7;
@@ -144,19 +148,19 @@ function profile(r, id) {
 function initial(r) {
   let m = r.mini, ids = m.kartIds || r.order;
   return {
-    tick: 0, serial: 0, objs: [], booms: [], bolt: null, boxes: [], feed: [],
+    tick: 0, serial: 0, objs: [], booms: [], bolt: null, boxes: [], feed: [], plus: !!m.kartPlus, end: 0,
     karts: ids.map((id, i) => {
       let a = profile(r, id);
       return {
         id, i, s: -5 - Math.floor(i / 2) * 5.2, lane: (i % 2 ? 2.6 : -2.6), h: 0, v: 0, ps: 0, pl: 0, mask: 7, prev: 7, cpu: false,
         drift: 0, charge: 0, boost: 0, spin: 0, spinKind: '', shield: 0, shrink: 0, item: '', count: 0, roll: 0, rollItem: '', holdT: 0,
-        finish: 0, lap: 0, lapT: [], hitT: -99, hitBy: '', hitKind: '', getT: -99, useT: -99, useKind: '', wallT: -99, padT: -99, mtT: -99, mtLvl: 0, hopT: -99, rampT: -99, air: 0, off: false,
+        finish: 0, out: 0, lap: 0, lapT: [], hitT: -99, hitBy: '', hitKind: '', getT: -99, useT: -99, useKind: '', wallT: -99, padT: -99, mtT: -99, mtLvl: 0, hopT: -99, rampT: -99, air: 0, off: false,
         star: 0, bullet: 0, skill: a.skill, mul: a.mul, bias: a.bias, aggr: a.aggr, seed: a.seed, box: -1
       };
     })
   };
 }
-function progress(k) { return k.finish ? 1e9 - k.finish : k.s }
+function progress(k) { return k.out ? -1e9 + k.out : k.finish ? 1e9 - k.finish : k.s }
 function order(s) { return [...s.karts].sort((a, b) => progress(b) - progress(a) || a.i - b.i) }
 function hitKart(s, k, kind, by) {
   if (k.finish || k.bullet > 0 || k.star > 0) return false;
@@ -193,7 +197,7 @@ function useItem(r, s, T, k) {
   k.item = ''; k.count = 0;
 }
 function step(r, s, T, maps) {
-  let t = ++s.tick, K = s.karts, laps = r.mini.kartLaps || LAPS, goal = laps * T.L;
+  let t = ++s.tick, K = s.karts, laps = r.mini.kartLaps || LAPS, goal = s.plus ? Infinity : laps * T.L;
   let humans = K.filter(k => !k.cpu && !k.finish), hiH = humans.length ? Math.max(...humans.map(k => k.s)) : null, loH = humans.length ? Math.min(...humans.map(k => k.s)) : null;
   for (let k of K) {
     k.ps = k.s; k.pl = k.lane; k.prev = k.mask;
@@ -267,7 +271,17 @@ function step(r, s, T, maps) {
     }
   }
   // Scatole oggetto, pannelli turbo, rampe, giri e arrivo
-  let ranks = order(s), n = K.length;
+  let ranks = order(s), n = s.plus ? K.filter(k => !k.out).length : K.length;
+  // Plus: ogni 30 s esce chi è più indietro (a pari distanza chi parte più dietro in griglia).
+  if (s.plus && !s.end && t % PLUS_ELIM === 0) {
+    let live = K.filter(k => !k.out);
+    if (live.length > 1) {
+      let last = live.reduce((a, b) => b.s < a.s || (b.s === a.s && b.i > a.i) ? b : a);
+      last.out = t; last.finish = 1; last.item = ''; last.roll = 0; last.drift = 0; last.boost = 0; last.star = 0; last.bullet = 0; last.shield = 0;
+      if (live.length - 1 <= 1) s.end = t;
+      ranks = order(s); n = live.length - 1;
+    }
+  }
   for (let k of K) {
     if (k.finish) continue;
     let lap = Math.floor(k.s / T.L);
@@ -430,10 +444,10 @@ export function kartSim(r, now, extraId = '', extra = []) {
 // ---------------------------------------------------------------------------------------------
 export function kartStart(r, now) {
   check(r.order.length >= 2, 'Servono almeno due piloti.');
-  let m = r.mini; m.stage = 'kartRace'; m.parallelInputs = r.code !== 'LOCALE';
+  let m = r.mini; m.stage = 'kartRace'; m.parallelInputs = r.code !== 'LOCALE'; m.kartPlus = !!r.plus;
   m.kartKey = r.code + ':' + r.round + ':' + m.seed + ':' + now; m.kartIds = r.order.slice();
   m.kartCircuit = ((hash(m.kartKey) ^ m.seed) >>> 0) % 3; m.kartLaps = LAPS;
-  m.tourAt = now; m.startsAt = now + TOUR + (r.code === 'LOCALE' ? 3500 : 6000); m.deadline = m.startsAt + KART_MS;
+  m.tourAt = now; m.startsAt = now + TOUR + (r.code === 'LOCALE' ? 3500 : 6000); m.deadline = m.startsAt + (m.kartPlus ? Math.min(TICKS, (r.order.length - 1) * PLUS_ELIM + 10) * DT : KART_MS);
   m.kartInputs = Object.fromEntries(r.order.filter(id => !r.players[id].cpu).map(id => [id, []]));
 }
 export function kartInput(r, actor, a, now) {
@@ -445,6 +459,8 @@ export function kartInput(r, actor, a, now) {
 }
 export function kartRows(r, now) {
   let m = r.mini, T = track(circuitIndex(m)), goal = (m.kartLaps || LAPS) * T.L, s = kartSim(r, Math.min(now, m.deadline));
+  // Plus: prima chi è rimasto in gara (più avanti = meglio), poi gli eliminati dal più recente.
+  if (s.plus) return order(s).map((k, i) => ({ id: k.id, arrived: !k.out, time: null, out: k.out ? k.out * DT : 0, dist: Math.round(Math.max(0, k.s)), progress: clampN(k.s / (T.L * 6), 0, .999), lap: k.lap + 1, score: k.out ? k.out : 100000 + Math.round(Math.max(0, k.s)), place: i + 1 }));
   return s.karts.map(k => ({ id: k.id, arrived: !!k.finish, time: k.finish || null, progress: k.finish ? 1 : clampN(k.s / goal, 0, .999), lap: Math.min(m.kartLaps || LAPS, k.lap + 1) }))
     .sort((a, b) => Number(b.arrived) - Number(a.arrived) || (a.arrived && b.arrived ? a.time - b.time : b.progress - a.progress))
     .map((v, i) => ({ ...v, score: v.arrived ? KART_MS - v.time + 1000 : Math.round(v.progress * 999), place: i + 1 }));
@@ -454,6 +470,7 @@ export function kartComplete(r, now) {
   let m = r.mini;
   if (r.phase !== 'mini' || m?.stage !== 'kartRace' || now < m.startsAt) return false;
   if (now >= m.deadline + KART_GRACE) return true;
+  if (m.kartPlus) { let s = kartSim(r, Math.min(now, m.deadline)); return !!s.end && now >= m.startsAt + s.end * DT + 2600 }
   let s = kartSim(r, Math.min(now, m.deadline)), times = s.karts.filter(k => k.finish).map(k => k.finish).sort((a, b) => a - b), n = s.karts.length;
   if (times.length >= n) return now >= m.startsAt + times.at(-1) + 1200;
   return times.length >= Math.max(1, n - 1) && now >= m.startsAt + times[n - 2] + 1800;
@@ -513,6 +530,10 @@ const css = `
 .sk-chip b{font-size:1.3rem;line-height:1;color:#fff3c0;font-variant-numeric:tabular-nums;font-weight:1000}
 .sk-chip small{font-size:.55rem;letter-spacing:.14em;opacity:.8;margin-top:3px}
 .sk-chip.final b{color:#ff8f6b;animation:sk-blink .6s infinite alternate}
+.sk-plus{display:inline-block;vertical-align:middle;margin-left:10px;padding:4px 10px;border-radius:10px;background:linear-gradient(180deg,#ff8ae0,#c43fd6);border:2px solid #fff;color:#fff;-webkit-text-fill-color:#fff;font-size:.34em;font-style:normal;letter-spacing:.14em;transform:rotate(-6deg)}
+.sk-chip.elim{min-width:96px}.sk-chip.elim.danger{background:linear-gradient(180deg,#ff5a5a,#a01818);border-color:#ffd0d0}.sk-chip.elim.danger b{color:#fff;animation:sk-blink .35s infinite alternate}
+.sk-rank.last{background:linear-gradient(90deg,#ff3a3a33,transparent)}.sk-rank.last small{color:#ff9a9a;font-weight:900}
+.sk-rank.out{opacity:.45}.sk-rank.out b{text-decoration:line-through}
 @keyframes sk-blink{to{filter:brightness(1.6)}}
 .sk-item{position:absolute;z-index:4;top:10px;left:50%;transform:translateX(-50%);width:clamp(74px,11vw,104px);aspect-ratio:1;border-radius:20px;display:grid;place-items:center;background:radial-gradient(circle at 50% 35%,rgba(255,255,255,.22),rgba(20,24,70,.82) 70%);border:3px solid rgba(255,255,255,.75);box-shadow:0 0 0 3px rgba(40,50,120,.7),0 6px 18px rgba(0,0,0,.4);pointer-events:none}
 .sk-item span{font-size:clamp(2.2rem,5.6vw,3.4rem);line-height:1;filter:drop-shadow(0 3px 2px rgba(0,0,0,.45))}
@@ -590,7 +611,8 @@ export function kartDispose() {
 }
 
 function racerIds(r) { return r.mini.kartIds || r.order }
-function playing(v) { let r = v.r, m = r.mini; return racerIds(r).includes(v.ctx.uid) && !r.players[v.ctx.uid]?.cpu && !(Number.isInteger(m.cpuSwitch?.[v.ctx.uid])) }
+function playing(v) { let r = v.r, m = r.mini; return racerIds(r).includes(v.ctx.uid) && !r.players[v.ctx.uid]?.cpu && !(Number.isInteger(m.cpuSwitch?.[v.ctx.uid])) && !v.sim?.karts.find(k => k.id === v.ctx.uid)?.out }
+function plusNext(s) { return (Math.floor(s.tick / PLUS_ELIM) + 1) * PLUS_ELIM }
 
 export function kartView(r, ctx) {
   let m = r.mini;
@@ -598,10 +620,10 @@ export function kartView(r, ctx) {
     kartDispose();
     if (!document.getElementById('sk-style')) { let st = document.createElement('style'); st.id = 'sk-style'; st.textContent = css; document.head.append(st) }
     let C = CIRCUITS[circuitIndex(m)], legend = ITEM_IDS.map(id => `<div><span>${KART_ITEMS[id].icon}${id === 'triple' || id === 'shells' ? '×3' : ''}</span>${KART_ITEMS[id].name}</div>`).join('');
-    ctx.app.innerHTML = `<section class="sk-wrap"><header class="sk-head"><div><small class="eyebrow">STAR PARTY · CORSA DI KART 3D</small><h1>Star <em>Kart</em></h1><p>Circuito: <b>${C.icon} ${esc(C.name)}</b> · ${esc(C.sub)} · ${LAPS} giri</p></div><div class="sk-clock"><small>TEMPO DI GARA</small><b id="sk-clock">00:00.00</b><small id="sk-note">PREPARATI</small></div></header>
+    ctx.app.innerHTML = `<section class="sk-wrap"><header class="sk-head"><div><small class="eyebrow">STAR PARTY · CORSA DI KART 3D</small><h1>Star <em>Kart</em>${m.kartPlus ? '<span class="sk-plus">PLUS</span>' : ''}</h1><p>Circuito: <b>${C.icon} ${esc(C.name)}</b> · ${esc(C.sub)} · ${m.kartPlus ? 'niente giri: ogni 30 s esce il più indietro' : LAPS + ' giri'}</p></div><div class="sk-clock"><small>TEMPO DI GARA</small><b id="sk-clock">00:00.00</b><small id="sk-note">PREPARATI</small></div></header>
 <div class="sk-layout"><div class="sk-world" id="sk-world">
 <div class="sk-labels" id="sk-labels"></div>
-<div class="sk-top"><div class="sk-pos"><b id="sk-pos">1</b><sup>°</sup><small id="sk-of">/8</small></div><div class="sk-chip" id="sk-lapchip"><b id="sk-lap">1/${LAPS}</b><small>GIRO</small></div></div>
+<div class="sk-top"><div class="sk-pos"><b id="sk-pos">1</b><sup>°</sup><small id="sk-of">/8</small></div><div class="sk-chip${m.kartPlus ? ' elim' : ''}" id="sk-lapchip"><b id="sk-lap">${m.kartPlus ? '0:30' : '1/' + LAPS}</b><small>${m.kartPlus ? 'ELIMINAZIONE' : 'GIRO'}</small></div></div>
 <div class="sk-item" id="sk-item"><span id="sk-item-ico">　</span><small id="sk-item-name">NESSUN OGGETTO</small><i id="sk-item-count" hidden></i></div>
 <canvas class="sk-map" id="sk-map" width="240" height="240"></canvas>
 <div class="sk-feed" id="sk-feed"></div>
@@ -609,12 +631,12 @@ export function kartView(r, ctx) {
 <div class="sk-flash" id="sk-flash"></div>
 <div class="sk-banner" id="sk-banner"></div>
 <div class="sk-count" id="sk-count"><span>3</span></div>
-<div class="sk-tour" id="sk-tour">🎥 ${C.icon} ${esc(C.name)}<small>${esc(C.sub)} · ${LAPS} giri</small></div>
+<div class="sk-tour" id="sk-tour">🎥 ${C.icon} ${esc(C.name)}<small>${esc(C.sub)} · ${m.kartPlus ? 'PLUS: ogni 30 s esce l’ultimo' : LAPS + ' giri'}</small></div>
 <div class="sk-pad" id="sk-pad" role="application" aria-label="Volante"><div class="sk-stick" id="sk-stick"></div></div>
 <div class="sk-btns"><button class="sk-b-item" id="sk-b-item" aria-label="Usa oggetto"><b>OGGETTO<small>E</small></b></button><button class="sk-b-brake" id="sk-b-brake" aria-label="Freno"><b>FRENO<small>S</small></b></button><button class="sk-b-drift" id="sk-b-drift" aria-label="Derapata"><b>DERAPA<small>SPAZIO</small></b></button></div>
 <p class="sk-help">A/D o ←/→ sterzo · il kart accelera da solo · S frena · SPAZIO derapata (mini-turbo) · E oggetto</p>
 <div class="sk-fallback" id="sk-fallback"><div><h2>Grafica 3D non disponibile</h2><p>Il dispositivo non supporta WebGL.</p></div></div>
-</div><aside class="sk-side"><h2>Classifica live</h2><p>${C.icon} ${esc(C.name)} · ${LAPS} giri. Passa sui cubi ❓ per prendere un oggetto.</p><div id="sk-ranks"></div><div class="sk-legend">${legend}</div>
+</div><aside class="sk-side"><h2>Classifica live</h2><p>${C.icon} ${esc(C.name)} · ${m.kartPlus ? "Plus: ogni 30 s esce il più indietro" : LAPS + " giri"}. Passa sui cubi ❓ per prendere un oggetto.</p><div id="sk-ranks"></div><div class="sk-legend">${legend}</div>
 <div class="sk-keys"><span><kbd>A</kbd><kbd>D</kbd> o <kbd>←</kbd><kbd>→</kbd> sterza (il kart accelera da solo)</span><span><kbd>SPAZIO</kbd> derapata: tienila in curva, le scintille blu e poi arancioni danno il mini-turbo</span><span><kbd>E</kbd> usa l’oggetto · <kbd>S</kbd> frena</span></div></aside></div></section>`;
     let world = ctx.app.querySelector('#sk-world');
     let v = view = { bot: /kartbot/.test(location.hash), key: m.kartKey, r, ctx, world, C, track: track(circuitIndex(m)), keys: new Set(), listeners: [], raf: 0, lastFrame: 0, pending: [], lastTick: 0, lastMask: 7, sending: false, lastSend: 0, itemUntil: 0, driftHeld: false, brakeHeld: false, padX: 0, kSteer: 0, karts: new Map(), seen: new Map(), objs: new Map(), boomSeen: 0, boltSeen: -1, camInit: false, hudAt: 0, mapAt: 0 };
@@ -1293,6 +1315,7 @@ function frame(v, dt) {
   if (v.anim) for (let fn of v.anim) fn(wt, dt);
   // Kart
   let me = s.karts.find(k => k.id === ctx.uid), ranks = order(s), focus = me && playing(v) ? me : ranks[0];
+  if (s.plus) plusEvents(v, s, me, ranks, now);
   let W = v.world.clientWidth, Hh = v.world.clientHeight, cam = v.camera, vec = v.tmp || (v.tmp = new T.Vector3());
   for (let k of s.karts) {
     let kv = v.karts.get(k.id); if (!kv) { kv = makeKart(v, k.id); v.karts.set(k.id, kv) }
@@ -1328,6 +1351,10 @@ function frame(v, dt) {
     if (near && fl && Math.random() < rate * .6) burst(v, rx, .65, rz, 1, '#ffd36b', 1, 1, .25, 1.2, 0);
     // Eventi
     let sn = v.seen.get(k.id), lapNow = k.s < 0 ? 0 : k.lap;
+    if (k.out) {
+      if (sn && !sn.out) { burst(v, w.x, 1.2, w.z, 60, '#ff8a3a', 9, 7, 1, 1.8); burst(v, w.x, 1.5, w.z, 40, '#3a3a3a', 5, 6, 1.4, 2.4, 2); if (Math.abs(kv.s - (focus ? focus.s : 0)) < 80) sfx(v, 'boom') }
+      kv.g.visible = false; kv.label.style.display = 'none'; v.seen.set(k.id, { ...(sn || {}), out: k.out, finish: k.finish }); continue;
+    }
     if (sn) {
       if (k.hitT !== sn.hitT) {
         if (near) burst(v, w.x, 1.2, w.z, k.hitKind === 'block' ? 12 : 18, k.hitKind === 'block' ? '#7de3ff' : '#ffe14a', 4, 3, .6);
@@ -1346,20 +1373,20 @@ function frame(v, dt) {
         if (k.useT !== sn.useT && k.useKind === 'bullet') showBanner(v, '☄️ VELOCITÀ DELLA LUCE!', 1500, 'good');
         if (k.useT !== sn.useT && k.useKind === 'cloud') showBanner(v, '⛈️ NUVOLA GIUSTIZIERA! Va a prendere il primo', 1600, 'blue');
         if (k.useT !== sn.useT && k.useKind === 'star') showBanner(v, '⭐ STELLA! Travolgi tutti', 1300, 'good');
-        if (lapNow > sn.lap && !k.finish && lapNow < laps) { sfx(v, 'lap'); showBanner(v, lapNow === laps - 1 ? '🔔 ULTIMO GIRO!' : '🏁 GIRO ' + (lapNow + 1) + '/' + laps, 1600, 'good') }
+        if (lapNow > sn.lap && !k.finish && lapNow < laps && !s.plus) { sfx(v, 'lap'); showBanner(v, lapNow === laps - 1 ? '🔔 ULTIMO GIRO!' : '🏁 GIRO ' + (lapNow + 1) + '/' + laps, 1600, 'good') }
       }
-      if (k.finish && !sn.finish) {
+      if (k.finish && !sn.finish && !k.out) {
         let pos = s.karts.filter(q => q.finish && q.finish <= k.finish).length;
         feed(v, '🏁 ' + name(v, k.id) + ' arriva ' + ord(pos) + ' · ' + fmt(k.finish), ctx.color(k.id));
         if (mine) { sfx(v, 'finish'); confetti(v, w.x, 6, w.z, 160); showBanner(v, '🏁 TRAGUARDO! ' + ord(pos) + ' · ' + fmt(k.finish), 3500, 'good') } else if (near) confetti(v, w.x, 5, w.z, 40);
       }
     }
-    v.seen.set(k.id, { hitT: k.hitT, getT: k.getT, item: k.item, useT: k.useT, mtT: k.mtT, padT: k.padT, wallT: k.wallT, hopT: k.hopT, lap: lapNow, finish: k.finish });
+    v.seen.set(k.id, { hitT: k.hitT, getT: k.getT, item: k.item, useT: k.useT, mtT: k.mtT, padT: k.padT, wallT: k.wallT, hopT: k.hopT, lap: lapNow, finish: k.finish, out: k.out });
     // Etichetta
     vec.set(w.x, y + 2.75 * kv.sc, w.z).project(cam);
     let vis = vec.z < 1 && Math.abs(vec.x) < 1.1 && Math.abs(vec.y) < 1.1 && cam.position.distanceToSquared(kv.g.position) < 75 * 75 && !(mine && playing(v));
     kv.label.style.display = vis ? 'flex' : 'none';
-    if (vis) { kv.label.style.transform = `translate(${(vec.x * .5 + .5) * W}px,${(-vec.y * .5 + .5) * Hh}px) translate(-50%,-100%)`; let rk = ranks.indexOf(k) + 1, tag = k.finish ? '🏁' : k.spin > 0 ? '💫' : k.shield > 0 ? '🛡️' : ord(rk); if (kv.tagT !== tag) { kv.tagT = tag; kv.tag.textContent = tag } }
+    if (vis) { kv.label.style.transform = `translate(${(vec.x * .5 + .5) * W}px,${(-vec.y * .5 + .5) * Hh}px) translate(-50%,-100%)`; let rk = ranks.indexOf(k) + 1, tag = k.finish && !k.out ? '🏁' : s.plus && ranks.filter(q => !q.out).at(-1) === k && ranks.filter(q => !q.out).length > 1 ? '⚠️' : k.spin > 0 ? '💫' : k.shield > 0 ? '🛡️' : ord(rk); if (kv.tagT !== tag) { kv.tagT = tag; kv.tag.textContent = tag } }
   }
   // Banane, razzi e bombe
   let alive = new Set();
@@ -1502,11 +1529,35 @@ function showBanner(v, text, ms, kind) {
   b.style.animation = 'none'; void b.offsetWidth; b.style.animation = '';
   clearTimeout(v.bannerT); v.bannerT = setTimeout(() => { if (view === v) b.style.display = 'none' }, ms);
 }
+// Plus: avvisi prima dell'eliminazione, chi esce, chi vince.
+function plusEvents(v, s, me, ranks, now) {
+  let m = v.r.mini, ctx = v.ctx, live = ranks.filter(k => !k.out), started = now >= m.startsAt;
+  if (!v.plusSeen) v.plusSeen = new Set();
+  if (started && !s.end && live.length > 1) {
+    let left = plusNext(s) * DT - (now - m.startsAt), k5 = 'w' + plusNext(s), last = live.at(-1);
+    if (left <= 5000 && left > 4000 && !v.plusSeen.has(k5)) {
+      v.plusSeen.add(k5); sfx(v, 'count');
+      if (me && !me.out && last === me) showBanner(v, '⚠️ SEI ULTIMO! Eliminazione tra 5 s · supera qualcuno!', 2600, 'bad');
+      else showBanner(v, '⏱️ Eliminazione tra 5 s · ultimo ora: ' + name(v, last.id), 2200, 'blue');
+    }
+  }
+  for (let k of s.karts) if (k.out && !v.plusSeen.has('o' + k.id)) {
+    v.plusSeen.add('o' + k.id); let left = live.length;
+    if (s.tick - k.out > 60) continue;
+    feed(v, '💥 ' + name(v, k.id) + ' eliminato · restano ' + left, ctx.color(k.id));
+    if (k.id === ctx.uid) { v.shake = .6; showBanner(v, '💥 SEI STATO ELIMINATO! Ora guardi la gara', 3200, 'bad') }
+    else if (!s.end) showBanner(v, '💥 ' + name(v, k.id) + ' ELIMINATO! Restano ' + left, 2200, 'bad');
+  }
+  if (s.end && !v.plusSeen.has('end')) {
+    v.plusSeen.add('end'); let w = live[0];
+    if (w) { sfx(v, 'finish'); showBanner(v, w.id === ctx.uid ? '🏆 HAI VINTO! Sei l’ultimo rimasto' : '🏆 ' + name(v, w.id) + ' è l’ultimo rimasto!', 3500, 'good'); let kv = v.karts.get(w.id); if (kv?.w) confetti(v, kv.w.x, 6, kv.w.z, 160) }
+  }
+}
 function showConclusion(v, rows) {
   let r = v.r, ctx = v.ctx, until = (r.mini.revealAt || ctx.now()) + RECAP, medal = ['🥇', '🥈', '🥉'];
   v.world.querySelector('.sp-conclude')?.remove();
   let el = document.createElement('div'); el.className = 'sp-conclude';
-  el.innerHTML = `<div class="sp-conclude-card"><small class="eyebrow">GARA TERMINATA · ${esc(v.C.icon + ' ' + v.C.name)}</small><h2>CONCLUSIONE</h2><ol>${rows.slice(0, 8).map((x, i) => `<li class="${x.id === ctx.uid ? 'me' : ''}" style="--ink:${ctx.color(x.id)};--d:${600 + i * 160}ms"><span>${medal[i] || (i + 1) + '°'}</span><b>${esc(r.players[x.id]?.name || 'Pilota')}${x.id === ctx.uid ? ' (tu)' : ''}</b><em>${x.arrived ? fmt(x.time) : 'Giro ' + (x.lap || 1) + ' · ' + Math.round((x.progress || 0) * 100) + '%'}</em></li>`).join('')}</ol><p class="sp-conclude-next">Classifica finale tra <b data-until>…</b></p></div>`;
+  el.innerHTML = `<div class="sp-conclude-card"><small class="eyebrow">GARA TERMINATA · ${esc(v.C.icon + ' ' + v.C.name)}</small><h2>CONCLUSIONE</h2><ol>${rows.slice(0, 8).map((x, i) => `<li class="${x.id === ctx.uid ? 'me' : ''}" style="--ink:${ctx.color(x.id)};--d:${600 + i * 160}ms"><span>${medal[i] || (i + 1) + '°'}</span><b>${esc(r.players[x.id]?.name || 'Pilota')}${x.id === ctx.uid ? ' (tu)' : ''}</b><em>${r.mini.kartPlus ? (x.arrived ? '🏆 ultimo rimasto' : '💥 fuori a ' + fmt(x.out).slice(0, 5)) : x.arrived ? fmt(x.time) : 'Giro ' + (x.lap || 1) + ' · ' + Math.round((x.progress || 0) * 100) + '%'}</em></li>`).join('')}</ol><p class="sp-conclude-next">Classifica finale tra <b data-until>…</b></p></div>`;
   v.world.append(el); sfx(v, 'finish');
   let tick = () => { if (!el.isConnected) return; let b = el.querySelector('[data-until]'); if (b) b.textContent = Math.max(0, Math.ceil((until - ctx.now()) / 1000)) + ' s'; setTimeout(tick, 250) }; tick();
 }
@@ -1515,8 +1566,9 @@ function hud(v, s, now) {
   let r = v.r, ctx = v.ctx, m = r.mini, laps = m.kartLaps || LAPS, root = v.world.closest('.sk-wrap') || v.world, q = sel => root.querySelector(sel);
   let set = (sel, val) => { let el = q(sel); if (el && el.textContent !== String(val)) el.textContent = val };
   let me = s.karts.find(k => k.id === ctx.uid), started = now >= m.startsAt, ranks = order(s), focus = me && playing(v) ? me : ranks[0];
-  set('#sk-clock', me?.finish ? fmt(me.finish) : fmt(started ? Math.min(KART_MS, now - m.startsAt) : 0));
-  set('#sk-note', m.stage === 'kartRecap' ? 'GARA CONCLUSA' : me?.finish ? 'ARRIVATO!' : started ? 'IN GARA' : 'PARTENZA TRA ' + Math.max(0, Math.ceil((m.startsAt - now) / 1000)) + ' s');
+  if (s.plus && me?.out) focus = ranks[0];
+  set('#sk-clock', me?.finish && !me.out ? fmt(me.finish) : fmt(started ? Math.min(s.plus && s.end ? s.end * DT : KART_MS, now - m.startsAt) : 0));
+  set('#sk-note', m.stage === 'kartRecap' ? 'GARA CONCLUSA' : s.plus && s.end ? 'ULTIMO RIMASTO!' : me?.out ? 'ELIMINATO · GUARDI' : me?.finish ? 'ARRIVATO!' : started ? 'IN GARA' : 'PARTENZA TRA ' + Math.max(0, Math.ceil((m.startsAt - now) / 1000)) + ' s');
   // Conto alla rovescia, semaforo e panoramica
   let left = (m.startsAt - now) / 1000, cnt = q('#sk-count');
   if (cnt) { let show = left > -.8 && left <= 3.2; cnt.style.display = show ? 'grid' : 'none'; let txt = left > 0 ? String(Math.ceil(left)) : 'VIA!', sp = cnt.querySelector('span'); if (sp.textContent !== txt) { sp.textContent = txt; sp.className = left > 0 ? '' : 'go'; if (show) sfx(v, left > 0 ? 'count' : 'go') } }
@@ -1524,7 +1576,13 @@ function hud(v, s, now) {
   let tour = q('#sk-tour'); if (tour) tour.style.display = left > 3.2 ? 'block' : 'none';
   if (focus) {
     set('#sk-pos', ranks.indexOf(focus) + 1); set('#sk-of', '/' + s.karts.length);
+    if (s.plus) {
+      let live = ranks.filter(k => !k.out), left = s.end ? 0 : started ? Math.max(0, plusNext(s) * DT - (now - m.startsAt)) : KART_PLUS_ELIM_MS, sec = Math.ceil(left / 1000);
+      set('#sk-pos', live.indexOf(focus) + 1 || '–'); set('#sk-of', '/' + live.length);
+      set('#sk-lap', s.end ? '🏆' : Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0')); q('#sk-lapchip')?.classList.toggle('danger', started && !s.end && sec <= 5);
+    } else {
     let lap = Math.min(laps, (focus.s < 0 ? 0 : focus.lap) + 1); set('#sk-lap', (focus.finish ? laps : lap) + '/' + laps); q('#sk-lapchip')?.classList.toggle('final', lap === laps && !focus.finish && started);
+    }
   }
   if (me) {
     let box = q('#sk-item'), ico = q('#sk-item-ico'), nm = q('#sk-item-name'), cnum = q('#sk-item-count');
@@ -1539,7 +1597,8 @@ function hud(v, s, now) {
     v.hudAt = now;
     let list = q('#sk-ranks');
     if (list) {
-      let html = ranks.map((k, i) => `<div class="sk-rank ${k.id === ctx.uid ? 'me' : ''}"><span>${i + 1}°</span><i class="sk-dot" style="--ink:${ctx.color(k.id)}"></i><b>${esc(r.players[k.id]?.name || 'Pilota')}${k.id === ctx.uid ? ' (tu)' : ''}</b><small>${k.finish ? '🏁 ' + fmt(k.finish) : (k.item ? KART_ITEMS[k.item].icon + ' ' : '') + 'Giro ' + Math.min(laps, (k.s < 0 ? 0 : k.lap) + 1) + '/' + laps}</small></div>`).join('');
+      let lastLive = ranks.filter(k => !k.out); lastLive = lastLive.length > 1 ? lastLive.at(-1) : null;
+      let html = ranks.map((k, i) => `<div class="sk-rank ${k.id === ctx.uid ? 'me' : ''} ${k.out ? 'out' : ''} ${k === lastLive ? 'last' : ''}"><span>${i + 1}°</span><i class="sk-dot" style="--ink:${ctx.color(k.id)}"></i><b>${esc(r.players[k.id]?.name || 'Pilota')}${k.id === ctx.uid ? ' (tu)' : ''}</b><small>${s.plus ? (k.out ? '💥 fuori a ' + fmt(k.out * DT).slice(0, 5) : k === lastLive ? '⚠️ ultimo' : (k.item ? KART_ITEMS[k.item].icon + ' ' : '') + 'in gara') : k.finish ? '🏁 ' + fmt(k.finish) : (k.item ? KART_ITEMS[k.item].icon + ' ' : '') + 'Giro ' + Math.min(laps, (k.s < 0 ? 0 : k.lap) + 1) + '/' + laps}</small></div>`).join('');
       if (list._h !== html) { list._h = html; list.innerHTML = html }
     }
   }

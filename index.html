@@ -750,7 +750,7 @@ import {STAIR_MS,stairStart,stairPick,stairDue,stairAdvance,stairView,stairDispo
 import {CARDS_MS,cardsStart,cardsAct,cardsDue,cardsDetail,cardsView,cardsDispose} from "./star-card-minigame.js?v=3";
 import {CHAIRS_MS,chairsStart,chairsAct,chairsDue,chairsDetail,chairsView,chairsDispose} from "./chairs-minigame.js?v=2";
 import {LOG_RACE_MS,logRaceStart,logsInput,logRaceComplete,logRaceEnd,logRaceRecapDone,logRaceView,logRaceDispose} from "./log-race-minigame.js?v=15";
-import {KART_MS,KART_GRACE,kartStart,kartInput,kartComplete,kartFinish,kartRecapDone,kartRows,kartView,kartDispose,kartCircuitName} from "./star-kart.js?v=7";
+import {KART_MS,KART_GRACE,kartStart,kartInput,kartComplete,kartFinish,kartRecapDone,kartRows,kartView,kartDispose,kartCircuitName} from "./star-kart.js?v=8";
 import {parkView,parkDispose} from "./park-minigame.js?v=1";
 import {PIN_MS,pinStart,pinPick,pinPickDue,pinPickGo,pinInput,pinComplete,pinFinish,pinRecapDone,pinRows,pinView,pinDispose} from "./pinball-minigame.js?v=1"; import {TNT_MS,tntStart,tntInput,tntRows,tntComplete,tntView,tntDispose} from "./tnt-minigame.js?v=3"; import {BOMBS_MS,bombsStart,bombsInput,bombsRows,bombsComplete,bombsView,bombsDispose} from "./bombs-minigame.js?v=2"; import {SHADOW_MS,shadowStart,shadowInput,shadowRows,shadowComplete,shadowView,shadowDispose} from "./shadow-minigame.js?v=5"; import {MANOR_MS,manorStart,manorInput,manorRows,manorComplete,manorView,manorDispose} from "./manor-minigame.js?v=5"; import {SLED_MS,sledStart,sledInput,sledRows,sledComplete,sledView,sledDispose} from "./sled-minigame.js?v=4"; import {HENS_MS,hensStart,hensInput,hensRows,hensComplete,hensView,hensDispose} from "./hens-minigame.js?v=4"; import {PRESS_MS,pressStart,pressInput,pressRows,pressComplete,pressView,pressDispose} from "./press-minigame.js?v=4"; import {BUMPER_MS,bumperStart,bumperInput,bumperRows,bumperComplete,bumperView,bumperDispose} from "./bumper-minigame.js?v=5"; import {CROWN_MS,crownStart,crownInput as crownModInput,crownRows as crownModRows,crownComplete as crownModComplete,crownView as crownModView,crownDispose as crownModDispose} from "./crown-minigame.js?v=3"; import {POGO_MS,POGO_GRACE,pogoStart,pogoInput,pogoComplete,pogoFinish,pogoRecapDone,pogoRows,pogoView,pogoDispose,pogoClearCache} from "./pogo-rush.js?v=3";
 import {BRAWL_MS,brawlStart,brawlPick,brawlPickDue,brawlBegin,brawlInput,brawlComplete,brawlEnd,brawlRecapDone,brawlView,brawlDispose,brawlClearCache} from "./brawl-minigame.js?v=6";
@@ -760,7 +760,7 @@ import {SAIL_MS,sailStart,sailProgress,sailFinish,sailComplete,sailEnd,sailRecap
 import {PAINTING_MS,paintingStart,paintingSubmit,paintingRows,paintingCreateUI} from "./lost-painting.js";
 import {showEnergyAwards,disposeEnergyAwards} from "./energy-awards.js";
 import {miniCategoryGroups,miniCategoryOf,MINI_CATEGORIES} from "./mini-categories.js?v=9";
-import {homeMenuHTML,homeMenuBind,homeMenuUnbind,homeLevel} from "./home-menu.js?v=8";
+import {homeMenuHTML,homeMenuBind,homeMenuUnbind,homeLevel} from "./home-menu.js?v=9";
 import {missionsApply,missionsHTML,missionsState,missionsSummary} from "./missions.js?v=1";
 import {bindLobbyPeek,miniPeek,miniPreviewSrc,islandPickSetup,islandPickBegin,islandPickChoose,islandCpuChoice,islandPickView,islandPickTick,tourneyPickSetup} from "./mini-pick.js?v=7";
 import {board3dMount} from "./city-xl-3d.js?v=3";
@@ -1593,10 +1593,11 @@ function survivalReadyDue(r,now){let m=r.mini;return (['survival','energy','tour
 function survivalAutoReady(r,now){if(!survivalReadyDue(r,now))return false;let m=r.mini;if(m.stage==='ready'){beginMini(r,now);return true}if(m.stage==='rhythmLoad'){rhythmBegin(r,now);return true}return false}
 // Partita libera Plus: stanza in modalità 'free' con r.plus=true. Solo questi minigiochi, con regole nuove
 // (le regole Plus stanno nei moduli dei giochi, che leggono r.plus). PLUS_INFO cambia nome e descrizione.
-const PLUS_MINIS=['hens','shadow','ice'];
+const PLUS_MINIS=['hens','shadow','ice','kart'];
 const PLUS_INFO={
  hens:{name:'Ladri di galline Plus',tag:'PLUS · RE POLLY',duration:0,desc:'Ruba le galline e portale nel tuo recinto, ma attenzione: ogni 20 secondi Re Polly, il re del pollaio, teletrasporta tutti sulla sua collina, conta le galline di ognuno e chi ne ha meno viene mangiato! Nessuna classifica: quante galline hanno gli altri è ???. Vince l’ultimo rimasto.',plusRules:['👑 Ogni 20 s Re Polly mangia chi ha meno galline','❓ Niente classifica: gli altri sono ???','🏆 Vince l’ultimo rimasto'],facts:'⏱ Finché resta un solo ladro'},
  shadow:{name:'L’Ultimo nell’Ombra Plus',tag:'PLUS · IL GUFO SEI TU',duration:90000,desc:'Niente Guardiani: un concorrente estratto a sorte diventa il Gufo e va a caccia degli altri nel labirinto. Chi viene trovato si trasforma in gufo dopo 5 secondi e aiuta a cercare. Il Gufo vince se trova tutti; la classifica degli altri dipende da quando sono stati trovati.',plusRules:['🦉 Un concorrente a caso è il Gufo','⏳ Chi viene trovato diventa gufo dopo 5 s','🏆 Il Gufo vince se trova tutti in 1:30'],facts:'⏱ 90 secondi'},
+ kart:{name:'Star Kart Plus',tag:'PLUS · ELIMINAZIONE',duration:0,desc:'Niente giri e niente traguardo: si corre senza sosta e ogni 30 secondi il kart più indietro viene eliminato, sparisce dalla pista e il pilota diventa spettatore. Usa gli oggetti per non restare ultimo: vince l’ultimo kart rimasto.',plusRules:['🏎️ Niente giri: si corre e basta','💥 Ogni 30 s esce il kart più indietro','🏆 Vince l’ultimo kart rimasto'],facts:'⏱ Finché resta un solo kart'},
  ice:{name:'L’ultimo iceberg Plus',tag:'PLUS · CROLLI A SORPRESA',duration:0,desc:'Niente timer e niente anelli che si restringono: ogni 5 secondi crolla un pilastro a caso dell’iceberg (trema prima di cadere). Spingi gli avversari in acqua ed evita i buchi: vince l’ultimo rimasto in piedi.',plusRules:['🧊 Ogni 5 s crolla un pilastro a caso','⏱ Niente timer','🏆 Vince l’ultimo in piedi'],facts:'⏱ Finché resta un solo concorrente'}
 };
 function miniInfo(r,id){let g=MINI_INFO[id];return r?.plus&&PLUS_INFO[id]&&g?{...g,...PLUS_INFO[id]}:g}
