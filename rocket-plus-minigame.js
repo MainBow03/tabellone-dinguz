@@ -23,9 +23,9 @@ const FUEL_MIN = 200, FUEL_PER_CLICK = 9, FUEL_MAX = 1300;
 const COURSE_TOP = 3200, BK = 10;
 export const RP_ZONES = [
   { id: 'sky', from: 0, name: 'Cielo', icon: '☁️', sub: 'Uccelli e mongolfiere' },
-  { id: 'storm', from: 450, name: 'Tempesta', icon: '⛈️', sub: 'Fulmini e vento che ti sposta' },
-  { id: 'orbit', from: 950, name: 'Orbita', icon: '🛰️', sub: 'Satelliti e rottami' },
-  { id: 'space', from: 1450, name: 'Spazio', icon: '🌌', sub: 'Meteoriti e buchi neri' }
+  { id: 'storm', from: 350, name: 'Tempesta', icon: '⛈️', sub: 'Fulmini e vento che ti sposta' },
+  { id: 'orbit', from: 720, name: 'Orbita', icon: '🛰️', sub: 'Satelliti e rottami' },
+  { id: 'space', from: 1080, name: 'Spazio', icon: '🌌', sub: 'Meteoriti e buchi neri' }
 ];
 export const rpZoneAt = h => { let z = 0; for (let i = 0; i < RP_ZONES.length; i++) if (h >= RP_ZONES[i].from) z = i; return z };
 const check = (v, msg) => { if (!v) throw Error(msg) };
@@ -37,7 +37,7 @@ const roll = (seed, a, b = 0) => unit(seed ^ Math.imul(a + 1, 0x9e3779b1) ^ Math
 // onda triangolare -1..1 (periodo 1), al posto del seno
 const tri = u => { let f = u - Math.floor(u); return f < .5 ? 4 * f - 1 : 3 - 4 * f };
 
-// Comandi: 1 sinistra, 2 destra, 4 su (verso -z), 8 giù (+z), 16 turbo, 32 metà sterzo x, 64 metà sterzo z
+// Comandi: 1 sinistra, 2 destra, 16 turbo, 32 metà sterzo (4, 8 e 64 restano validi ma non si usano: si vola su un piano)
 export const rpValidMask = m => Number.isInteger(m) && m >= 0 && m <= 127;
 export function rpMaskFor(x, z, turbo) {
   let m = 0, ax = absN(x), az = absN(z);
@@ -69,7 +69,7 @@ export function rpCourse(key) {
   const add = (k, h, j, o = {}) => { let [x, z] = o.at || pos(j, o.rad); let q = { i: n++, k, h, x, z, r: RP_KINDS[k].r, mx: 0, mz: 0, P: 1, ph: 0, ...o }; delete q.at; delete q.rad; objs.push(q); return q };
   let j = 1;
   for (let h = 44; h < COURSE_TOP; h += 12) {
-    let zi = rpZoneAt(h), dens = h < 120 ? 1 : zi === 0 ? 2 : zi === 1 ? 2 : 3, cnt = dens - (R(j++, 7) < .35 ? 1 : 0);
+    let zi = rpZoneAt(h), cnt = 1 + (h >= 120 && R(j++, 7) < [.25, .4, .55, .6][zi] ? 1 : 0);
     for (let c = 0; c < cnt; c++) {
       let hh = h + R(j, 3) * 10, u = R(j, 4), sweep = (R(j, 5) * 2 - 1);
       if (zi === 0) {
@@ -89,7 +89,7 @@ export function rpCourse(key) {
       j++;
     }
     // una tanica ogni 36 unità circa, un anello ogni 60
-    if (h % 60 < 12 && h > 50) add('tank', h + 4 + R(j, 12) * 6, j++, { rad: RP_R - 2 });
+    if (h % 48 < 12 && h > 50) add('tank', h + 4 + R(j, 12) * 6, j++, { rad: RP_R - 2 });
     if ((h + 30) % 72 < 12 && h > 70) add('ring', h + 2 + R(j, 13) * 6, j++, { rad: RP_R - 3 });
     // buchi neri nello spazio: uno ogni ~210 unità
     if (zi === 3 && h % 210 < 12 && h > RP_ZONES[3].from + 60) add('hole', h + 6, j++, { rad: RP_R - 4, at: null });
@@ -103,6 +103,9 @@ export function rpCourse(key) {
   // vento della tempesta a fasce di 60 unità
   let wind = [];
   for (let q = 0; q * 60 < COURSE_TOP; q++) { let hh = q * 60 + 30, on = rpZoneAt(hh) === 1; wind.push(on ? [(roll(seed, q, 91) * 2 - 1) * 6, (roll(seed, q, 92) * 2 - 1) * 6] : [0, 0]) }
+  // tutto su un piano (visuale di lato): niente profondità, ci si muove solo a destra e sinistra
+  for (let o of objs) { o.z = 0; if (!o.mx && o.mz) o.mx = o.mz; o.mz = 0; o.x = (roll(seed, o.i, 77) * 2 - 1) * (o.k === 'hole' ? RP_R - 4 : o.k === 'tank' || o.k === 'ring' ? RP_R - 2 : RP_R - 1.5) }
+  for (let w of wind) w[1] = 0;
   let C = { key, seed, objs, b, wind };
   if (courses.size > 4) courses.clear(); courses.set(key, C);
   return C;
@@ -136,7 +139,7 @@ function initial(r) {
   // in cerchio sulla rampa di lancio (punti fissi, niente trigonometria)
   const RING = [[0, -1], [.71, -.71], [1, 0], [.71, .71], [0, 1], [-.71, .71], [-1, 0], [-.71, -.71]];
   s.players = list.map((id, i) => {
-    let a = RING[(i * (n > 4 ? 1 : 2)) % 8], rad = n > 1 ? 3.6 : 0, clicks = m.rpClicks?.[id] || 0, fuel = rpFuelFor(clicks);
+    let a = [n > 1 ? (i - (n - 1) / 2) * Math.min(2.6, 16 / (n - 1)) : 0, 0], rad = 1, clicks = m.rpClicks?.[id] || 0, fuel = rpFuelFor(clicks);
     return { id, i, x: a[0] * rad, z: a[1] * rad, a: 0, vx: 0, vz: 0, vy: 0, fuel, fuel0: fuel, clicks, maxA: 0, mask: 0, last: 0, stun: 0, inv: 0, ring: 0, turbo: 0, off: 0, chute: 0, tk: {}, rg: {}, tanks: 0, rings: 0, hits: 0, shoves: 0, turboT: 0, skill: skillOf(r, id), cmd: null, cmdT: -99, daze: 0, spin: 0 };
   });
   return s;
@@ -145,7 +148,7 @@ function ev(s, k, p, o = -1, x, z, h) { s.ev.push({ n: ++s.evn, t: s.tick, k, id
 
 // CPU: prova 9 direzioni e guarda in avanti (più lontano se è brava), evita ostacoli, fulmini e buchi neri,
 // cerca taniche e anelli. Ogni tanto si distrae (meno spesso se è brava).
-const DIRS = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [.71, .71], [.71, -.71], [-.71, .71], [-.71, -.71]];
+const DIRS = [[0, 0], [1, 0], [-1, 0], [.5, 0], [-.5, 0]];
 const PP = [0, 0];
 function cpuCmd(r, s, C, p, t) {
   if (p.cmd && t - p.cmdT < 3) return p.cmd;
@@ -212,7 +215,7 @@ function step(r, s, C, maps) {
     }
     let ax = 0, az = 0, turbo = false;
     if (cpuAt(r, p.id, t)) { let c = cpuCmd(r, s, C, p, t); ax = c.ax; az = c.az; turbo = c.turbo }
-    else { if (t - p.last > 40) p.mask &= 16; ax = axOf(p.mask); az = azOf(p.mask); turbo = !!(p.mask & 16) }
+    else { if (t - p.last > 40) p.mask &= 16; ax = axOf(p.mask); turbo = !!(p.mask & 16) }
     let stun = p.stun > t;
     if (stun) { ax = 0; az = 0; turbo = false; p.spin = 1 } else p.spin = 0;
     if (turbo && !p.turbo) ev(s, 'turbo', p);
@@ -230,6 +233,7 @@ function step(r, s, C, maps) {
     });
     let a0 = p.a;
     p.x += (p.vx + px) * H; p.z += (p.vz + pz) * H; p.a += p.vy; if (p.a > p.maxA) p.maxA = p.a;
+    p.z = 0; p.vz = 0;
     let rr = Math.sqrt(p.x * p.x + p.z * p.z);
     if (rr > RP_R - PR) { let k2 = (RP_R - PR) / rr; p.x *= k2; p.z *= k2; let nx = p.x / (RP_R - PR), nz = p.z / (RP_R - PR), vn = p.vx * nx + p.vz * nz; if (vn > 0) { p.vx -= vn * nx * 1.4; p.vz -= vn * nz * 1.4 } }
     // ostacoli, taniche, anelli
@@ -345,8 +349,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const km = a => (Math.max(0, a) * RP_ALT_M / 1000).toLocaleString('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' km';
 const INKS = ['#ff4b5c', '#3b8bff', '#3fd46a', '#ffd23f', '#b46bff', '#ff8a2a', '#ff6fc8', '#38d9ff'];
 const MOBILE = typeof matchMedia !== 'undefined' && (matchMedia('(pointer:coarse)').matches || innerWidth < 760);
-const KEYX = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 }, KEYZ = { ArrowUp: -1, KeyW: -1, ArrowDown: 1, KeyS: 1 };
-const TURBO_KEYS = ['Space', 'ShiftLeft', 'ShiftRight', 'KeyK', 'KeyJ'];
+const KEYX = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 }, KEYZ = {};
+const TURBO_KEYS = ['Space', 'ShiftLeft', 'ShiftRight', 'KeyK', 'KeyJ', 'ArrowUp', 'KeyW'];
 // colori del cielo per zona: [alto, basso, nebbia, stelle, luce]
 const SKY = [
   { top: [.25, .56, .9], bot: [.8, .9, 1], fog: '#bcd9f5', fogN: 40, fogF: 175, stars: 0, hemi: 1.1, sun: 2.6 },
@@ -459,12 +463,12 @@ export function rpView(r, ctx) {
 <div class="rp-intro" id="rp-intro"><small>STAR PARTY · MINIGIOCO PLUS</small><h2>🚀 RAZZI AL DECOLLO PLUS!</h2>
 <p>Questa volta <b>il razzo lo piloti tu</b>! Sali più in alto che puoi: quando il serbatoio è vuoto si apre il paracadute. Vince chi arriva più in alto.</p>
 <div class="rp-legend"><span>⛽ Tanica = più carburante</span><span>🟡 Anello = spinta gratis</span><span>🔥 TURBO: sali veloce, consumi il doppio</span><span>💥 Se sbatti perdi carburante</span><span>☁️ ⛈️ 🛰️ 🌌 Quattro zone</span></div>
-<p>Muoviti con WASD o le frecce · TURBO tenendo premuto SPAZIO (su telefono il pad e il pulsante TURBO).</p></div>
+<p>Spostati a destra e sinistra con A/D o ← → · TURBO tenendo premuto SPAZIO o ↑ (su telefono il pad e il pulsante TURBO).</p></div>
 <div class="rp-count" id="rp-count"><span>3</span></div><div class="rp-banner" id="rp-banner"></div>
 <div class="rp-watch" id="rp-watch"></div><div class="rp-fallback" id="rp-fallback">Il 3D non si è caricato su questo dispositivo. Ricarica la pagina per riprovare.</div>
 <div class="rp-pad" id="rp-pad" role="application" aria-label="Direzione"><div class="rp-stick" id="rp-stick"></div></div>
 <button class="rp-turbo" id="rp-turbo" aria-label="Turbo"><b>🔥 TURBO<small>TIENI PREMUTO</small></b></button>
-<p class="rp-help">WASD o frecce per muoverti · tieni premuto SPAZIO per il TURBO</p>
+<p class="rp-help">A/D o ← → per spostarti · tieni premuto SPAZIO o ↑ per il TURBO</p>
 </div></section>`;
     let stage = ctx.app.querySelector('#rp-stage');
     let v = view = { key: m.crownKey, r, ctx, stage, C: courseOf(r), imgs: {}, listeners: [], pending: [], sending: false, lastSend: 0, lastTick: 0, lastMask: 0, keys: new Set(), padX: 0, padZ: 0, turboTouch: false, raf: 0, lastFrame: 0, disp: new Map(), evSeen: 0, count: -1, shake: 0, hudAt: 0, w: 0, h: 0, bot: /rpbot/.test(location.hash), time: 0, recapShown: false, endShown: false, cam: null, watch: '', objMesh: new Map(), zone: -1, flash: 0, hurt: 0 };
@@ -484,7 +488,7 @@ export function rpView(r, ctx) {
     if (!playing(v)) stage.classList.add('rp-spect');
     requestAnimationFrame(() => { let b = stage.getBoundingClientRect(); if (b.bottom > innerHeight + 4 || b.top < -4) stage.scrollIntoView({ block: b.height > innerHeight - 10 ? 'start' : 'end' }) });
     const on = (el, type, fn, opt) => { el.addEventListener(type, fn, opt); v.listeners.push([el, type, fn]) };
-    sharedPad({ pad: stage.querySelector('#rp-pad'), stick: stage.querySelector('#rp-stick'), on, axis: 'xy', set: (x, y) => { v.padX = x; v.padZ = y }, onDown: () => unlockAudio(v) });
+    sharedPad({ pad: stage.querySelector('#rp-pad'), stick: stage.querySelector('#rp-stick'), on, axis: 'x', set: x => { v.padX = x }, onDown: () => unlockAudio(v) });
     let tb = stage.querySelector('#rp-turbo');
     on(tb, 'pointerdown', e => { e.preventDefault(); unlockAudio(v); v.turboTouch = true; tb.classList.add('on'); try { tb.setPointerCapture(e.pointerId) } catch { } }, { passive: false });
     for (let ty of ['pointerup', 'pointercancel', 'lostpointercapture']) on(tb, ty, () => { v.turboTouch = false; tb.classList.remove('on') });
@@ -519,7 +523,7 @@ function sampleInput(v) {
   let cur = curTick(v), x = 0, z = 0;
   for (let c in KEYX) if (v.keys.has(c)) x += KEYX[c];
   for (let c in KEYZ) if (v.keys.has(c)) z += KEYZ[c];
-  if (!x && !z) { x = v.padX; z = v.padZ }
+  if (!x) x = v.padX; z = 0;
   let turbo = v.turboTouch || TURBO_KEYS.some(k => v.keys.has(k));
   let mask = rpMaskFor(clamp(x, -1, 1), clamp(z, -1, 1), turbo);
   if (v.bot && v.sim) { // pilota automatico solo per i test (#rpbot)
@@ -633,11 +637,15 @@ function build(v, T) {
   let gMat = new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .22, depthWrite: false });
   for (let k = 0; k < 9; k++) { let g = new T.Mesh(new T.TorusGeometry(RP_R + .6, .07, 6, 64), gMat); g.rotation.x = Math.PI / 2; scene.add(g); v.guides.push(g) }
   v.gMat = gMat;
+  // bordi del corridoio (si vedono bene di lato)
+  let railM = new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .35, depthWrite: false, fog: false });
+  v.rails = [-1, 1].map(sg => { let m = new T.Mesh(new T.BoxGeometry(.18, 140, .18), railM); m.position.x = sg * (RP_R + .2); scene.add(m); return m });
+  v.railM = railM;
 
   // ---- nuvole (fuori dal corridoio e qualche velo dentro)
   v.clouds = [];
   let R1 = prng(23);
-  for (let h = 10; h < 1000; h += 7) {
+  for (let h = 10; h < RP_ZONES[2].from - 20; h += 7) {
     let storm = rpZoneAt(h) === 1, mat = new T.SpriteMaterial({ map: cloudTex, color: storm ? '#7d8299' : '#ffffff', transparent: true, opacity: storm ? .85 : .9, depthWrite: false, fog: true });
     let inside = R1() < .1, a = R1() * Math.PI * 2, d = inside ? R1() * (RP_R - 2) : RP_R + 4 + R1() * 34, sp = new T.Sprite(mat), sc = inside ? 9 + R1() * 6 : 16 + R1() * 26;
     if (inside) mat.opacity = storm ? .3 : .22;
@@ -716,7 +724,7 @@ function makeRocket(v, T, ink) {
   let lineM = new T.LineBasicMaterial({ color: '#ffffff' }), lp = [];
   for (let k = 0; k < 6; k++) { let a = k * Math.PI / 3; lp.push(0, 0, 0, Math.cos(a) * 2.1, 2.2, Math.sin(a) * 2.1) }
   let lg = new T.BufferGeometry(); lg.setAttribute('position', new T.Float32BufferAttribute(lp, 3)); chute.add(new T.LineSegments(lg, lineM));
-  v.scene.add(g);
+  g.scale.setScalar(1.35); v.scene.add(g);
   return { g, fl, f1, f2, gl, chute, color };
 }
 function objMesh(v, o) {
@@ -736,7 +744,7 @@ function objMesh(v, o) {
     let bolt = new T.Group(); bolt.visible = false; g.add(bolt);
     let y = BOLT_BAND + 1.5, x = 0, z = 0;
     for (let k = 0; k < 9; k++) { let y2 = y - (BOLT_BAND * 2 + 2) / 9, x2 = (R() - .5) * 1.8, z2 = (R() - .5) * 1.8, s = new T.Mesh(G.boltSeg, MT.bolt), dx = x2 - x, dy = y2 - y, dz = z2 - z, len = Math.sqrt(dx * dx + dy * dy + dz * dz); s.scale.y = len; s.position.set((x + x2) / 2, (y + y2) / 2, (z + z2) / 2); s.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(dx / len, dy / len, dz / len)); bolt.add(s); x = x2; y = y2; z = z2 }
-    let gl = new T.Sprite(new T.SpriteMaterial({ map: v.glowTex, color: '#b8d4ff', transparent: true, depthWrite: false, blending: T.AdditiveBlending })); gl.scale.set(7, BOLT_BAND * 2.2, 1); bolt.add(gl);
+    let gl = new T.Sprite(new T.SpriteMaterial({ map: v.glowTex, color: '#b8d4ff', transparent: true, opacity: .55, depthWrite: false, blending: T.AdditiveBlending })); gl.scale.set(5, BOLT_BAND * 2.2, 1); bolt.add(gl);
     g.userData.col = col; g.userData.bolt = bolt;
   } else if (o.k === 'sat') {
     g.add(new T.Mesh(G.satBody, MT.sat));
@@ -750,7 +758,7 @@ function objMesh(v, o) {
     let tr = new T.Mesh(G.trail, MT.trail); tr.position.y = 0; g.userData.trail = tr; g.add(tr); g.userData.spin = 1 + R();
   } else if (o.k === 'hole') {
     g.add(new T.Mesh(G.hole, MT.hole));
-    let d = new T.Mesh(G.disk, MT.disk); d.rotation.x = Math.PI / 2; g.add(d); g.userData.disk = d;
+    let d = new T.Mesh(G.disk, MT.disk); d.rotation.x = Math.PI / 2 - .5; g.add(d); g.userData.disk = d;
     let halo = new T.Sprite(new T.SpriteMaterial({ map: v.glowTex, color: '#8a4aff', transparent: true, opacity: .7, depthWrite: false, blending: T.AdditiveBlending })); halo.scale.set(16, 16, 1); g.add(halo);
   } else if (o.k === 'tank') {
     let c = new T.Mesh(G.can, MT.can); g.add(c);
@@ -759,7 +767,7 @@ function objMesh(v, o) {
     let gl = new T.Sprite(MT.glow); gl.scale.set(3.4, 3.4, 1); g.add(gl);
     g.scale.setScalar(1.15);
   } else if (o.k === 'ring') {
-    let t = new T.Mesh(G.ring, MT.ring); t.rotation.x = Math.PI / 2; g.add(t);
+    let t = new T.Mesh(G.ring, MT.ring); t.rotation.x = Math.PI / 2 - .55; g.add(t);
     let gl = new T.Sprite(new T.SpriteMaterial({ map: v.glowTex, color: '#ffd23f', transparent: true, opacity: .35, depthWrite: false, blending: T.AdditiveBlending })); gl.scale.set(7, 7, 1); g.add(gl);
   }
   v.scene.add(g);
@@ -824,12 +832,13 @@ function frame(v, dt) {
   if (!v.ready) return;
   let T = v.T, cam = v.camera, f = focusOf(v, s), fd = v.disp.get(f.id); v.focusId = f.id;
   // telecamera: dietro (sotto) il razzo, panoramica sulla rampa prima del via
-  let CP = window.__rpCam || [9, .5, 20, 6, 1], back = CP[0] * (v.portrait ? 1.2 : 1), fx = fd.x * CP[4], fz = fd.z * CP[4];
-  let tp = new T.Vector3(fx, fd.a - back, fz + CP[1]), lk = new T.Vector3(fx, fd.a + CP[2], fz - CP[3]), up = new T.Vector3(0, 0, -1);
+  // visuale di lato: il razzo sale verso l'alto dello schermo, gli ostacoli arrivano dall'alto
+  let CP = window.__rpCam || [28, 9.5, .3], dist = CP[0] * (v.portrait ? 1.05 : 1), lift = CP[1] * (v.portrait ? .62 : 1), fx = fd.x * (v.portrait ? .6 : CP[2]);
+  let tp = new T.Vector3(fx, fd.a + lift, dist), lk = new T.Vector3(fx, fd.a + lift, 0), up = new T.Vector3(0, 1, 0);
   if (!started) {
     let tau = (now - (m.tourAt || now)) / 1000, tourS = (m.startsAt - (m.tourAt || now)) / 1000 - 3.3, k = smooth(clamp((tau - tourS) / 3.3, 0, 1)), ang = .9 + tau * .22, rad = lerp(30, 20, clamp(tau / tourS, 0, 1));
     let p0 = new T.Vector3(Math.cos(ang) * rad, lerp(2, 8, clamp(tau / tourS, 0, 1)), Math.sin(ang) * rad), l0 = new T.Vector3(0, 2.5, 0);
-    tp = p0.lerp(tp, k); lk = l0.lerp(lk, k); up = new T.Vector3(0, 1, 0).lerp(up, k).normalize();
+    tp = p0.lerp(tp, k); lk = l0.lerp(lk, k);
     if (!v.launchSfx && m.startsAt - now < 600) { v.launchSfx = 1; sfx(v, 'launch') }
   }
   if (!v.cam) v.cam = { p: tp.clone(), l: lk.clone(), u: up.clone() };
@@ -837,7 +846,7 @@ function frame(v, dt) {
   if (v.cam.p.distanceTo(tp) > 60 && started) { v.cam.p.copy(tp); v.cam.l.copy(lk) } else { v.cam.p.lerp(tp, ck); v.cam.l.lerp(lk, Math.min(1, dt * 10)) }
   v.cam.u.lerp(up, Math.min(1, dt * 10)).normalize();
   v.shake = Math.max(0, v.shake - dt * 2.4);
-  cam.up.copy(v.cam.u); cam.position.copy(v.cam.p); cam.position.x += (Math.random() - .5) * v.shake; cam.position.z += (Math.random() - .5) * v.shake;
+  cam.up.copy(v.cam.u); cam.position.copy(v.cam.p); cam.position.x += (Math.random() - .5) * v.shake; cam.position.y += (Math.random() - .5) * v.shake;
   cam.lookAt(v.cam.l);
   let camA = fd.a;
   updateSky(v, camA, dt);
@@ -846,6 +855,7 @@ function frame(v, dt) {
   updateParticles(v, dt);
   // sole e luci seguono la quota
   v.sun.position.set(cam.position.x + 30, cam.position.y + 60, cam.position.z + 20); v.sun.target.position.set(cam.position.x, cam.position.y, cam.position.z);
+  for (let rl of v.rails) { rl.position.y = camA + 30; rl.visible = camA > 25 }
   for (let k = 0; k < v.guides.length; k++) { let g = v.guides[k], b = Math.floor(camA / 22) * 22 + (k - 1) * 22; g.position.y = b; g.visible = b > 4 }
   for (let c of v.clouds) { let on = c.position.y > camA - 30 && c.position.y < camA + 170, dd = on ? c.position.distanceTo(cam.position) : 0, fade = clamp((dd - c.scale.x * .45) / 18, 0, 1); on = on && fade > .02; if (c.visible !== on) c.visible = on; if (on) c.material.opacity = c.userData.op * fade }
   v.ground.visible = camA < 160;
@@ -867,17 +877,17 @@ function updateSky(v, a, dt) {
   v.scene.fog.near = lerp(A.fogN, B.fogN, k) * (MOBILE ? .8 : 1); v.scene.fog.far = lerp(A.fogF, B.fogF, k) * (MOBILE ? .85 : 1);
   v.hemi.intensity = lerp(A.hemi, B.hemi, k) + v.flash * 2.5; v.sun.intensity = lerp(A.sun, B.sun, k);
   let pv = clamp((a - (RP_ZONES[2].from - 120)) / 160, 0, 1); v.planet.visible = pv > 0;
-  if (pv > 0) { let c = v.camera.position; v.planet.position.set(c.x + 90, c.y + 330, c.z - 140); v.planet.rotation.y += dt * .02 }
+  if (pv > 0) { let c = v.camera.position; v.planet.position.set(c.x + (v.portrait ? 30 : 70), c.y + 40, c.z - 300); v.planet.rotation.y += dt * .02 }
   v.gMat.color.set(zi === 1 ? '#c8d0ff' : zi >= 2 ? '#9ad0ff' : '#ffffff'); v.gMat.opacity = zi >= 2 ? .3 : .22;
 }
 function updateRockets(v, s, dt, camA) {
   for (let p of s.players) {
     let R = v.rockets.get(p.id), d = v.disp.get(p.id); if (!R || !d) continue;
     let g = R.g; g.position.set(d.x, d.a, d.z);
-    let far = Math.abs(d.a - camA) > 140 || (p.id !== v.focusId && (g.position.distanceTo(v.camera.position) < 4.5 || d.a < camA - 3.5)); g.visible = !far; if (far) continue;
-    let tz = clamp(-p.vx / LAT, -1, 1) * .32, tx = clamp(p.vz / LAT, -1, 1) * .32;
+    let far = Math.abs(d.a - camA) > 140; g.visible = !far; if (far) continue;
+    let tz = clamp(-p.vx / LAT, -1, 1) * .35, tx = 0;
     if (p.chute) { tz = Math.sin(v.time * 1.6 + p.i) * .12; tx = Math.cos(v.time * 1.3 + p.i) * .1 }
-    g.rotation.z += (tz - g.rotation.z) * Math.min(1, dt * 8); g.rotation.x += (tx - g.rotation.x) * Math.min(1, dt * 8); g.rotation.y = d.spin;
+    g.rotation.z += (tz - g.rotation.z) * Math.min(1, dt * 8); g.rotation.x += (tx - g.rotation.x) * Math.min(1, dt * 8); g.rotation.y = d.spin + .5;
     let on = !p.off && v.ctx.now() >= v.r.mini.startsAt - 400;
     R.fl.visible = on;
     if (on) {
@@ -894,7 +904,7 @@ function updateRockets(v, s, dt, camA) {
   }
 }
 function updateObjs(v, s, alpha, camA, me, dt) {
-  let C = v.C, lo = camA - 3, hi = camA + 160, seen = new Set(), tf = s.tick + alpha, T = v.T;
+  let C = v.C, lo = camA - 30, hi = camA + 70, seen = new Set(), tf = s.tick + alpha, T = v.T;
   for (let q = Math.max(0, Math.floor(lo / BK)); q <= Math.floor(hi / BK); q++) {
     let l = C.b[q]; if (!l) continue;
     for (let o of l) {
@@ -920,7 +930,7 @@ function updateObjs(v, s, alpha, camA, me, dt) {
       }
       else if (o.k === 'hole') u.disk.rotation.z += dt * 1.6;
       else if (o.k === 'tank') { g.rotation.y = v.time * 1.8 + o.i; g.position.y += Math.sin(v.time * 3 + o.i) * .25 }
-      else if (o.k === 'ring') g.rotation.y = v.time * .8;
+
     }
   }
   for (let [i, g] of v.objMesh) if (!seen.has(i) && g.visible) g.visible = false;

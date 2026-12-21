@@ -1,5 +1,11 @@
 # Registro aggiornamenti — Star Party
 
+## 21 dicembre 2026 — Razzi al decollo Plus visto di lato 🚀
+
+- Nuova visuale **di lato**: il razzo sale verso l'alto dello schermo e gli ostacoli arrivano dall'alto, molto più facile da leggere.
+- Comandi semplificati e nel verso giusto: **A/D o ← →** (o il pad) per spostarti a destra e sinistra, **TURBO** con SPAZIO, ↑ o il pulsante.
+- Ostacoli ribilanciati per il volo su un piano, zone più vicine (Tempesta da 17,5 km, Orbita da 36 km, Spazio da 54 km).
+
 ## 21 dicembre 2026 — Nuovo minigioco: Uno, due, tre, stella! 🦉⭐
 
 - In fondo al percorso c'è un **gufo gigante** voltato di spalle che canta «Uno… due… tre…» a ritmo sempre diverso: tutti **corrono** verso di lui.
