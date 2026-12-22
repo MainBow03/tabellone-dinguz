@@ -851,6 +851,38 @@ function bannerTex(T, lines, bg, fg, w = 1024, h = 160) {
 // ---------------------------------------------------------------------------------------------
 // Costruzione della scena
 // ---------------------------------------------------------------------------------------------
+// Dettagli veri: palme, alberi e pini Quaternius (CC0), erba al vento, terreni con rilievo, luce HDR.
+const KART_LOOK = {
+  baia: { env: 'sky', kit: 'beach', trees: ['PalmTree_1', 'PalmTree_3', 'PalmTree_1', 'PalmTree_2'], tall: 7.4, ground: 'sand', infield: 'grass', shoulder: 'sand', props: ['Bush_1', 'Plant_3', 'Rock_Moss_3', 'Bush_2', 'Plant_1'] },
+  parco: { env: 'park', kit: 'forest', trees: ['CommonTree_1', 'CommonTree_2', 'CommonTree_3', 'CommonTree_4', 'CommonTree_Autumn_1', 'BirchTree_1'], tall: 7.2, ground: 'grass', infield: 'grass', shoulder: 'stone', props: ['Bush_1', 'BushBerries_1', 'Flowers', 'Plant_3', 'Rock_Moss_1', 'TreeStump'] },
+  montagna: { env: 'night', kit: 'snow', trees: ['PineTree_Snow_1', 'PineTree_Snow_2', 'PineTree_Snow_4', 'PineTree_Snow_1'], tall: 8, ground: 'snow', infield: 'ice', shoulder: 'snow', props: ['Bush_Snow_1', 'Rock_Snow_1', 'TreeStump_Snow', 'WoodLog_Snow', 'Rock_Snow_3'] }
+};
+function decorate(v, T, scatter) {
+  let L = KART_LOOK[v.C.id]; if (!L) return;
+  import('./three-assets.js?v=2').then(X => {
+    if (view !== v || !v.scene) return;
+    let scene = v.scene, tx = v.tx, mob = X.ASSET_MOBILE;
+    X.useEnvironment(T, v.renderer, scene, L.env, v.C.id === 'montagna' ? .25 : .4);
+    X.retexture(T, scene, tx.ground, L.ground, { bump: 2, normalScale: .8 });
+    X.retexture(T, scene, tx.infield, L.infield, { bump: 2, normalScale: .7, seed: 3 });
+    X.retexture(T, scene, tx.shoulder, L.shoulder, { bump: 2.5, normalScale: .8, seed: 5 });
+    if (L.ground === 'grass' || L.infield === 'grass') {
+      let pts = scatter(mob ? 1400 : 4200, 1.2, 34, L.ground === 'grass' ? .5 : 0), n = pts.length;
+      let gr = X.makeGrass(T, { count: n, rMin: 0, rMax: 1, seed: 9, height: .55, blades: mob ? 3 : 5 }), m = new T.Matrix4(), q = new T.Quaternion(), p = new T.Vector3(), sc = new T.Vector3(), up = new T.Vector3(0, 1, 0);
+      pts.forEach((pt, i) => { let h = .55 * (.7 + (i * .618 % 1) * .7); q.setFromAxisAngle(up, i * 2.4); p.set(pt.x, 0, pt.z); sc.set(h, h, h); m.compose(p, q, sc); gr.setMatrixAt(i, m) });
+      gr.count = n; gr.instanceMatrix.needsUpdate = true; gr.computeBoundingSphere(); scene.add(gr); v.grass = [gr];
+    }
+    X.loadKit('./models/kit-' + L.kit + '.glb').then(kit => {
+      if (view !== v) return;
+      let specs = {}, pts = v.swap.pts;
+      pts.forEach((pt, i) => { if (mob && i % 3 === 2) return; let nm = L.trees[i % L.trees.length], s = L.tall / 3.3 * (.8 + (i * .37 % 1) * .45); (specs[nm] ||= []).push({ x: pt.x, y: 0, z: pt.z, s, ry: i * 2.1 }) });
+      for (let mm of v.swap.meshes) mm.visible = false;
+      scatter(mob ? 60 : 160, 1.5, 22).forEach((pt, i) => { let nm = L.props[i % L.props.length]; (specs[nm] ||= []).push({ x: pt.x, y: 0, z: pt.z, s: 1.6 + (i * .53 % 1) * 1.2, ry: i * 1.7 }) });
+      scene.add(X.placeKit(T, kit, specs, { shadow: !mob }));
+    }).catch(e => console.warn('Star Kart: modelli non caricati', e));
+  }).catch(e => console.warn('Star Kart: dettagli 3D non caricati', e));
+}
+
 function build(v, T) {
   let renderer;
   try { renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }) } catch (e) { v.world.querySelector('#sk-fallback').style.display = 'grid'; return }
@@ -957,8 +989,8 @@ gl_FragColor=vec4(c,1.);\n#include <fog_fragment>\n}`
 
   // ---------------- Decorazioni ----------------
   const pts = []; for (let i = 0; i < TR.N; i += 4) pts.push([TR.px[i], TR.pz[i]]);
-  const free = (x, z, d) => { for (let p of pts) { let dx = p[0] - x, dz = p[1] - z; if (dx * dx + dz * dz < d * d) return false } return true };
-  const dummy = new T.Object3D();
+  const free = v.free = (x, z, d) => { for (let p of pts) { let dx = p[0] - x, dz = p[1] - z; if (dx * dx + dz * dz < d * d) return false } return true };
+  const dummy = new T.Object3D(); v.swap = { meshes: [], pts: [] };
   const scatter = (n, minD, maxD, inner, tries = 6) => { let out = []; for (let i = 0; i < n * tries && out.length < n; i++) { let s = rnd() * TR.L, side = rnd() < (inner ?? .5) ? -1 : 1, off = WALL + minD + rnd() * (maxD - minD), p = kartWorld(TR, s, side * off); if (free(p.x, p.z, WALL + minD - 1)) out.push(p) } return out };
   const instanced = (geo, mat, list, setup, cast = true) => { let im = new T.InstancedMesh(geo, mat, Math.max(1, list.length)); im.castShadow = cast; im.receiveShadow = true; list.forEach((p, i) => { dummy.position.set(0, 0, 0); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1); setup(dummy, p, i); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix) }); im.count = list.length; scene.add(im); return im };
   // Bandiere lungo il tracciato
@@ -986,12 +1018,12 @@ gl_FragColor=vec4(c,1.);\n#include <fog_fragment>\n}`
   let rocks = scatter(id === 'parco' ? 20 : 70, 2, 40);
   instanced(new T.DodecahedronGeometry(1, 0), M('rock', { color: { baia: '#a89a86', parco: '#9a958c', montagna: '#5a6478' }[id], roughness: 1, flatShading: true }), rocks, (d, p) => { let s = .8 + rnd() * 2.6; d.position.set(p.x, s * .35, p.z); d.scale.set(s, s * (.6 + rnd() * .5), s * (.8 + rnd() * .4)); d.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3) });
   if (id === 'baia') {
-    let palms = scatter(110, 3, 55);
-    instanced(new T.CylinderGeometry(.2, .34, 7, 7), M('trunk', { color: '#9a6b3f', roughness: .95 }), palms, (d, p) => { d.position.set(p.x, 3.5, p.z); d.rotation.z = (rnd() - .5) * .25 });
+    let palms = scatter(110, 3, 55); v.swap.pts = palms;
+    v.swap.meshes.push(instanced(new T.CylinderGeometry(.2, .34, 7, 7), M('trunk', { color: '#9a6b3f', roughness: .95 }), palms, (d, p) => { d.position.set(p.x, 3.5, p.z); d.rotation.z = (rnd() - .5) * .25 }));
     let leaves = []; palms.forEach(p => { for (let i = 0; i < 7; i++)leaves.push({ x: p.x, z: p.z, a: i / 7 * Math.PI * 2 + rnd() * .3 }) });
     let leafGeo = new T.ConeGeometry(.6, 4.2, 4); leafGeo.translate(0, 2.1, 0); leafGeo.scale(1, 1, .18);
-    instanced(leafGeo, M('leaf', { color: '#3f9b3a', roughness: .8, side: T.DoubleSide }), leaves, (d, p) => { d.position.set(p.x, 6.9, p.z); d.rotation.set(0, p.a, 0, 'YXZ'); d.rotateX(1.95) });
-    instanced(new T.SphereGeometry(.25, 8, 6), M('coco', { color: '#5a3a1f' }), palms, (d, p) => d.position.set(p.x + .2, 6.6, p.z));
+    v.swap.meshes.push(instanced(leafGeo, M('leaf', { color: '#3f9b3a', roughness: .8, side: T.DoubleSide }), leaves, (d, p) => { d.position.set(p.x, 6.9, p.z); d.rotation.set(0, p.a, 0, 'YXZ'); d.rotateX(1.95) }));
+    v.swap.meshes.push(instanced(new T.SphereGeometry(.25, 8, 6), M('coco', { color: '#5a3a1f' }), palms, (d, p) => d.position.set(p.x + .2, 6.6, p.z)));
     // Ombrelloni
     let umb = scatter(16, 6, 30);
     instanced(new T.ConeGeometry(2.2, .9, 10, 1, true), M('umb', { color: '#ff5a7a', side: T.DoubleSide }), umb, (d, p) => d.position.set(p.x, 2.6, p.z));
@@ -1014,10 +1046,10 @@ gl_FragColor=vec4(c,1.);\n#include <fog_fragment>\n}`
   if (id === 'parco') {
     v.anim = [];
     // Alberi con chiome tonde (alcuni già autunnali)
-    let trees = scatter(130, 3, 60);
-    instanced(new T.CylinderGeometry(.26, .38, 3.4, 7), M('ptrunk', { color: '#7a5235' }), trees, (d, p) => d.position.set(p.x, 1.7, p.z));
+    let trees = scatter(130, 3, 60); v.swap.pts = trees;
+    v.swap.meshes.push(instanced(new T.CylinderGeometry(.26, .38, 3.4, 7), M('ptrunk', { color: '#7a5235' }), trees, (d, p) => d.position.set(p.x, 1.7, p.z)));
     let blobs = []; trees.forEach(p => { let s = 1.7 + rnd() * 1.3, c = rnd() < .2 ? ['#e8a23a', '#d9622b'][Math.floor(rnd() * 2)] : ['#4fa83a', '#5cb845', '#3f9433'][Math.floor(rnd() * 3)]; for (let i = 0; i < 3; i++)blobs.push({ x: p.x + (rnd() - .5) * s, z: p.z + (rnd() - .5) * s, y: 3.9 + i * s * .55, r: s * (1 - i * .25), c }) });
-    tint(instanced(new T.IcosahedronGeometry(1, 1), M('canopy', { color: '#ffffff', roughness: .85, flatShading: true }), blobs, (d, p) => { d.position.set(p.x, p.y, p.z); d.scale.setScalar(p.r) }), blobs, p => p.c);
+    v.swap.meshes.push(tint(instanced(new T.IcosahedronGeometry(1, 1), M('canopy', { color: '#ffffff', roughness: .85, flatShading: true }), blobs, (d, p) => { d.position.set(p.x, p.y, p.z); d.scale.setScalar(p.r) }), blobs, p => p.c));
     // Siepi, aiuole, panchine e lampioni
     let hedges = []; for (let sv = 70; sv < TR.L - 20; sv += 5.5) { let i = Math.floor(sv / TR.step); if (Math.abs(TR.k[i]) > .02) continue; for (let sg of [-1, 1]) { let p = kartWorld(TR, sv, sg * (WALL + 2.4)); if (free(p.x, p.z, WALL + 1.6)) hedges.push({ ...p }) } }
     instanced(new T.BoxGeometry(1.3, 1.1, 5.6), M('hedge', { color: '#3f8f35', roughness: .95, flatShading: true }), hedges, (d, p) => { d.position.set(p.x, .55, p.z); d.rotation.y = Math.atan2(p.tx, p.tz) });
@@ -1108,11 +1140,11 @@ gl_FragColor=vec4(c,1.);\n#include <fog_fragment>\n}`
   if (id === 'montagna') {
     v.anim = [];
     // Pini innevati
-    let pines = scatter(170, 3, 60);
-    instanced(new T.CylinderGeometry(.22, .3, 2.2, 6), M('ptrunk', { color: '#5a3e28' }), pines, (d, p) => d.position.set(p.x, 1.1, p.z));
+    let pines = scatter(170, 3, 60); v.swap.pts = pines;
+    v.swap.meshes.push(instanced(new T.CylinderGeometry(.22, .3, 2.2, 6), M('ptrunk', { color: '#5a3e28' }), pines, (d, p) => d.position.set(p.x, 1.1, p.z)));
     let cones = []; pines.forEach(p => { let s = .9 + rnd() * .8; for (let i = 0; i < 3; i++)cones.push({ x: p.x, z: p.z, y: 2.2 + i * 1.6 * s, r: (2.4 - i * .6) * s, h: 2.6 * s }) });
-    instanced(new T.ConeGeometry(1, 1, 8), M('pine', { color: '#1f4a3a', roughness: .9, flatShading: true }), cones, (d, p) => { d.position.set(p.x, p.y, p.z); d.scale.set(p.r, p.h, p.r) });
-    instanced(new T.ConeGeometry(1, 1, 8), M('pinesnow', { color: '#ffffff', roughness: .7, flatShading: true }), cones, (d, p) => { d.position.set(p.x, p.y + p.h * .22, p.z); d.scale.set(p.r * .62, p.h * .55, p.r * .62) });
+    v.swap.meshes.push(instanced(new T.ConeGeometry(1, 1, 8), M('pine', { color: '#1f4a3a', roughness: .9, flatShading: true }), cones, (d, p) => { d.position.set(p.x, p.y, p.z); d.scale.set(p.r, p.h, p.r) }));
+    v.swap.meshes.push(instanced(new T.ConeGeometry(1, 1, 8), M('pinesnow', { color: '#ffffff', roughness: .7, flatShading: true }), cones, (d, p) => { d.position.set(p.x, p.y + p.h * .22, p.z); d.scale.set(p.r * .62, p.h * .55, p.r * .62) }));
     // Pareti di roccia con la neve in cima
     let cliffs = scatter(70, 16, 80);
     instanced(new T.DodecahedronGeometry(1, 0), M('cliff', { color: '#4a5468', roughness: 1, flatShading: true }), cliffs, (d, p, i) => { let s = 6 + rnd() * 11; p.s2 = s; d.position.set(p.x, s * .55, p.z); d.scale.set(s, s * (1 + rnd() * .9), s * .9); d.rotation.set(0, rnd() * 3, 0); p.h2 = d.scale.y });
@@ -1198,6 +1230,7 @@ gl_FragColor=vec4(c,1.);\n#include <fog_fragment>\n}`
   let resize = () => { let w = v.world.clientWidth, h = v.world.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; v.baseFov = w / h < .9 ? 78 : 64; camera.updateProjectionMatrix() };
   v.ro = new ResizeObserver(resize); v.ro.observe(v.world); resize();
   v.ready = true;
+  decorate(v, T, scatter);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1306,7 +1339,7 @@ function frame(v, dt) {
   if (!v.ready) return;
   let T = v.T, TR = v.track, alpha = simNow < m.startsAt ? 0 : clamp((simNow - m.startsAt) / DT - s.tick, 0, 1), wt = performance.now() / 1000, laps = m.kartLaps || LAPS;
   // Scenario animato
-  v.sky.material.uniforms.time.value = wt; if (v.sea) v.sea.material.uniforms.time.value = wt;
+  v.sky.material.uniforms.time.value = wt; if (v.sea) v.sea.material.uniforms.time.value = wt; if (v.grass) for (let g of v.grass) g.userData.time.value = wt;
   v.padTex.offset.y = -wt * 1.8;
   v.boxes.forEach((b, i) => { let on = (s.boxes[i] || 0) <= s.tick; if (on && !b.on) b.pop = 0; b.on = on; b.g.visible = on; if (on) { b.pop = Math.min(1, (b.pop ?? 1) + dt * 2.5); let k = b.pop < 1 ? 1 - Math.pow(1 - b.pop, 3) : 1; b.g.scale.setScalar(k); b.b.rotation.set(wt * .7 + b.ph, wt * 1.1 + b.ph, 0); b.g.position.y = 1.15 + Math.sin(wt * 2.4 + b.ph) * .15 } });
   for (let f of v.flags) { let p = f.geometry.attributes.position, base = f.userData.base; for (let i = 0; i < p.count; i++) { let x = base[i * 3]; p.setZ(i, Math.sin(wt * 6 + x * 2.2 + f.id) * .16 * x / 1.8) } p.needsUpdate = true }

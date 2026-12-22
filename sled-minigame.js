@@ -796,6 +796,7 @@ function build(v, T) {
   const M = (o) => new T.MeshStandardMaterial(o);
   // ---- terreno (a pezzi da 100 m per il frustum culling)
   let snowTex = canvasTex(T, 256, 256, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); let R = prng(3); for (let i = 0; i < 2500; i++) { let a = R(); g.fillStyle = `rgba(${a < .5 ? '170,190,225' : '255,255,255'},${.08 + R() * .15})`; let s = 1 + R() * 3; g.fillRect(R() * w, R() * h, s, s) } }, [1, 1]);
+  v.snowTex = snowTex;
   let terrMat = M({ vertexColors: true, map: snowTex, roughness: .92, metalness: 0 });
   const tcol = new T.Color(), cA = new T.Color(th.aurora ? '#dfe4fb' : '#f2f7ff'), cB = new T.Color(th.aurora ? '#aab2e0' : '#c9d8f0');
   for (let y0 = -110; y0 < C.L + 160; y0 += 100) {
@@ -971,6 +972,37 @@ function build(v, T) {
   { let dyn = new Set([...v.sleds.values()].map(q => q.g).concat([...v.snowmen.values()])), b = new T.Box3(); scene.updateMatrixWorld(true); v.statics = [];
     for (let o of scene.children) { if (dyn.has(o) || o.isLight || o.isPoints || o === v.sky || o === v.boxMesh || v.warm.includes(o) || o === v.av.im || o === v.av.mass || o === v.av.chunks) continue; b.setFromObject(o); if (b.isEmpty() || b.max.z - b.min.z > 260) continue; v.statics.push([o, b.min.z, b.max.z]) } }
   v.ready = true; resize(v);
+  decorate(v, T);
+}
+
+// Dettagli veri: pini innevati Quaternius (CC0) vicino alla pista e neve con rilievo.
+// Su telefono solo gli alberi-ostacolo, per non appesantire (i coni lontani restano).
+function decorate(v, T) {
+  import('./three-assets.js?v=2').then(X => {
+    if (view !== v || !v.scene) return;
+    X.retexture(T, v.scene, v.snowTex, 'snow', { bump: 2, normalScale: .7 });
+    return X.loadKit('./models/kit-pines-lo.glb').then(kit => {
+      if (view !== v || !v.statics) return;
+      let names = ['PineTree_Snow_1', 'PineTree_Snow_2', 'PineTree_Snow_4', 'PineTree_Snow_1', 'PineTree_Snow_2'], C = v.C;
+      for (let b of v.treeBlocks) {
+        if (!b.near) continue;
+        let specs = {}, keep = [], z0 = 1e9, z1 = -1e9;
+        for (let t of b.list) {
+          let [x, y, s, layer, idx] = t;
+          if (MOBILE && layer !== 0 && idx % 2) { keep.push(t); continue }
+          let nm = names[idx % names.length], z = -y; z0 = Math.min(z0, z - 4); z1 = Math.max(z1, z + 4);
+          (specs[nm] ||= []).push({ x, y: gy(C, x, y) - .05, z, s: s * 1.3, ry: (x * 13.1 + y * 7.7) % 6.28 });
+        }
+        if (!Object.keys(specs).length) continue;
+        let g = X.placeKit(T, kit, specs, { shadow: true }); g.traverse(o => { if (o.isMesh) { o.receiveShadow = !MOBILE; o.userData.spFxShadow = true } });
+        v.scene.add(g); v.statics.push([g, z0, z1]);
+        // gli alberi rimasti a coni (su telefono) restano visibili, gli altri spariscono
+        let d = new T.Matrix4(), zero = new T.Matrix4().makeScale(0, 0, 0);
+        b.list.forEach((t, i) => { if (keep.includes(t)) return; for (let m of b.meshes) m.setMatrixAt(i, zero) });
+        for (let m of b.meshes) m.instanceMatrix.needsUpdate = true;
+      }
+    });
+  }).catch(e => console.warn('Slittino: dettagli 3D non caricati', e));
 }
 
 function makeTrees(v, T, trees) {
@@ -983,7 +1015,7 @@ function makeTrees(v, T, trees) {
   let L3 = [[1.45, 1.9, 1.5], [1.12, 1.6, 2.45], [.78, 1.35, 3.3]];
   let leafGeo = merge(L3.map(([rr, hh, y]) => [new T.ConeGeometry(rr, hh, seg), y])), capGeo = merge(L3.map(([rr, hh, y]) => [new T.ConeGeometry(rr * .62, hh * .45, seg), y + hh * .3]));
   let greens = th.aurora ? ['#1f4a52', '#24586a', '#2c6a6a'] : ['#1f5a44', '#2c7a58', '#3d8a60'];
-  let groups = new Map();
+  let groups = new Map(); v.treeBlocks = [];
   trees.forEach((t, i) => { let k = Math.floor(t[1] / 120) * 2 + (t[3] === 0 || t[3] === 9 ? 0 : 1); if (!groups.has(k)) groups.set(k, []); groups.get(k).push([...t, i]) });
   for (let [k, list] of groups) {
     let n = list.length, near = k % 2 === 0, shadow = near || !MOBILE;
@@ -994,6 +1026,7 @@ function makeTrees(v, T, trees) {
       c.set(greens[idx % 3]).offsetHSL(0, 0, (Math.sin(idx * 1.7) * .04));
       d.position.set(x, h0, -y); d.updateMatrix(); leaf.setMatrixAt(i, d.matrix); leaf.setColorAt(i, c); cap.setMatrixAt(i, d.matrix);
     });
+    v.treeBlocks.push({ list, near, meshes: [trunk, leaf, cap] });
     for (let m of [trunk, leaf, cap]) { m.computeBoundingSphere(); m.castShadow = shadow; m.receiveShadow = !MOBILE; m.userData.spFxShadow = true; v.scene.add(m) }
   }
 }

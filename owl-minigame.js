@@ -763,7 +763,7 @@ function buildCourse(v, s) {
   const flat = (w, d, mat, x, y, z) => { let o = add(new T.PlaneGeometry(w, d), mat, x, y, z, G, false); o.rotation.x = -Math.PI / 2; return o };
   scene.fog.color.set(th.fog); v.sky.material.uniforms.tint.value.set(th.fog);
   // Terreno attorno e pista.
-  flat(400, 400, M(th.out, { map: texR(tx.grain, 60, 60) }), 0, -.03, -L / 2);
+  let ground = flat(400, 400, M(th.out, { map: texR(tx.grain, 60, 60) }), 0, -.03, -L / 2);
   let len = L + 14, tr = flat(W, len, M(th.track, { map: texR(tx.stripes, 1, len / 4) }), 0, 0, -L / 2 + 1);
   tr.material.color.set(th.track);
   // Bordi della pista.
@@ -819,14 +819,56 @@ function buildCourse(v, s) {
     }
   }
   // Decorazioni ai lati, a tema.
-  let R0 = prng(g.ci * 97 + 3);
+  let R0 = prng(g.ci * 97 + 3), deco = new T.Group(), decoPts = []; G.add(deco);
+  const addDeco = (geo, mat, x, y, z, parent, shadow) => add(geo, mat, x, y, z, parent && parent !== G ? parent : deco, shadow);
   for (let z = 4; z > -L - 12; z -= 3.6 + R0() * 2.4) for (let sx of [-1, 1]) {
     if (sx < 0 && z > -7 && z < 6) continue; // lascia spazio alla panchina
-    let x = sx * (hw + 2 + R0() * 4); sideDeco(v, c.id, x, z, add, M, R0);
+    let x = sx * (hw + 2 + R0() * 4); decoPts.push({ x, z, r: R0() }); sideDeco(v, c.id, x, z, addDeco, M, R0);
   }
+  decorateCourse(v, G, c.id, th, ground, deco, decoPts, L, hw);
   // Ombra blu del gufo sul percorso: il ventaglio dello sguardo.
   v.owl.g.position.set(0, 0, -L - 6.5); v.owl.fan.position.set(0, .2, -L - 4); v.owl.fan.scale.setScalar(L + 8);
   v.bench.position.set(-(hw + 2.2), 0, 1);
+}
+// Dettagli veri per ogni tema: alberi/rocce/palme Quaternius (CC0), terreno con rilievo, erba al vento, luce HDR.
+const OWL_LOOK = {
+  meadow: ['park', 'grass', 'forest'], pond: ['park', 'grass', 'forest'], hedge: ['park', 'grass', 'forest'], statues: ['park', 'grass', 'forest'],
+  mushroom: ['park', 'grass', 'forest'], swamp: ['forest', 'grass', 'forest'], ice: ['sky', 'snow', 'snow'], beach: ['sky', 'sand', 'beach'],
+  canyon: ['sunrise', 'sand', 'beach'], factory: ['warehouse', 'stone', null],
+};
+function decorateCourse(v, G, id, th, ground, deco, pts, L, hw) {
+  let T = v.T, look = OWL_LOOK[id] || OWL_LOOK.meadow;
+  (v.assets ||= import('./three-assets.js?v=2')).then(X => {
+    if (v.course !== G) return;
+    if (v.envName !== look[0]) { v.envName = look[0]; X.useEnvironment(T, v.renderer, v.scene, look[0], .45) }
+    // Terreno attorno al percorso.
+    let c = new T.Color(th.out), surf = X.surface(T, look[1], [c.r * 255, c.g * 255, c.b * 255].map(q => Math.pow(q / 255, 1 / 2.2) * 255), { bump: look[1] === 'snow' ? 1.2 : 2 });
+    let m = ground.material, rep = 400 / 7;
+    m.map = surf.map.clone(); m.map.repeat.set(rep, rep); m.map.needsUpdate = true; m.normalMap = surf.normalMap.clone(); m.normalMap.repeat.set(rep, rep); m.normalMap.needsUpdate = true; m.normalScale = new T.Vector2(.7, .7); m.color.set('#ffffff'); m.needsUpdate = true;
+    // Erba ai lati sui temi verdi.
+    if (look[1] === 'grass') {
+      let n = MOBILE ? 1400 : 4200, gr = X.makeGrass(T, { count: n, rMin: 0, rMax: 1, seed: 5 + L | 0, height: .42, blades: MOBILE ? 3 : 5 }), mm = new T.Matrix4(), q = new T.Quaternion(), p = new T.Vector3(), sc = new T.Vector3(), up = new T.Vector3(0, 1, 0), k = 0;
+      for (let pt of X.scatterPoints(L | 0, n, R => ({ x: (R() < .5 ? -1 : 1) * (hw + .7 + R() * 15), z: 8 - R() * (L + 24), r: R() }), (x, z) => !(x < 0 && Math.abs(x + hw + 2.2) < 1.2 && z > -6 && z < 7))) {
+        let h = .42 * (.6 + pt.r * .8); q.setFromAxisAngle(up, pt.r * 40); p.set(pt.x, -.03, pt.z); sc.set(h, h, h); mm.compose(p, q, sc); gr.setMatrixAt(k++, mm);
+      }
+      gr.count = k; gr.instanceMatrix.needsUpdate = true; gr.computeBoundingSphere(); G.add(gr); v.grass = [gr];
+    } else v.grass = null;
+    if (!look[2] || ['mushroom', 'factory'].includes(id)) return;
+    X.loadKit(`./models/kit-${look[2]}.glb`).then(kit => {
+      if (v.course !== G) return;
+      let names = id === 'ice' ? ['PineTree_Snow_1', 'PineTree_Snow_2', 'PineTree_Snow_4', 'Rock_Snow_1', 'PineTree_Snow_1', 'Bush_Snow_1']
+        : id === 'beach' ? ['PalmTree_1', 'PalmTree_3', 'Bush_1', 'PalmTree_2', 'Plant_3', 'Rock_3']
+        : id === 'canyon' ? ['Rock_1', 'Rock_5', 'Rock_3', 'Plant_1', 'Rock_1', 'Bush_2']
+        : id === 'swamp' ? ['Willow_1', 'CommonTree_3', 'TreeStump', 'Willow_1', 'Plant_3', 'Rock_Moss_1']
+        : id === 'statues' ? ['PineTree_1', 'CommonTree_4', 'PineTree_3', 'Bush_2', 'BirchTree_1', 'Flowers']
+        : ['CommonTree_1', 'CommonTree_2', 'BushBerries_1', 'CommonTree_4', 'Bush_1', 'BirchTree_1', 'Flowers', 'CommonTree_3'];
+      let specs = {};
+      pts.forEach((p, i) => { let nm = names[i % names.length], tree = /Tree|Willow|Palm/.test(nm), rock = /Rock/.test(nm); (specs[nm] ||= []).push({ x: p.x, y: 0, z: p.z, s: tree ? 1.5 + p.r * .7 : rock ? (id === 'canyon' ? 3 + p.r * 3 : 1.4 + p.r) : 1 + p.r * .4, ry: p.r * 20 }) });
+      // Qualche fiore e sasso in più vicino alla pista.
+      if (names.includes('Flowers')) X.scatterPoints(L * 3 | 0, MOBILE ? 20 : 40, R => ({ x: (R() < .5 ? -1 : 1) * (hw + 1 + R() * 5), z: 4 - R() * (L + 10), r: R() })).forEach(p => (specs.Flowers ||= []).push({ x: p.x, y: 0, z: p.z, s: .9 + p.r * .5, ry: p.r * 30 }));
+      deco.visible = false; G.add(X.placeKit(T, kit, specs, { shadow: !MOBILE }));
+    }).catch(e => console.warn('Uno due tre stella: modelli non caricati', e));
+  }).catch(e => console.warn('Uno due tre stella: dettagli 3D non caricati', e));
 }
 function makePost(v, id, it, add, M, G) {
   let T = v.T, x = it.x, z = it.z, r = it.r;
@@ -1001,7 +1043,7 @@ function frame(v, dt) {
   updateParticles(v, dt);
   // Raggi rossi dagli occhi del gufo.
   for (let i = v.beams.length - 1; i >= 0; i--) { let b = v.beams[i]; b.life -= dt; let k = v.runners.get(b.id); if (b.life <= 0 || !k) { v.scene.remove(b.mesh); b.mesh.geometry.dispose(); b.mesh.material.dispose(); v.beams.splice(i, 1); continue } let from = new T.Vector3(0, 7.9, -L - 4.6), to = new T.Vector3(k.x, k.y + 1.1, k.z), mid = from.clone().add(to).multiplyScalar(.5), len = from.distanceTo(to); b.mesh.position.copy(mid); b.mesh.scale.set(1, len, 1); b.mesh.lookAt(to); b.mesh.rotateX(Math.PI / 2); b.mesh.material.opacity = Math.min(1, b.life * 2) * .85 }
-  v.sky.material.uniforms.time.value = wt;
+  v.sky.material.uniforms.time.value = wt; if (v.grass) for (let g of v.grass) g.userData.time.value = wt;
   // ---- Telecamera: alle spalle del concorrente, con il gufo davanti ----
   let fk = f ? v.runners.get(f.id) : null, fx = fk ? fk.x : 0, fz = fk ? fk.z : START_Z, P = v.portrait;
   if (f?.out) { fx = 0; fz = Math.min(START_Z, fz) }
