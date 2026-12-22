@@ -199,7 +199,8 @@ function step(r, s, maps) {
   for (let p of s.players) { if (p.arr) continue; stepPlayer(r, s, p, maps); if (p.arr) fin.push(p) }
   // Arrivi nello stesso tick: prima chi ha superato la riga per primo.
   fin.sort((a, b) => b.over - a.over || a.i - b.i).forEach(p => { p.place = ++s.arrived; ev(s, 'place', p, { place: p.place }) });
-  if (s.players.every(p => p.arr) || s.tick >= TICKS) finish(s);
+  // Finisce quando arriva anche il penultimo: l'ultimo ha già la sua posizione.
+  if (s.players.filter(p => p.arr).length >= Math.max(1, s.players.length - 1) || s.tick >= TICKS) finish(s);
 }
 function finish(s) { if (s.end) return; s.end = s.tick; let w = rowsOf(s)[0]; ev(s, 'win', null, { win: w?.id || '' }) }
 function rank(s) { return [...s.players].sort((a, b) => (b.arr ? 1 : 0) - (a.arr ? 1 : 0) || (a.arr && b.arr ? a.place - b.place : 0) || b.dist - a.dist || a.i - b.i) }

@@ -196,7 +196,7 @@ function step(r, s, maps) {
   }
   if (s.ev.length > 80) s.ev = s.ev.slice(-80);
   let n = s.players.length;
-  if (n && s.fins >= n) s.end = t;
+  if (n && s.fins >= Math.max(1, n - 1)) s.end = t; // basta l'arrivo del penultimo
   else if (t >= TICKS || (s.first && t >= s.first + LAST_T)) s.end = t;
 }
 export const manorLimit = s => s.first ? Math.min(TICKS, s.first + LAST_T) : TICKS;

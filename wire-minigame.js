@@ -109,12 +109,12 @@ function step(r, s, maps) {
     }
     while (!p.out && !p.arr && p.k < P.length && t > P[p.k].t + GOOD) judge(s, p, 0, 'late');
   }
-  // Fine: nessuno più sul filo, oppure ne resta uno solo che ha già superato tutti i caduti (posizione decisa).
+  // Fine: nessuno più sul filo, oppure ne resta uno solo che ha già superato tutti i caduti (posizione decisa, anche dopo l'arrivo del penultimo).
   let alive = s.players.filter(p => !p.out && !p.arr);
   if (!alive.length) finish(s);
   else if (alive.length === 1 && s.players.length > 1) {
     let a = alive[0], fallen = s.players.filter(p => p.out);
-    if (fallen.length && fallen.every(p => a.dist > p.dist) && !s.players.some(p => p.arr)) { a.lastAlive = 1; finish(s) }
+    if ((!fallen.length || fallen.every(p => a.dist > p.dist))) { a.lastAlive = 1; finish(s) }
   }
   if (!s.end && t >= TICKS) finish(s);
 }
