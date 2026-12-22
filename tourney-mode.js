@@ -12,7 +12,7 @@
 // Gli scontri senza umani si risolvono subito con un risultato simulato; quelli
 // con almeno un umano si giocano davvero, uno alla volta, e chi non gioca guarda.
 
-import {boardCss,boardHTML} from './tourney-board.js?v=4';
+import {boardCss,boardHTML} from './tourney-board.js?v=5';
 export const TOURNEY_SIZES=[8,16,32];
 export const TOURNEY_BEST=[1,3,5];
 export const GROUP_POINTS=[3,2,1,0];
@@ -147,6 +147,17 @@ function css(){if(document.getElementById('tny-css'))return;let s=document.creat
 .tny-g>div.adv{background:#ffd25e29}.tny-g>div.adv span{color:#fff1c4;font-weight:800}.tny-g>div.out{opacity:.5;filter:grayscale(1)}.tny-g>div.me span{color:var(--gold);font-weight:900}.tny-g>div.cut{border-bottom:1px dashed #ffd25e66;border-radius:7px 7px 0 0}
 @media(max-width:640px){.tny-all-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.tny-g>div{font-size:.68rem;grid-template-columns:18px minmax(0,1fr) auto}.tny-g .avatar{width:18px;height:18px}.tny-medal{min-width:19px;height:19px;font-size:.7rem}}
 @media(max-width:640px){.tny{border-radius:18px;padding:10px}.tny-row{grid-template-columns:22px 38px minmax(0,1fr) auto;gap:7px;padding:6px 8px}.tny-row .avatar{width:36px;height:36px}.tny-row .tny-delta{display:none}.tny-col{width:150px}.tny-card{padding:10px}}
+
+/* v9: tema cielo */
+.tny{background:radial-gradient(ellipse 40% 120px at 50% 0,#fff6d088 0,#fff6d000 100%),linear-gradient(180deg,#2a6fd6 0%,#3d8ae6 30%,#5aa3ee 60%,#3a6fc9 100%);border:2px solid #ffffff55;box-shadow:0 18px 60px #0a1a4a88,inset 0 1px 0 #ffffff66}
+.tny::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(60px 22px at 12% 8%,#ffffff55,#fff0),radial-gradient(90px 26px at 86% 12%,#ffffff44,#fff0),radial-gradient(70px 20px at 70% 4%,#ffffff33,#fff0);z-index:0}
+.tny>*{position:relative;z-index:1}
+.tny-head h1{color:#fff;text-shadow:0 3px 0 #1c3f8f,0 6px 18px #0a2a6a88}
+.tny-head p{color:#e8f3ff;text-shadow:0 1px 2px #0a2a6a}
+.tny-kicker{background:linear-gradient(180deg,#fff3c4,#ffc94a);color:#5a3a00;border:2px solid #fff;box-shadow:0 3px 0 #b07a22}
+.tny-card,.tny-g,.tny-note,.tny-details{background:linear-gradient(160deg,#1f2f6fe8,#18245ae8);border-color:#ffffff40;backdrop-filter:blur(6px)}
+.tny-card{border-width:2px;box-shadow:0 10px 26px #0a1a4a66}
+.tny-timer{background:#ffffff33}
 `;s.textContent+=boardCss();document.head.appendChild(s)}
 
 function planLine(t){let plan=t.plan;return '<div class="tny-plan">'+plan.map((p,i)=>'<span class="'+(i<t.cur?'done':i===t.cur?'cur':'')+'">'+(p.kind==='group'?'👥 ':'⚔️ ')+h(roundName(p))+'</span>').join('')+'<span>🏆 Campione</span></div>'}

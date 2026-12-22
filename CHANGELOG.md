@@ -1,5 +1,14 @@
 # Registro aggiornamenti — Star Party
 
+## 22 dicembre 2026 — Torneo: nuova grafica del tabellone ☀️
+
+- Tutta la schermata del torneo ora è nel cielo: azzurro luminoso, raggi di sole che girano, isolette volanti e uccelli.
+- Il tabellone è uno stadio galleggiante: prato a strisce, linee bianche, bordo di marmo e oro e il fianco di terra sotto.
+- Le zone degli scontri sono piattaforme di pietra chiara; lo scontro in corso si illumina d'azzurro. I posti ancora vuoti sono piedistalli con il punto di domanda.
+- Le linee del tabellone sono strade collegate: partono da ogni piedistallo, si uniscono all'uscita della zona e arrivano al posto del turno dopo. Chi passa accende la strada d'oro (con la luce che scorre), chi esce la lascia grigia.
+- Le pedine hanno il contorno bianco, respirano sul posto e, quando passano, saltellano seguendo la strada.
+- Il trofeo al centro ha raggi di luce e un piedistallo d'oro più grande.
+
 ## 22 dicembre 2026 — Equilibrio sul filo più facile e più chiaro 🪢
 
 - **Tempi più larghi** per PERFETTO e BUONO, e frecce un po' più lente: si gioca meglio anche da telefono. Il percorso è più corto (75 m), quindi la corsa dura come prima.
