@@ -2,7 +2,7 @@
 // Le regole del torneo (sorteggio, coppie, gironi) restano in index.html; le regole del duello (slot machine,
 // armi, poteri, round al meglio dei 3) stanno in duel-west.js. Qui c'è solo come si vede e come si comanda.
 import { bindPad } from './touch-pad.js?v=3';
-import { DW, GUNS, POWERS, GUN_LIST, POWER_LIST, OBST, SPAWN, dwYawOf, dwSees } from './duel-west.js?v=1';
+import { DW, GUNS, POWERS, GUN_LIST, POWER_LIST, OBST, SPAWN, dwYawOf, dwSees, dwRay } from './duel-west.js?v=1';
 
 const TAU = Math.PI * 2, S = 1 / 30, EYE = 1.55;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -11,6 +11,15 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches;
 const MOBILE = typeof navigator !== 'undefined' && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '');
 const yawRad = i => i / DW.YAW * TAU;
+// Come si usano i poteri: testi brevi per telefono (tocca) e PC (tasto E).
+const HOW = {
+  tnt: { kind: 'TOCCA', touch: 'Tocca POTERE: lanci la dinamite dove guardi. Scoppia dopo 1 secondo e toglie 2 cuori a chi è vicino (anche a te!). Il cerchio a terra ti mostra dove cade.', pc: 'Premi E: lanci la dinamite dove guardi (cerchio a terra). Scoppia dopo 1 s: −2 cuori a chi è vicino, anche a te.' },
+  soda: { kind: 'TOCCA', touch: 'Tocca POTERE quando sei ferito: bevi e recuperi 2 cuori. Si usa una volta sola.', pc: 'Premi E quando sei ferito: +2 cuori, una volta sola.' },
+  armor: { kind: 'SEMPRE ATTIVO', touch: 'Non devi fare niente: in questo round hai 6 cuori invece di 4 (i 2 gialli).', pc: 'Sempre attivo: 6 cuori invece di 4 in questo round.' },
+  spurs: { kind: 'SEMPRE ATTIVO', touch: 'Non devi fare niente: corri molto più veloce. Usali per cambiare riparo e prendere l’avversario di lato.', pc: 'Sempre attivo: corri molto più veloce.' },
+  shoe: { kind: 'SEMPRE ATTIVO', touch: 'Non devi fare niente: il primo colpo che ti arriva ti manca per fortuna.', pc: 'Sempre attivo: il primo colpo che ti arriva ti manca.' }
+};
+const howShort = k => HOW[k].pc.replace(/^(Premi E[^:]*: |Sempre attivo: )/, '');
 const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 
 // ---------------------------------------------------------------------------------------------
@@ -79,6 +88,12 @@ linear-gradient(#2a1208,#2a1208) 70% 100%/10% 80% no-repeat,linear-gradient(#2a1
 .df-howto i{font-style:normal;font-size:1.4rem}
 .df-howto b{color:#ffcf5a}
 .df-howto span{font-size:.8rem;color:#f6dcb6}
+.df-powers{width:min(780px,100%);display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px;padding:10px;border-radius:12px;background:#2a160bd8;border:1px solid #c98a4a66;text-align:left}
+.df-powers>b{grid-column:1/-1;font-size:.7rem;letter-spacing:.2em;color:#ffcf5a}
+.df-powers div{display:flex;gap:8px;align-items:flex-start;font-size:.78rem;color:#f6dcb6}
+.df-powers i{font-style:normal;font-size:1.3rem}
+.df-powers em{font-style:normal;font-size:.66rem;padding:1px 6px;border-radius:999px;background:#ffffff1a;color:#bfe7b0}
+.df-powers em.use{background:#ffcf5a33;color:#ffcf5a}
 .df-keys{margin:0;font-size:.8rem;color:#ffe9c8;max-width:760px}
 .df-ready{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
 .df-foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:10px 4px 0;font-size:.8rem;color:#f3d2a6}
@@ -207,7 +222,7 @@ html.df-lock,html.df-lock body{overflow:hidden!important;overscroll-behavior:non
 .dw-btn span{font-size:1.5rem;display:block}
 .dw-fire{right:18px;bottom:22px;width:clamp(92px,24vmin,118px);height:clamp(92px,24vmin,118px);background:radial-gradient(circle at 35% 30%,#ff8a5c,#b5301c)}
 .dw-fire.on{transform:scale(.93);filter:brightness(1.2)}
-.dw-item{right:calc(clamp(92px,24vmin,118px) + 30px);bottom:22px;width:68px;height:68px;background:radial-gradient(circle at 35% 30%,#ffd27a,#b5761c)}
+.dw-item{right:calc(clamp(92px,24vmin,118px) + 28px);bottom:20px;width:78px;height:78px;background:radial-gradient(circle at 35% 30%,#ffd27a,#b5761c)}
 .dw-item.off{filter:grayscale(1);opacity:.45}
 .dw-reload{right:28px;bottom:calc(clamp(92px,24vmin,118px) + 34px);width:56px;height:56px;background:radial-gradient(circle at 35% 30%,#8ab4ff,#2b5cb0);font-size:.62rem}
 .dw-touch .dw-gun{right:auto;left:16px;align-items:flex-start;bottom:calc(clamp(116px,30vmin,150px) + 30px);padding:5px 10px}
@@ -216,6 +231,23 @@ html.df-lock,html.df-lock body{overflow:hidden!important;overscroll-behavior:non
 .dw-touch .dw-ammo{max-width:120px}
 .dw-touch .dw-spect{bottom:auto;top:84px}
 .dw-touch .dw-msg{bottom:auto;top:96px}
+.dw-tip{position:absolute;left:50%;bottom:16px;transform:translate(-50%,20px);display:flex;align-items:center;gap:10px;max-width:min(520px,calc(100% - 24px));padding:9px 14px 9px 10px;border-radius:14px;background:linear-gradient(#5a2a14f2,#2a160bf2);border:2px solid #ffcf5a;box-shadow:0 10px 30px #000a;color:#fff3dc;opacity:0;transition:opacity .35s,transform .35s;pointer-events:none;z-index:5}
+.dw-tip.on{opacity:1;transform:translate(-50%,0)}
+.dw-tip>i{font-style:normal;font-size:2rem;line-height:1}
+.dw-tip b{display:block;font-size:.9rem;color:#ffcf5a}
+.dw-tip b em{font-style:normal;font-size:.62rem;margin-left:6px;padding:1px 7px;border-radius:999px;background:#ffffff22;color:#fff;letter-spacing:.08em;vertical-align:middle}
+.dw-tip span{font-size:.78rem;line-height:1.3}
+.dw-tip>div{flex:1;min-width:0}
+.dw-touch .dw-tip{bottom:auto;top:92px;width:min(520px,calc(100% - 24px))}
+.dw-item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
+.dw-item #dwItemIcon{font-size:1.7rem}
+.dw-item small{font-size:.52rem;letter-spacing:.04em;line-height:1;max-width:64px}
+.dw-item b{position:absolute;top:-4px;right:-4px;min-width:22px;height:22px;border-radius:11px;background:#fff3dc;color:#7a2412;font-size:.72rem;display:grid;place-items:center;border:2px solid #7a2412}
+.dw-item b:empty{display:none}
+.dw-item.passive{background:radial-gradient(circle at 35% 30%,#a8d88a,#3f7a2a)}
+.dw-item.ready{animation:dwReady 1s ease-in-out infinite}
+@keyframes dwReady{50%{box-shadow:0 0 0 7px #ffcf5a88,0 6px 16px #0009;transform:scale(1.06)}}
+.dw-luck{font-style:normal;margin-left:3px;filter:drop-shadow(0 0 4px #7dff9a)}
 .dw-fallback{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:20px;z-index:9;background:#2a160be0;font-weight:900}
 @media(max-width:620px),(max-height:500px){.dw-card{max-width:42%;padding:3px 8px 3px 3px}.dw-card.r{padding:3px 3px 3px 8px}.dw-card .df-pic{--s:30px}.dw-card strong{font-size:.72rem}.dw-hearts{font-size:.68rem;gap:1px}.dw-kit{font-size:.62rem}.dw-time{font-size:1.1rem;min-width:48px}.dw-round{font-size:.58rem;padding:2px 8px}.dw-reel{--cell:58px;width:104px}.dw-reel li{font-size:1.6rem}.dw-tags span{width:104px}.dw-slot{padding:10px 12px}}
 @media(max-height:460px){.dw-top{top:6px}.dw-slot{transform:translate(-50%,-50%) scale(.82)}}
@@ -248,7 +280,8 @@ function foot(r) {
 }
 
 function howTo() {
-  return '<div class="df-howto"><div><i>🎰</i><b>Slot machine</b><span>Prima di ogni round ti dà un’arma (Revolver, Due pistole, Doppietta, Winchester) e un potere a sorpresa.</span></div><div><i>🛢️</i><b>Ripari</b><span>Barili, casse, carro e fieno fermano i proiettili. Esci allo scoperto solo per sparare!</span></div><div><i>⭐</i><b>Al meglio dei 3</b><span>4 cuori a round, 15 secondi. Due round vinti e il duello è tuo.</span></div></div>';
+  return '<div class="df-howto"><div><i>🎰</i><b>Slot machine</b><span>Prima di ogni round ti dà un’arma (Revolver, Due pistole, Doppietta, Winchester) e un potere a sorpresa.</span></div><div><i>🛢️</i><b>Ripari</b><span>Barili, casse, carro e fieno fermano i proiettili. Esci allo scoperto solo per sparare!</span></div><div><i>⭐</i><b>Al meglio dei 3</b><span>4 cuori a round, 15 secondi. Due round vinti e il duello è tuo.</span></div></div>' +
+    '<div class="df-powers"><b>I POTERI DELLA SLOT</b>' + POWER_LIST.map(k => '<div><i>' + POWERS[k].icon + '</i><span><b>' + esc(POWERS[k].name) + '</b> <em class="' + (HOW[k].kind === 'TOCCA' ? 'use' : '') + '">' + (HOW[k].kind === 'TOCCA' ? '👆 pulsante POTERE (E)' : '✓ sempre attivo') + '</em><br>' + esc(howShort(k)) + '</span></div>').join('') + '</div>';
 }
 
 function matchCard(r, ctx, pair, k) {
@@ -327,7 +360,7 @@ let play = null;
 export function duelDispose() {
   if (!play) return;
   let v = play; play = null;
-  cancelAnimationFrame(v.raf); clearInterval(v.iv); clearTimeout(v.msgT);
+  cancelAnimationFrame(v.raf); clearInterval(v.iv); clearTimeout(v.msgT); clearTimeout(v.tipT);
   for (let [el, type, fn] of v.listeners) el.removeEventListener(type, fn);
   v.ro?.disconnect();
   try { if (document.pointerLockElement === v.stage) document.exitPointerLock?.() } catch { }
@@ -347,7 +380,7 @@ export function duelView(r, ctx) {
 }
 
 const name = (v, id) => v.r.players[id]?.name || 'Pistolero';
-const hearts = (hp, max, before = hp) => Array.from({ length: max }, (_, i) => '<i class="' + (i < hp ? '' : i < before ? 'off lost' : 'off') + '">❤️</i>').join('');
+const hearts = (hp, max, before = hp) => Array.from({ length: max }, (_, i) => '<i class="' + (i < hp ? '' : i < before ? 'off lost' : 'off') + '">' + (i >= DW.HP ? '💛' : '❤️') + '</i>').join('');
 
 function card(r, ctx, id, side, meId) {
   let p = r.players[id], me = id === meId;
@@ -372,11 +405,11 @@ function buildPlay(r, ctx) {
     '<div class="dw-top">' + card(r, ctx, left, 'l', meId) + '<div class="dw-mid"><span class="dw-round df-west" id="dwRound">' + esc(label) + '</span><b class="dw-time df-west" id="dwTime">—</b><div class="dw-wins" id="dwWins"></div></div>' + card(r, ctx, right, 'r', meId) + '</div>' +
     '<div class="dw-cross" id="dwCross"><b id="dwMark"></b></div>' +
     '<div class="dw-slot" id="dwSlot"><small class="df-west">🎰 SLOT DEL SALOON · ROUND <span id="dwSlotRound">1</span></small><div class="dw-tags df-west"><span>ARMA</span><span>POTERE</span></div><div class="dw-reels"><div class="dw-reel" id="dwReelG"><ul></ul></div><div class="dw-reel" id="dwReelP"><ul></ul></div></div><div class="dw-res" id="dwRes"></div><div class="dw-foe" id="dwFoe"></div></div>' +
-    '<div class="dw-banner" id="dwBanner"></div><div class="dw-count df-west" id="dwCount"></div><div class="dw-msg" id="dwMsg"></div>' +
+    '<div class="dw-tip" id="dwTip"></div><div class="dw-banner" id="dwBanner"></div><div class="dw-count df-west" id="dwCount"></div><div class="dw-msg" id="dwMsg"></div>' +
     (meId ? '<div class="dw-gun" id="dwGun"><b id="dwGunName">Revolver</b><div class="dw-ammo" id="dwAmmo"></div><div class="dw-rl" id="dwRl"><i></i></div></div><div class="dw-pow" id="dwPow"></div>' : '') +
     (active ? '<div class="dw-help">' + (touch ? '' : '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> muoviti · mouse guarda · <kbd>clic</kbd> spara · <kbd>E</kbd> potere · <kbd>R</kbd> ricarica') + '</div><div class="dw-lockhint">🖱️ Clicca sul gioco per usare il mouse</div>' : '<div class="dw-spect">👁 Stai guardando il duello' + (meId ? '' : ' · il tuo turno arriverà') + '</div>') +
     '</div>' +
-    (active ? '<div class="dw-ctrl"><div class="dw-pad" id="dwPad"><div class="dw-stick"></div></div><button class="dw-btn dw-fire" id="dwFire"><span>🔫</span>SPARA</button><button class="dw-btn dw-item" id="dwItem"><span id="dwItemIcon">🎰</span></button><button class="dw-btn dw-reload" id="dwReload">🔄<br>RICARICA</button></div>' : '') +
+    (active ? '<div class="dw-ctrl"><div class="dw-pad" id="dwPad"><div class="dw-stick"></div></div><button class="dw-btn dw-fire" id="dwFire"><span>🔫</span>SPARA</button><button class="dw-btn dw-item" id="dwItem"><span id="dwItemIcon">🎰</span><small id="dwItemTxt">POTERE</small><b id="dwItemN"></b></button><button class="dw-btn dw-reload" id="dwReload">🔄<br>RICARICA</button></div>' : '') +
     '<div class="dw-fallback" id="dwFallback">Il 3D non si è caricato su questo dispositivo. Ricarica la pagina per riprovare.</div></div></section>';
   let stage = ctx.app.querySelector('#dwStage');
   let mine = (m.duelInputs?.[ctx.uid] || []).at(-1);
@@ -422,15 +455,15 @@ function buildPlay(r, ctx) {
     if (fire) {
       on(fire, 'pointerdown', e => { e.preventDefault(); e.stopPropagation(); unlockAudio(v); v.fireHeld = true; fire.classList.add('on'); fire.setPointerCapture?.(e.pointerId); v.firePid = e.pointerId; v.fireX = e.clientX }, { passive: false });
       // Si può anche trascinare il dito dal pulsante SPARA per correggere la mira.
-      on(fire, 'pointermove', e => { if (e.pointerId !== v.firePid) return; v.yaw += (e.clientX - v.fireX) * .006; v.fireX = e.clientX });
+      on(fire, 'pointermove', e => { if (e.pointerId !== v.firePid) return; v.lookV = (v.lookV || 0) + (e.clientX - v.fireX) * .006; v.fireX = e.clientX });
       for (let t of ['pointerup', 'pointercancel', 'lostpointercapture']) on(fire, t, () => { v.fireHeld = false; v.firePid = null; fire.classList.remove('on') });
     }
-    if (item) on(item, 'pointerdown', e => { e.preventDefault(); e.stopPropagation(); unlockAudio(v); v.itemUntil = ctx.now() + 160 }, { passive: false });
+    if (item) on(item, 'pointerdown', e => { e.preventDefault(); e.stopPropagation(); unlockAudio(v); let me = v.sim?.players.find(p => p.id === v.meId); if (me && !POWERS[me.power].uses) { tip(v, me.power, 3200); return } if (me && me.uses <= 0) { msg(v, POWERS[me.power].icon + ' Potere già usato in questo round'); return } v.itemUntil = ctx.now() + 160 }, { passive: false });
     if (rel) on(rel, 'pointerdown', e => { e.preventDefault(); e.stopPropagation(); v.reloadUntil = ctx.now() + 160 }, { passive: false });
     if (touch) {
       let look = null;
       on(stage, 'pointerdown', e => { if (e.target.closest('.dw-pad,.dw-btn') || look) return; look = { id: e.pointerId, x: e.clientX }; stage.setPointerCapture?.(e.pointerId) });
-      on(stage, 'pointermove', e => { if (!look || e.pointerId !== look.id) return; e.preventDefault(); v.yaw += (e.clientX - look.x) * .0068; look.x = e.clientX; v.lookAt = ctx.now() }, { passive: false });
+      on(stage, 'pointermove', e => { if (!look || e.pointerId !== look.id) return; e.preventDefault(); let dx = e.clientX - look.x; v.lookV = (v.lookV || 0) + dx * .0062 * (1 + Math.min(1, Math.abs(dx) / 14) * .7); look.x = e.clientX; v.lookAt = ctx.now() }, { passive: false });
       for (let t of ['pointerup', 'pointercancel']) on(stage, t, e => { if (look && e.pointerId === look.id) look = null });
     }
   }
@@ -554,9 +587,13 @@ function textures(T) {
   const glow = canvasTex(T, 128, 128, (g, w) => { let gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,230,1)'); gr.addColorStop(.25, 'rgba(255,210,120,.9)'); gr.addColorStop(1, 'rgba(255,120,30,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, w) });
   const puff = canvasTex(T, 128, 128, (g, w) => { let gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); gr.addColorStop(0, 'rgba(255,240,220,.9)'); gr.addColorStop(.6, 'rgba(220,190,150,.45)'); gr.addColorStop(1, 'rgba(200,170,130,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, w) });
   const star = canvasTex(T, 128, 128, (g, w) => { g.translate(w / 2, w / 2); g.fillStyle = '#ffe35a'; g.strokeStyle = '#fff'; g.lineWidth = 6; g.beginPath(); for (let i = 0; i < 10; i++) { let a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 22 : 54; g.lineTo(Math.cos(a) * r, Math.sin(a) * r) } g.closePath(); g.stroke(); g.fill() });
+  const chip = canvasTex(T, 32, 32, (g, w) => { g.fillStyle = '#fff'; g.fillRect(8, 12, 16, 8) });
+  const hole = canvasTex(T, 64, 64, (g, w) => { let gr = g.createRadialGradient(32, 32, 0, 32, 32, 30); gr.addColorStop(0, 'rgba(20,10,4,1)'); gr.addColorStop(.35, 'rgba(40,20,8,.9)'); gr.addColorStop(.5, 'rgba(90,60,30,.5)'); gr.addColorStop(1, 'rgba(90,60,30,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, w) });
+  const cloud = canvasTex(T, 256, 128, (g, w, h) => { for (let i = 0; i < 14; i++) { let x = 40 + Math.random() * 176, y = 50 + Math.random() * 40, r = 20 + Math.random() * 30, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(255,220,200,.75)'); gr.addColorStop(1, 'rgba(255,190,170,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h) } });
+  const poster = canvasTex(T, 128, 170, (g, w, h) => { g.fillStyle = '#efdcb0'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(120,80,30,.25)'; for (let i = 0; i < 40; i++) g.fillRect(Math.random() * w, Math.random() * h, 8, 2); g.fillStyle = '#5a2a10'; g.font = '900 24px Georgia,serif'; g.textAlign = 'center'; g.fillText('WANTED', w / 2, 30); g.fillStyle = '#c9a874'; g.fillRect(24, 42, 80, 80); g.fillStyle = '#5a3a1a'; g.beginPath(); g.arc(64, 78, 22, 0, TAU); g.fill(); g.fillRect(34, 56, 60, 8); g.font = '900 18px Georgia,serif'; g.fillStyle = '#7a2412'; g.fillText('$ 500', w / 2, 150) });
   const sky = canvasTex(T, 4, 512, (g, w, h) => { let gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#2b2454'); gr.addColorStop(.32, '#8a3f5e'); gr.addColorStop(.55, '#ee7440'); gr.addColorStop(.7, '#ffb45a'); gr.addColorStop(.78, '#ffd48a'); gr.addColorStop(1, '#e9a46e'); g.fillStyle = gr; g.fillRect(0, 0, w, h) });
   sky.wrapS = sky.wrapT = T.ClampToEdgeWrapping; sky.repeat.set(1, 1);
-  return { dirt, road, planks, crate, hay, glow, puff, star, sky };
+  return { dirt, road, planks, crate, hay, glow, puff, star, sky, chip, hole, cloud, poster };
 }
 function signTex(T, text, bg, fg) {
   return canvasTex(T, 512, 128, (g, w, h) => {
@@ -671,6 +708,7 @@ function build(v, T) {
       let lamp = add(new T.SphereGeometry(.16, 10, 8), new T.MeshStandardMaterial({ color: '#ffe0a0', emissive: '#ffb050', emissiveIntensity: 2 }), .55, 3.85, 0, g, false); lamp.userData.glow = true;
     }
   }
+  dressTown(v, T, M, add, W, H);
   // Personaggi.
   v.figs = new Map(); for (let id of v.ids) v.figs.set(id, makeCowboy(v, id));
   // Pistole in mano (vista in prima persona).
@@ -679,20 +717,55 @@ function build(v, T) {
   v.flash = new T.PointLight('#ffb050', 0, 7, 2); v.camera.add(v.flash); v.flash.position.set(.3, -.15, -.8);
   // Effetti.
   v.fxRoot = new T.Group(); scene.add(v.fxRoot);
+  v.tntRing = new T.Mesh(new T.RingGeometry(2.2, 2.75, 40), new T.MeshBasicMaterial({ color: '#ff5a2a', transparent: true, opacity: .55, depthWrite: false, toneMapped: false, side: T.DoubleSide })); v.tntRing.rotation.x = -Math.PI / 2; v.tntRing.visible = false; scene.add(v.tntRing);
+  let dot = new T.Mesh(new T.CircleGeometry(.25, 20), v.tntRing.material); v.tntRing.add(dot);
   v.tumble = makeTumbleweed(T); scene.add(v.tumble); v.tumble.visible = false; v.tumbleAt = 4;
   resize(v);
   import('./three-assets.js?v=2').then(X => { if (play === v && v.scene) X.dressScene(T, v.renderer, v.scene, 'sunset', .4) }).catch(e => console.warn('Duelli: rilievo non caricato', e));
 }
 
+// Dettagli della città: lanterne sotto i portici, manifesti WANTED, abbeveratoi, cactus e mulino oltre le staccionate, nuvole.
+function dressTown(v, T, M, add, W, H) {
+  let scene = v.scene, R = rng(77), trim = M({ color: '#3e220f' }), metal = M({ color: '#3a3a40', metalness: .6, roughness: .4 });
+  v.lamps = [];
+  for (let side of [-1, 1]) for (let x = -6; x < W + 8; x += 6) {
+    let z = side < 0 ? -.35 : H + .35, lx = x + (side > 0 ? 2.5 : 0);
+    let lamp = add(new T.BoxGeometry(.18, .26, .18), new T.MeshStandardMaterial({ color: '#ffe0a0', emissive: '#ffa040', emissiveIntensity: 2.2 }), lx, 2.6, z, scene, false);
+    let gl = new T.Sprite(new T.SpriteMaterial({ map: v.tx.glow, color: '#ffb060', transparent: true, opacity: .55, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false })); gl.scale.setScalar(1.3); gl.position.copy(lamp.position); scene.add(gl); v.lamps.push(gl);
+    if (R() < .55) { let pz = side < 0 ? -2.12 : H + 2.12, poster = add(new T.PlaneGeometry(.6, .8), M({ map: v.tx.poster, roughness: .9 }), x + 1.6 + (side > 0 ? 2.5 : 0), 1.75, pz, scene, false); poster.rotation.y = side < 0 ? 0 : Math.PI; poster.rotation.z = (R() - .5) * .12 }
+    if (R() < .4) { let rx = x + 3 + (side > 0 ? 2.5 : 0), rz = side < 0 ? .25 : H - .25; for (let k of [-.7, .7]) add(new T.BoxGeometry(.1, .9, .1), trim, rx + k, .45, rz, scene); add(new T.BoxGeometry(1.6, .08, .08), trim, rx, .86, rz, scene) }
+  }
+  // Oltre le staccionate: cactus, mulino a vento e cisterna sopraelevata.
+  let cact = M({ color: '#4f7a3a', roughness: .8 });
+  const cactus = (x, z, s) => { let g = new T.Group(); g.position.set(x, 0, z); g.scale.setScalar(s); scene.add(g); add(new T.CapsuleGeometry(.32, 2.4, 6, 10), cact, 0, 1.5, 0, g); for (let k of [-1, 1]) { let arm = add(new T.CapsuleGeometry(.2, .8, 4, 8), cact, k * .55, 1.7 + k * .2, 0, g); let el = add(new T.CapsuleGeometry(.2, .4, 4, 8), cact, k * .33, 1.35 + k * .2, 0, g); el.rotation.z = Math.PI / 2 } };
+  for (let i = 0; i < 16; i++) { let west = i % 2, x = west ? -4 - R() * 22 : W + 4 + R() * 22, z = -8 + R() * (H + 16); cactus(x, z, .6 + R() * .6) }
+  let mill = new T.Group(); mill.position.set(W + 9, 0, H * .3); scene.add(mill);
+  for (let k of [[-.9, -.9], [.9, -.9], [-.9, .9], [.9, .9]]) { let leg = add(new T.BoxGeometry(.14, 8, .14), trim, k[0] * .6, 4, k[1] * .6, mill); leg.rotation.set(k[1] * .07, 0, -k[0] * .07) }
+  v.blades = new T.Group(); v.blades.position.set(-.6, 8.1, 0); mill.add(v.blades);
+  for (let i = 0; i < 12; i++) { let b = add(new T.BoxGeometry(.06, 1.5, .25), M({ color: '#d9d2c4' }), 0, .9, 0, v.blades, false); b.geometry.translate(0, 0, 0); let piv = new T.Group(); piv.rotation.x = i / 12 * TAU; piv.add(b); v.blades.add(piv) }
+  add(new T.BoxGeometry(.1, .9, 1.8), M({ color: '#7a2412' }), .9, 8.1, 0, mill);
+  let tower = new T.Group(); tower.position.set(-9, 0, H * .72); scene.add(tower);
+  for (let k of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) add(new T.BoxGeometry(.2, 5, .2), trim, k[0] * 1.2, 2.5, k[1] * 1.2, tower);
+  add(new T.CylinderGeometry(1.9, 1.9, 2.6, 18), M({ map: v.tx.planks('#8a5a2e', 9) }), 0, 6.3, 0, tower); add(new T.ConeGeometry(2.1, 1.1, 18), M({ color: '#5a3418' }), 0, 8.15, 0, tower);
+  for (let y of [5.3, 7.3]) add(new T.CylinderGeometry(1.95, 1.95, .08, 18), metal, 0, y, 0, tower, false);
+  // Nuvole rosate del tramonto.
+  for (let i = 0; i < 9; i++) { let c = new T.Sprite(new T.SpriteMaterial({ map: v.tx.cloud, transparent: true, opacity: .55 + R() * .3, depthWrite: false, fog: false })); let a = R() * TAU, d = 120 + R() * 60; c.position.set(W / 2 + Math.cos(a) * d, 30 + R() * 25, H / 2 + Math.sin(a) * d); c.scale.set(70 + R() * 40, 26 + R() * 12, 1); scene.add(c) }
+}
+
 function makeGun(T, k) {
-  let g = new T.Group(), metal = new T.MeshStandardMaterial({ color: '#b8bec8', metalness: .55, roughness: .35 }), dark = new T.MeshStandardMaterial({ color: '#6a707c', metalness: .5, roughness: .4 }), grip = new T.MeshStandardMaterial({ color: '#a8642e', roughness: .6 }), brass = new T.MeshStandardMaterial({ color: '#d9a64a', metalness: .9, roughness: .3 }), skin = new T.MeshStandardMaterial({ color: '#f0c49a', roughness: .7 }), sleeve = new T.MeshStandardMaterial({ color: '#7a3a22', roughness: .9 });
+  let g = new T.Group(), metal = new T.MeshStandardMaterial({ color: '#b8bec8', metalness: .55, roughness: .35 }), dark = new T.MeshStandardMaterial({ color: '#6a707c', metalness: .5, roughness: .4 }), grip = new T.MeshStandardMaterial({ color: '#a8642e', roughness: .6 }), brass = new T.MeshStandardMaterial({ color: '#d9a64a', metalness: .9, roughness: .3 }), skin = new T.MeshStandardMaterial({ color: '#f0c49a', roughness: .7 }), glove = new T.MeshStandardMaterial({ color: '#8a5228', roughness: .75 }), sleeve = new T.MeshStandardMaterial({ color: '#7a3a22', roughness: .9 });
   const box = (w, h, d, m, x, y, z, p = g) => { let o = new T.Mesh(new T.BoxGeometry(w, h, d), m); o.position.set(x, y, z); p.add(o); return o };
   const cyl = (r, l, m, x, y, z, p = g, rx = Math.PI / 2) => { let o = new T.Mesh(new T.CylinderGeometry(r, r, l, 12), m); o.rotation.x = rx; o.position.set(x, y, z); p.add(o); return o };
   const revolver = (p, s) => {
     let h = new T.Group(); p.add(h); h.position.set(s * .2, -.2, -.42);
-    cyl(.022, .34, metal, 0, .045, -.2, h); cyl(.05, .1, dark, 0, .02, -.04, h); box(.05, .05, .2, metal, 0, .02, -.02, h);
-    let gr = box(.045, .16, .06, grip, 0, -.07, .08, h); gr.rotation.x = -.35; box(.012, .03, .02, brass, 0, .08, -.36, h);
-    let hand = new T.Mesh(new T.SphereGeometry(.06, 10, 8), skin); hand.scale.set(1, 1.15, 1.3); hand.position.set(0, -.07, .09); h.add(hand);
+    cyl(.018, .3, metal, 0, .05, -.22, h); box(.026, .012, .3, dark, 0, .066, -.22, h); cyl(.024, .05, metal, 0, .05, -.37, h);
+    let drum = cyl(.042, .085, dark, 0, .028, -.04, h); for (let i = 0; i < 6; i++) { let a = i / 6 * TAU, f = cyl(.011, .088, metal, Math.cos(a) * .036, .028 + Math.sin(a) * .036, -.04, h) }
+    box(.046, .05, .16, metal, 0, .03, .02, h); let ham = box(.014, .04, .03, dark, 0, .07, .1, h); ham.rotation.x = -.5;
+    let guard = new T.Mesh(new T.TorusGeometry(.03, .006, 6, 14, Math.PI), dark); guard.rotation.set(0, Math.PI / 2, Math.PI); guard.position.set(0, -.005, .02); h.add(guard);
+    let gr = box(.042, .15, .055, grip, 0, -.065, .09, h); gr.rotation.x = -.38; box(.012, .028, .02, brass, 0, .082, -.36, h); box(.044, .02, .03, brass, 0, -.13, .12, h).rotation.x = -.38;
+    let hand = new T.Mesh(new T.SphereGeometry(.058, 12, 10), glove); hand.scale.set(1.05, 1.2, 1.35); hand.position.set(0, -.07, .1); h.add(hand);
+    let thumb = new T.Mesh(new T.CapsuleGeometry(.016, .04, 4, 6), glove); thumb.rotation.x = Math.PI / 2; thumb.position.set(s * -.03, -.02, .06); h.add(thumb);
+    let cuff = new T.Mesh(new T.CylinderGeometry(.068, .06, .07, 12), glove); cuff.rotation.x = Math.PI / 2 - .2; cuff.position.set(s * .005, -.09, .16); h.add(cuff);
     let arm = new T.Mesh(new T.CylinderGeometry(.05, .065, .5, 10), sleeve); arm.rotation.x = Math.PI / 2 - .2; arm.position.set(s * .02, -.12, .34); h.add(arm);
     h.userData.muzzle = new T.Vector3(0, .045, -.38); return h;
   };
@@ -705,7 +778,7 @@ function makeGun(T, k) {
     else { cyl(.022, .9, dark, 0, .05, -.42, h); cyl(.018, .7, metal, 0, .01, -.32, h); box(.06, .08, .22, brass, 0, .03, .05, h); let lever = box(.012, .05, .14, metal, 0, -.05, .06, h) }
     let fore = box(.07, .06, long ? .4 : .34, grip, 0, -.005, -.25, h);
     let stock = box(.07, .12, .34, grip, 0, -.06, .3, h); stock.rotation.x = .18;
-    let hand = new T.Mesh(new T.SphereGeometry(.06, 10, 8), skin); hand.scale.set(1, 1.1, 1.3); hand.position.set(0, -.07, .12); h.add(hand);
+    let hand = new T.Mesh(new T.SphereGeometry(.06, 10, 8), glove); hand.scale.set(1, 1.1, 1.3); hand.position.set(0, -.07, .12); h.add(hand);
     let hand2 = hand.clone(); hand2.position.set(-.02, -.05, -.3); h.add(hand2);
     let arm = new T.Mesh(new T.CylinderGeometry(.05, .065, .5, 10), sleeve); arm.rotation.x = Math.PI / 2 - .2; arm.position.set(.02, -.13, .38); h.add(arm);
     let arm2 = arm.clone(); arm2.position.set(-.16, -.16, -.12); arm2.rotation.set(Math.PI / 2 - .4, 0, .9); h.add(arm2);
@@ -736,7 +809,8 @@ function makeCowboy(v, id) {
   let holster = part(new T.BoxGeometry(.08, .2, .1), vest, .3, .72, .04);
   let head = new T.Group(); head.position.set(0, 1.68, 0); rig.add(head);
   part(new T.SphereGeometry(.22, 20, 16), skin, 0, 0, 0, head);
-  for (let s of [-1, 1]) { part(new T.SphereGeometry(.035, 8, 6), black, s * .08, .02, .195, head); let brow = part(new T.BoxGeometry(.08, .02, .02), new T.MeshStandardMaterial({ color: '#3a2010' }), s * .08, .08, .2, head); brow.rotation.z = -s * .2 }
+  let white = new T.MeshStandardMaterial({ color: '#ffffff', roughness: .3 });
+  for (let s of [-1, 1]) { let eye = part(new T.SphereGeometry(.055, 12, 10), white, s * .085, .03, .17, head); eye.scale.z = .6; part(new T.SphereGeometry(.03, 8, 6), black, s * .085, .03, .205, head); let brow = part(new T.BoxGeometry(.08, .02, .02), new T.MeshStandardMaterial({ color: '#3a2010' }), s * .08, .08, .2, head); brow.rotation.z = -s * .2 }
   let stache = part(new T.TorusGeometry(.07, .022, 6, 12, Math.PI), new T.MeshStandardMaterial({ color: '#3a2010' }), 0, -.06, .2, head); stache.rotation.z = Math.PI;
   part(new T.ConeGeometry(.2, .18, 4, 1), scarf, 0, -.22, .08, head).rotation.x = Math.PI;
   let hat = new T.Group(); hat.position.set(0, .14, 0); head.add(hat);
@@ -744,6 +818,8 @@ function makeCowboy(v, id) {
   part(new T.CylinderGeometry(.2, .24, .26, 16), hatM, 0, .14, 0, hat);
   part(new T.CylinderGeometry(.245, .245, .06, 16), band, 0, .05, 0, hat);
   let dent = part(new T.BoxGeometry(.04, .04, .3), hatM, 0, .27, 0, hat);
+  for (let s of [-1, 1]) { let curl = part(new T.CylinderGeometry(.14, .14, .035, 12, 1, false, 0, Math.PI), hatM, s * .4, .06, 0, hat); curl.rotation.set(0, s > 0 ? Math.PI / 2 : -Math.PI / 2, s * .6) }
+  part(new T.TorusGeometry(.3, .025, 6, 20, Math.PI * 1.2), new T.MeshStandardMaterial({ color: '#c9a04a', metalness: .6, roughness: .4 }), 0, .9, .02).rotation.set(Math.PI / 2, 0, -Math.PI * .1);
   const limb = (x, y, len, r, mat) => { let piv = new T.Group(); piv.position.set(x, y, 0); rig.add(piv); part(new T.CapsuleGeometry(r, len, 4, 8), mat, 0, -len / 2 - .04, 0, piv); return piv };
   let armL = limb(-.36, 1.42, .42, .085, shirt), armR = limb(.36, 1.42, .42, .085, shirt);
   part(new T.SphereGeometry(.08, 8, 6), skin, 0, -.56, 0, armL); part(new T.SphereGeometry(.08, 8, 6), skin, 0, -.56, 0, armR);
@@ -751,6 +827,8 @@ function makeCowboy(v, id) {
   part(new T.BoxGeometry(.05, .06, .3), metal, 0, 0, .12, gun); part(new T.BoxGeometry(.045, .14, .06), new T.MeshStandardMaterial({ color: '#7a4a22' }), 0, -.07, -.01, gun);
   let legL = limb(-.14, .84, .48, .1, jeans), legR = limb(.14, .84, .48, .1, jeans);
   for (let L of [legL, legR]) { let b = part(new T.BoxGeometry(.18, .2, .3), boot, 0, -.62, .05, L) }
+  let chapM = new T.MeshStandardMaterial({ color: '#7a4a28', roughness: .8, side: T.DoubleSide });
+  for (let L of [legL, legR]) { part(new T.CylinderGeometry(.125, .115, .46, 10, 1, true, -Math.PI * .1, Math.PI * 1.2), chapM, 0, -.28, 0, L); part(new T.BoxGeometry(.19, .05, .1), boot, 0, -.73, -.08, L) }
   let ring = new T.Mesh(new T.RingGeometry(.46, .58, 32), new T.MeshBasicMaterial({ color, transparent: true, opacity: .75, depthWrite: false, toneMapped: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = .03; g.add(ring);
   let blob = new T.Mesh(new T.CircleGeometry(.5, 20), new T.MeshBasicMaterial({ color: '#000', transparent: true, opacity: .25, depthWrite: false })); blob.rotation.x = -Math.PI / 2; blob.position.y = .02; g.add(blob);
   v.scene.add(g);
@@ -786,12 +864,24 @@ function frame(v, dt, ts) {
   let T = v.T;
   // Posizioni ammorbidite: interpolazione tra i tick e piccole correzioni morbide.
   let frac = clamp((now - m.startsAt - sim.tick * DW.DT) / DW.DT, 0, 1), roundKey = sim.round + ':' + sim.phase;
+  // Ogni giocatore ha la posizione del tick precedente e di quello attuale: in mezzo si interpola, così il
+  // movimento scorre a 60 fps anche se la simulazione va a 20 passi al secondo.
   for (let p of sim.players) {
-    let o = v.vis.get(p.id), tx = p.x, ty = p.y;
-    if (!o || Math.hypot(o.x - tx, o.y - ty) > 90 || (sim.phase === 'slot' && sim.pt < 3)) { o = { x: tx, y: ty, yaw: yawRad(p.yaw) }; v.vis.set(p.id, o) }
-    let k = 1 - Math.exp(-dt * (p.id === v.uid && v.active ? 30 : 14));
+    let o = v.vis.get(p.id), snap = !o || (sim.phase === 'slot' && sim.pt < 3);
+    if (snap) { o = { x: p.x, y: p.y, ax: p.x, ay: p.y, bx: p.x, by: p.y, tick: sim.tick, yaw: yawRad(p.yaw), spd: 0, side: 0 }; v.vis.set(p.id, o) }
+    if (o.tick !== sim.tick) {
+      let jump = Math.hypot(p.x - o.bx, p.y - o.by) > 60 || sim.tick < o.tick || sim.tick - o.tick > 3;
+      o.ax = jump ? p.x : o.bx; o.ay = jump ? p.y : o.by; o.bx = p.x; o.by = p.y; o.tick = sim.tick;
+    }
+    let tx = lerp(o.ax, o.bx, frac), ty = lerp(o.ay, o.by, frac), own = p.id === v.uid && v.active;
+    // Le correzioni dalla rete (solo per l'avversario) si assorbono in fretta ma senza scatti.
+    let k = own ? 1 : 1 - Math.exp(-dt * 22), px = o.x, py = o.y;
     o.x += (tx - o.x) * k; o.y += (ty - o.y) * k; o.yaw += angDiff(yawRad(p.yaw), o.yaw) * (1 - Math.exp(-dt * 16));
-    o.moving = Math.hypot(tx - (o.px ?? tx), ty - (o.py ?? ty)) > .01; o.px = tx; o.py = ty;
+    let vx = (o.x - px) / Math.max(dt, .001), vy = (o.y - py) / Math.max(dt, .001), sp = Math.hypot(vx, vy);
+    o.spd += (Math.min(1.4, sp / DW.SPEED) - o.spd) * (1 - Math.exp(-dt * 10));
+    let fy = own ? v.yaw : o.yaw, lat = (-Math.sin(fy) * vx + Math.cos(fy) * vy) / DW.SPEED;
+    o.side += (clamp(lat, -1, 1) - o.side) * (1 - Math.exp(-dt * 8));
+    o.moving = o.spd > .15;
   }
   if (sim.phase === 'slot' && sim.pt < 3 && v.active && v.roundSeen !== sim.round) { v.roundSeen = sim.round; v.yaw = yawRad(SPAWN[v.ids.indexOf(v.meId)].yaw) }
   // Personaggi.
@@ -799,7 +889,8 @@ function frame(v, dt, ts) {
     let f = v.figs.get(p.id), o = v.vis.get(p.id); if (!f || !o) continue;
     let fp = p.id === v.meId; f.g.visible = !fp;
     f.g.position.set(o.x * S, 0, o.y * S); f.g.rotation.y = Math.PI / 2 - o.yaw;
-    let speed = o.moving && p.hp > 0 && sim.phase === 'fight' ? 1 : 0; f.phase += dt * 9 * speed; let sw = Math.sin(f.phase) * .6 * speed;
+    let speed = p.hp > 0 && sim.phase === 'fight' ? Math.min(1.2, o.spd) : 0; f.phase += dt * 10 * speed; let sw = Math.sin(f.phase) * .65 * Math.min(1, speed * 1.4);
+    f.rig.rotation.z = -o.side * .08;
     f.legL.rotation.x = sw; f.legR.rotation.x = -sw; f.armL.rotation.x = -sw * .6;
     f.kick = Math.max(0, f.kick - dt * 6);
     f.armR.rotation.x = sim.phase === 'fight' && p.hp > 0 ? -1.45 + f.kick * .6 : -.15;
@@ -816,12 +907,16 @@ function frame(v, dt, ts) {
     let o = v.vis.get(me.id), yaw = v.active ? v.yaw : o.yaw, dead = me.hp <= 0;
     // Mira assistita leggera su telefono: il mirino viene attirato dall'avversario quando ci passa sopra.
     if (v.active && v.touch && foe && foe.hp > 0 && sim.phase === 'fight' && dwSees(me, foe)) { let ov = v.vis.get(foe.id), want = Math.atan2(ov.y - o.y, ov.x - o.x), d = angDiff(want, v.yaw); if (Math.abs(d) < .14) v.yaw += d * Math.min(1, dt * 2.6) }
+    // Lo sguardo del dito arriva subito ma ammorbidito su 2-3 fotogrammi: niente scatti a 20 Hz del touch.
+    if (v.lookV) { let take = v.lookV * (1 - Math.exp(-dt * 38)); v.yaw += take; v.lookV -= take; if (Math.abs(v.lookV) < 1e-4) v.lookV = 0 }
     if (v.active && !v.touch) { let kt = (v.keys.has('ArrowRight') ? 1 : 0) - (v.keys.has('ArrowLeft') ? 1 : 0); v.yaw += kt * dt * 2.4 }
-    let bob = o.moving && !dead ? Math.sin(ts / 105) * .035 : 0;
+    v.walk = (v.walk || 0) + dt * 10.5 * o.spd; let bob = dead ? 0 : Math.sin(v.walk) * .03 * Math.min(1, o.spd), sway = dead ? 0 : Math.cos(v.walk * .5) * .02 * Math.min(1, o.spd);
     if (sim.phase === 'slot') v.deadT = 0;
     v.deadT = dead ? Math.min(1, (v.deadT || 0) + dt * 1.6) : Math.max(0, (v.deadT || 0) - dt * 3);
-    cam.position.set(o.x * S, EYE + bob - v.deadT * 1.15, o.y * S);
-    cam.rotation.set(-v.deadT * .35 + v.recoil * .08, -yaw - Math.PI / 2, v.deadT * .5);
+    cam.position.set(o.x * S + Math.sin(yaw) * -sway, EYE + bob - v.deadT * 1.15, o.y * S + Math.cos(yaw) * sway);
+    cam.rotation.set(-v.deadT * .35 + v.recoil * .08, -yaw - Math.PI / 2, v.deadT * .5 - o.side * .035);
+    // Campo visivo un po' più largo quando si corre (sensazione di velocità, soprattutto con gli Speroni).
+    let fov0 = v.portrait ? 84 : 70, fov = fov0 + o.spd * (me.power === 'spurs' ? 7 : 3); if (Math.abs(cam.fov - fov) > .05) { cam.fov += (fov - cam.fov) * (1 - Math.exp(-dt * 6)); cam.updateProjectionMatrix() }
     if (v.shake > 0) { cam.position.x += (Math.random() - .5) * v.shake * .08; cam.position.y += (Math.random() - .5) * v.shake * .06; v.shake = Math.max(0, v.shake - dt * 4) }
     // Arma in mano.
     for (let k of GUN_LIST) v.guns[k].visible = k === me.gun && !dead;
@@ -829,6 +924,15 @@ function frame(v, dt, ts) {
     let rl = me.reload > 0 ? 1 - me.reload / g.reload : 0, rlA = me.reload > 0 ? Math.sin(rl * Math.PI) : 0, drink = me.drink > 0 ? Math.sin(me.drink / 12 * Math.PI) : 0;
     gun.userData.parts.forEach((h, i) => { let b = h.userData.base, alt = me.gun === 'dual' ? (v.shotCount % 2 === i ? 1 : .3) : 1; h.position.set(b.x, b.y - rlA * .25 - drink * .3 + Math.sin(ts / 210) * .004 + bob * .3, b.z + v.recoil * .09 * alt); h.rotation.set(v.recoil * .45 * alt + rlA * .9, 0, rlA * (i ? -1 : 1) * .6) });
     v.flash.intensity = Math.max(0, v.flash.intensity - dt * 60);
+    // Dinamite: cerchio a terra dove cadrebbe il candelotto lanciato adesso.
+    let showT = me.power === 'tnt' && me.uses > 0 && me.hp > 0 && sim.phase === 'fight';
+    v.tntRing.visible = showT; v.tntGood = false;
+    if (showT) {
+      let c = Math.cos(yaw), sn = Math.sin(yaw), far = clamp(dwRay(o.x, o.y, c, sn) - 12, 30, 230), lx = o.x + c * far, ly = o.y + sn * far;
+      v.tntRing.position.set(lx * S, .05, ly * S); v.tntRing.rotation.z = ts / 900;
+      if (foe) { let ov = v.vis.get(foe.id); v.tntGood = foe.hp > 0 && Math.hypot(ov.x - lx, ov.y - ly) < 85 }
+      v.tntRing.material.color.set(v.tntGood ? '#ffd23a' : '#ff5a2a'); v.tntRing.material.opacity = v.tntGood ? .85 : .45;
+    }
     // Mirino rosso quando l'avversario è sotto tiro.
     let cross = v.stage.querySelector('#dwCross');
     if (cross && foe) { let ov = v.vis.get(foe.id), dx = ov.x - o.x, dy = ov.y - o.y, dist = Math.hypot(dx, dy), d = Math.abs(angDiff(Math.atan2(dy, dx), yaw)), rad = Math.atan((DW.R + 3 + dist * g.assist) / Math.max(1, dist)); let onT = foe.hp > 0 && d < rad && dist < g.range && dwSees(me, foe); if (v.hud.cross !== onT) { v.hud.cross = onT; cross.classList.toggle('on', onT) } }
@@ -872,10 +976,11 @@ function event(v, sim, e) {
     let from;
     if (mine) { let part = v.guns[e.gun].userData.parts[e.gun === 'dual' ? (v.shotCount % 2 ? 0 : 1) % v.guns[e.gun].userData.parts.length : 0]; from = part.localToWorld(part.userData.muzzle.clone()); fxSprite(v, v.tx.glow, '#ffd080', from.x, from.y, from.z, .5, .07, { add: true }) }
     else { from = new T.Vector3(...s3(e.x, e.y, 1.42)); fxSprite(v, v.tx.glow, '#ffd080', from.x, from.y, from.z, .9, .08, { add: true }) }
+    fxSprite(v, v.tx.puff, '#d8d0c4', from.x, from.y, from.z, mine ? .12 : .25, .9, { grow: 3, vy: .35, opacity: .35 });
     for (let [x, y, hit] of e.to) {
       let [tx, ty, tz] = s3(x, y, hit ? 1.3 : 1.25 + Math.random() * .3); tracer(v, from.x, from.y, from.z, tx, ty, tz, '#ffe6a0');
       if (hit) { for (let i = 0; i < 5; i++) fxSprite(v, v.tx.star, '#ffe35a', tx, ty, tz, .25, .5, { vx: (Math.random() - .5) * 3, vy: 1 + Math.random() * 2, vz: (Math.random() - .5) * 3, g: 6 }) }
-      else { fxSprite(v, v.tx.puff, '#e8c9a0', tx, ty, tz, .3, .6, { grow: 1.2, vy: .4, opacity: .8 }); if (Math.random() < .3) sfx(v, 'ric', .6) }
+      else { fxSprite(v, v.tx.puff, '#e8c9a0', tx, ty, tz, .3, .6, { grow: 1.2, vy: .4, opacity: .8 }); for (let i = 0; i < 4; i++) fxSprite(v, v.tx.chip, '#8a5a2e', tx, ty, tz, .08, .6, { vx: (Math.random() - .5) * 3, vy: 1 + Math.random() * 2, vz: (Math.random() - .5) * 3, g: 9 }); fxSprite(v, v.tx.hole, '#ffffff', tx, ty, tz, .14, 6, { fade: 1 }); if (Math.random() < .3) sfx(v, 'ric', .6) }
     }
   } else if (e.k === 'hit') {
     if (e.id === v.meId) { v.shake = Math.max(v.shake, 1); let h = v.stage.querySelector('#dwHurt'); h.classList.remove('go', 'luck'); void h.offsetWidth; h.classList.add('go'); sfx(v, 'ouch') }
@@ -890,7 +995,7 @@ function event(v, sim, e) {
     sfx(v, 'boom'); v.shake = Math.max(v.shake, v.meId ? 2.2 : 1.5);
     if (v.scene) { fxSprite(v, v.tx.glow, '#ffb050', e.x * S, 1, e.y * S, 2, .35, { add: true, grow: 6 }); for (let i = 0; i < 14; i++) fxSprite(v, v.tx.puff, '#9a7a5a', e.x * S, .5, e.y * S, .8, 1.4, { grow: 2, vx: (Math.random() - .5) * 5, vy: 1 + Math.random() * 2.5, vz: (Math.random() - .5) * 5, opacity: .8 }) }
   } else if (e.k === 'drink') { if (mine) sfx(v, 'drink'); msg(v, '🥤 ' + (mine ? 'Sarsaparilla! +2 cuori' : name(v, e.id) + ' beve la sarsaparilla')) }
-  else if (e.k === 'draw') { sfx(v, 'bell'); banner(v, 'DRAW!', 'Round ' + e.round + ' · spara!', 'draw') }
+  else if (e.k === 'draw') { sfx(v, 'bell'); banner(v, 'DRAW!', 'Round ' + e.round + ' · spara!', 'draw'); let me = sim.players.find(p => p.id === v.meId); if (me && v.active) setTimeout(() => { if (play === v) tip(v, me.power, 4200) }, 900) }
   else if (e.k === 'round') {
     let w = e.id, mineWin = w && w === v.meId, last = sim.players.some(p => p.wins >= DW.WIN) || sim.round >= DW.ROUNDS;
     let big = !w ? 'PAREGGIO' : v.meId ? (mineWin ? 'ROUND VINTO!' : 'ROUND PERSO') : name(v, w).toUpperCase();
@@ -901,6 +1006,11 @@ function event(v, sim, e) {
 }
 function banner(v, big, small, cls = '') {
   let el = v.stage.querySelector('#dwBanner'); el.className = 'dw-banner df-west'; el.innerHTML = '<b>' + esc(big) + '</b>' + (small ? '<small>' + esc(small) + '</small>' : ''); void el.offsetWidth; el.classList.add('go'); if (cls) el.classList.add(cls);
+}
+function tip(v, power, ms = 4000) {
+  let P = POWERS[power], H = HOW[power], el = v.stage.querySelector('#dwTip'); if (!el) return;
+  el.innerHTML = '<i>' + P.icon + '</i><div><b>' + esc(P.name) + '<em>' + (H.kind === 'TOCCA' ? (v.touch ? '👆 TOCCA POTERE' : '⌨️ TASTO E') : '✓ SEMPRE ATTIVO') + '</em></b><span>' + esc(v.touch ? H.touch : H.pc) + '</span></div>';
+  el.classList.add('on'); clearTimeout(v.tipT); v.tipT = setTimeout(() => el.classList.remove('on'), ms);
 }
 function msg(v, text) { let el = v.stage.querySelector('#dwMsg'); el.textContent = text; el.classList.add('on'); clearTimeout(v.msgT); v.msgT = setTimeout(() => el.classList.remove('on'), 1800) }
 
@@ -925,6 +1035,8 @@ function updateFx(v, sim, dt, ts) {
     o.position.set(x, y, z); o.rotation.y = ts / 200 * (k < 1 ? 3 : .2); o.userData.spark.scale.setScalar(.25 + Math.random() * .25);
   }
   for (let [key, o] of v.tnt) if (!seen.has(key)) { v.scene.remove(o); v.tnt.delete(key) }
+  if (v.blades) v.blades.rotation.x += dt * .8;
+  if (v.lamps) for (let i = 0; i < v.lamps.length; i++) v.lamps[i].material.opacity = .45 + Math.sin(ts / 130 + i * 1.7) * .05 + Math.sin(ts / 53 + i) * .03;
   // Rotolacampo che attraversa la strada ogni tanto.
   v.tumbleAt -= dt;
   if (v.tumbleAt <= 0 && !v.tumble.visible) { v.tumble.visible = true; v.tumbleX = -3; v.tumbleZ = 2 + Math.random() * (DW.H * S - 4); v.tumbleAt = 14 + Math.random() * 10 }
@@ -970,11 +1082,13 @@ function hud(v, sim, now) {
     let P = POWERS[me.power], usable = P.uses > 0, pow = me.power + ':' + me.uses + ':' + me.shoe;
     if (h.pow !== pow) {
       h.pow = pow;
-      let txt = me.power === 'tnt' ? 'Dinamite × ' + me.uses + ' · tasto E' : me.power === 'soda' ? (me.uses ? 'Sarsaparilla · tasto E' : 'Sarsaparilla bevuta') : me.power === 'shoe' ? (me.shoe ? 'Ferro di cavallo pronto' : 'Ferro di cavallo usato') : P.name;
-      root.querySelector('#dwPow').innerHTML = '<small>POTERE</small>' + P.icon + ' ' + esc(txt);
-      let ib = root.querySelector('#dwItem'); if (ib) { ib.querySelector('#dwItemIcon').textContent = P.icon; ib.classList.toggle('off', !usable || me.uses <= 0) }
+      let txt = me.power === 'tnt' ? 'Dinamite × ' + me.uses : me.power === 'soda' ? (me.uses ? 'Sarsaparilla' : 'Sarsaparilla bevuta') : me.power === 'shoe' ? (me.shoe ? 'Ferro di cavallo pronto' : 'Ferro di cavallo usato') : P.name;
+      root.querySelector('#dwPow').innerHTML = '<small>POTERE · ' + (usable ? (me.uses ? 'PREMI E' : 'USATO') : 'SEMPRE ATTIVO') + '</small>' + P.icon + ' ' + esc(txt) + '<small>' + esc(howShort(me.power)) + '</small>';
+      let ib = root.querySelector('#dwItem'); if (ib) { ib.querySelector('#dwItemIcon').textContent = P.icon; ib.querySelector('#dwItemTxt').textContent = usable ? (me.uses ? (me.power === 'tnt' ? 'LANCIA' : 'BEVI') : 'USATO') : 'ATTIVO ✓'; ib.querySelector('#dwItemN').textContent = usable && me.uses ? me.uses : ''; ib.classList.toggle('passive', !usable); ib.classList.toggle('off', usable && me.uses <= 0) }
     }
     root.querySelector('#dwDead')?.classList.toggle('on', me.hp <= 0);
+    let ready = sim.phase === 'fight' && me.hp > 0 && ((me.power === 'soda' && me.uses > 0 && me.hp <= me.maxHp - 2) || (me.power === 'tnt' && me.uses > 0 && v.tntGood));
+    if (h.ready !== ready) { h.ready = ready; root.querySelector('#dwItem')?.classList.toggle('ready', ready) }
   }
   if (v.active && !v.touch) { let ask = !v.locked && !v.noLock && started; if (h.ask !== ask) { h.ask = ask; root.classList.toggle('dw-ask', ask) } }
   // Avvisi di rete come prima.
@@ -1011,7 +1125,7 @@ function slot(v, sim, started) {
   if (sim.pt >= 46 && h.slotRes !== key) {
     h.slotRes = key;
     let G = GUNS[me.gun], P = POWERS[me.power];
-    el.querySelector('#dwRes').innerHTML = (v.meId ? '' : esc(name(v, me.id)) + ': ') + '<b>' + G.icon + ' ' + esc(G.name) + '</b> (' + esc(G.desc) + ') + <b>' + P.icon + ' ' + esc(P.name) + '</b> (' + esc(P.desc) + ')';
+    el.querySelector('#dwRes').innerHTML = (v.meId ? '' : esc(name(v, me.id)) + ': ') + '<b>' + G.icon + ' ' + esc(G.name) + '</b> · ' + esc(G.desc) + '<br><b>' + P.icon + ' ' + esc(P.name) + '</b> · ' + esc(v.meId && v.touch ? HOW[me.power].touch : howShort(me.power));
     el.querySelector('#dwFoe').textContent = (v.meId ? 'Avversario' : name(v, foe.id)) + ': ' + GUNS[foe.gun].icon + ' ' + GUNS[foe.gun].name + ' · ' + POWERS[foe.power].icon + ' ' + POWERS[foe.power].name;
   }
 }
