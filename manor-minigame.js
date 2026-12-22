@@ -758,6 +758,7 @@ function build(v, T) {
   v.pfx.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage); v.pfx.mesh.count = 0; v.pfx.mesh.frustumCulled = false; v.pfx.mesh.userData.spFxSkip = true; scene.add(v.pfx.mesh);
   v.dm = new T.Object3D(); v.col = new T.Color(); v.tmp = new T.Vector3(); v.camPos = null; v.look = new T.Vector3(); v.size = { w: 0, h: 0 };
   v.ready = true;
+  import('./three-assets.js?v=2').then(X => { if (view === v && v.scene) { X.dressScene(T, v.renderer, v.scene, 'night', 0.25) } }).catch(e => console.warn('Magione: rilievo non caricato', e));
 }
 
 // Unisce le parti ferme della villa (muri, cornici, statue, applique...) in una mesh per materiale:

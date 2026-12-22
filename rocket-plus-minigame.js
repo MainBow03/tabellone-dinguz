@@ -596,6 +596,27 @@ void main(){vec3 d=normalize(vD);float y=d.y*.5+.5;vec3 col=mix(uBot,uTop,smooth
   float neb=h3(floor(d*7.))*h3(floor(d*13.+3.));col+=vec3(.35,.12,.5)*neb*.18*uStars;}
  col+=vec3(.75,.8,1.)*uFlash;gl_FragColor=vec4(col,1.);}`;
 
+// Prato vero intorno alla rampa (erba con rilievo, ciuffi, alberi e cespugli Quaternius CC0) e luce HDR del cielo.
+function decorate(v, T) {
+  import('./three-assets.js?v=2').then(X => {
+    if (view !== v || !v.scene) return;
+    X.dressScene(T, v.renderer, v.scene, 'sky', .35);
+    let m = v.grassDisc.material, s = X.surface(T, 'grass', [111, 191, 90], { bump: 1.6 });
+    m.map = s.map.clone(); m.map.repeat.set(70, 70); m.map.needsUpdate = true; m.normalMap = s.normalMap.clone(); m.normalMap.repeat.set(70, 70); m.normalMap.needsUpdate = true; m.normalScale = new T.Vector2(.7, .7); m.color.set('#ffffff'); m.needsUpdate = true;
+    let pts = X.scatterPoints(5, MOBILE ? 900 : 2600, R => { let a = R() * 6.283, r = 10 + R() * 40; return { x: Math.cos(a) * r, z: Math.sin(a) * r } }, p => Math.hypot(p.x + 10.5, p.z + 2) > 3);
+    let gr = X.makeGrass(T, { count: pts.length, rMin: 0, rMax: 1, seed: 3, height: .6, blades: MOBILE ? 3 : 5 }), mm = new T.Matrix4(), q = new T.Quaternion(), p = new T.Vector3(), sc = new T.Vector3(), up = new T.Vector3(0, 1, 0);
+    pts.forEach((pt, i) => { let h = .6 * (.7 + (i * .618 % 1) * .7); q.setFromAxisAngle(up, i * 2.4); p.set(pt.x, -2.2, pt.z); sc.set(h, h, h); mm.compose(p, q, sc); gr.setMatrixAt(i, mm) });
+    gr.count = pts.length; gr.instanceMatrix.needsUpdate = true; gr.computeBoundingSphere(); v.ground.add(gr); v.grass = gr;
+    return X.loadKit('./models/kit-forest.glb').then(kit => {
+      if (view !== v) return;
+      let specs = {}, nm = ['CommonTree_1', 'CommonTree_2', 'PineTree_1', 'CommonTree_3', 'BirchTree_1', 'PineTree_3'], pr = ['Bush_1', 'Flowers', 'Rock_Moss_1', 'BushBerries_1', 'Plant_3'];
+      X.scatterPoints(8, MOBILE ? 50 : 110, R => { let a = R() * 6.283, r = 26 + R() * 90; return { x: Math.cos(a) * r, z: Math.sin(a) * r, r: R() } }).forEach((pt, i) => (specs[nm[i % nm.length]] ||= []).push({ x: pt.x, y: -2.2, z: pt.z, s: 2.4 + pt.r * 1.6, ry: i * 2.1 }));
+      X.scatterPoints(9, MOBILE ? 30 : 70, R => { let a = R() * 6.283, r = 11 + R() * 30; return { x: Math.cos(a) * r, z: Math.sin(a) * r, r: R() } }).forEach((pt, i) => (specs[pr[i % pr.length]] ||= []).push({ x: pt.x, y: -2.2, z: pt.z, s: 1.8 + pt.r, ry: i }));
+      v.ground.add(X.placeKit(T, kit, specs, { shadow: !MOBILE }));
+    });
+  }).catch(e => console.warn('Razzi Plus: dettagli 3D non caricati', e));
+}
+
 function build(v, T) {
   let stage = v.stage;
   let renderer = new T.WebGLRenderer({ antialias: !MOBILE, powerPreference: 'high-performance' });
@@ -621,7 +642,7 @@ function build(v, T) {
 
   // ---- rampa di lancio e terreno (visibili solo all'inizio)
   let ground = new T.Group(); scene.add(ground); v.ground = ground;
-  let grass = new T.Mesh(new T.CircleGeometry(420, 48), M({ color: '#6fbf5a', roughness: 1 })); grass.rotation.x = -Math.PI / 2; grass.position.y = -2.2; ground.add(grass);
+  let grass = new T.Mesh(new T.CircleGeometry(420, 48), M({ color: '#6fbf5a', roughness: 1 })); grass.rotation.x = -Math.PI / 2; grass.position.y = -2.2; ground.add(grass); v.grassDisc = grass;
   let pad = new T.Mesh(new T.CylinderGeometry(8, 8.6, .8, 40), M({ color: '#d8dde8', roughness: .7 })); pad.position.y = -1.9; ground.add(pad);
   let padRing = new T.Mesh(new T.TorusGeometry(6.5, .18, 8, 48), M({ color: '#ffcf3a', emissive: '#ff9a1a', emissiveIntensity: .6 })); padRing.rotation.x = Math.PI / 2; padRing.position.y = -1.45; ground.add(padRing);
   let tower = new T.Group(); let tMat = M({ color: '#e0463c', roughness: .6, metalness: .3 });
@@ -701,6 +722,7 @@ function build(v, T) {
 
   resize(v);
   v.ready = true;
+  decorate(v, T);
 }
 function makeRocket(v, T, ink) {
   let g = new T.Group(), M = o => new T.MeshStandardMaterial(o);
@@ -858,7 +880,7 @@ function frame(v, dt) {
   for (let rl of v.rails) { rl.position.y = camA + 30; rl.visible = camA > 25 }
   for (let k = 0; k < v.guides.length; k++) { let g = v.guides[k], b = Math.floor(camA / 22) * 22 + (k - 1) * 22; g.position.y = b; g.visible = b > 4 }
   for (let c of v.clouds) { let on = c.position.y > camA - 30 && c.position.y < camA + 170, dd = on ? c.position.distanceTo(cam.position) : 0, fade = clamp((dd - c.scale.x * .45) / 18, 0, 1); on = on && fade > .02; if (c.visible !== on) c.visible = on; if (on) c.material.opacity = c.userData.op * fade }
-  v.ground.visible = camA < 160;
+  v.ground.visible = camA < 160; if (v.grass) v.grass.userData.time.value = performance.now() / 1000;
   chars(v, s, f);
   // rombo del motore
   if (v.audio?.engine) { let on = me && !me.off && started && !s.end, g = on ? (me.turbo ? .3 : .17) * sfxVolume() : 0; v.audio.engine.gain.value += (g - v.audio.engine.gain.value) * Math.min(1, dt * 6); v.audio.engineF.frequency.value = me?.turbo ? 900 : 380 }

@@ -249,3 +249,31 @@ export function placeKit(T, kit, specs, opts = {}) {
   for (const [name, places] of Object.entries(specs)) if (places.length) g.add(scatterModel(T, kit.get(name), places, opts));
   return g;
 }
+
+// Rilievo automatico: a ogni texture disegnata su canvas (legno, mattoni, pietre, pavimenti...) aggiunge una normal map
+// ricavata dal disegno stesso, così i colori e i motivi restano quelli del gioco ma prendono luce e ombre vere.
+// Salta i materiali trasparenti, luminosi o che hanno già una normal map. opts.skip(texture, material) per escluderne altri.
+export function autoRelief(T, scene, { strength = 2.2, normalScale = .55, skip = null, maxSize = 1024 } = {}) {
+  const made = new Map();
+  scene.traverse(o => {
+    if (!o.isMesh) return;
+    const ms = Array.isArray(o.material) ? o.material : [o.material];
+    for (const m of ms) {
+      if (!m || !m.isMeshStandardMaterial || !m.map || m.normalMap || m.transparent || m.emissiveMap || m.alphaMap) continue;
+      const src = m.map.source?.data;
+      if (!src || !src.getContext || src.width > maxSize || src.height > maxSize || src.width < 16 || skip?.(m.map, m)) continue;
+      let n = made.get(src);
+      if (n === undefined) { try { n = normalFromHeight(T, src, strength * Math.max(1, src.width / 256)) } catch { n = null } made.set(src, n) }
+      if (!n) continue;
+      const t = n.clone(); t.wrapS = m.map.wrapS; t.wrapT = m.map.wrapT; t.repeat.copy(m.map.repeat); t.offset.copy(m.map.offset); t.rotation = m.map.rotation; t.center.copy(m.map.center); t.needsUpdate = true;
+      m.normalMap = t; m.normalScale = new T.Vector2(normalScale, normalScale); m.needsUpdate = true;
+    }
+  });
+  return made.size;
+}
+// Ritocco unico per i minigiochi chiusi o fantasy: luce HDR + rilievo sulle texture del gioco.
+export function dressScene(T, renderer, scene, env, intensity = .35, reliefOpts) {
+  autoRelief(T, scene, reliefOpts);
+  if (env) return useEnvironment(T, renderer, scene, env, intensity);
+  return Promise.resolve();
+}
