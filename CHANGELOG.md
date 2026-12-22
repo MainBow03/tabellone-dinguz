@@ -1,5 +1,14 @@
 # Registro aggiornamenti — Star Party
 
+## 22 dicembre 2026 — Equilibrio sul filo più facile e più chiaro 🪢
+
+- **Tempi più larghi** per PERFETTO e BUONO, e frecce un po' più lente: si gioca meglio anche da telefono. Il percorso è più corto (75 m), quindi la corsa dura come prima.
+- **Ogni freccia ha il suo colore**, uguale al bordo del suo pulsante: ← rosa, ↑ verde, ↓ azzurro, → giallo.
+- Un **“tic”** suona nell'istante esatto in cui va premuta la freccia.
+- **Niente più piccione** con la freccia al contrario. La raffica di vento resta, con una piccola pausa prima e dopo.
+- Premere a vuoto non fa più barcollare; bastano **5 frecce giuste di fila** per recuperare una barcollata (prima 8).
+- Meno scritte in mezzo allo schermo mentre corri.
+
 ## 22 dicembre 2026 — Isola dei Dadi: le sfide VS si guardano dal vivo 👀
 
 - Durante una **sfida VS 1 contro 1** chi non gioca non vede più solo la scheda ferma "i due sfidanti stanno giocando": guarda il minigioco dal vivo come lo vede uno dei due sfidanti, senza poter toccare nulla.
