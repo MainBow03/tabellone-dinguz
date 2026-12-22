@@ -302,11 +302,12 @@ const css = `
 .hr-next{display:none;padding:7px 12px;border-radius:14px;background:#10241ad0;border:2px solid #ffffff60;font-weight:1000;font-size:.9rem;letter-spacing:.02em}
 .hr-next.show{display:block}.hr-next.hot{background:linear-gradient(180deg,#ffd76a,#e88a1e);color:#3a2200;border-color:#fff;animation:hr-pulse .5s infinite alternate}
 @keyframes hr-pulse{to{transform:scale(1.07)}}
-.hr-strip{position:absolute;z-index:3;left:14px;right:14px;top:62px;height:18px;pointer-events:none}
+.hr-strip{position:absolute;z-index:3;left:18px;right:18px;top:66px;height:18px;pointer-events:none}
 .hr-strip-line{position:absolute;left:0;right:0;top:8px;height:4px;border-radius:9px;background:linear-gradient(90deg,#ffffffb0,#ffffff60);box-shadow:0 1px 4px #0008}
 .hr-mk{position:absolute;top:-1px;transform:translateX(-50%);font-style:normal;font-size:.8rem;filter:drop-shadow(0 1px 2px #000a)}
-.hr-strip i[data-id]{position:absolute;top:4px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--ink);border:2px solid #fff;box-shadow:0 1px 4px #0009;transition:left .12s linear}
-.hr-strip i.me{width:16px;height:16px;top:2px;margin-left:-8px;border-color:#ffe07a;box-shadow:0 0 10px #ffe07a;z-index:2}
+.hr-strip i[data-id]{position:absolute;top:-4px;width:24px;height:24px;margin-left:-12px;border-radius:50%;overflow:hidden;display:grid;place-items:center;font-style:normal;font-size:.75rem;background:radial-gradient(circle at 35% 30%,#fff,var(--ink) 75%);border:2px solid var(--ink);box-shadow:0 1px 5px #000a;transition:left .12s linear}
+.hr-strip i[data-id] img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top;background:#ffffffd9}
+.hr-strip i.me{width:30px;height:30px;top:-7px;margin-left:-15px;border:3px solid #ffe07a;box-shadow:0 0 12px #ffe07a;z-index:2}
 .hr-banner{position:absolute;left:50%;top:clamp(96px,22%,190px);transform:translate(-50%,-50%);z-index:7;display:none;pointer-events:none;padding:10px 22px;border-radius:18px;text-align:center;font-weight:1000;font-size:clamp(1rem,2.6vw,1.7rem);max-width:92%;background:linear-gradient(180deg,#fffef0,#ffe98a);color:#3a2a06;box-shadow:0 10px 30px #0008;animation:hr-in .35s cubic-bezier(.2,1.5,.4,1)}
 .hr-banner small{display:block;font-size:.56em;font-weight:800;opacity:.85;margin-top:2px}
 .hr-banner.good{background:linear-gradient(180deg,#f0ffe6,#8ff0a4);color:#0c3d1a}.hr-banner.bad{background:linear-gradient(180deg,#ffe6e6,#ff8a6a);color:#4a0a0a}
@@ -379,7 +380,7 @@ button.hr-sprint.on{transform:translateY(4px);box-shadow:0 2px 0 #8a5a08,0 0 30p
 .hr-legend{display:flex;flex-wrap:wrap;gap:4px}.hr-legend span{padding:2px 7px;border-radius:999px;font-size:.6rem;font-weight:1000;color:#111;background:var(--ink)}
 @media (max-width:900px){.hr-main{grid-template-columns:1fr}.hr-stage{height:clamp(330px,64svh,640px)}.hr-head p{display:none}.hr-head{margin-bottom:4px}.hr-panel{padding:9px}}
 @media (max-width:900px) and (orientation:landscape) and (max-height:520px){.hr-main{grid-template-columns:minmax(0,1.6fr) minmax(0,.8fr)}.hr-stage{height:calc(100svh - 24px)}.hr-head{display:none}.hr-panel{max-height:calc(100svh - 24px)}.hr-legend,.hr-legend+*{display:none}}
-@media (max-width:560px){.hr-chip{min-width:50px;padding:4px 7px}.hr-chip b{font-size:1rem}.hide-s{display:none}.hr-next{font-size:.74rem;padding:5px 9px}.hr-strip{top:54px}.hr-intro p{font-size:.74rem;margin:4px 0}.hr-tag{font-size:.62rem}.hr-st{padding:5px 9px 7px}}
+@media (max-width:560px){.hr-chip{min-width:50px;padding:4px 7px}.hr-chip b{font-size:1rem}.hide-s{display:none}.hr-next{font-size:.74rem;padding:5px 9px}.hr-strip{top:58px}.hr-intro p{font-size:.74rem;margin:4px 0}.hr-tag{font-size:.62rem}.hr-st{padding:5px 9px 7px}}
 `;
 export function horsesDispose() {
   if (!view) return;
@@ -557,7 +558,7 @@ function hud(v, s, me, now) {
   setText(nx, txt); nx.classList.toggle('show', !!txt); nx.classList.toggle('hot', /tra ([0-9]|[12][0-9]) m/.test(txt));
   // Pallini sulla striscia della corsa.
   let dots = st.querySelector('#hr-dots'), dk = s.players.map(p => p.id).join(',');
-  if (v.dotKey !== dk) { v.dotKey = dk; dots.innerHTML = s.players.map(p => `<i data-id="${esc(p.id)}" class="${p.id === v.ctx.uid ? 'me' : ''}" style="--ink:${v.ctx.color(p.id)}"></i>`).join('') }
+  if (v.dotKey !== dk) { v.dotKey = dk; dots.innerHTML = s.players.map(p => { let ch = v.ctx.roster?.[v.r.players[p.id]?.char], src = ch?.marbleImg || ch?.img || ''; return `<i data-id="${esc(p.id)}" class="${p.id === v.ctx.uid ? 'me' : ''}" style="--ink:${v.ctx.color(p.id)}" title="${esc(pname(v, p.id))}">${esc(ch?.icon || '★')}${src ? `<img src="${esc(src)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</i>` }).join('') }
   for (let el of dots.children) { let p = s.players.find(q => q.id === el.dataset.id); if (p) el.style.left = (Math.min(RACE_LEN, p.dist) / RACE_LEN * 100).toFixed(2) + '%' }
   // Classifica live (aggiornata se cambia).
   let key = ord.map(p => p.id + (p.arr ? 'a' + p.place : '') + (p.hay === 2 ? 'h' : '') + (p.tired ? 't' : '')).join('|');
