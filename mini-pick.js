@@ -24,13 +24,13 @@ export function islandPickSetup(r,seed,{ids,ranking,previous}){
  r.mini.islandPick={picker,options,chosen:null,cpu:!!r.players[picker]?.cpu};
  r.mini.candidates=options.slice();
 }
-// Torneo: se nello scontro c'è un solo umano, sceglie lui tra 3 minigiochi casuali (con più umani resta l'estrazione).
+// Torneo: se nello scontro c'è un solo umano, sceglie lui tra 4 minigiochi casuali (con più umani votano, sempre tra 4).
 export function tourneyPickSetup(r,seed,{ids,picker,voters,previous,label}){
  let vote=Array.isArray(voters)&&voters.length>1;if(vote)picker=voters[0];
  if(!r.mini||!picker)return;
  let all=ids.slice(),f=rng(seed^0x2f6b1d37);
  for(let i=all.length-1;i>0;i--){let j=Math.floor(f()*(i+1));[all[i],all[j]]=[all[j],all[i]]}
- let n=vote?4:3,fresh=all.filter(id=>id!==previous);let options=(fresh.length>=n?fresh:all).slice(0,n);
+ let n=4,fresh=all.filter(id=>id!==previous);let options=(fresh.length>=n?fresh:all).slice(0,n);
  if(options.length<2)return;
  r.mini.islandPick={picker,options,chosen:null,cpu:!!r.players[picker]?.cpu,label:label||''};
  if(vote)Object.assign(r.mini.islandPick,{vote:true,voters:voters.slice(),votes:{}});
@@ -110,7 +110,7 @@ export function islandPickView(r,ctx){
   ctx.app.innerHTML=`<section class="island-pick ${p.chosen?'is-chosen':''}" id="islandPick" data-key="${esc(key)}"><div class="ip-glow"></div><div class="ip-rays"></div>
 <div class="ip-head"><span class="ip-kicker">${tny?'🏆 TORNEO · '+esc(p.label||'SCONTRO').toUpperCase()+' · SCEGLI IL MINIGIOCO':'ISOLA DEI DADI · SFIDA '+r.round+' · RIMONTA!'}</span>
 <div class="ip-who" style="--ink:${esc(ctx.color(p.picker))}">${ctx.avatar(q)}<div><h1>${p.chosen?(p.auto&&!q.cpu?'Tempo scaduto!':esc(q.name)+' ha scelto!'):mine?'Scegli tu il minigioco!':esc(q.name)+' sta scegliendo…'}</h1>
-<p>${p.chosen?'Si gioca a <b>'+esc(info[p.chosen].name)+'</b>':tny?(mine?'Tocca a te: scegli a quale dei 3 minigiochi giocare.':'Nello scontro c’è un solo giocatore umano: sceglie lui tra 3 minigiochi.'):mine?'Sei all’ultimo posto: tocca il minigioco che vuoi giocare.':'Qualcuno è arrivato al 65% del percorso: chi è ultimo sceglie il prossimo minigioco.'}</p></div></div></div>
+<p>${p.chosen?'Si gioca a <b>'+esc(info[p.chosen].name)+'</b>':tny?(mine?'Tocca a te: scegli a quale dei 4 minigiochi giocare.':'Nello scontro c’è un solo giocatore umano: sceglie lui tra 4 minigiochi.'):mine?'Sei all’ultimo posto: tocca il minigioco che vuoi giocare.':'Qualcuno è arrivato al 65% del percorso: chi è ultimo sceglie il prossimo minigioco.'}</p></div></div></div>
 <div class="ip-cards ${p.options.length===4?'n4':''}">${p.options.map((id,i)=>{let g=info[id];return `<button class="ip-card ${p.chosen===id?'chosen':p.chosen?'dropped':''}" style="--i:${i}" data-action="islandPickMini" data-game="${esc(id)}" ${mine&&!p.chosen?'':'disabled'}><span class="ip-shot"><img src="${miniPreviewSrc(id)}" alt="" loading="eager"><i>${g.icon}</i></span><strong>${esc(g.name)}</strong><small>${esc(g.tag)}</small></button>`}).join('')}</div>
 <div class="ip-timer"><i id="islandPickBar"></i></div><p class="ip-note" id="islandPickNote"></p></section>`;
  }
