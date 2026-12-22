@@ -497,6 +497,28 @@ function mountain(T, R, { r0, r1, h, top, snow = .55, flat = true, seg = 40, roc
   mesh.position.y = top - h / 2; mesh.receiveShadow = true;
   return mesh;
 }
+// Dettagli veri: abeti innevati, rocce e ceppi Quaternius (CC0) sulle cime, roccia e legno con rilievo, luce HDR del cielo.
+function decorate(v, T) {
+  import('./three-assets.js?v=2').then(X => {
+    if (view !== v || !v.scene) return;
+    let scene = v.scene;
+    X.useEnvironment(T, v.renderer, scene, 'sky', .35);
+    X.retexture(T, scene, v.tx.wood, 'planks', { bump: 2.5, normalScale: .8 });
+    let rock = X.surface(T, 'rock', [150, 140, 135], { bump: 2.5, seed: 4 });
+    for (let m of v.peaks) { let mt = m.material; mt.normalMap = rock.normalMap.clone(); mt.normalMap.wrapS = mt.normalMap.wrapT = T.RepeatWrapping; mt.normalMap.repeat.set(14, 10); mt.normalMap.needsUpdate = true; mt.normalScale = new T.Vector2(.9, .9); mt.needsUpdate = true }
+    return X.loadKit('./models/kit-snow.glb').then(kit => {
+      if (view !== v) return;
+      let specs = {}, nm = ['PineTree_Snow_1', 'PineTree_Snow_2', 'PineTree_Snow_4', 'CommonTree_Snow_1'], props = ['Rock_Snow_1', 'Bush_Snow_1', 'Rock_Snow_3', 'TreeStump_Snow', 'WoodLog_Snow'];
+      v.oldPines.forEach((p, i) => {
+        (specs[nm[i % 4]] ||= []).push({ x: p.position.x, y: -.3, z: p.position.z, s: p.scale.x * 1.45, ry: i * 2.3 });
+        let a = i * 2.1; (specs[props[i % 5]] ||= []).push({ x: p.position.x + Math.cos(a) * 1.6, y: -.25, z: p.position.z + Math.sin(a) * 1.6, s: 1.1 + (i % 3) * .25, ry: i });
+        p.visible = false;
+      });
+      scene.add(X.placeKit(T, kit, specs, { shadow: !MOBILE }));
+    });
+  }).catch(e => console.warn('Equilibrio sul filo: dettagli 3D non caricati', e));
+}
+
 function build(v, T) {
   let stage = v.stage, n = v.r.mini.wireIds?.length || v.r.order.length;
   let renderer = new T.WebGLRenderer({ antialias: !MOBILE, powerPreference: 'high-performance' });
@@ -580,13 +602,14 @@ if(y<0.)c=mix(hor,vec3(.92,.95,1.),clamp(-y*4.,0.,1.));gl_FragColor=vec4(pow(c,v
   };
   arch(3.5, false); v.finishArch = arch(-LEN - 1.5, true);
   // Rocce e abeti innevati sulle piattaforme delle cime.
+  v.oldPines = []; v.peaks = [mA, mB];
   let pine = new T.Group(), pm = M({ color: '#2f6a4a', flatShading: true }), sn = M({ color: '#ffffff', flatShading: true });
   for (let k = 0; k < 3; k++) { let c = new T.Mesh(new T.ConeGeometry(1.3 - k * .3, 1.6, 7), pm); c.position.y = 1.2 + k * .9; c.castShadow = true; pine.add(c); let s = new T.Mesh(new T.ConeGeometry(.7 - k * .18, .5, 7), sn); s.position.y = 1.85 + k * .9; pine.add(s) }
   let trunk = new T.Mesh(new T.CylinderGeometry(.18, .22, .8, 6), dark); trunk.position.y = .4; pine.add(trunk);
   for (let [cz, s] of [[r1 - 1.5, 1], [-LEN - r1 + 1.5, -1]]) for (let k = 0; k < 9; k++) {
     let a = (k / 9) * Math.PI * 2 + R(), rr = r1 - 2 - R() * 2.5, x = Math.cos(a) * rr, z = cz + Math.sin(a) * rr;
     if (s * (z - cz) < -2 && Math.abs(x) < W + 4) continue;
-    let p = pine.clone(); p.position.set(x, -.3, z); p.scale.setScalar(.8 + R() * .6); scene.add(p);
+    let p = pine.clone(); p.position.set(x, -.3, z); p.scale.setScalar(.8 + R() * .6); scene.add(p); v.oldPines.push(p);
   }
   // ---- Vento: strisce bianche che attraversano la scena durante la raffica ----
   let streakMat = new T.MeshBasicMaterial({ map: tx.streak, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, side: T.DoubleSide });
@@ -600,6 +623,7 @@ if(y<0.)c=mix(hor,vec3(.92,.95,1.),clamp(-y*4.,0.,1.));gl_FragColor=vec4(pow(c,v
   v.confetti.mesh.frustumCulled = false; v.confetti.mesh.count = 0; scene.add(v.confetti.mesh);
   v.dm = new T.Object3D(); v.col = new T.Color();
   resize(v); v.ready = true;
+  decorate(v, T);
 }
 function resize(v) {
   let b = v.stage.getBoundingClientRect(); v.w = Math.max(200, b.width); v.h = Math.max(200, b.height); v.portrait = v.h > v.w * 1.1;
