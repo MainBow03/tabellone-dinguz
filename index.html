@@ -760,7 +760,7 @@ import {clockView,clockDispose as clockViewDispose} from "./clock-minigame.js?v=
 import {iceView as iceModuleView,iceDispose as iceModuleDispose} from "./iceberg-minigame.js?v=7";
 import {STAIR_MS,stairStart,stairPick,stairDue,stairAdvance,stairView,stairDispose} from "./stairs-minigame.js";
 import {CARDS_MS,cardsStart,cardsAct,cardsDue,cardsDetail,cardsView,cardsDispose} from "./star-card-minigame.js?v=5";
-import {HORSES_MS,horsesStart,horsesInput,horsesRows,horsesComplete,horsesView,horsesDispose,horsesDetail} from "./horses-minigame.js?v=4"; import {CHAIRS_MS,chairsStart,chairsAct,chairsDue,chairsDetail,chairsView,chairsDispose} from "./chairs-minigame.js?v=4";
+import {HORSES_MS,horsesStart,horsesInput,horsesRows,horsesComplete,horsesView,horsesDispose,horsesDetail} from "./horses-minigame.js?v=6"; import {CHAIRS_MS,chairsStart,chairsAct,chairsDue,chairsDetail,chairsView,chairsDispose} from "./chairs-minigame.js?v=4";
 import {mplusStart,mplusAct,mplusDue,mplusDetail,mplusView,mplusDispose} from "./memory-plus.js?v=2";
 import {LOG_RACE_MS,logRaceStart,logsInput,logRaceComplete,logRaceEnd,logRaceRecapDone,logRaceView,logRaceDispose} from "./log-race-minigame.js?v=16";
 import {KART_MS,KART_GRACE,kartStart,kartInput,kartComplete,kartFinish,kartRecapDone,kartRows,kartView,kartDispose,kartCircuitName} from "./star-kart.js?v=9";
@@ -780,7 +780,7 @@ import {board3dMount} from "./city-xl-3d.js?v=3";
 import {COORDS as CITY_XL_COORDS,PATHS as CITY_XL_PATHS,cityXLArt} from "./city-xl-layout.js?v=3";
 import {COORDS as SLEEPY_XL_COORDS,PATHS as SLEEPY_XL_PATHS,sleepyXLArt} from "./sleepy-layout.js?v=1";
 import {bindArrows,getPadStyle,setPadStyle,PAD_STYLES,bindPad as touchPadBind} from "./touch-pad.js?v=3";
-import {tourneyCfg,tourneyConfigure,tourneyStart,tourneyNext,tourneyAward,tourneyRanking,tourneyGhosts,tourneyView,tourneyLobbyPanel,matchName as tourneyMatchName,TOURNEY_COLORS,playerColorRow} from "./tourney-mode.js?v=8";
+import {tourneyCfg,tourneyConfigure,tourneyStart,tourneyNext,tourneyAward,tourneyRanking,tourneyGhosts,tourneyView,tourneyLobbyPanel,matchName as tourneyMatchName,TOURNEY_COLORS,playerColorRow} from "./tourney-mode.js?v=9";
 import {islandStart,islandAward,islandBeginMoves,islandAction,islandAuto,islandRanking,islandView,islandTick,islandDispose,islandDuelReturn} from "./island-mode.js?v=7";
 let gameClockOffset=0;const realNow=()=>Date.now();const gameNow=()=>Math.round(realNow()+gameClockOffset);const ROSTER = [
  {"name":"SpongeBob","icon":"🧽","color":"#f9d24e","img":"https://www.freeiconspng.com/uploads/spongebob-png-0.png","idle":"sponge","marbleImg":"https://i.pinimg.com/736x/81/a4/54/81a4540d87e82eeec67a7afab530b73f.jpg"},

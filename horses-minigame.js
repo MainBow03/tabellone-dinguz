@@ -52,7 +52,7 @@ export const HORSES_JUMPS = [...JUMP_AT, ...JUMP_AT.map(x => x + LOOP)].filter(x
 const OB = HORSES_JUMPS;
 export const HORSES_TRACK = { S2, RC, HW, X0, XF, LOOP, RACE_LEN, HAY, JUMP_AT };
 // Velocità in m/s, fiato da 0 a 1.
-const V_RUN = 9.2, V_SPRINT = 13.4, V_TIRED = 6.2, ACC = 5, ACC_SLOW = 1.7, DEC = 7;
+const V_RUN = 9.2, V_SPRINT = 13.4, V_TIRED = 2.6, ACC = 5, ACC_SLOW = 1.7, DEC = 7;
 const DRAIN = 1 / 64, REFILL = 1 / 290, TIRED = 60, ST0 = .7;
 // Sprint a ritmo: ogni tocco tiene lo sprint per TAP_HOLD tick; due tocchi a meno di TAP_MIN tick sono spam (niente sprint e fiato perso).
 const TAP_MIN = 6, TAP_HOLD = 13, SPAM_COST = .05;
@@ -119,8 +119,8 @@ function cpuPressAt(p, ring) {
 }
 function cpuHeld(p) {
   // Sprinta a raffiche: parte quando il fiato è sopra una soglia, smette prima di svuotarsi (le meno brave a volte esagerano).
-  let sk = p.skill, hi = .42 + .3 * (1 - sk), greedy = roll(p.seed, 700 + p.burst) > .35 + .6 * sk, lo = greedy ? -1 : .06 + .12 * sk;
-  if (p.dist > RACE_LEN - 70 + 40 * (1 - sk)) return p.st > 0 ? 1 : 0;
+  let sk = p.skill, hi = .42 + .3 * (1 - sk), greedy = roll(p.seed, 700 + p.burst) > .7 + .28 * sk, lo = greedy ? -1 : .06 + .12 * sk;
+  if (p.dist > RACE_LEN - 70 + 40 * (1 - sk)) return p.st > .04 ? 1 : 0;
   if (p.held) { if (p.st <= lo) { p.burst++; return 0 } return 1 }
   return p.st >= hi ? 1 : 0;
 }
@@ -302,11 +302,12 @@ const css = `
 .hr-next{display:none;padding:7px 12px;border-radius:14px;background:#10241ad0;border:2px solid #ffffff60;font-weight:1000;font-size:.9rem;letter-spacing:.02em}
 .hr-next.show{display:block}.hr-next.hot{background:linear-gradient(180deg,#ffd76a,#e88a1e);color:#3a2200;border-color:#fff;animation:hr-pulse .5s infinite alternate}
 @keyframes hr-pulse{to{transform:scale(1.07)}}
-.hr-strip{position:absolute;z-index:3;left:14px;right:14px;top:62px;height:18px;pointer-events:none}
+.hr-strip{position:absolute;z-index:3;left:18px;right:18px;top:66px;height:18px;pointer-events:none}
 .hr-strip-line{position:absolute;left:0;right:0;top:8px;height:4px;border-radius:9px;background:linear-gradient(90deg,#ffffffb0,#ffffff60);box-shadow:0 1px 4px #0008}
 .hr-mk{position:absolute;top:-1px;transform:translateX(-50%);font-style:normal;font-size:.8rem;filter:drop-shadow(0 1px 2px #000a)}
-.hr-strip i[data-id]{position:absolute;top:4px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--ink);border:2px solid #fff;box-shadow:0 1px 4px #0009;transition:left .12s linear}
-.hr-strip i.me{width:16px;height:16px;top:2px;margin-left:-8px;border-color:#ffe07a;box-shadow:0 0 10px #ffe07a;z-index:2}
+.hr-strip i[data-id]{position:absolute;top:-4px;width:24px;height:24px;margin-left:-12px;border-radius:50%;overflow:hidden;display:grid;place-items:center;font-style:normal;font-size:.75rem;background:radial-gradient(circle at 35% 30%,#fff,var(--ink) 75%);border:2px solid var(--ink);box-shadow:0 1px 5px #000a;transition:left .12s linear}
+.hr-strip i[data-id] img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top;background:#ffffffd9}
+.hr-strip i.me{width:30px;height:30px;top:-7px;margin-left:-15px;border:3px solid #ffe07a;box-shadow:0 0 12px #ffe07a;z-index:2}
 .hr-banner{position:absolute;left:50%;top:clamp(96px,22%,190px);transform:translate(-50%,-50%);z-index:7;display:none;pointer-events:none;padding:10px 22px;border-radius:18px;text-align:center;font-weight:1000;font-size:clamp(1rem,2.6vw,1.7rem);max-width:92%;background:linear-gradient(180deg,#fffef0,#ffe98a);color:#3a2a06;box-shadow:0 10px 30px #0008;animation:hr-in .35s cubic-bezier(.2,1.5,.4,1)}
 .hr-banner small{display:block;font-size:.56em;font-weight:800;opacity:.85;margin-top:2px}
 .hr-banner.good{background:linear-gradient(180deg,#f0ffe6,#8ff0a4);color:#0c3d1a}.hr-banner.bad{background:linear-gradient(180deg,#ffe6e6,#ff8a6a);color:#4a0a0a}
@@ -379,7 +380,7 @@ button.hr-sprint.on{transform:translateY(4px);box-shadow:0 2px 0 #8a5a08,0 0 30p
 .hr-legend{display:flex;flex-wrap:wrap;gap:4px}.hr-legend span{padding:2px 7px;border-radius:999px;font-size:.6rem;font-weight:1000;color:#111;background:var(--ink)}
 @media (max-width:900px){.hr-main{grid-template-columns:1fr}.hr-stage{height:clamp(330px,64svh,640px)}.hr-head p{display:none}.hr-head{margin-bottom:4px}.hr-panel{padding:9px}}
 @media (max-width:900px) and (orientation:landscape) and (max-height:520px){.hr-main{grid-template-columns:minmax(0,1.6fr) minmax(0,.8fr)}.hr-stage{height:calc(100svh - 24px)}.hr-head{display:none}.hr-panel{max-height:calc(100svh - 24px)}.hr-legend,.hr-legend+*{display:none}}
-@media (max-width:560px){.hr-chip{min-width:50px;padding:4px 7px}.hr-chip b{font-size:1rem}.hide-s{display:none}.hr-next{font-size:.74rem;padding:5px 9px}.hr-strip{top:54px}.hr-intro p{font-size:.74rem;margin:4px 0}.hr-tag{font-size:.62rem}.hr-st{padding:5px 9px 7px}}
+@media (max-width:560px){.hr-chip{min-width:50px;padding:4px 7px}.hr-chip b{font-size:1rem}.hide-s{display:none}.hr-next{font-size:.74rem;padding:5px 9px}.hr-strip{top:58px}.hr-intro p{font-size:.74rem;margin:4px 0}.hr-tag{font-size:.62rem}.hr-st{padding:5px 9px 7px}}
 `;
 export function horsesDispose() {
   if (!view) return;
@@ -557,7 +558,7 @@ function hud(v, s, me, now) {
   setText(nx, txt); nx.classList.toggle('show', !!txt); nx.classList.toggle('hot', /tra ([0-9]|[12][0-9]) m/.test(txt));
   // Pallini sulla striscia della corsa.
   let dots = st.querySelector('#hr-dots'), dk = s.players.map(p => p.id).join(',');
-  if (v.dotKey !== dk) { v.dotKey = dk; dots.innerHTML = s.players.map(p => `<i data-id="${esc(p.id)}" class="${p.id === v.ctx.uid ? 'me' : ''}" style="--ink:${v.ctx.color(p.id)}"></i>`).join('') }
+  if (v.dotKey !== dk) { v.dotKey = dk; dots.innerHTML = s.players.map(p => { let ch = v.ctx.roster?.[v.r.players[p.id]?.char], src = ch?.marbleImg || ch?.img || ''; return `<i data-id="${esc(p.id)}" class="${p.id === v.ctx.uid ? 'me' : ''}" style="--ink:${v.ctx.color(p.id)}" title="${esc(pname(v, p.id))}">${esc(ch?.icon || '★')}${src ? `<img src="${esc(src)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</i>` }).join('') }
   for (let el of dots.children) { let p = s.players.find(q => q.id === el.dataset.id); if (p) el.style.left = (Math.min(RACE_LEN, p.dist) / RACE_LEN * 100).toFixed(2) + '%' }
   // Classifica live (aggiornata se cambia).
   let key = ord.map(p => p.id + (p.arr ? 'a' + p.place : '') + (p.hay === 2 ? 'h' : '') + (p.tired ? 't' : '')).join('|');
@@ -622,7 +623,7 @@ function events(v, s, me) {
     if (e.k === 'hit') (v.grades ||= {})[e.id] = { g: 4, at: now };
     if (e.k === 'hit') { if (mine) { if (!v.ringRes || now - v.ringRes.at > 1600) v.ringRes = { g: 4, at: now, why: 'Non hai toccato: il cavallo ha urtato!' }; else v.ringRes.why += ' · il cavallo ha urtato!'; sfx(v, 'lose'); v.shake = .6 } v.hits = v.hits || {}; v.hits[e.id] = now }
     if (e.k === 'spam' && mine) { v.spamAt = now; if (now - (v.spamBan || 0) > 2500) { v.spamBan = now; banner(v, '🚫 Troppo veloce!', 'Lo spam non vale: tocca a ritmo, circa 2 volte al secondo', 'bad', 1500); sfx(v, 'warning') } }
-    if (e.k === 'tired' && mine) { banner(v, '😮‍💨 SFINITO!', 'Hai finito il fiato: lascia riposare il cavallo', 'bad', 1800); sfx(v, 'warning') }
+    if (e.k === 'tired' && mine) { banner(v, '😮‍💨 SFINITO!', 'Hai finito il fiato: il cavallo va al passo per 3 secondi', 'bad', 1800); sfx(v, 'warning') }
     if (e.k === 'eat' && mine) { banner(v, '🌾 Sosta paglia!', (TOUCH ? 'Tocca' : 'Premi') + ' ' + HAY_N + ' volte per finirla', 'gold', 1500); sfx(v, 'cardSlide') }
     if (e.k === 'bite' && mine) { thud(v, .18); v.bite = now }
     if (e.k === 'fed' && mine) { banner(v, e.auto ? '🐴 Finito di mangiare' : '😋 Sazio!', 'Si riparte piano piano…', 'good', 1600); sfx(v, 'select') }
@@ -1313,7 +1314,7 @@ function dressReal(v, h, s, c1) {
 }
 function animateReal(v, h, dt, p) {
   let r = h.real, W = r.W, k = Math.min(1, dt * 7), jumping = h.ju >= 0 && r.jump;
-  let gw = clamp((h.speed - 2) / 4, 0, 1), ww = h.speed > .4 ? 1 - gw : 0, iw = Math.max(0, 1 - gw - ww);
+  let gw = clamp((h.speed - 4) / 3, 0, 1), ww = h.speed > .4 ? 1 - gw : 0, iw = Math.max(0, 1 - gw - ww);
   let want = jumping ? { gallop: 0, walk: 0, idle: 0, eat: 0, jump: 1 } : h.eat && r.eat ? { gallop: 0, walk: 0, idle: 0, eat: 1, jump: 0 } : { gallop: gw, walk: ww, idle: iw, eat: 0, jump: 0 };
   for (let n of ['gallop', 'walk', 'idle', 'eat', 'jump']) { if (!r[n]) continue; W[n] = jumping && n === 'jump' ? 1 : lerp(W[n], want[n], n === 'jump' ? Math.min(1, dt * 14) : k); r[n].setEffectiveWeight(W[n]) }
   if (jumping) r.jump.time = .3 + clamp(h.ju, 0, 1) * .85;
