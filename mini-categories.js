@@ -5,12 +5,12 @@
 // `games` della categoria giusta. Se dimentichi di farlo, il minigioco compare
 // comunque nella categoria "Altri" in fondo, quindi niente si rompe.
 export const MINI_CATEGORIES=[
-  {id:'race',icon:'🏁',name:'Corse',hint:'Chi arriva primo vince',games:['kart','sled','pogo','logs','sail','sky','pole','orbit','rocket']},
+  {id:'race',icon:'🏁',name:'Corse',hint:'Chi arriva primo vince',games:['horses','kart','sled','pogo','logs','sail','sky','pole','orbit','rocket']},
   {id:'brawl',icon:'⚔️',name:'Risse e scontri',hint:'Tutti contro tutti',games:['brawl','hens','duel','tnt','bumper','crown','paint']},
   {id:'survival',icon:'🧊',name:'Sopravvivenza ed esplorazione',hint:'Resisti, esplora, raccogli',games:['ice','bombs','shadow','manor','floor','tower','hotel','museum']},
   {id:'skill',icon:'⚡',name:'Riflessi e abilità',hint:'Tempismo e mano veloce',games:['wire','owl','clock','cake','veg','cosmic','fish','rhythm']},
   {id:'mind',icon:'🧠',name:'Mente e strategia',hint:'Memoria, logica e astuzia',games:['majority','painting','memory','cups','puzzle','liquid','ceramic','stairs','park','cards']},
-  {id:'luck',icon:'🍀',name:'Fortuna',hint:'Incrocia le dita',games:['horses','chairs','press','luck','tooth','balloon','pinball']}
+  {id:'luck',icon:'🍀',name:'Fortuna',hint:'Incrocia le dita',games:['chairs','press','luck','tooth','balloon','pinball']}
 ];
 export const MINI_OTHER_CATEGORY={id:'other',icon:'🎲',name:'Altri',hint:'Nuovi arrivi',games:[]};
 
