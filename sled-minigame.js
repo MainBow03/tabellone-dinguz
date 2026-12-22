@@ -381,7 +381,8 @@ function step(r, s, C, maps) {
     A.x -= sg * push; B.x += sg * push; let vx = A.vx; A.vx = B.vx * .6 - sg * 2; B.vx = vx * .6 + sg * 2;
     if (dy > 0) A.sp *= .97; else B.sp *= .97;
   }
-  if (!live.length) s.end = t;
+  // Finisce quando resta in pista un solo slittino: la sua posizione (dopo gli arrivati, prima dei travolti) è già decisa.
+  if (live.length <= (s.players.length > 1 ? 1 : 0)) s.end = t;
   if (!s.end && t >= TICKS) s.end = t;
 }
 
