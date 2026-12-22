@@ -11,7 +11,7 @@ import {forestPoint,forestScenery,forestProps,FOREST_FOG,FOREST_SKY,FOREST_CSS,F
 import {CASTLE_ZONES,CASTLE_ZONE_ICONS,CASTLE_GATES,castleTile,castleSettle,castleDoor,castleGhost,castleGatePay,castleCpuDoor,castleCpuGhost,castleCpuGatePay,castleCpuMark,castleInspectAbout,keys,KEY_MAX,DOOR_PRICE,DOOR_RIDE,CGATE_PRICE,CVS_STEPS,GHOST_BACK,isRopeGate,ropeChallenge,ropeHit} from "./castle-rules.js";
 import {castlePoint,castleScenery,castleProps,CASTLE_FOG,CASTLE_SKY,CASTLE_CSS,ROPES} from "./castle-art.js";
 import {SPACE_ZONES,SPACE_ZONE_ICONS,SPACE_GATES,spaceTile,spaceSettle,spaceAirlock,spaceAlien,spaceGatePay,spaceCpuAirlock,spaceCpuAlien,spaceCpuGatePay,cells,CELL_MAX,AIRLOCK_PRICE,AIRLOCK_RIDE,SGATE_PRICE,SVS_STEPS} from "./space-rules.js";
-import {spacePoint,spaceScenery,spaceProps,SPACE_FOG,SPACE_SKY,SPACE_CSS,SPACE_INTRO_STOPS} from "./space-art.js";
+import {spacePoint,spaceScenery,spaceProps,SPACE_FOG,SPACE_SKY,SPACE_CSS,SPACE_INTRO_STOPS} from "./space-art.js?v=2";
 // Star Party — L'Isola dei Dadi. Shared deterministic rules + Three.js presentation.
 export const ISLAND_GOAL=120;
 export const ISLAND_BONUS=[10,8,6,4,2,0];

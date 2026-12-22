@@ -43,7 +43,9 @@ function nearest(x,z,list=route){let best=Infinity,index=0;for(let i=0;i<list.le
 const angOf=(x,z)=>{let a=Math.atan2(z,x)/D;return (a%360+360)%360};
 function inSector(m,x,z,pad=0){let r=Math.hypot(x,z),a=angOf(x,z);if(a<m.a0-pad)a+=360;return r>=m.r0-pad&&r<=m.r1+pad&&a>=m.a0-pad&&a<=m.a1+pad}
 // Pavimenti dei moduli (per la camera e per gli oggetti); il vuoto dello spazio è molto più in basso.
-function floorAt(x,z){let r=Math.hypot(x,z);if(r<15.6)return TOP_Y;if(r<SPINE_R+.4)return 86;for(let m of [HANGAR,GREEN,LAB])if(inSector(m,x,z))return m.y;let n=nearest(x,z);if(n.i>=72&&n.d<4.2)return n.p.y-.35;return -40}
+function floorAt(x,z){let r=Math.hypot(x,z);if(r<15.6)return TOP_Y;if(r<SPINE_R+.4)return 86;for(let m of [HANGAR,GREEN,LAB])if(inSector(m,x,z))return m.y;let n=nearest(x,z,walkway());if(n.i>=72&&n.d<4.2)return n.p.y-.35;return -40}
+// Solo passerella: i giri della spirale si sovrappongono in pianta, e il giro di sopra alzava la camera fino alla sala comandi.
+let walk=null;function walkway(){return walk??=route.slice(0,97*4)}
 export function spaceGround(x,z){return floorAt(x,z)}
 // Per camera e occlusione contano anche le pareti basse dei moduli.
 function solid(x,z){let h=floorAt(x,z);for(let m of [HANGAR,GREEN,LAB]){let r=Math.hypot(x,z);if(inSector(m,x,z,1.2)&&(r>m.r1-1.2))h=Math.max(h,m.y+3.4)}return h}
