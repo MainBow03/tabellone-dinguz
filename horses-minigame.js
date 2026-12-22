@@ -20,17 +20,19 @@ const INTRO_MS = 8000, BET_MS = 15000, CPU_GRACE = 1100, GATE_MS = 3200, RUN_MS 
 const check = (x, m) => { if (!x) throw Error(m) };
 
 // La scuderia: 10 cavalli, 6 scendono in pista a ogni corsa.
+// Ogni cavallo ha la sua razza: mantello (pat: 0 tinta unita, 1 pomellato, 2 pezzato, 3 appaloosa, 4 falbo con riga
+// sul dorso, 5 roano), calzini bianchi (sock = altezza), lista bianca sul muso e proporzioni (lunghezza, altezza, larghezza).
 export const STABLE = [
-  { n: 'Fulmine', coat: '#5b3820', mane: '#1a120c', silk: '#ffd23a', silk2: '#22223a', trait: 'Scatta come un lampo' },
-  { n: 'Cometa', coat: '#d8d3ca', mane: '#8f8a84', silk: '#4fb8ff', silk2: '#ffffff', trait: 'Elegante e costante' },
-  { n: 'Biscotto', coat: '#c98840', mane: '#f3e3b8', silk: '#ff7a2e', silk2: '#fff0b8', trait: 'Goloso di carote' },
-  { n: 'Tempesta', coat: '#242428', mane: '#0c0c0e', silk: '#8a4dff', silk2: '#ffd23a', trait: 'Imprevedibile' },
-  { n: 'Zenzero', coat: '#a4502a', mane: '#6a2e14', silk: '#ff4d6d', silk2: '#ffffff', trait: 'Rimonta nel finale' },
-  { n: 'Saetta', coat: '#7a4a2a', mane: '#2a1a10', silk: '#2fcf74', silk2: '#0d3a22', trait: 'Ama le curve' },
-  { n: 'Mirtillo', coat: '#6c6a72', mane: '#2c2a33', silk: '#3a5bff', silk2: '#ff9ad5', trait: 'Piccolo ma tenace' },
-  { n: 'Polvere di Stelle', coat: '#eee8dc', mane: '#ffffff', silk: '#ff9ad5', silk2: '#7a2bff', trait: 'Porta fortuna' },
-  { n: 'Brontolo', coat: '#4a2f1d', mane: '#d8c8a8', silk: '#b07a40', silk2: '#ffd23a', trait: 'Lento a partire' },
-  { n: 'Nuvola', coat: '#b2aca4', mane: '#5a5650', silk: '#f4f4f8', silk2: '#ff4d6d', trait: 'Sogna ad occhi aperti' }
+  { n: 'Fulmine', breed: 'Purosangue inglese', coat: '#6a3a1c', dark: '#16100c', light: '#8a5430', mane: '#120c08', pat: 0, sock: 0, blaze: 0, sc: [1.04, 1.04, .94], silk: '#ffd23a', silk2: '#22223a', trait: 'Scatta come un lampo' },
+  { n: 'Cometa', breed: 'Andaluso grigio pomellato', coat: '#a4a29e', dark: '#4a4a4e', light: '#d8d6d2', mane: '#e8e6e0', c2: '#e6e4e0', pat: 1, sock: 0, blaze: 0, sc: [.98, 1, 1.04], silk: '#4fb8ff', silk2: '#ffffff', trait: 'Elegante e costante' },
+  { n: 'Biscotto', breed: 'Quarter Horse palomino', coat: '#c99a4a', dark: '#8a6430', light: '#e8c47a', mane: '#f6ecd0', pat: 0, sock: .13, blaze: 1, sc: [.97, .96, 1.08], silk: '#ff7a2e', silk2: '#fff0b8', trait: 'Goloso di carote' },
+  { n: 'Tempesta', breed: 'Frisone', coat: '#141416', dark: '#0a0a0c', light: '#2a2a30', mane: '#060608', pat: 0, sock: 0, blaze: 0, sc: [1.02, 1.06, 1.12], silk: '#8a4dff', silk2: '#ffd23a', trait: 'Imprevedibile' },
+  { n: 'Zenzero', breed: 'Arabo sauro', coat: '#a4501f', dark: '#6a3012', light: '#c8703a', mane: '#d88a4a', pat: 0, sock: .16, blaze: 1, sc: [.94, .95, .92], silk: '#ff4d6d', silk2: '#ffffff', trait: 'Rimonta nel finale' },
+  { n: 'Saetta', breed: 'Mustang falbo', coat: '#b08a5a', dark: '#2a1c12', light: '#d0b080', mane: '#1e140c', c2: '#2a1c12', pat: 4, sock: 0, blaze: 0, sc: [.96, .97, 1], silk: '#2fcf74', silk2: '#0d3a22', trait: 'Ama le curve' },
+  { n: 'Mirtillo', breed: 'Pony roano blu', coat: '#50525c', dark: '#1e1e24', light: '#7a7e8a', mane: '#141418', c2: '#b4b8c4', pat: 5, sock: 0, blaze: 0, sc: [.86, .84, 1.06], silk: '#3a5bff', silk2: '#ff9ad5', trait: 'Piccolo ma tenace' },
+  { n: 'Polvere di Stelle', breed: 'Appaloosa', coat: '#7a5232', dark: '#3a2618', light: '#a07850', mane: '#2a1c12', c2: '#f4f0e8', pat: 3, sock: .1, blaze: 0, sc: [1, 1, 1], silk: '#ff9ad5', silk2: '#7a2bff', trait: 'Porta fortuna' },
+  { n: 'Brontolo', breed: 'Clydesdale', coat: '#7a4422', dark: '#2a180c', light: '#9a6038', mane: '#1a100a', pat: 0, sock: .2, blaze: 1, sc: [1.08, 1.12, 1.2], silk: '#b07a40', silk2: '#ffd23a', trait: 'Lento a partire' },
+  { n: 'Nuvola', breed: 'Paint pezzato', coat: '#6a4024', dark: '#3a2414', light: '#8a5a38', mane: '#f0ece4', c2: '#f6f3ee', pat: 2, sock: .12, blaze: 1, sc: [.99, 1, 1.02], silk: '#f4f4f8', silk2: '#ff4d6d', trait: 'Sogna ad occhi aperti' }
 ];
 const NICE = [1.5, 1.8, 2, 2.2, 2.5, 3, 3.5, 4, 4.5, 5, 6, 7, 8, 10, 12, 15, 20];
 const nice = q => NICE.reduce((b, x) => Math.abs(x - q) < Math.abs(b - q) ? x : b, NICE[0]);
@@ -324,7 +326,7 @@ export function horsesView(r, ctx) {
     let stage = ctx.app.querySelector('#hr-stage');
     requestAnimationFrame(() => { let b = stage.getBoundingClientRect(); if (b.bottom > innerHeight + 4 || b.top < -4) stage.scrollIntoView({ block: innerWidth > innerHeight && innerWidth < 900 ? 'start' : 'nearest' }) });
     let v = view = { key: m.horsesKey, r, ctx, stage, panel: ctx.app.querySelector('#hr-panel'), body: ctx.app.querySelector('#hr-body'), listeners: [], sent: false, raf: 0, lastFrame: 0, tags: [], horses: [], w: 0, h: 0, bot: /hrbot/.test(location.hash), sel: { horse: -1, kind: 'win', amt: 25 }, bodyKey: '', boardKey: '', liveKey: '', fieldKey: '', bannerKey: '', said: {}, recapShown: false, cam: null, tmp: {}, order: [] };
-    if (v.bot || /hrtest/.test(location.hash)) window.__hrView = v;
+    if (v.bot || /hrtest/.test(location.hash)) { window.__hrView = v; v.hud = () => hud(v) }
     const on = (el, type, fn, opt) => { el.addEventListener(type, fn, opt); v.listeners.push([el, type, fn]) };
     on(v.body, 'click', e => {
       let b = e.target.closest('button'); if (!b || b.disabled) return;
@@ -427,7 +429,7 @@ function bodyHtml(v) {
     if (mine && v.sel.horse < 0) v.sel = { horse: mine.horse, kind: mine.kind, amt: mine.amt };
     let fav = d.field.reduce((b, f, i) => f.q < d.field[b].q ? i : b, 0), long = d.field.reduce((b, f, i) => f.q > d.field[b].q ? i : b, 0);
     let kinds = `<div class="hr-kind">${['win', 'place'].map(k => `<button type="button" data-kind="${k}" class="${v.sel.kind === k ? 'on' : ''}" ${can ? '' : 'disabled'}>${KIND[k].icon} ${KIND[k].name.toUpperCase()}<small>${KIND[k].hint}</small></button>`).join('')}</div>`;
-    let field = `<div class="hr-field">${d.field.map((f, i) => { let q = horsesQuote(d, i, v.sel.kind); return `<button type="button" class="hr-h${v.sel.horse === i ? ' on' : ''}${i === fav ? ' fav' : i === long ? ' long' : ''}" data-h="${i}" ${can ? '' : 'disabled'}>${silk(d, i)}<b>${esc(hname(d, i))}</b><small>${esc(STABLE[f.h].trait)}</small><em>×${fmtQ(q)}<small>${v.sel.kind === 'place' ? 'PIAZZ.' : 'VINC.'}</small></em></button>` }).join('')}</div>`;
+    let field = `<div class="hr-field">${d.field.map((f, i) => { let q = horsesQuote(d, i, v.sel.kind); return `<button type="button" class="hr-h${v.sel.horse === i ? ' on' : ''}${i === fav ? ' fav' : i === long ? ' long' : ''}" data-h="${i}" ${can ? '' : 'disabled'}>${silk(d, i)}<b>${esc(hname(d, i))}</b><small>${esc(STABLE[f.h].breed)}</small><em>×${fmtQ(q)}<small>${v.sel.kind === 'place' ? 'PIAZZ.' : 'VINC.'}</small></em></button>` }).join('')}</div>`;
     if (!can) return kinds + field + `<p class="hr-note">${d.phase === 'intro' ? 'Queste sono le quote della prima corsa: preparati!' : ctx.watch || !d.ids.includes(me) ? 'Stai guardando la corsa.' : mine ? `La tua puntata: <b>${mine.amt} 🪙 su #${mine.horse + 1} ${esc(hname(d, mine.horse))}</b> (${KIND[mine.kind].name}).` : 'Tempo scaduto: puntata automatica sul favorito.'}</p>`;
     let am = amounts(c);
     if (!am.some(x => x.a === v.sel.amt)) v.sel.amt = (am.find(x => x.a === 25) || am[0]).a;
@@ -510,6 +512,19 @@ function textures(T) {
 // Telo sotto la sella con il numero del cavallo.
 function clothTex(T, n, a, b) {
   return canvasTex(T, 128, 128, (g, w, h) => { g.fillStyle = a; g.fillRect(0, 0, w, h); g.fillStyle = b; g.fillRect(0, 0, w, 14); g.fillRect(0, h - 14, w, 14); g.font = '900 78px system-ui,Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 10; g.strokeStyle = b; g.strokeText(String(n), w / 2, h / 2 + 4); g.fillStyle = '#fff'; g.fillText(String(n), w / 2, h / 2 + 4) });
+}
+// Casacca del fantino: colori della scuderia con disegni diversi (cerchi, rombi, stella, bretelle, quarti, pois).
+function silkTex(T, i, a, b) {
+  return canvasTex(T, 128, 128, (g, w, h) => {
+    g.fillStyle = a; g.fillRect(0, 0, w, h); g.fillStyle = b;
+    let k = i % 6;
+    if (k === 0) for (let y = 0; y < h; y += 32) g.fillRect(0, y, w, 14);
+    else if (k === 1) for (let x = -64; x < w + 64; x += 40) { g.beginPath(); g.moveTo(x, h / 2); g.lineTo(x + 20, h / 2 - 26); g.lineTo(x + 40, h / 2); g.lineTo(x + 20, h / 2 + 26); g.fill() }
+    else if (k === 2) { g.fillRect(0, 0, w / 2, h / 2); g.fillRect(w / 2, h / 2, w / 2, h / 2) }
+    else if (k === 3) for (let y = 12; y < h; y += 28) for (let x = 12; x < w; x += 28) { g.beginPath(); g.arc(x + (y / 28 % 2) * 14, y, 7, 0, 7); g.fill() }
+    else if (k === 4) { g.fillRect(w * .2, 0, w * .12, h); g.fillRect(w * .68, 0, w * .12, h) }
+    else { g.translate(w / 2, h / 2); g.beginPath(); for (let j = 0; j < 10; j++) { let r = j % 2 ? 16 : 40, t = j * Math.PI / 5 - Math.PI / 2; g.lineTo(Math.cos(t) * r, Math.sin(t) * r) } g.fill() }
+  });
 }
 // Tabellone delle quote dietro il rettilineo opposto.
 function drawTote(v) {
@@ -632,6 +647,7 @@ function build(v, T) {
   v.dm = dm; v.col = col; v.o = {};
   dressField(v); drawTote(v);
   resize(v); v.ready = true;
+  loadRealHorses(v, T).catch(e => console.warn('Ippodromo: cavalli 3D veri non caricati, restano quelli semplici', e));
   import('./three-assets.js?v=2').then(X => { if (view === v) decorate(v, T, X) }).catch(e => console.warn('Ippodromo: dettagli 3D non caricati', e));
 }
 // Alberi veri (KayKit, CC0), luce HDR e erba al vento attorno alla pista.
@@ -687,23 +703,34 @@ function makeHorse(v, T, i) {
     return { hip, knee, front };
   };
   let legs = [leg(.66, .2, true), leg(.66, -.2, true), leg(-.7, .2, false), leg(-.7, -.2, false)];
-  // Sella con il numero.
-  let clothM = part(new T.BoxGeometry(.8, .04, 1.0), cloth, -.05, 1.83, 0, body); clothM.scale.set(1, 1, 1);
-  for (let s of [-1, 1]) { let side = part(new T.PlaneGeometry(.78, .5), cloth, -.05, 1.62, s * .4, body, 0, s < 0 ? Math.PI : 0, 0); side.castShadow = false }
-  part(new T.BoxGeometry(.5, .08, .44), leather, .05, 1.88, 0, body);
-  // Fantino accovacciato.
-  let jock = new T.Group(); jock.position.set(.1, 1.9, 0); body.add(jock);
-  for (let s of [-1, 1]) { part(new T.CapsuleGeometry(.08, .3, 3, 6), white, -.05, .18, s * .2, jock, 0, 0, 1.1); part(new T.CapsuleGeometry(.07, .26, 3, 6), black, .12, -.04, s * .24, jock, 0, 0, -.3) }
-  let torso = new T.Group(); torso.position.set(-.05, .38, 0); jock.add(torso);
-  part(new T.CapsuleGeometry(.17, .34, 4, 10), silkA, .18, .06, 0, torso, 0, 0, -1.15).scale.set(1, 1, .9);
-  part(new T.BoxGeometry(.12, .36, .36), silkB, .17, .07, 0, torso, 0, 0, -1.15);
-  let jh = new T.Group(); jh.position.set(.48, .26, 0); torso.add(jh);
-  part(new T.SphereGeometry(.13, 12, 10), skin, 0, 0, 0, jh);
-  part(new T.SphereGeometry(.14, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), silkB, 0, .02, 0, jh);
-  part(new T.CylinderGeometry(.1, .1, .03, 10, 1, false, 0, Math.PI), silkA, .1, .03, 0, jh, 0, -Math.PI / 2, 0).scale.set(1.2, 1, 1.4);
-  let arms = [-1, 1].map(s => { let a = new T.Group(); a.position.set(.36, .14, s * .17); torso.add(a); part(new T.CapsuleGeometry(.06, .3, 3, 6), silkA, .16, -.08, 0, a, 0, 0, -1.9); part(new T.SphereGeometry(.06, 6, 6), white, .33, -.12, 0, a); return a });
+  let anat = body.children.slice();
+  // Sella da corsa con il telo del numero.
+  let clothM = part(new T.BoxGeometry(.74, .02, .7), cloth, -.08, 1.835, 0, body);
+  for (let s of [-1, 1]) { let side = part(new T.PlaneGeometry(.72, .36), cloth, -.08, 1.68, s * .33, body, s * .2, s < 0 ? Math.PI : 0, 0); side.castShadow = false }
+  part(new T.BoxGeometry(.42, .06, .36), leather, -.02, 1.87, 0, body);
+  let shirt = new T.MeshStandardMaterial({ color: '#ffffff', roughness: .38, map: null });
+  // Fantino rannicchiato in posizione da corsa: staffe corte, ginocchia alte, schiena quasi orizzontale.
+  let jock = new T.Group(); jock.scale.setScalar(.86); jock.position.x = .05; body.add(jock);
+  const V = (x, y, z) => new T.Vector3(x, y, z), up = V(0, 1, 0);
+  const seg = (A, B, r, mat, parent = jock) => { let d = B.clone().sub(A), len = d.length(), o = new T.Mesh(new T.CapsuleGeometry(r, Math.max(.01, len - r * 2), 4, 8), mat); o.position.copy(A).add(B).multiplyScalar(.5); o.quaternion.setFromUnitVectors(up, d.normalize()); o.castShadow = true; parent.add(o); return o };
+  for (let s of [-1, 1]) {
+    let foot = V(.12, 1.66, s * .36), knee = V(.42, 2.02, s * .3), hip = V(-.12, 2.2, s * .14);
+    seg(hip, knee, .085, white); seg(knee, foot, .07, white); seg(foot.clone().add(V(-.04, .02, 0)), foot.clone().add(V(.14, -.03, 0)), .055, black);
+    seg(foot.clone().add(V(0, .05, 0)), knee.clone().add(V(-.02, -.12, 0)), .075, black);
+  }
+  let torso = new T.Group(); jock.add(torso);
+  let chest = seg(V(-.14, 2.24, 0), V(.42, 2.46, 0), .19, shirt, torso); chest.scale.set(1, 1, .92);
+  let jh = new T.Group(); jh.position.set(.56, 2.56, 0); torso.add(jh); seg(V(.42, 2.46, 0), V(.53, 2.53, 0), .07, skin, torso);
+  part(new T.SphereGeometry(.12, 14, 12), skin, 0, 0, 0, jh);
+  let helmet = part(new T.SphereGeometry(.135, 14, 10, 0, Math.PI * 2, 0, Math.PI * .55), silkB, -.01, .02, 0, jh); helmet.rotation.z = -.35;
+  part(new T.CylinderGeometry(.11, .11, .025, 12, 1, false, 0, Math.PI), silkA, .1, .02, 0, jh, 0, -Math.PI / 2, -.25).scale.set(1, 1, 1.2);
+  part(new T.BoxGeometry(.04, .05, .2), new T.MeshStandardMaterial({ color: '#202830', metalness: .6, roughness: .2 }), .11, -.005, 0, jh);
+  let arms = [-1, 1].map(s => { let a = new T.Group(); torso.add(a); seg(V(.36, 2.42, s * .19), V(.6, 2.16, s * .16), .06, shirt, a); seg(V(.6, 2.16, s * .16), V(.84, 2.06, s * .1), .052, shirt, a); part(new T.SphereGeometry(.055, 8, 6), white, .86, 2.05, s * .09, a); return a });
+  // Redini: dalle mani alla bocca del cavallo, aggiornate a ogni fotogramma.
+  let reinGeo = new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(new Float32Array(9), 3));
+  let reins = new T.Line(reinGeo, new T.LineBasicMaterial({ color: '#2a1a10' })); reins.frustumCulled = false; reins.visible = false; root.add(reins);
   root.visible = false;
-  return { root, body, neck, head, tail, legs, jock, torso, arms, mats: { coat, dark, mane, silkA, silkB, cloth }, ph: i * 1.3, s: 0, speed: 0, lane: laneOff(i), x: 0, z: 0, yaw: 0, idle: Math.random() * 6 };
+  return { root, body, anat, neck, head, tail, legs, jock, torso, arms, reins, mats: { coat, dark, mane, silkA, silkB, cloth, shirt }, ph: i * 1.3, s: 0, speed: 0, lane: laneOff(i), x: 0, z: 0, yaw: 0, idle: Math.random() * 6 };
 }
 // Colori e numeri dei 6 partenti della corsa attuale.
 function dressField(v) {
@@ -713,6 +740,8 @@ function dressField(v) {
     let s = STABLE[f.h]; h.root.visible = true;
     h.mats.coat.color.set(s.coat); h.mats.dark.color.set(s.coat).multiplyScalar(.45); h.mats.mane.color.set(s.mane); h.mats.silkA.color.set(s.silk); h.mats.silkB.color.set(s.silk2);
     h.mats.cloth.map?.dispose(); h.mats.cloth.map = clothTex(T, i + 1, s.silk, s.silk2); h.mats.cloth.needsUpdate = true;
+    h.mats.shirt.map?.dispose(); h.mats.shirt.map = silkTex(T, i, s.silk, s.silk2); h.mats.shirt.needsUpdate = true;
+    if (h.real) dressReal(v, h, s);
   });
   drawTote(v);
 }
@@ -761,6 +790,7 @@ function frame(v, dt) {
     h.root.position.set(o.x + o.ox * off, 0, o.z + o.oz * off);
     h.root.rotation.y = Math.atan2(-o.dz, o.dx);
     animateHorse(h, dt, t);
+    if (h.real) animateReal(v, h, dt);
     if (h.speed > 6 && v.dust && Math.random() < dt * 22) dust(v, h.root.position.x, h.root.position.z, o);
   });
   // Porte delle gabbie.
@@ -804,8 +834,8 @@ function animateHorse(h, dt, t) {
     h.body.rotation.z = Math.sin(p + .6) * .07 * A;
     h.neck.rotation.z = Math.sin(p + 1.2) * .12 * A - .05;
     h.tail.rotation.z = -.6 + Math.sin(p * .5) * .15; h.tail.rotation.x = Math.sin(p) * .1;
-    h.jock.position.y = 1.9 - Math.abs(Math.sin(p)) * .08 * A; h.torso.rotation.z = -.15 * A;
-    h.arms.forEach((a, k) => { a.rotation.z = Math.sin(p + k) * .35 * A });
+    h.jock.position.y = .26 - Math.abs(Math.sin(p)) * .06 * A; h.torso.rotation.z = 0;
+    h.arms.forEach((a, k) => { a.position.x = Math.sin(p + k) * .05 * A });
   } else {
     // Fermo: scalpita piano, coda e testa si muovono.
     h.idle += dt;
@@ -813,8 +843,8 @@ function animateHorse(h, dt, t) {
     h.body.position.y = lerp(h.body.position.y, Math.sin(h.idle * 2) * .02, dt * 5); h.body.rotation.z = lerp(h.body.rotation.z, 0, dt * 5);
     h.neck.rotation.z = Math.sin(h.idle * .9) * .12 + .05;
     h.tail.rotation.z = -.25; h.tail.rotation.x = Math.sin(h.idle * 2.4) * .35;
-    h.jock.position.y = 1.9; h.torso.rotation.z = lerp(h.torso.rotation.z, .45, dt * 4);
-    h.arms.forEach(a => { a.rotation.z = lerp(a.rotation.z, .5, dt * 4) });
+    h.jock.position.y = .26; h.torso.position.y = lerp(h.torso.position.y, .06, dt * 4);
+    h.arms.forEach(a => { a.position.x = lerp(a.position.x, 0, dt * 4) });
   }
 }
 // Telecamera: panoramica (intro), gabbie (puntate), carrellata accanto al gruppo (corsa), vincitore (pagamenti).
@@ -833,9 +863,9 @@ function camera(v, d, now, tRace, dist, dt) {
   } else if (d.phase === 'race') {
     // Media dei primi tre: la telecamera corre accanto, dal lato del prato interno.
     let top = [...dist].sort((a, b) => b - a), sMid = Math.min((top[0] + top[1] + top[2]) / 3, RACE_LEN + 6);
-    let wide = v.w / v.h < 1 ? 1.3 : 1, sCam = sMid + 1.5;
+    let wide = v.w / v.h < 1 ? 1.15 : 1, sCam = sMid + 1.5;
     centerAt(sCam, o); let px = o.x, pz = o.z, ox = o.ox, oz = o.oz;
-    want.p.set(px - ox * 25 * wide - o.dx * 6, 9.5 * wide, pz - oz * 25 * wide - o.dz * 6);
+    want.p.set(px - ox * 19 * wide - o.dx * 5, 7.2 * wide, pz - oz * 19 * wide - o.dz * 5);
     centerAt(sMid + 2.5, o); want.l.set(o.x + o.ox * 1.5, 1.4, o.z + o.oz * 1.5);
     if (v.camPhase !== 'race') { v.camPhase = 'race' }
   } else if (d.phase === 'pay' || d.phase === 'recap') {
@@ -845,6 +875,7 @@ function camera(v, d, now, tRace, dist, dt) {
     if (v.camPhase !== 'pay') { v.camPhase = 'pay'; snap = false }
   }
   if (d.phase === 'intro') v.camPhase = 'intro';
+  if (v.dbgCam) { let q = v.dbgCam(v); want.p.copy(q.p); want.l.copy(q.l); snap = true }
   if (!v.camInit || snap) { v.camInit = true; v.camP = want.p.clone(); v.camL = want.l.clone() }
   let k = Math.min(1, dt * (d.phase === 'race' ? 3.2 : 1.8));
   v.camP.lerp(want.p, k); v.camL.lerp(want.l, k);
@@ -893,4 +924,102 @@ function commentary(v, d, now, tRace, dist) {
     if (b.ok) { banner(v, '🎉 Hai vinto ' + b.ret + ' 🪙!', sgn(d.gain[me]) + ' gettoni su #' + (b.horse + 1) + ' ' + hname(d, b.horse), 'good', 2600); sfx(v, 'win') }
     else { banner(v, '😢 Puntata persa', sgn(d.gain[me]) + ' gettoni', 'bad', 2200); sfx(v, 'lose') }
   });
+}
+
+// ---------------------------------------------------------------------------------------------
+// Cavalli veri: modello animato "Horse" di Quaternius (Ultimate Animated Animal Pack, CC0) con lo
+// scheletro e le animazioni di galoppo, ricolorato per razza con un mantello disegnato nello shader
+// (pomellato, pezzato, appaloosa, falbo, roano, calzini e lista bianca) e proporzioni diverse.
+// ---------------------------------------------------------------------------------------------
+const COAT_GLSL = `
+uniform vec3 uC2;uniform float uPat;uniform float uSock;uniform float uBlaze;uniform float uSeed;varying vec3 vRest;
+float hrH(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float hrN(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hrH(i),hrH(i+vec3(1,0,0)),f.x),mix(hrH(i+vec3(0,1,0)),hrH(i+vec3(1,1,0)),f.x),f.y),mix(mix(hrH(i+vec3(0,0,1)),hrH(i+vec3(1,0,1)),f.x),mix(hrH(i+vec3(0,1,1)),hrH(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float hrF(vec3 p){return hrN(p)*.5+hrN(p*2.03)*.25+hrN(p*4.1)*.125;}
+`;
+const COAT_FRAG = `
+ {vec3 p=vRest/.048;vec3 c=diffuseColor.rgb;
+  c*=.9+.2*hrN(p*vec3(14.,90.,90.)+uSeed);
+  c*=mix(.82,1.08,smoothstep(.15,.75,p.z));
+  if(uPat>.5&&uPat<1.5){float d=hrN(p*34.+uSeed);c=mix(c,uC2,smoothstep(.45,.7,d)*.5*smoothstep(.3,.55,p.z));}
+  else if(uPat>1.5&&uPat<2.5){float n=hrF(p*4.2+uSeed);c=mix(c,uC2,smoothstep(.47,.52,n));}
+  else if(uPat>2.5&&uPat<3.5){float bl=smoothstep(-.05,.15,p.y+.15*hrN(p*6.))*smoothstep(.42,.58,p.z);float sp=smoothstep(.7,.76,hrN(p*26.+uSeed));c=mix(c,uC2,bl);c=mix(c,vec3(.16,.1,.06),sp*bl);}
+  else if(uPat>3.5&&uPat<4.5){c=mix(c,uC2,(1.-smoothstep(.02,.04,abs(p.x)))*smoothstep(.86,.92,p.z)*step(-.35,p.y));}
+  else if(uPat>4.5){c=mix(c,uC2,step(.55,hrH(floor(p*230.)+uSeed))*.32*smoothstep(.25,.5,p.z));}
+  if(uSock>0.)c=mix(c,vec3(.93,.92,.9),1.-smoothstep(uSock-.015,uSock+.015,p.z));
+  if(uBlaze>0.)c=mix(c,vec3(.95,.94,.92),(1.-smoothstep(.02,.035,abs(p.x)))*step(p.y,-.52)*step(.7,p.z));
+  diffuseColor.rgb=c;}
+`;
+function coatMaterial(T, base) {
+  let m = new T.MeshStandardMaterial({ color: base.color.clone(), roughness: .52, metalness: 0 });
+  m.userData.u = { uC2: { value: new T.Color('#ffffff') }, uPat: { value: 0 }, uSock: { value: 0 }, uBlaze: { value: 0 }, uSeed: { value: 0 } };
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, m.userData.u);
+    sh.vertexShader = 'varying vec3 vRest;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vRest = position;');
+    sh.fragmentShader = COAT_GLSL + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>' + COAT_FRAG);
+  };
+  m.customProgramCacheKey = () => 'hr-coat';
+  return m;
+}
+async function loadRealHorses(v, T) {
+  let [{ GLTFLoader }, SU, BGU] = await Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/utils/SkeletonUtils.js'), import('three/addons/utils/BufferGeometryUtils.js')]);
+  let g = await new GLTFLoader().loadAsync('./models/horse.glb');
+  if (view !== v) return;
+  // Normali morbide: il modello è low-poly a facce piatte, smussato sembra molto più vero.
+  g.scene.traverse(o => {
+    if (!o.isSkinnedMesh) return;
+    try { let geo = o.geometry.clone(); BGU.deinterleaveGeometry(geo); geo.deleteAttribute('normal'); geo = BGU.mergeVertices(geo, 1e-5); geo.computeVertexNormals(); o.geometry = geo } catch (e) { console.warn('Ippodromo: normali non smussate', e) }
+  });
+  let clips = Object.fromEntries(g.animations.map(a => [a.name, a]));
+  v.horses.forEach((h, i) => {
+    let model = SU.clone(g.scene), wrap = new T.Group(), mats = {};
+    model.traverse(o => {
+      if (!o.isMesh) return;
+      o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
+      let name = o.material.name;
+      if (!mats[name]) mats[name] = /^Main/.test(name) ? coatMaterial(T, o.material) : new T.MeshStandardMaterial({ color: o.material.color.clone(), roughness: name === 'Hooves' ? .5 : name === 'Hair' ? .85 : name.startsWith('Eye') ? .15 : .6 });
+      o.material = mats[name];
+    });
+    wrap.add(model); h.root.add(wrap);
+    let mixer = new T.AnimationMixer(model), act = n => { let a = mixer.clipAction(clips[n]); a.play(); a.setEffectiveWeight(0); return a };
+    let real = h.real = { wrap, model, mats, mixer, gallop: act('Gallop'), idle: act(i % 2 ? 'Idle_2' : 'Idle'), walk: act('Walk'), torso: model.getObjectByName('Torso2'), head: model.getObjectByName('Head'), tail: model.getObjectByName('Tail1'), w: 0 };
+    real.idle.setEffectiveWeight(1); real.idle.time = i * .7;
+    // Orientamento e misura: la testa deve guardare verso +x e il garrese stare a circa 1,65 m.
+    mixer.update(0); model.updateMatrixWorld(true);
+    let hp = real.head.getWorldPosition(new T.Vector3()), tp = real.tail.getWorldPosition(new T.Vector3()), rp = h.root.getWorldPosition(new T.Vector3());
+    model.rotation.y = -Math.atan2(-(hp.z - tp.z), hp.x - tp.x) + (h.root.rotation.y || 0);
+    model.updateMatrixWorld(true);
+    let box = new T.Box3().setFromObject(model, true), size = box.getSize(new T.Vector3());
+    real.base = 2.45 / Math.max(.001, size.y);
+    model.scale.multiplyScalar(real.base); model.updateMatrixWorld(true);
+    box.setFromObject(model, true); model.position.y -= box.min.y - h.root.position.y;
+    let c = box.getCenter(new T.Vector3()); model.position.x -= (c.x - rp.x) * 0; 
+    real.rest = h.root.worldToLocal(real.torso.getWorldPosition(new T.Vector3()));
+    h.anat.forEach(o => o.visible = false);
+    let f = v.r.mini.horses.field[i]; if (f) dressReal(v, h, STABLE[f.h]);
+  });
+  v.backDy ??= -.33; v.realReady = true;
+}
+function dressReal(v, h, s) {
+  let r = h.real, M = r.mats, set = (n, col) => M[n]?.color.set(col);
+  set('Main', s.coat); set('Main_Light', s.light); set('Main_Dark', s.dark);
+  // I colori dei materiali glTF sono lineari: un po' più chiari, altrimenti al sole sembrano tutti neri.
+  for (let n of ['Main', 'Main_Light', 'Main_Dark', 'Hair']) M[n]?.color.multiplyScalar(n === 'Hair' ? 1.1 : 1.3); set('Hair', s.mane); set('Muzzle', s.pat === 1 || s.pat === 5 ? '#2a2a2e' : '#1c1410'); set('Hooves', s.sock ? '#9a9080' : '#2a221c');
+  let seed = STABLE.indexOf(s) * 3.7;
+  for (let n of ['Main', 'Main_Light', 'Main_Dark']) { let u = M[n]?.userData.u; if (!u) continue; u.uC2.value.set(s.c2 || s.light); u.uPat.value = s.pat; u.uSock.value = n === 'Main_Light' ? 0 : s.sock; u.uBlaze.value = s.blaze; u.uSeed.value = seed }
+  r.wrap.scale.set(s.sc[0], s.sc[1], s.sc[2]);
+}
+function animateReal(v, h, dt) {
+  let r = h.real, run = clamp(h.speed / 12, 0, 1.4), gw = clamp((h.speed - 2) / 4, 0, 1), ww = h.speed > .4 ? 1 - gw : 0;
+  r.gallop.setEffectiveWeight(gw); r.walk.setEffectiveWeight(ww * (1 - gw)); r.idle.setEffectiveWeight(Math.max(0, 1 - gw - ww));
+  r.gallop.timeScale = .75 + run * .55; r.walk.timeScale = .8 + h.speed * .2;
+  r.mixer.update(dt);
+  // Il fantino e la sella seguono la schiena del cavallo.
+  let p = h.root.worldToLocal(r.torso.getWorldPosition(v.tmpB ||= new v.T.Vector3()));
+  h.body.position.set((p.x - r.rest.x) * .8, (p.y - r.rest.y) * r.wrap.scale.y + (r.wrap.scale.y - 1) * 1.6 + (v.backDy ?? -.33), 0);
+  // Redini: mani del fantino -> bocca del cavallo.
+  let mouth = h.root.worldToLocal(r.head.getWorldPosition(v.tmpC ||= new v.T.Vector3())), pos = h.reins.geometry.attributes.position, by = h.body.position.y + h.jock.position.y, bx = h.body.position.x + h.arms[0].position.x;
+  mouth.x += .12 * r.wrap.scale.x; mouth.y -= .12;
+  pos.setXYZ(0, .86 + bx, 2.05 + by, .09); pos.setXYZ(1, mouth.x, mouth.y, 0); pos.setXYZ(2, .86 + bx, 2.05 + by, -.09); pos.needsUpdate = true; h.reins.visible = true;
+  h.body.rotation.z = 0;
 }
