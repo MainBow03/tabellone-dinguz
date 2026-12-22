@@ -780,8 +780,28 @@ function canvasTex(T, w, h, draw, rx = 1, ry = 1) {
 const prng = seed => { let s = seed >>> 0 || 1; return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296 };
 function textures(T) {
   let R = prng(11), tx = {};
-  tx.grass = canvasTex(T, 256, 256, (g, w, h) => { g.fillStyle = '#7cc25a'; g.fillRect(0, 0, w, h); for (let i = 0; i < 2600; i++) { let c = ['#6db04c', '#8fd26a', '#5e9e40', '#9ad874', '#78bd55'][i % 5]; g.strokeStyle = c; g.globalAlpha = .5 + R() * .5; g.lineWidth = 1 + R(); let x = R() * w, y = R() * h; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (R() - .5) * 3, y - 3 - R() * 5); g.stroke() } g.globalAlpha = 1 });
-  tx.dirt = canvasTex(T, 256, 256, (g, w, h) => { g.fillStyle = '#c99a62'; g.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { g.fillStyle = ['#b98a54', '#d6aa72', '#a97a46', '#e0b884', '#bf905a'][i % 5]; g.globalAlpha = .35 + R() * .5; let s = 1 + R() * 5; g.beginPath(); g.ellipse(R() * w, R() * h, s, s * (.5 + R() * .5), R() * 3, 0, 7); g.fill() } g.globalAlpha = .5; for (let i = 0; i < 60; i++) { g.fillStyle = '#8f6a40'; g.beginPath(); g.arc(R() * w, R() * h, 1 + R() * 2, 0, 7); g.fill() } g.globalAlpha = 1 });
+  // Terra battuta: macchie grandi, granelli, sassolini in rilievo e fili di paglia; l'altezza diventa una normal map.
+  let dh = document.createElement('canvas'); dh.width = dh.height = 512; let hg = dh.getContext('2d'); hg.fillStyle = '#808080'; hg.fillRect(0, 0, 512, 512);
+  const wrap = (g, w, x, y, r, fn) => { for (let ox of [-w, 0, w]) for (let oy of [-w, 0, w]) if (x + ox > -r && x + ox < w + r && y + oy > -r && y + oy < w + r) fn(x + ox, y + oy) };
+  tx.dirt = canvasTex(T, 512, 512, (g, w) => {
+    g.fillStyle = '#b98b5a'; g.fillRect(0, 0, w, w);
+    for (let i = 0; i < 220; i++) { let x = R() * w, y = R() * w, r = 18 + R() * 60, dark = R() < .5, c = dark ? '120,82,48' : '214,176,126', al = .1 + R() * .16; wrap(g, w, x, y, r, (X, Y) => { let gr = g.createRadialGradient(X, Y, 0, X, Y, r); gr.addColorStop(0, `rgba(${c},${al})`); gr.addColorStop(1, `rgba(${c},0)`); g.fillStyle = gr; g.fillRect(X - r, Y - r, r * 2, r * 2) }); if (dark) wrap(hg, w, x, y, r, (X, Y) => { let gr = hg.createRadialGradient(X, Y, 0, X, Y, r); gr.addColorStop(0, `rgba(60,60,60,${al})`); gr.addColorStop(1, 'rgba(60,60,60,0)'); hg.fillStyle = gr; hg.fillRect(X - r, Y - r, r * 2, r * 2) }) }
+    for (let i = 0; i < 9000; i++) { let x = R() * w, y = R() * w, k = R(); g.fillStyle = k < .5 ? `rgba(95,62,34,${.25 + R() * .3})` : `rgba(232,200,150,${.2 + R() * .3})`; g.fillRect(x, y, 1 + R() * 1.5, 1 + R() * 1.5); hg.fillStyle = k < .5 ? 'rgba(40,40,40,.35)' : 'rgba(200,200,200,.35)'; hg.fillRect(x, y, 1.5, 1.5) }
+    for (let i = 0; i < 260; i++) { let x = R() * w, y = R() * w, r = 1.6 + R() * R() * 6, a = R() * 3, sq = .55 + R() * .4, sh = 105 + R() * 55 | 0;
+      wrap(g, w, x, y, r + 2, (X, Y) => { g.fillStyle = 'rgba(70,45,25,.45)'; g.beginPath(); g.ellipse(X + r * .35, Y + r * .4, r, r * sq, a, 0, 7); g.fill(); g.fillStyle = `rgb(${sh + 20},${sh + 4},${sh - 18})`; g.beginPath(); g.ellipse(X, Y, r, r * sq, a, 0, 7); g.fill(); g.fillStyle = 'rgba(255,245,225,.22)'; g.beginPath(); g.ellipse(X - r * .3, Y - r * .3, r * .45, r * .3 * sq, a, 0, 7); g.fill() });
+      wrap(hg, w, x, y, r + 2, (X, Y) => { let gr = hg.createRadialGradient(X, Y, 0, X, Y, r); gr.addColorStop(0, '#fff'); gr.addColorStop(1, 'rgba(128,128,128,0)'); hg.fillStyle = gr; hg.beginPath(); hg.ellipse(X, Y, r, r * sq, a, 0, 7); hg.fill() }) }
+    for (let i = 0; i < 70; i++) { let x = R() * w, y = R() * w, a = R() * 6.28, l = 5 + R() * 12; g.strokeStyle = ['#e8c35a', '#d4a83e', '#f4d77a'][i % 3]; g.globalAlpha = .55 + R() * .4; g.lineWidth = 1 + R(); g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke() }
+    g.globalAlpha = 1;
+  });
+  tx.dirtN = normalMap(T, dh, 2.2);
+  // Prato: base oliva e verde, chiazze, fili d'erba, trifoglio e qualche fiorellino.
+  tx.grass = canvasTex(T, 512, 512, (g, w) => {
+    g.fillStyle = '#6a9f45'; g.fillRect(0, 0, w, w);
+    for (let i = 0; i < 160; i++) { let x = R() * w, y = R() * w, r = 20 + R() * 70, c = ['84,128,52', '120,160,70', '96,140,58', '138,150,74'][i % 4], al = .15 + R() * .2; wrap(g, w, x, y, r, (X, Y) => { let gr = g.createRadialGradient(X, Y, 0, X, Y, r); gr.addColorStop(0, `rgba(${c},${al})`); gr.addColorStop(1, `rgba(${c},0)`); g.fillStyle = gr; g.fillRect(X - r, Y - r, r * 2, r * 2) }) }
+    for (let i = 0; i < 9000; i++) { let x = R() * w, y = R() * w; g.strokeStyle = ['#5a8f3a', '#86b85a', '#4d7d32', '#9cc56a', '#78a84e', '#a8b860'][i % 6]; g.globalAlpha = .35 + R() * .5; g.lineWidth = .8 + R(); g.beginPath(); g.moveTo(x, y); g.lineTo(x + (R() - .5) * 4, y - 3 - R() * 6); g.stroke() }
+    for (let i = 0; i < 90; i++) { let x = R() * w, y = R() * w; g.globalAlpha = .9; g.fillStyle = ['#ffffff', '#ffe46a', '#f6f0ff'][i % 3]; g.beginPath(); g.arc(x, y, 1.2 + R(), 0, 7); g.fill() }
+    g.globalAlpha = 1;
+  });
   tx.straw = canvasTex(T, 256, 256, (g, w, h) => { g.fillStyle = '#e8c35a'; g.fillRect(0, 0, w, h); for (let i = 0; i < 1400; i++) { g.strokeStyle = ['#f4d77a', '#d4a83e', '#c8962e', '#fbe59a'][i % 4]; g.lineWidth = 1 + R() * 1.5; g.globalAlpha = .6 + R() * .4; let x = R() * w, y = R() * h, a = R() * 6.28, l = 6 + R() * 14; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke() } g.globalAlpha = 1 });
   tx.planks = canvasTex(T, 256, 256, (g, w, h) => { for (let i = 0; i < 8; i++) { let y = i * 32; g.fillStyle = ['#c8432f', '#bb3c29', '#d24a34', '#b33826'][i % 4]; g.fillRect(0, y, w, 32); for (let k = 0; k < 10; k++) { g.strokeStyle = 'rgba(70,15,8,.3)'; g.lineWidth = 1; g.beginPath(); let yy = y + 3 + R() * 26; g.moveTo(0, yy); g.bezierCurveTo(w * .3, yy + R() * 4 - 2, w * .6, yy + R() * 4 - 2, w, yy); g.stroke() } g.fillStyle = '#6a1a10'; g.fillRect(0, y, w, 2) } });
   tx.wood = canvasTex(T, 128, 128, (g, w, h) => { g.fillStyle = '#b4834f'; g.fillRect(0, 0, w, h); for (let k = 0; k < 26; k++) { g.strokeStyle = `rgba(${90 + R() * 30 | 0},55,25,.35)`; g.lineWidth = 1 + R() * 2; let x = R() * w; g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + R() * 6 - 3, h * .3, x + R() * 6 - 3, h * .6, x + R() * 4 - 2, h); g.stroke() } });
@@ -790,6 +810,35 @@ function textures(T) {
   tx.halo = canvasTex(T, 128, 128, (g, w, h) => { let gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,250,210,1)'); gr.addColorStop(.3, 'rgba(255,215,90,.7)'); gr.addColorStop(1, 'rgba(255,180,40,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h) });
   tx.halo.wrapS = tx.halo.wrapT = T.ClampToEdgeWrapping;
   return tx;
+}
+// Normal map da una mappa di altezza in scala di grigi (canvas), per dare rilievo a terra e sassi.
+function normalMap(T, src, k) {
+  let w = src.width, h = src.height, d = src.getContext('2d').getImageData(0, 0, w, h).data, c = document.createElement('canvas'); c.width = w; c.height = h;
+  let g = c.getContext('2d'), out = g.createImageData(w, h), o = out.data, H = (x, y) => d[(((y + h) % h) * w + ((x + w) % w)) * 4] / 255;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let dx = (H(x + 1, y) - H(x - 1, y)) * k, dy = (H(x, y + 1) - H(x, y - 1)) * k, l = Math.hypot(dx, dy, 1), i = (y * w + x) * 4; o[i] = (-dx / l * .5 + .5) * 255; o[i + 1] = (dy / l * .5 + .5) * 255; o[i + 2] = (1 / l * .5 + .5) * 255; o[i + 3] = 255 }
+  g.putImageData(out, 0, 0); let t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; return t;
+}
+// Disco/anello di terreno con variazioni di colore grandi (vertex color), così la texture ripetuta non si nota.
+function groundRing(T, r0, r1, segs, rings, seed, colorAt) {
+  let geo = new T.RingGeometry(r0, r1, segs, rings), p = geo.attributes.position, col = [], c = new T.Color(), N = vnoise(seed);
+  for (let i = 0; i < p.count; i++) { let x = p.getX(i), y = p.getY(i); colorAt(c, x, -y, N); col.push(c.r, c.g, c.b) }
+  geo.setAttribute('color', new T.Float32BufferAttribute(col, 3)); return geo;
+}
+function vnoise(seed) {
+  let R = prng(seed), g = Array.from({ length: 256 }, () => R()), H = (x, y) => g[((x * 73856093) ^ (y * 19349663)) & 255];
+  let n = (x, y) => { let X = Math.floor(x), Y = Math.floor(y), fx = x - X, fy = y - Y; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy); let a = H(X, Y), b = H(X + 1, Y), c = H(X, Y + 1), d = H(X + 1, Y + 1); return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy };
+  return (x, y) => n(x, y) * .55 + n(x * 2.1 + 7, y * 2.1 + 3) * .3 + n(x * 4.3 + 1, y * 4.3 + 9) * .15;
+}
+// Chioma morbida: sfera bitorzoluta con ombra interna (più scura sotto, più chiara in cima).
+function foliage(T, r) {
+  let geo = new T.IcosahedronGeometry(r, 2), p = geo.attributes.position, N = vnoise(41), v = new T.Vector3(), col = [], c = new T.Color(), lo = new T.Color('#24561c'), hi = new T.Color('#70ad4a');
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); let n = v.clone().normalize(), b = N(n.x * 2.2 + 5, n.y * 2.2 + n.z * 1.7) - .5; v.addScaledVector(n, b * r * .45); if (v.y < 0) v.y *= .75; p.setXYZ(i, v.x, v.y, v.z); c.copy(lo).lerp(hi, Math.min(1, Math.max(0, (v.y / r) * .5 + .45 + b * .6))); col.push(c.r, c.g, c.b) }
+  geo.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+  // Normali morbide: media delle facce che condividono lo stesso vertice.
+  let acc = new Map(), a = new T.Vector3(), b = new T.Vector3(), d = new T.Vector3(), key = i => `${p.getX(i).toFixed(3)},${p.getY(i).toFixed(3)},${p.getZ(i).toFixed(3)}`;
+  for (let i = 0; i < p.count; i += 3) { a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1).sub(a); d.fromBufferAttribute(p, i + 2).sub(a); let f = b.cross(d); for (let k = 0; k < 3; k++) { let q = key(i + k), m = acc.get(q); if (!m) acc.set(q, m = new T.Vector3()); m.add(f) } }
+  let nr = []; for (let i = 0; i < p.count; i++) { let m = acc.get(key(i)).clone().normalize(); nr.push(m.x, m.y, m.z) }
+  geo.setAttribute('normal', new T.Float32BufferAttribute(nr, 3)); return geo;
 }
 function build(v, T) {
   let stage = v.stage, L = v.L, A = L.A;
@@ -806,7 +855,7 @@ function build(v, T) {
   const add = (geo, mat, x, y, z, parent = scene, shadow = true) => { let o = new T.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = shadow; o.receiveShadow = true; parent.add(o); return o };
   const texR = (t, rx, ry) => { let c = t.clone(); c.repeat.set(rx, ry); c.needsUpdate = true; return c };
   // Luci: pomeriggio in campagna.
-  scene.add(new T.HemisphereLight('#e6f4ff', '#7a6a40', 1.15));
+  scene.add(v.hemi = new T.HemisphereLight('#e6f4ff', '#7a6a40', 1.15));
   let sunDir = new T.Vector3(-.45, .8, .4).normalize(), sun = v.sun = new T.DirectionalLight('#fff0d0', 2.8);
   sun.castShadow = true; sun.shadow.mapSize.set(MOBILE ? 1024 : 2048, MOBILE ? 1024 : 2048);
   let sc = sun.shadow.camera, ext = A + 4; sc.left = -ext; sc.right = ext; sc.top = ext; sc.bottom = -ext; sc.near = 1; sc.far = 160; sun.shadow.bias = -.0004; sun.shadow.normalBias = .03;
@@ -822,9 +871,14 @@ if(y<0.)c=mix(hor,vec3(.45,.62,.35),clamp(-y*5.,0.,1.));gl_FragColor=vec4(pow(c,
   v.sky.frustumCulled = false; v.sky.renderOrder = -10; scene.add(v.sky);
 
   // ---- Terreno: prato, campi coltivati e l'aia di terra battuta ----
-  let grass = add(new T.CircleGeometry(320, 64), M({ map: texR(tx.grass, 90, 90), color: '#b8e09a' }), 0, -.02, 0, scene, false); grass.rotation.x = -Math.PI / 2;
-  let dirt = add(new T.CircleGeometry(A + 1.6, 72), M({ map: texR(tx.dirt, (A + 2) / 3, (A + 2) / 3) }), 0, .01, 0, scene, false); dirt.rotation.x = -Math.PI / 2;
-  let rim = add(new T.RingGeometry(A + 1.5, A + 3.2, 72), M({ map: texR(tx.dirt, 8, 1), color: '#b8d890', transparent: true, opacity: .55 }), 0, .015, 0, scene, false); rim.rotation.x = -Math.PI / 2;
+  let grassGeo = groundRing(T, A + 1.4, 320, 128, 46, 5, (c, x, z, N) => { let r = Math.hypot(x, z), n = N(x * .045, z * .045), e = Math.max(0, 1 - (r - A - 1.4) / 2.2); c.setRGB(.9 + n * .25 - e * .12, .92 + n * .2 - e * .08, .82 + n * .2 - e * .1) });
+  let grass = add(grassGeo, M({ map: texR(tx.grass, 70, 70), vertexColors: true, roughness: .95 }), 0, -.02, 0, scene, false); grass.rotation.x = -Math.PI / 2;
+  // L'aia: più scura e battuta lungo il percorso dei recinti e ai bordi, più chiara al centro.
+  let dirtGeo = groundRing(T, .01, A + 1.6, 120, 40, 8, (c, x, z, N) => { let r = Math.hypot(x, z), n = N(x * .16, z * .16), track = Math.exp(-((r - L.RP) ** 2) / 5), edge = Math.max(0, (r - A + .8) / 2.4); let k = .9 + n * .2 - track * .1 - Math.min(1, edge) * .14; c.setRGB(k + .02, k, k - .03) });
+  let dirt = add(dirtGeo, M({ map: texR(tx.dirt, (A + 2) / 4, (A + 2) / 4), normalMap: texR(tx.dirtN, (A + 2) / 4, (A + 2) / 4), normalScale: new T.Vector2(.9, .9), vertexColors: true, roughness: .97 }), 0, .01, 0, scene, false); dirt.rotation.x = -Math.PI / 2;
+  // UV del disco in metri, così la texture ha la stessa grandezza ovunque.
+  for (let geo of [grassGeo, dirtGeo]) { let p = geo.attributes.position, uv = geo.attributes.uv, R0 = geo === grassGeo ? 320 : A + 1.6; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / (2 * R0) + .5, p.getY(i) / (2 * R0) + .5) }
+  let rim = add(new T.RingGeometry(A + 1.5, A + 3.2, 72), M({ map: texR(tx.dirt, 8, 1), color: '#a8c880', transparent: true, opacity: .4 }), 0, .015, 0, scene, false); rim.rotation.x = -Math.PI / 2;
   let fieldMat = M({ map: texR(tx.field, 6, 6) }), fieldMat2 = M({ map: texR(tx.field, 6, 6), color: '#9ccf6a' });
   for (let k = 0; k < 7; k++) { let a = k / 7 * Math.PI * 2 + .3, d = A + 34 + (k % 3) * 9, f = add(new T.PlaneGeometry(26, 18), k % 2 ? fieldMat : fieldMat2, Math.cos(a) * d, .005, Math.sin(a) * d, scene, false); f.rotation.x = -Math.PI / 2; f.rotation.z = a }
   // ---- Steccato esterno ----
@@ -877,8 +931,16 @@ if(y<0.)c=mix(hor,vec3(.45,.62,.35),clamp(-y*5.,0.,1.));gl_FragColor=vec4(pow(c,
   add(new T.ExtrudeGeometry(rooster, { depth: .03, bevelEnabled: false }), M({ color: '#2a2a30', metalness: .7, roughness: .35 }), 0, .45, 0, vane);
   if (v.r.plus) buildPolly(v, T, add, M, tx, wall, trim);
   // ---- Covoni di fieno ----
-  let hayGeo = new T.CylinderGeometry(.95, 1, 1.05, 16), capGeo = new T.SphereGeometry(.95, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2);
-  for (let c of L.circles) if (c.k === 'hay') { add(hayGeo, strawMat, c.x, .52, c.z); let cp = add(capGeo, strawMat, c.x, 1.04, c.z); cp.scale.y = .45 }
+  // Rotoballe: profilo arrotondato; la texture a fasce fa le spire sopra e i fili avvolti sul fianco.
+  let baleTex = canvasTex(T, 256, 512, (g, w, h) => {
+    g.fillStyle = '#d9b45a'; g.fillRect(0, 0, w, h); let Rb = prng(31);
+    for (let y = 0; y < h; y += 3 + Rb() * 5) { g.fillStyle = `rgba(${150 + Rb() * 40 | 0},${110 + Rb() * 30 | 0},40,${.12 + Rb() * .2})`; g.fillRect(0, y, w, 1 + Rb() * 2) }
+    for (let i = 0; i < 2600; i++) { let x = Rb() * w, y = Rb() * h, l = 8 + Rb() * 26; g.strokeStyle = ['#f2d77e', '#c99a3c', '#e4c062', '#fbe9a6', '#b88a34'][i % 5]; g.globalAlpha = .45 + Rb() * .5; g.lineWidth = .8 + Rb() * 1.2; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + l * .5, y + (Rb() - .5) * 3, x + l, y + (Rb() - .5) * 4); g.stroke() }
+    g.globalAlpha = 1;
+  });
+  let prof = [[0, 0], [.55, 0], [.86, .02], [.96, .1], [1, .26], [1.01, .53], [1, .8], [.96, .96], [.86, 1.04], [.55, 1.07], [0, 1.07]].map(([x, y]) => new T.Vector2(x * .97, y));
+  let baleGeo = new T.LatheGeometry(prof, 28), baleMat = M({ map: baleTex, roughness: .95 });
+  for (let c of L.circles) if (c.k === 'hay') { let b = add(baleGeo, baleMat, c.x, 0, c.z); b.rotation.y = c.x * 3.1 }
   // ---- Fuori dall'aia: fienile, mulino, alberi, colline ----
   let barn = new T.Group(); barn.position.set(-(A + 13), 0, -(A + 4)); barn.rotation.y = .7; scene.add(barn);
   add(new T.BoxGeometry(10, 6, 8), wall, 0, 3, 0, barn);
@@ -892,17 +954,19 @@ if(y<0.)c=mix(hor,vec3(.45,.62,.35),clamp(-y*5.,0.,1.));gl_FragColor=vec4(pow(c,
   let blades = v.blades = new T.Group(); blades.position.set(0, 8.4, 1.9); mill.add(blades); mill.rotation.y = -.7;
   for (let k = 0; k < 4; k++) { let b = new T.Group(); b.rotation.z = k * Math.PI / 2; blades.add(b); add(new T.BoxGeometry(.25, 5, .08), M({ map: tx.wood }), 0, 2.6, 0, b); add(new T.BoxGeometry(1.1, 3.6, .04), M({ color: '#f4efe2' }), .6, 3, .04, b) }
   add(new T.SphereGeometry(.35, 10, 8), M({ color: '#5a3a2a' }), 0, 0, .1, blades);
-  let trunkGeo = new T.CylinderGeometry(.22, .32, 2, 6), leafGeo = new T.IcosahedronGeometry(1.5, 1), nT = 46;
-  let trunks = new T.InstancedMesh(trunkGeo, M({ color: '#7a5232' }), nT), leaves = new T.InstancedMesh(leafGeo, M({ color: '#4f9a3a', flatShading: true }), nT * 2), Rt = prng(77), col = new T.Color();
+  let trunkGeo = new T.CylinderGeometry(.22, .32, 2, 6), leafGeo = foliage(T, 1.5), nT = 46;
+  let trunks = new T.InstancedMesh(trunkGeo, M({ color: '#7a5232' }), nT), leaves = new T.InstancedMesh(leafGeo, M({ vertexColors: true, roughness: .9 }), nT * 2), Rt = prng(77), col = new T.Color();
   for (let i = 0; i < nT; i++) {
     let a = i / nT * Math.PI * 2 + Rt() * .1, d = A + 9 + Rt() * 30, x = Math.cos(a) * d, z = Math.sin(a) * d, s = .8 + Rt() * .7;
     if (Math.hypot(x - barn.position.x, z - barn.position.z) < 10 || Math.hypot(x - mill.position.x, z - mill.position.z) < 6) { x += 14 * Math.cos(a); z += 14 * Math.sin(a) }
     dm.position.set(x, s, z); dm.rotation.set(0, Rt() * 3, 0); dm.scale.setScalar(s); dm.updateMatrix(); trunks.setMatrixAt(i, dm.matrix);
-    for (let k = 0; k < 2; k++) { dm.position.set(x + (k ? .5 : -.3) * s, s * (2.4 + k * 1.1), z + (k ? -.3 : .2) * s); dm.scale.setScalar(s * (k ? .8 : 1.1)); dm.updateMatrix(); leaves.setMatrixAt(i * 2 + k, dm.matrix); leaves.setColorAt(i * 2 + k, col.set(['#4f9a3a', '#5fae45', '#3f8a32', '#6cba4a'][(i + k) % 4])) }
+    for (let k = 0; k < 2; k++) { dm.position.set(x + (k ? .5 : -.3) * s, s * (2.4 + k * 1.1), z + (k ? -.3 : .2) * s); dm.scale.setScalar(s * (k ? .8 : 1.1)); dm.updateMatrix(); leaves.setMatrixAt(i * 2 + k, dm.matrix); leaves.setColorAt(i * 2 + k, col.set(['#ffffff', '#e8f4d8', '#f4ffe0', '#dcecc8'][(i + k) % 4])) }
   }
   trunks.castShadow = leaves.castShadow = true; scene.add(trunks, leaves);
-  let hillMat = M({ color: '#86c462', flatShading: true });
-  for (let k = 0; k < 9; k++) { let a = k / 9 * Math.PI * 2 + .2, d = 150 + (k % 3) * 25, hl = add(new T.SphereGeometry(40 + (k % 4) * 12, 12, 8), hillMat, Math.cos(a) * d, -14, Math.sin(a) * d, scene, false); hl.scale.y = .45 }
+  let hillMat = M({ color: '#7aa65a', roughness: 1 });
+  for (let k = 0; k < 9; k++) { let a = k / 9 * Math.PI * 2 + .2, d = 150 + (k % 3) * 25, hl = add(new T.SphereGeometry(40 + (k % 4) * 12, 28, 14), hillMat, Math.cos(a) * d, -14, Math.sin(a) * d, scene, false); hl.scale.y = .45 }
+  // Modelli 3D veri, luce HDR ed erba al vento: arrivano dopo, il gioco parte comunque con la scena base.
+  import('./three-assets.js?v=1').then(X => { if (view === v) decorate(v, T, X, barn, mill, trunks, leaves) }).catch(e => console.warn('Fattoria: dettagli 3D non caricati', e));
   // ---- Galline (istanze: 9 chiamate di disegno per tutte) ----
   let HN = HEN_MAX;
   const IM = (geo, mat, n = HN) => { let o = new T.InstancedMesh(geo, mat, n); o.castShadow = true; o.count = 0; o.frustumCulled = false; scene.add(o); return o };
@@ -932,6 +996,73 @@ if(y<0.)c=mix(hor,vec3(.45,.62,.35),clamp(-y*5.,0.,1.));gl_FragColor=vec4(pow(c,
   resize(v); v.ready = true;
 }
 // Plus: la collina di Re Polly al posto del pollaio, con il re sul trono.
+// ---- Dettagli della fattoria: modelli KayKit (CC0), luce HDR vera, erba al vento ----
+function decorate(v, T, X, barn, mill, trunks, leaves) {
+  let scene = v.scene, L = v.L, A = L.A, R = prng(2024), TAU2 = Math.PI * 2;
+  let env = X.loadEnvironment(T, v.renderer, './models/env-park.hdr').then(e => {
+    if (view !== v) return;
+    scene.environment = e; scene.environmentIntensity = .5; v.hemi.intensity = .8;
+  }).catch(() => { });
+  // Zone dove non piantare erba né alberi.
+  let busy = [{ x: barn.position.x, z: barn.position.z, r: 8.5 }, { x: mill.position.x, z: mill.position.z, r: 5.5 }, { x: Math.cos(-1.72) * (A + 8.5), z: Math.sin(-1.72) * (A + 8.5), r: 2.2 }];
+  for (let k = 0; k < 7; k++) { let a = k / 7 * TAU2 + .3, d = A + 34 + (k % 3) * 9; busy.push({ x: Math.cos(a) * d, z: Math.sin(a) * d, r: 12 }) }
+  const free = (x, z, m = 0) => busy.every(b => Math.hypot(x - b.x, z - b.z) > b.r + m);
+  const polar = (a, d) => [Math.cos(a) * d, Math.sin(a) * d];
+  let grassFar = X.makeGrass(T, { count: MOBILE ? 1200 : 5000, rMin: A + 12, rMax: A + 42, ok: (x, z) => free(x, z), seed: 5, height: .42, blades: MOBILE ? 3 : 5 });
+  let grassNear = X.makeGrass(T, { count: MOBILE ? 2600 : 11000, rMin: A + 1.75, rMax: A + 12, ok: (x, z) => free(x, z), seed: 9, height: .36, blades: MOBILE ? 3 : 5 });
+  let grassEdge = X.makeGrass(T, { count: MOBILE ? 160 : 420, rMin: A - .5, rMax: A + .6, ok: (x, z) => L.pens.every(P => !hensInPen(P, x, z, -.6)), seed: 13, height: .3, base: '#7a9a48', tip: '#d8e48a' });
+  v.grass = [grassNear, grassFar, grassEdge]; scene.add(...v.grass);
+  return X.loadKit('./models/farm-kit.glb').then(kit => {
+    if (view !== v) return;
+    let lists = {};
+    const put = (name, x, z, s, ry = R() * TAU2, y = 0, sy = 1) => (lists[name] ||= []).push({ x, y, z, s, ry, sy });
+    const near = (o, lx, lz) => { let p = o.localToWorld(new T.Vector3(lx, 0, lz)); return [p.x, p.z] };
+    // Mulino vero al posto di quello fatto a forme semplici (le pale girano).
+    let wm = X.cloneModel(kit.get('building_windmill_yellow'));
+    if (wm) {
+      let fan = wm.getObjectByName('building_windmill_top_fan_yellow');
+      if (fan) {
+        mill.children.forEach(c => c.visible = false); mill.rotation.y = -.25;
+        wm.scale.setScalar(8.2); wm.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true } }); mill.add(wm); v.blades = fan;
+      }
+    }
+    // Davanti al fienile: legna, botti, sacchi; dietro la torre dell'acqua.
+    barn.updateMatrixWorld(true);
+    let by = barn.rotation.y;
+    [[-3.2, 5.6], [-2.4, 6.3]].forEach(([x, z]) => put('barrel', ...near(barn, x, z), 4.8));
+    put('crate_open', ...near(barn, 3.6, 5.4), 4.5, by + .4);
+    put('resource_lumber', ...near(barn, 6.2, 2.2), 4.5, by + 1.57);
+    [[2.4, 6.4], [2.9, 7.1], [1.8, 7.2]].forEach(([x, z]) => put('sack', ...near(barn, x, z), 5, by + R() - .5));
+    put('watertower', ...near(barn, -7.5, -4.5), 10.5, by);
+    put('building_well_blue', ...polar(-1.72, A + 8.5), 3.1, 2.2);
+    // Dietro ogni recinto, appena fuori dallo steccato, qualche attrezzo diverso.
+    L.pens.forEach((P, i) => {
+      let a = Math.atan2(P.cz, P.cx), d = A + 2.1, k = i % 4;
+      const at = (da, dd = 0) => polar(a + da / (A + 2), d + dd);
+      if (k === 0) { put('barrel', ...at(-1.6), 4.8); put('barrel', ...at(-.9, .5), 4.6); put('bucket_water', ...at(1.5), 4.5) }
+      else if (k === 1) { put('crate_A_small', ...at(-1.4), 5.3, a); put('crate_A_small', ...at(-1.4), 5.3, a + .3, .75); put('sack', ...at(1.2), 5, a + 1.2) }
+      else if (k === 2) { put('resource_lumber', ...at(0, .6), 4.5, a + 1.57); put('bucket_water', ...at(1.9), 4.5) }
+      else { put('sack', ...at(-1.3), 5, a + .3); put('sack', ...at(-.7, .3), 5, a - .6); put('barrel', ...at(1.5), 4.8) }
+      // Cassette di verdura tra un recinto e l'altro.
+      let b = a + Math.PI / L.n, veg = ['crate_carrots', 'crate_potatoes', 'crate_lettuce'];
+      put(veg[i % 3], ...polar(b - .03, A + 2.6), .42, b + 1.57); put(veg[(i + 1) % 3], ...polar(b + .03, A + 2.9), .42, b + 1.4);
+    });
+    // Orto di zucche.
+    for (let [ang, dist] of [[2.55, A + 9], [.55, A + 10]]) {
+      let [cx, cz] = polar(ang, dist);
+      for (let k = 0; k < 9; k++) { let x = cx + (R() - .5) * 5, z = cz + (R() - .5) * 4; put(k % 3 ? 'pumpkin_orange' : 'pumpkin_yellow_small', x, z, .7 + R() * .35) }
+    }
+    // Sassi e abeti tutt'intorno.
+    for (let k = 0; k < 16; k++) { let [x, z] = polar(R() * TAU2, A + 4 + R() * 30); if (free(x, z, 1)) put('rock_single_B', x, z, 6 + R() * 8, R() * TAU2, 0, .7 + R() * .5) }
+    let trees = ['tree_single_A', 'tree_single_B', 'trees_B_medium'];
+    for (let k = 0; k < 34; k++) { let [x, z] = polar(R() * TAU2, A + 17 + R() * 34); if (free(x, z, 3)) put(trees[k % 3], x, z, (k % 3 === 2 ? 4 : 5) + R() * 2.5) }
+    for (let [name, places] of Object.entries(lists)) {
+      let g = X.scatterModel(T, kit.get(name), places, { shadow: !MOBILE || /building|watertower|tree/.test(name) });
+      scene.add(g);
+    }
+    return env;
+  }).catch(e => console.warn('Fattoria: modelli non caricati', e));
+}
 function buildPolly(v, T, add, M, tx, wall, trim) {
   v.house.visible = false;
   let hill = new T.Group(); v.scene.add(hill);
@@ -1210,6 +1341,7 @@ function frame(v, dt) {
   v.penGroups.forEach((pg, i) => { let mine = ids(r)[i] === ctx.uid; pg.glow.material.opacity = mine ? .3 + (me?.carry.length ? .25 + Math.sin(wt * 6) * .2 : Math.sin(wt * 2) * .08) : .2 });
   if (v.polly) { pollyFrame(v, s, ph, wt, dt); beamFrame(v, s, tg, ph, dt, wt) }
   v.vane.rotation.y = Math.sin(wt * .4) * 1.2 + wt * .1; v.blades.rotation.z = wt * .7; v.sky.material.uniforms.time.value = wt;
+  if (v.grass) for (let g of v.grass) g.userData.time.value = wt;
   updateParticles(v, dt);
   // ---- Telecamera ----
   let fx = fk ? fk.x : 0, fz = fk ? fk.z : 0, P = v.portrait;
