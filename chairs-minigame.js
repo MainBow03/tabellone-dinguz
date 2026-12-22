@@ -568,6 +568,7 @@ function build(v, T) {
   v.confetti = { list: [], mesh: new T.InstancedMesh(new T.PlaneGeometry(.16, .26), new T.MeshBasicMaterial({ side: T.DoubleSide, toneMapped: false }), 260) };
   v.confetti.mesh.frustumCulled = false; v.confetti.mesh.count = 0; scene.add(v.confetti.mesh);
   resize(v); v.ready = true;
+  import('./three-assets.js?v=2').then(X => { if (view === v && v.scene) { X.dressScene(T, v.renderer, v.scene, 'studio', 0.3) } }).catch(e => console.warn('Quiz delle Sedie: rilievo non caricato', e));
 }
 function makeChair(v, id, p) {
   let T = v.T, scene = v.scene, color = new T.Color(v.ctx.color(id) || '#ffffff'), dark = color.clone().multiplyScalar(.4), light = color.clone().lerp(new T.Color('#ffffff'), .5);

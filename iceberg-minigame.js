@@ -257,6 +257,26 @@ function flakeTexture(T) {
   return canvasTex(T, 64, 64, (g, w) => { let gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.45, 'rgba(255,255,255,.85)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, w) });
 }
 
+// Dettagli veri: abeti innevati Quaternius (CC0) sugli isolotti, neve e ghiaccio con rilievo, luce HDR del cielo.
+function decorate(v, T) {
+  import('./three-assets.js?v=2').then(X => {
+    if (view !== v || !v.scene) return;
+    let scene = v.scene;
+    X.useEnvironment(T, v.renderer, scene, 'sky', .3);
+    for (let m of v.snowMats) X.retexture(T, scene, m.map, 'snow', { bump: 2.2, normalScale: .7 });
+    return X.loadKit('./models/kit-snow.glb').then(kit => {
+      if (view !== v) return;
+      let specs = {}, nm = ['PineTree_Snow_1', 'PineTree_Snow_2', 'PineTree_Snow_4', 'CommonTree_Snow_1'], props = ['Rock_Snow_1', 'Bush_Snow_1', 'Rock_Snow_3', 'TreeStump_Snow'];
+      v.oldPines.pines.forEach(([x, y, z, s], i) => {
+        (specs[nm[i % 4]] ||= []).push({ x, y: y - .35, z, s: s * 1.35, ry: i * 2.3 });
+        (specs[props[i % 4]] ||= []).push({ x: x + Math.sin(i * 7) * 1.6, y: y - .3, z: z + Math.cos(i * 5) * 1.2, s: 1.3 + (i % 3) * .3, ry: i });
+      });
+      for (let m of v.oldPines.meshes) m.visible = false;
+      let g = X.placeKit(T, kit, specs, { shadow: false }); scene.add(g);
+    });
+  }).catch(e => console.warn('Iceberg: dettagli 3D non caricati', e));
+}
+
 function build(v, T) {
   let renderer;
   try { renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }) } catch (e) { v.world.querySelector('#ib-fallback').style.display = 'grid'; return }
@@ -334,6 +354,7 @@ float d=length(vW.xz-cameraPosition.xz);c=mix(c,pow(fogC,vec3(1.)),smoothstep(60
     for (let t = 0; t < 3; t++) { let k = 1 - t * .24, yy = y + (1.3 + t * 1.05) * s; dm.position.set(x, yy, z); dm.scale.setScalar(s * k); dm.updateMatrix(); green.setMatrixAt(gi, dm.matrix); dm.position.set(x, yy + .55 * s * k, z); dm.updateMatrix(); snowy.setMatrixAt(gi, dm.matrix); gi++ }
   });
   for (let o of [green, snowy, trunk]) { o.castShadow = false; scene.add(o) }
+  v.oldPines = { pines, meshes: [green, snowy, trunk] };
 
   // Guglie di ghiaccio decorative intorno all'arena (mai davanti alla telecamera).
   let spireMat = new T.MeshStandardMaterial({ color: '#9fe2f6', roughness: .15, metalness: .05, emissive: '#2b86b4', emissiveIntensity: .35, transparent: true, opacity: .92 });
@@ -346,6 +367,7 @@ float d=length(vW.xz-cameraPosition.xz);c=mix(c,pow(fogC,vec3(1.)),smoothstep(60
 
   // Lastre di ghiaccio che galleggiano.
   v.floes = [];
+  v.snowMats = [islandMat];
   let floeMat = new T.MeshStandardMaterial({ color: '#eef8ff', roughness: .6, map: snowTexture(T) });
   for (let i = 0; i < 26; i++) { let a = rnd() * Math.PI * 2, d = 12 + rnd() * 40, s = .8 + rnd() * 2.4; let f = add(new T.CylinderGeometry(s, s * 1.1, .5, 5 + Math.floor(rnd() * 3)), floeMat, Math.cos(a) * d, WATER_Y + .1, Math.sin(a) * d, scene, false); f.rotation.y = rnd() * 6; v.floes.push({ o: f, ph: rnd() * 6, sp: .2 + rnd() * .3 }) }
 
@@ -357,7 +379,7 @@ float d=length(vW.xz-cameraPosition.xz);c=mix(c,pow(fogC,vec3(1.)),smoothstep(60
   let capGeo = new T.CylinderGeometry(.58, .63, .2, 6); capGeo.translate(0, -.1, 0);
   let crackGeo = new T.PlaneGeometry(1.15, 1.15); crackGeo.rotateX(-Math.PI / 2); crackGeo.translate(0, .006, 0);
   let colMat = new T.MeshStandardMaterial({ map: iceTexture(T), roughness: .22, metalness: .05, emissive: '#2a83b8', emissiveIntensity: .22 });
-  let capMat2 = new T.MeshStandardMaterial({ map: snowTexture(T), roughness: .85 });
+  let capMat2 = new T.MeshStandardMaterial({ map: snowTexture(T), roughness: .85 }); v.snowMats.push(floeMat, capMat2);
   let crackMat = new T.MeshBasicMaterial({ map: crackTexture(T), transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2 });
   v.cols = new T.InstancedMesh(colGeo, colMat, N); v.caps = new T.InstancedMesh(capGeo, capMat2, N); v.cracks = new T.InstancedMesh(crackGeo, crackMat, N);
   for (let o of [v.cols, v.caps]) { o.castShadow = true; o.receiveShadow = true; o.instanceMatrix.setUsage(T.DynamicDrawUsage); scene.add(o) }
@@ -391,6 +413,7 @@ float d=length(vW.xz-cameraPosition.xz);c=mix(c,pow(fogC,vec3(1.)),smoothstep(60
   v.size = { w: 0, h: 0 }; v.camR = null;
   for (let id of v.r.order) v.runners.set(id, makeRunner(v, id));
   v.ready = true;
+  decorate(v, T);
 }
 
 // Personaggio in stile Tronchi Rotanti (con berretto e sciarpa) + ritratto PNG sopra la testa.

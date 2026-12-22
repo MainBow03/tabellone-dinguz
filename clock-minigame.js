@@ -414,6 +414,7 @@ void main(){vec2 p=vW.xz*.035+vec2(time*.012,time*.006);float c=fbm(p),d=length(
 
   v.tmp = new T.Vector3(); v.tmp2 = new T.Vector3(); v.shift = new T.Matrix4();
   v.size = { w: 0, h: 0 };
+  import('./three-assets.js?v=2').then(X => { if (view === v && v.scene) { X.dressScene(T, v.renderer, v.scene, 'dawn', 0.3) } }).catch(e => console.warn('Orologio: rilievo non caricato', e));
 }
 
 // Inquadratura: tutta l'arena visibile, lasciando libero lo spazio del pulsante.

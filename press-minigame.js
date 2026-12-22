@@ -697,6 +697,7 @@ if(y<0.)c=mix(hor,vec3(.25,.22,.28),clamp(-y*6.,0.,1.));gl_FragColor=vec4(pow(c,
   v.confetti.mesh.frustumCulled = false; v.confetti.mesh.count = 0; scene.add(v.confetti.mesh);
   v.dm = dm; v.col = new T.Color();
   resize(v); v.ready = true;
+  import('./three-assets.js?v=2').then(X => { if (view === v && v.scene) { X.dressScene(T, v.renderer, v.scene, 'warehouse', 0.35) } }).catch(e => console.warn('Pressa: rilievo non caricato', e));
 }
 function resize(v) {
   let b = v.stage.getBoundingClientRect(); v.w = Math.max(200, b.width); v.h = Math.max(200, b.height); v.portrait = v.h > v.w * 1.1;

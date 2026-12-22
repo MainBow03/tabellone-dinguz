@@ -1093,10 +1093,10 @@ void main(){vec2 uv=vU*.22+vec2(time*.05,time*.03);float a=n(uv)*.55+n(uv*2.6-ve
     dm.position.set(x, y + k, z); dm.scale.set(k, k, k); dm.rotation.set(0, rnd() * 6, 0); dm.updateMatrix(); trunk.setMatrixAt(i, dm.matrix);
     for (let j = 0; j < 2; j++) { dm.position.set(x, y + k * (2.6 + j * 1.6), z); dm.scale.set(k * (1 - j * .28), k * (1 - j * .15), k * (1 - j * .28)); dm.updateMatrix(); crown.setMatrixAt(ti, dm.matrix); col.setHSL(.3 + rnd() * .08, .45 + rnd() * .2, .26 + rnd() * .12); crown.setColorAt(ti, col); ti++ }
   }
-  trunk.castShadow = crown.castShadow = true; scene.add(trunk, crown);
+  trunk.castShadow = crown.castShadow = true; scene.add(trunk, crown); v.oldTrees = { trunk, crown };
   let flowerN = MOBILE ? 160 : 320, fl = new T.InstancedMesh(new T.IcosahedronGeometry(.16, 0), M('flower', { color: '#ffffff', roughness: .6 }), flowerN);
   for (let i = 0; i < flowerN; i++) { let s = i % 2 ? 1 : -1, z = 12 - rnd() * 92, x = s * (8.6 + rnd() * 9); dm.position.set(x, refY(z) + .1, z); dm.scale.setScalar(.7 + rnd() * .8); dm.updateMatrix(); fl.setMatrixAt(i, dm.matrix); fl.setColorAt(i, col.set(['#ffd84a', '#ff7ab6', '#ffffff', '#9b8cff', '#ff8a4a'][i % 5])) }
-  scene.add(fl);
+  scene.add(fl); v.oldFlowers = fl;
   let grassBand = (z0, z1, x0, w) => { let o = add(new T.PlaneGeometry(w, z0 - z1), M('gband', { map: texR(tx.grass, w / 6, (z0 - z1) / 6), color: '#b8e6a0' }), x0, -1.25, (z0 + z1) / 2, scene, false); o.rotation.x = -Math.PI / 2 };
   grassBand(30, -160, -30, 44); grassBand(30, -160, 30, 44); grassBand(-306, -364, -30, 44); grassBand(-306, -364, 30, 44);
   // Bandierine colorate lungo il percorso
@@ -1128,6 +1128,54 @@ void main(){vec2 uv=vU*.22+vec2(time*.05,time*.03);float a=n(uv)*.55+n(uv*2.6-ve
   let resize = () => { let w = v.world.clientWidth, h = v.world.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w / h < .9 ? 72 : 60; camera.updateProjectionMatrix() };
   v.ro = new ResizeObserver(resize); v.ro.observe(v.world); resize();
   v.ready = true;
+  decorate(v, T);
+}
+// Modelli 3D veri (Quaternius, CC0), superfici con rilievo, erba al vento e luce HDR: arrivano dopo la scena base.
+function decorate(v, T) {
+  import('./three-assets.js?v=2').then(X => {
+    if (view !== v || !v.scene) return;
+    let scene = v.scene, tx = v.tx;
+    X.useEnvironment(T, v.renderer, scene, 'park', .4);
+    X.retexture(T, scene, tx.grass, 'grass', { bump: 1.6, normalScale: .6 });
+    X.retexture(T, scene, tx.dirt, 'dirt', { bump: 2.2, normalScale: .9 });
+    X.retexture(T, scene, tx.stone, 'stone', { bump: 3, normalScale: 1 });
+    X.retexture(T, scene, tx.planks, 'planks', { bump: 2.5, normalScale: .8 });
+    X.retexture(T, scene, tx.sand, 'sand', { bump: 1.2, normalScale: .5 });
+    X.retexture(T, scene, tx.rock, 'rock', { bump: 2.5, normalScale: .9 });
+    // Erba a ciuffi sui prati ai lati del percorso.
+    let off = (x, z) => Math.abs(x) > halfWidth(Math.max(-343, Math.min(12, z))) + .7;
+    let tufts = [];
+    for (let [z0, z1, n] of [[12, -46, MOBILE ? 1100 : 3200], [-46, -80, MOBILE ? 700 : 2000], [-300, -344, MOBILE ? 600 : 1600]]) {
+      let g = X.makeGrass(T, { count: n, rMin: 0, rMax: 1, seed: 3 + tufts.length, height: .45, blades: MOBILE ? 3 : 5 });
+      // makeGrass lavora su un anello: qui ricalcolo le posizioni sulla fascia rettangolare.
+      let m = new T.Matrix4(), q = new T.Quaternion(), p = new T.Vector3(), sc = new T.Vector3(), up = new T.Vector3(0, 1, 0), k = 0;
+      for (let pt of X.scatterPoints(11 + z0, n, R => ({ x: (R() < .5 ? -1 : 1) * (6 + R() * 16), z: z0 + (z1 - z0) * R(), r: R() }), off)) {
+        let y = refY(pt.z) - .02, h = .42 * (.6 + pt.r * .8); q.setFromAxisAngle(up, pt.r * 40); p.set(pt.x, y, pt.z); sc.set(h, h, h); m.compose(p, q, sc); g.setMatrixAt(k++, m);
+      }
+      g.count = k; g.instanceMatrix.needsUpdate = true; g.computeBoundingSphere(); tufts.push(g); scene.add(g);
+    }
+    v.grass = tufts;
+    X.loadKit('./models/kit-forest.glb').then(kit => {
+      if (view !== v) return;
+      // Alberi veri al posto dei coni vicino al percorso (quelli lontani restano, nella nebbia).
+      let { trunk, crown } = v.oldTrees, m = new T.Matrix4(), pos = new T.Vector3(), qq = new T.Quaternion(), sc = new T.Vector3(), specs = {}, names = ['CommonTree_1', 'CommonTree_2', 'PineTree_1', 'CommonTree_4', 'BirchTree_1', 'PineTree_3', 'CommonTree_3', 'Willow_1'];
+      let near = [], keep = [];
+      for (let i = 0; i < trunk.count; i++) { trunk.getMatrixAt(i, m); m.decompose(pos, qq, sc); (Math.abs(pos.x) < (MOBILE ? 22 : 30) ? near : keep).push(i) }
+      for (let i of near) { trunk.getMatrixAt(i, m); m.decompose(pos, qq, sc); let k = sc.x, nm = names[i % names.length]; (specs[nm] ||= []).push({ x: pos.x, y: pos.y - k, z: pos.z, s: k * 2.3, ry: i * 1.7 }) }
+      // I coni vicini spariscono: li sposto sotto terra.
+      let hide = new T.Matrix4().makeScale(0, 0, 0);
+      for (let i of near) { trunk.setMatrixAt(i, hide); crown.setMatrixAt(i * 2, hide); crown.setMatrixAt(i * 2 + 1, hide) }
+      trunk.instanceMatrix.needsUpdate = crown.instanceMatrix.needsUpdate = true;
+      // Fiori, cespugli e piante al posto delle palline colorate.
+      let fl = v.oldFlowers, fnames = ['Flowers', 'Plant_1', 'Flowers', 'Bush_1', 'Plant_3', 'Flowers', 'Bush_2', 'BushBerries_1'];
+      for (let i = 0; i < fl.count; i++) { fl.getMatrixAt(i, m); m.decompose(pos, qq, sc); let nm = fnames[i % fnames.length], big = /Bush/.test(nm); if (big && i % 3) continue; (specs[nm] ||= []).push({ x: pos.x, y: pos.y - .1, z: pos.z, s: big ? .9 : 1.1, ry: i * 2.1 }) }
+      fl.visible = false;
+      // Sassi con muschio, ceppi e tronchi caduti sparsi sui prati.
+      let props = X.scatterPoints(77, MOBILE ? 16 : 30, R => ({ x: (R() < .5 ? -1 : 1) * (9 + R() * 14), z: 10 - R() * 90, r: R() }), off);
+      props.forEach((pt, i) => { let nm = ['Rock_Moss_1', 'Rock_Moss_3', 'Rock_3', 'TreeStump', 'WoodLog', 'Rock_5'][i % 6]; (specs[nm] ||= []).push({ x: pt.x, y: refY(pt.z), z: pt.z, s: /Rock/.test(nm) ? 1.6 + pt.r * 1.6 : 1.2, ry: pt.r * 9 }) });
+      scene.add(X.placeKit(T, kit, specs, { shadow: !MOBILE }));
+    }).catch(e => console.warn('Tronchi: modelli non caricati', e));
+  }).catch(e => console.warn('Tronchi: dettagli 3D non caricati', e));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1216,7 +1264,7 @@ function frame(v, dt) {
   HAMMERS.forEach((h, i) => v.hammers[i].rotation.z = HAM.A * dsin(h.w * tsv + h.ph));
   BOULDERS.forEach((b, i) => { let ub = dmod(tsv + b.ph, b.P); v.boulders[i].forEach((o, j) => { let zb = BOUL.zTop + BOUL.v * (ub + j * b.P); o.visible = zb <= BOUL.zBot; o.position.set(b.x, refY(zb) + BOUL.r, zb); o.rotation.set((zb - BOUL.zTop) / BOUL.r, 0, 0) }) });
   PLATS.forEach((p, k) => v.plats[k].forEach((g, j) => g.position.x = platX(p, j ? 1 : -1, tsv)));
-  v.water.material.uniforms.time.value = wt; v.mist?.forEach((o, i) => { o.material.map.offset.x = wt * (.006 + i * .004) }); v.sky.material.uniforms.time.value = wt; v.fall.offset.y = -wt * 1.6; if (v.wheel) v.wheel.rotation.x = -wt * .8;
+  v.water.material.uniforms.time.value = wt; v.mist?.forEach((o, i) => { o.material.map.offset.x = wt * (.006 + i * .004) }); v.sky.material.uniforms.time.value = wt; if (v.grass) for (let g of v.grass) g.userData.time.value = wt; v.fall.offset.y = -wt * 1.6; if (v.wheel) v.wheel.rotation.x = -wt * .8;
   if (v.lava) v.lava.material.uniforms.time.value = wt;
   v.gears?.forEach(g => g.g.rotation.z = wt * g.sp * g.dir);
   v.pistons?.forEach(o => { let e = pistonOut(o.k, tsv), f = pistonFace(o.k, e), hx = f + o.k.side * .25, wall = o.base - o.k.side * 1.15, len = Math.max(.05, Math.abs(wall - hx)); o.head.position.x = hx; o.rod.position.x = (wall + hx) / 2; o.rod.scale.y = len; let warn = dmod(tsv / PIST.P + o.k.ph, 1); o.lamp.material.emissiveIntensity = warn > .82 ? 3 : e > 0 ? 1.2 : .1 });

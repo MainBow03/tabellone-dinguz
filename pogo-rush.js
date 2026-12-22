@@ -803,6 +803,37 @@ function bannerTex(T, lines, bg, fg, w = 1024, h = 160) {
 // ---------------------------------------------------------------------------------------------
 // Costruzione della scena
 // ---------------------------------------------------------------------------------------------
+// Dettagli veri: alberi e pini Quaternius (CC0), erba al vento, terreni con rilievo, luce HDR.
+const POGO_LOOK = {
+  giardino: { env: 'park', kit: 'forest', trees: ['CommonTree_1', 'CommonTree_2', 'BirchTree_1', 'CommonTree_3', 'CommonTree_Autumn_1', 'CommonTree_4'], tall: 7, ground: 'grass', props: ['Bush_1', 'Flowers', 'BushBerries_1', 'Plant_3', 'Rock_Moss_1', 'Flowers'] },
+  tetti: { env: 'sunset' },
+  ghiaccio: { env: 'night', kit: 'snow', trees: ['PineTree_Snow_1', 'PineTree_Snow_2', 'PineTree_Snow_4'], tall: 7.6, ground: 'snow', props: ['Bush_Snow_1', 'Rock_Snow_1', 'Rock_Snow_3', 'TreeStump_Snow'] }
+};
+function decorate(v, T, scatter) {
+  let L = POGO_LOOK[v.C.id]; if (!L) return;
+  import('./three-assets.js?v=2').then(X => {
+    if (view !== v || !v.scene) return;
+    let scene = v.scene, mob = X.ASSET_MOBILE;
+    X.useEnvironment(T, v.renderer, scene, L.env, v.C.id === 'ghiaccio' ? .25 : .4);
+    if (L.ground) X.retexture(T, scene, v.tx.ground, L.ground, { bump: 2, normalScale: .8 });
+    if (L.ground === 'grass') {
+      let pts = scatter(mob ? 1300 : 4000, 1.4, 30), n = pts.length;
+      let gr = X.makeGrass(T, { count: n, rMin: 0, rMax: 1, seed: 9, height: .55, blades: mob ? 3 : 5 }), m = new T.Matrix4(), q = new T.Quaternion(), p = new T.Vector3(), sc = new T.Vector3(), up = new T.Vector3(0, 1, 0);
+      pts.forEach((pt, i) => { let h = .55 * (.7 + (i * .618 % 1) * .7); q.setFromAxisAngle(up, i * 2.4); p.set(pt.x, 0, pt.z); sc.set(h, h, h); m.compose(p, q, sc); gr.setMatrixAt(i, m) });
+      gr.count = n; gr.instanceMatrix.needsUpdate = true; gr.computeBoundingSphere(); scene.add(gr); v.grass = [gr];
+    }
+    if (!L.kit) return;
+    return X.loadKit('./models/kit-' + L.kit + '.glb').then(kit => {
+      if (view !== v) return;
+      let specs = {};
+      v.swap.pts.forEach((pt, i) => { if (mob && i % 3 === 2) return; let nm = L.trees[i % L.trees.length], s = L.tall / 3.3 * (.8 + (i * .37 % 1) * .45); (specs[nm] ||= []).push({ x: pt.x, y: 0, z: pt.z, s, ry: i * 2.1 }) });
+      for (let mm of v.swap.meshes) mm.visible = false;
+      scatter(mob ? 50 : 130, 1.5, 20).forEach((pt, i) => { let nm = L.props[i % L.props.length]; (specs[nm] ||= []).push({ x: pt.x, y: 0, z: pt.z, s: 1.5 + (i * .53 % 1) * 1.1, ry: i * 1.7 }) });
+      scene.add(X.placeKit(T, kit, specs, { shadow: !mob }));
+    });
+  }).catch(e => console.warn('Pogo Rush: dettagli 3D non caricati', e));
+}
+
 function build(v, T) {
   let renderer;
   try { renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }) } catch (e) { v.world.querySelector('#pr-fallback').style.display = 'grid'; return }
@@ -917,7 +948,7 @@ if(y<0.)c=cHor*.85;gl_FragColor=vec4(pow(c,vec3(2.2)),1.);}`
   // ---------------- Decorazioni ----------------
   const pts = []; for (let i = 0; i < TR.N; i += 4) pts.push([TR.px[i], TR.pz[i]]);
   const free = (x, z, d) => { for (let p of pts) { let dx = p[0] - x, dz = p[1] - z; if (dx * dx + dz * dz < d * d) return false } return true };
-  const dummy = new T.Object3D();
+  const dummy = new T.Object3D(); v.swap = { meshes: [], pts: [] };
   const scatter = (n, minD, maxD) => { let out = []; for (let i = 0; i < n * 6 && out.length < n; i++) { let s = rnd() * TR.L, side = rnd() < .5 ? -1 : 1, off = ROAD + 2 + minD + rnd() * (maxD - minD), p = pogoWorld(TR, s, side * off); if (free(p.x, p.z, ROAD + 1 + minD)) out.push(p) } return out };
   const instanced = (geo, mat, list, setup, cast = true) => { let im = new T.InstancedMesh(geo, mat, Math.max(1, list.length)); im.castShadow = cast; im.receiveShadow = true; list.forEach((p, i) => { dummy.position.set(0, 0, 0); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1); setup(dummy, p, i); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix) }); im.count = list.length; scene.add(im); return im };
   const tint = (im, list, fn) => { let c = new T.Color(); list.forEach((p, i) => im.setColorAt(i, c.set(fn(p, i)))); if (im.instanceColor) im.instanceColor.needsUpdate = true; return im };
@@ -927,10 +958,10 @@ if(y<0.)c=cHor*.85;gl_FragColor=vec4(pow(c,vec3(2.2)),1.);}`
   instanced(new T.CylinderGeometry(.06, .08, 4.6, 6), M('fpole', { color: '#f0f0f6', metalness: .4, roughness: .3 }), flagPts, (d, p) => d.position.set(p.x, 2.3, p.z));
   v.flags = flagPts.map((p, i) => { let f = add(new T.PlaneGeometry(1.6, 1, 6, 1), new T.MeshStandardMaterial({ color: th.accent[i % th.accent.length], side: T.DoubleSide, roughness: .7 }), p.x, 4.05, p.z, scene, false); f.rotation.y = Math.atan2(-p.tx, -p.tz) + Math.PI / 2; f.geometry.translate(.8, 0, 0); f.userData.base = f.geometry.attributes.position.array.slice(); f.userData.ph = i; return f });
   if (id === 'giardino') {
-    let trees = scatter(120, 2, 60);
-    instanced(new T.CylinderGeometry(.26, .38, 3.2, 7), M('trunk', { color: '#7a5235' }), trees, (d, p) => d.position.set(p.x, 1.6, p.z));
+    let trees = scatter(120, 2, 60); v.swap.pts = trees;
+    v.swap.meshes.push(instanced(new T.CylinderGeometry(.26, .38, 3.2, 7), M('trunk', { color: '#7a5235' }), trees, (d, p) => d.position.set(p.x, 1.6, p.z)));
     let blobs = []; trees.forEach(p => { let s = 1.6 + rnd() * 1.3, c = rnd() < .25 ? ['#ff9ad6', '#ffd04a'][Math.floor(rnd() * 2)] : ['#4fa83a', '#5cb845', '#3f9433'][Math.floor(rnd() * 3)]; for (let i = 0; i < 3; i++)blobs.push({ x: p.x + (rnd() - .5) * s, z: p.z + (rnd() - .5) * s, y: 3.7 + i * s * .55, r: s * (1 - i * .25), c }) });
-    tint(instanced(new T.IcosahedronGeometry(1, 1), M('canopy', { color: '#ffffff', roughness: .85, flatShading: true }), blobs, (d, p) => { d.position.set(p.x, p.y, p.z); d.scale.setScalar(p.r) }), blobs, p => p.c);
+    v.swap.meshes.push(tint(instanced(new T.IcosahedronGeometry(1, 1), M('canopy', { color: '#ffffff', roughness: .85, flatShading: true }), blobs, (d, p) => { d.position.set(p.x, p.y, p.z); d.scale.setScalar(p.r) }), blobs, p => p.c));
     // Fiori giganti
     let flowers = scatter(46, 1, 22);
     instanced(new T.CylinderGeometry(.08, .1, 1, 6), M('stem', { color: '#3f9a3f' }), flowers, (d, p) => { p.h = 1.4 + rnd() * 2; d.position.set(p.x, p.h / 2, p.z); d.scale.y = p.h });
@@ -971,11 +1002,11 @@ if(y<0.)c=cHor*.85;gl_FragColor=vec4(pow(c,vec3(2.2)),1.);}`
     instanced(new T.BoxGeometry(1, 1, 1), new T.MeshStandardMaterial({ map: tx.windows, emissive: '#ffffff', emissiveMap: tx.windows, emissiveIntensity: .7, color: '#9a7a9a' }), far, (d, p) => { d.position.set(p.x, p.h / 2 - 6, p.z); d.scale.set(p.w, p.h, p.w) }, false);
   }
   if (id === 'ghiaccio') {
-    let pines = scatter(150, 2, 60);
-    instanced(new T.CylinderGeometry(.22, .3, 2.2, 6), M('ptrunk', { color: '#5a3e28' }), pines, (d, p) => d.position.set(p.x, 1.1, p.z));
+    let pines = scatter(150, 2, 60); v.swap.pts = pines;
+    v.swap.meshes.push(instanced(new T.CylinderGeometry(.22, .3, 2.2, 6), M('ptrunk', { color: '#5a3e28' }), pines, (d, p) => d.position.set(p.x, 1.1, p.z)));
     let cones = []; pines.forEach(p => { let s = .9 + rnd() * .8; for (let i = 0; i < 3; i++)cones.push({ x: p.x, z: p.z, y: 2.2 + i * 1.6 * s, r: (2.4 - i * .6) * s, h: 2.6 * s }) });
-    instanced(new T.ConeGeometry(1, 1, 8), M('pine', { color: '#1f4a3a', roughness: .9, flatShading: true }), cones, (d, p) => { d.position.set(p.x, p.y, p.z); d.scale.set(p.r, p.h, p.r) });
-    instanced(new T.ConeGeometry(1, 1, 8), M('pinesnow', { color: '#ffffff', roughness: .7, flatShading: true }), cones, (d, p) => { d.position.set(p.x, p.y + p.h * .22, p.z); d.scale.set(p.r * .62, p.h * .55, p.r * .62) });
+    v.swap.meshes.push(instanced(new T.ConeGeometry(1, 1, 8), M('pine', { color: '#1f4a3a', roughness: .9, flatShading: true }), cones, (d, p) => { d.position.set(p.x, p.y, p.z); d.scale.set(p.r, p.h, p.r) }));
+    v.swap.meshes.push(instanced(new T.ConeGeometry(1, 1, 8), M('pinesnow', { color: '#ffffff', roughness: .7, flatShading: true }), cones, (d, p) => { d.position.set(p.x, p.y + p.h * .22, p.z); d.scale.set(p.r * .62, p.h * .55, p.r * .62) }));
     let ice = scatter(50, 2, 26);
     tint(instanced(new T.OctahedronGeometry(1, 0), new T.MeshStandardMaterial({ color: '#ffffff', emissive: '#4ab8ff', emissiveIntensity: .9, roughness: .1, metalness: .2, transparent: true, opacity: .88 }), ice, (d, p) => { let s = .6 + rnd() * 1.5; d.position.set(p.x, s, p.z); d.scale.set(s * .5, s * 1.9, s * .5); d.rotation.set(rnd() * .5, rnd() * 3, rnd() * .5) }), ice, (p, i) => i % 3 ? '#bfeaff' : '#e0c8ff');
     let igloos = scatter(8, 6, 22);
@@ -1016,6 +1047,7 @@ if(y<0.)c=cHor*.85;gl_FragColor=vec4(pow(c,vec3(2.2)),1.);}`
   let resize = () => { let w = v.world.clientWidth, h = v.world.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; v.baseFov = w / h < .9 ? 76 : 62; camera.updateProjectionMatrix() };
   v.ro = new ResizeObserver(resize); v.ro.observe(v.world); resize();
   v.ready = true;
+  decorate(v, T, scatter);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1107,7 +1139,7 @@ function frame(v, dt) {
   let s = v.sim = pogoSim(r, simNow, ctx.uid, v.pending);
   if (!v.ready) { hud(v, s, now); return }
   let T = v.T, TR = v.track, alpha = simNow < m.startsAt ? 0 : clamp((simNow - m.startsAt) / DT - s.tick, 0, 1), wt = performance.now() / 1000, laps = m.pogoLaps || LAPS;
-  v.sky.material.uniforms.time.value = wt;
+  v.sky.material.uniforms.time.value = wt; if (v.grass) for (let g of v.grass) g.userData.time.value = wt;
   v.arrowTex.offset.y = -wt * 1.2;
   v.boxes.forEach((b, i) => { let on = (s.boxes[i] || 0) <= s.tick; if (on && !b.on) b.pop = 0; b.on = on; b.g.visible = on; if (on) { b.pop = Math.min(1, (b.pop ?? 1) + dt * 2.5); let k = b.pop < 1 ? 1 - Math.pow(1 - b.pop, 3) : 1; b.g.scale.setScalar(k); b.b.rotation.set(wt * .7 + b.ph, wt * 1.1 + b.ph, 0); b.g.position.y = 1.3 + Math.sin(wt * 2.4 + b.ph) * .15 } });
   for (let p of v.pads) { let k = Math.abs(Math.sin(wt * 3 + p.pd.i)); p.top.position.y = .5 + k * .12; p.arr.position.y = 2.1 + k * .5; p.arr.rotation.y = wt * 2 }
