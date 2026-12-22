@@ -1,5 +1,13 @@
 # Registro aggiornamenti — Star Party
 
+## 22 dicembre 2026 — Duelli fortunati rifatto: duello western in prima persona 🤠
+
+- Il vecchio tavolo con le sfere magiche non c'è più: ora è un **duello 3D in prima persona** al tramonto, nella strada principale di Polvere Rossa, tra saloon, banca, ufficio dello sceriffo e montagne rosse all'orizzonte.
+- Ogni duello è **al meglio dei 3 round**. Prima di ogni round la **slot machine del saloon** dà a ciascuno un'arma (Revolver, Due pistole, Doppietta, Winchester) e un potere (Dinamite, Corazza, Speroni d'oro, Ferro di cavallo, Sarsaparilla). Poi suona la campana: **DRAW!**
+- 4 cuori a round e 15 secondi: vince il round chi azzera l'avversario o chi ha più cuori allo scadere. Barili, casse, fieno, carro e cisterna fermano i proiettili: bisogna usarli come riparo.
+- **PC:** WASD per muoversi, mouse per guardare (clic sul gioco per bloccarlo), clic o Spazio per sparare, E per il potere, R per ricaricare. **Telefono:** pad a sinistra, trascina il dito per guardare, pulsanti SPARA, POTERE e RICARICA, con una leggera mira assistita.
+- Chi aspetta il suo turno guarda il duello dall'alto. Sorteggio con i gettoni nel cappello dello sceriffo, abbinamenti e risultati hanno la nuova grafica western.
+- Torneo per tutti i piazzamenti e sfide VS del tabellone funzionano come prima. Regole Firebase: nessuna modifica.
 ## 22 dicembre 2026 — Isola dei Dadi: nuova mappa Stazione Spaziale 🚀
 
 - **Quarta mappa** dell'Isola dei Dadi, da scegliere in lobby: 120 caselle in 3D, dall'**hangar di lancio** alla **serra idroponica**, al **laboratorio**, fuori sulla **passerella nello spazio** e su per la rampa a spirale fino alla **sala comandi**. Sullo sfondo un pianeta gigante con gli anelli, la luna, un buco nero e la ruota abitativa che gira.
