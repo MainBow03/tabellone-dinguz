@@ -57,7 +57,7 @@ export function enhanceIsland(T,o){
 
  // ——— Drifting sky clouds around the horizon ———
  const cloudTex=cloudTexture(T),clouds=[];
- for(let i=0,n=mobile?8:14;i<n;i++){const m=new T.SpriteMaterial({map:cloudTex,transparent:true,depthWrite:false,opacity:.82+((i*37)%10)/60,fog:false}),sp=new T.Sprite(m),a=i/n*Math.PI*2+(i%3)*.4,rr=560+(i*131)%320;sp.position.set(Math.cos(a)*rr,95+(i*53)%120,Math.sin(a)*rr);const w=220+(i*71)%160;sp.scale.set(w,w*.45,1);sp.userData={a,rr,speed:.0035+(i%4)*.0012};scene.add(sp);clouds.push(sp)}
+ for(let i=0,n=o.clouds===false?0:mobile?8:14;i<n;i++){const m=new T.SpriteMaterial({map:cloudTex,transparent:true,depthWrite:false,opacity:.82+((i*37)%10)/60,fog:false}),sp=new T.Sprite(m),a=i/n*Math.PI*2+(i%3)*.4,rr=560+(i*131)%320;sp.position.set(Math.cos(a)*rr,95+(i*53)%120,Math.sin(a)*rr);const w=220+(i*71)%160;sp.scale.set(w,w*.45,1);sp.userData={a,rr,speed:.0035+(i%4)*.0012};scene.add(sp);clouds.push(sp)}
 
  // ——— Floating light motes over the whole island ———
  const N=mobile?150:420,pos=new Float32Array(N*3),seed=new Float32Array(N),col=new Float32Array(N*3);let s=12345;const rnd=()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296);
