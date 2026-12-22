@@ -1,5 +1,12 @@
 # Registro aggiornamenti — Star Party
 
+## 22 dicembre 2026 — Duelli fortunati: più fluido, più bello, poteri spiegati 🤠
+
+- **Movimento più fluido:** le posizioni scorrono tra un passo e l'altro della partita, la visuale ondeggia appena mentre corri e si inclina nei passi laterali. Sul telefono lo sguardo col dito è più morbido e più rapido nei gesti ampi.
+- **Poteri chiari:** dopo la slot compare una scheda con il potere e cosa fa. Il pulsante POTERE sul telefono dice LANCIA, BEVI o ATTIVO ✓, mostra quanti usi restano e lampeggia quando conviene usarlo. Toccandolo quando il potere è sempre attivo, ti spiega cosa fa. Con la dinamite un cerchio a terra mostra dove cadrà (diventa giallo se prende l'avversario). I cuori in più della Corazza sono gialli.
+- Nella schermata degli abbinamenti c'è l'elenco dei poteri con come si usano.
+- **Grafica:** revolver più dettagliati con guanti di cuoio, cowboy con occhi grandi, gambali e cinturone, lanterne sotto i portici, manifesti WANTED, cactus, mulino a vento, cisterna e nuvole del tramonto. Fumo dopo gli spari, schegge e fori dove colpisci il legno.
+
 ## 22 dicembre 2026 — Duelli fortunati rifatto: duello western in prima persona 🤠
 
 - Il vecchio tavolo con le sfere magiche non c'è più: ora è un **duello 3D in prima persona** al tramonto, nella strada principale di Polvere Rossa, tra saloon, banca, ufficio dello sceriffo e montagne rosse all'orizzonte.
