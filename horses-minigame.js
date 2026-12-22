@@ -1,6 +1,6 @@
 // Star Party · Ippodromo delle Stelle
 // Corsa di cavalli in 3D: ognuno guida il suo cavallo (ogni concorrente ha una razza diversa) per due giri di pista.
-// SPRINT: tieni premuto (barra spaziatrice, clic o dito sullo schermo) per correre più forte. La barra del fiato
+// SPRINT: tocca A RITMO (barra spaziatrice, clic o dito sullo schermo; non tenere premuto, lo spam non vale). La barra del fiato
 // cala in fretta mentre sprinti e si ricarica piano: se la svuoti il cavallo è SFINITO e rallenta per qualche secondo.
 // OSTACOLI: 6 salti annunciati prima (siepi, staccionate, fossi). Quando ci arrivi un grande cerchio si stringe sullo
 // schermo: tocca quando combacia con quello fisso. PERFETTO = grande scatto, OTTIMO = scatto niente male,
@@ -53,9 +53,13 @@ const OB = HORSES_JUMPS;
 export const HORSES_TRACK = { S2, RC, HW, X0, XF, LOOP, RACE_LEN, HAY, JUMP_AT };
 // Velocità in m/s, fiato da 0 a 1.
 const V_RUN = 9.2, V_SPRINT = 13.4, V_TIRED = 6.2, ACC = 5, ACC_SLOW = 1.7, DEC = 7;
-const DRAIN = 1 / 64, REFILL = 1 / 250, TIRED = 60, ST0 = .7;
+const DRAIN = 1 / 64, REFILL = 1 / 290, TIRED = 60, ST0 = .7;
+// Sprint a ritmo: ogni tocco tiene lo sprint per TAP_HOLD tick; due tocchi a meno di TAP_MIN tick sono spam (niente sprint e fiato perso).
+const TAP_MIN = 6, TAP_HOLD = 13, SPAM_COST = .05;
+export const HORSES_RHYTHM = { TAP_MIN, TAP_HOLD, DT };
 // Cerchio: si chiude in RING tick. Finestre (in tick dal momento giusto).
-const TAKEOFF = 1.6, RING = 32, W_PERF = 1, W_OTT = 3, W_BENE = 5, W_LATE = 12, RING_DEAF = 4;
+// Il salto: stacco 2,6 m prima dell'ostacolo, volo di FLY tick fino a 2,6 m dopo.
+const TAKEOFF = 2.6, FLY = 16, RING = 32, W_PERF = 1, W_OTT = 3, W_BENE = 5, W_LATE = 12, RING_DEAF = 4;
 export const HORSES_GRADES = [
   { k: 'perf', name: 'PERFETTO!', boost: 6.2, ticks: 56, ink: '#ffd23a' },
   { k: 'ott', name: 'OTTIMO!', boost: 4.3, ticks: 44, ink: '#7dff9a' },
@@ -100,7 +104,7 @@ function initial(r) {
   let s = { tick: 0, seed, end: 0, ev: [], evn: 0, arrived: 0 };
   s.players = list.map((id, i) => {
     let pr = profile(r, id);
-    return { id, i, horse: br[i], dist: 0, v: 0, st: ST0, held: 0, cnt: 0, sprint: 0, tired: 0, boost: 0, bt: 0, bt0: 1, slow: 0, ring: null, ok: 0, jg: [], hay: 0, hayN: 0, hayT: 0, hayAcc: 0, arr: 0, place: 0, over: 0, g: [0, 0, 0, 0, 0], sprintT: 0, burst: 0, skill: pr.skill, seed: pr.seed };
+    return { id, i, horse: br[i], dist: 0, v: 0, st: ST0, held: 0, cnt: 0, sprint: 0, lastTap: -99, sprT: 0, spam: 0, tired: 0, boost: 0, bt: 0, bt0: 1, slow: 0, ring: null, ok: 0, jg: [], fly: 0, hay: 0, hayN: 0, hayT: 0, hayAcc: 0, arr: 0, place: 0, over: 0, g: [0, 0, 0, 0, 0], sprintT: 0, burst: 0, skill: pr.skill, seed: pr.seed };
   });
   return s;
 }
@@ -129,7 +133,7 @@ function resolveRing(s, p) {
   let R = p.ring, g = R.g < 0 ? 4 : R.g, G = HORSES_GRADES[g];
   p.g[g]++; p.jg[R.k] = g; p.ring = null; p.ok++;
   if (g === 4) { p.v = Math.min(p.v, 2.6); p.slow = 36; p.boost = 0; p.bt = 0; ev(s, 'hit', p, { g, k: R.k }) }
-  else { p.boost = G.boost; p.bt = p.bt0 = G.ticks; ev(s, 'jump', p, { g, k: R.k }) }
+  else { p.boost = G.boost; p.bt = p.bt0 = G.ticks; p.fly = FLY; ev(s, 'jump', p, { g, k: R.k }) }
 }
 function stepPlayer(r, s, p, maps) {
   let t = s.tick, presses = 0, cpu = cpuAt(r, p.id, t);
@@ -143,16 +147,27 @@ function stepPlayer(r, s, p, maps) {
     if (m !== undefined) { let c = m >> 1 & 7; presses = (c - p.cnt + 8) & 7; p.cnt = c; p.held = m & 1 }
   }
   // Pressioni: cerchio del salto o paglia.
-  if (presses && p.ring && p.ring.g < 0 && t >= p.ring.t0 + RING_DEAF) { p.ring.g = gradeOf(t - p.ring.target); p.ring.pt = t; ev(s, 'grade', p, { g: p.ring.g, k: p.ring.k }) }
+  if (presses && p.ring && p.ring.g < 0 && t >= p.ring.t0 + RING_DEAF) { p.ring.g = gradeOf(t - p.ring.target); p.ring.pt = t; ev(s, 'grade', p, { g: p.ring.g, k: p.ring.k, e: t - p.ring.target }) }
   if (presses && p.hay === 2) { p.hayN = Math.min(HAY_N, p.hayN + presses); ev(s, 'bite', p, { n: p.hayN }) }
-  // Fiato: cala mentre sprinti, si ricarica piano.
-  let canRun = !p.ring && p.hay !== 1 && p.hay !== 2;
-  let spr = canRun && p.held && !p.tired && p.st > 0 && p.v > 3;
+  // Fiato: cala mentre sprinti, si ricarica piano. Lo sprint si tiene toccando a ritmo (non tenendo premuto).
+  let canRun = !p.ring && !p.fly && p.hay !== 1 && p.hay !== 2;
+  if (cpu) p.sprT = canRun && p.held ? TAP_HOLD : 0;
+  else if (presses && canRun) {
+    if (t - p.lastTap < TAP_MIN || presses > 1) { p.sprT = 0; p.st = Math.max(0, p.st - SPAM_COST); p.spam++; ev(s, 'spam', p) }
+    else p.sprT = TAP_HOLD;
+    p.lastTap = t;
+  }
+  if (!canRun) p.lastTap = -99;
+  let spr = canRun && p.sprT > 0 && !p.tired && p.st > 0 && p.v > 3;
+  if (p.sprT > 0) p.sprT--;
   if (spr) { p.st -= DRAIN; p.sprintT++; if (p.st <= 0) { p.st = 0; p.tired = TIRED; spr = false; ev(s, 'tired', p) } }
   else p.st = Math.min(1, p.st + REFILL);
   if (p.tired) p.tired--;
   p.sprint = spr ? 1 : 0;
-  if (p.ring) {
+  if (p.fly) {
+    // In volo sopra l'ostacolo: velocità fissa, lo scatto parte all'atterraggio.
+    p.dist += 2 * TAKEOFF / FLY; p.fly--;
+  } else if (p.ring) {
     // In avvicinamento al salto il cavallo tiene il passo: arriva all'ostacolo quando il cerchio si chiude.
     // Se non hai ancora toccato, il cavallo esita davanti all'ostacolo.
     if (t <= p.ring.target) { p.dist += p.ring.vl; p.v = p.ring.vl / DTS } else p.v = Math.max(2, p.v * .9);
@@ -252,7 +267,7 @@ const secs = ms => (ms / 1000).toFixed(1).replace('.', ',') + ' s';
 export function horsesDetail(v) {
   return (v.arrived ? '🏁 Arrivato in ' + secs(v.time) : '🐎 ' + Math.round(v.dist) + ' m su ' + Math.round(RACE_LEN)) + ' · ⭐ ' + (v.perfect || 0) + (v.perfect === 1 ? ' salto perfetto' : ' salti perfetti');
 }
-export const __horsesTest = { TAKEOFF, initial, step, rowsOf, gradeOf, TICKS, DT, RACE_LEN, OB, HAY, RING };
+export const __horsesTest = { TAKEOFF, FLY, initial, step, rowsOf, gradeOf, TICKS, DT, RACE_LEN, OB, HAY, RING };
 
 // =============================================================================================
 // Vista
@@ -308,7 +323,7 @@ const css = `
 .hr-ring-l{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:clamp(1.3rem,4vw,2.3rem);font-weight:1000;text-shadow:0 3px 0 #000a,0 0 18px #000;white-space:nowrap;color:#fff}
 .hr-ring.res .hr-ring-t{opacity:0}.hr-ring.res .hr-ring-m{opacity:.6;border-width:5px}.hr-ring.res .hr-ring-l{color:var(--rc);font-size:clamp(1.8rem,6vw,3.4rem);animation:hr-pop .3s cubic-bezier(.2,1.6,.4,1)}
 @keyframes hr-pop{from{transform:translate(-50%,-50%) scale(.5)}to{transform:translate(-50%,-50%) scale(1)}}
-.hr-ring-h{position:absolute;left:50%;top:calc(50% + var(--rt) + 18px);transform:translateX(-50%);font-weight:1000;font-size:.8rem;letter-spacing:.08em;padding:4px 10px;border-radius:999px;background:#000a;white-space:nowrap}
+.hr-ring-h{position:absolute;left:50%;top:calc(50% + var(--rt) + 18px);transform:translateX(-50%);font-weight:1000;font-size:.8rem;max-width:92%;text-align:center;letter-spacing:.08em;padding:4px 10px;border-radius:999px;background:#000a;white-space:nowrap}
 .hr-hay{position:absolute;z-index:6;left:50%;top:60%;transform:translate(-50%,-50%);display:none;flex-direction:column;align-items:center;gap:6px;padding:14px 22px;border-radius:24px;background:linear-gradient(180deg,#5a3a10e8,#2a1a06e8);border:3px solid #ffd76a;box-shadow:0 0 40px #ffd76a80,0 18px 50px #000a;pointer-events:none;text-align:center}
 .hr-hay.show{display:flex}
 .hr-hay b{font-size:clamp(1.1rem,3.4vw,1.8rem);font-weight:1000}
@@ -318,6 +333,14 @@ const css = `
 .hr-hay small{font-weight:900;letter-spacing:.08em;font-size:.72rem;opacity:.9}
 .hr-ctl{position:absolute;z-index:5;left:12px;right:12px;bottom:12px;display:none;align-items:flex-end;gap:12px;pointer-events:none}
 .hr-st{flex:1;max-width:520px;padding:7px 12px 9px;border-radius:16px;background:#0b1f12c8;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:2px solid #ffffff40}
+.hr-jl{display:flex;flex-wrap:wrap;gap:3px;align-items:center;margin-bottom:5px;font-size:.52rem;font-weight:1000;letter-spacing:.04em}
+.hr-jl b{opacity:.75;margin-right:2px;letter-spacing:.1em}.hr-jl i{font-style:normal;padding:1px 5px;border-radius:6px;background:var(--ink,#ffffff22);color:#111}.hr-jl i:not([style]){color:#fff;opacity:.5}
+.hr-tag .hr-tg{font-style:normal;padding:1px 6px;border-radius:7px;background:var(--g);color:#111;font-size:.6rem;font-weight:1000}
+.hr-rh{display:flex;align-items:center;gap:6px;margin-top:5px;font-size:.52rem;font-weight:1000;letter-spacing:.1em}
+.hr-rh em{font-style:normal;min-width:76px;text-align:right;color:#ffe07a}
+.hr-rh-bar{position:relative;flex:1;height:8px;border-radius:6px;background:linear-gradient(90deg,#ff5a5a55 0 ${TAP_MIN / TAP_HOLD * 100}%,#9dff7a55 0);overflow:hidden}
+.hr-rh-bar s{position:absolute;top:0;bottom:0;width:2px;background:#fff8}
+.hr-rh-bar i{position:absolute;top:-1px;bottom:-1px;width:6px;margin-left:-3px;border-radius:3px;box-shadow:0 0 6px #000}
 .hr-st-l{display:flex;justify-content:space-between;font-weight:1000;font-size:.72rem;letter-spacing:.1em;margin-bottom:4px}
 .hr-st-l em{font-style:normal;color:#ffe07a}
 .hr-st-bar{position:relative;height:16px;border-radius:9px;background:#0007;overflow:hidden;border:2px solid #ffffff50}
@@ -382,16 +405,16 @@ export function horsesView(r, ctx) {
     horsesDispose();
     if (!document.getElementById('hr-style')) { let st = document.createElement('style'); st.id = 'hr-style'; st.textContent = css; document.head.append(st) }
     let n = ids(r).length;
-    ctx.app.innerHTML = `<section class="hr"><header class="hr-head"><div><small class="eyebrow">STAR PARTY · CORSA AL GALOPPO</small><h1>Ippodromo delle Stelle</h1><p><b>Tieni premuto</b> per sprintare senza finire il fiato, <b>tocca</b> quando i cerchi combaciano per saltare e <b>tocca 50 volte</b> per mangiare la paglia!</p></div></header>
+    ctx.app.innerHTML = `<section class="hr"><header class="hr-head"><div><small class="eyebrow">STAR PARTY · CORSA AL GALOPPO</small><h1>Ippodromo delle Stelle</h1><p><b>Tocca a ritmo</b> per sprintare senza finire il fiato, <b>tocca</b> quando i cerchi combaciano per saltare e <b>tocca 50 volte</b> per mangiare la paglia!</p></div></header>
 <div class="hr-main"><div class="hr-stage" id="hr-stage"><div class="hr-labels" id="hr-labels"></div>
 <div class="hr-top"><div class="hr-chips"><div class="hr-chip" id="hr-poschip"><b id="hr-pos">–</b><small>POSIZIONE</small></div><div class="hr-chip"><b id="hr-lap">1/2</b><small>GIRO</small></div><div class="hr-chip hide-s"><b id="hr-kmh">0</b><small>KM/H</small></div></div><div class="hr-next" id="hr-next"></div></div>
 <div class="hr-strip" id="hr-strip"><i class="hr-strip-line"></i>${OB.map((x, k) => `<em class="hr-mk" style="left:${x / RACE_LEN * 100}%">${['🌿', '🚧', '💧', '🪵'][jumpType(k)]}</em>`).join('')}<em class="hr-mk hay" style="left:${HAY / RACE_LEN * 100}%">🌾</em><em class="hr-mk fin" style="left:100%">🏁</em><div id="hr-dots"></div></div>
 <div class="hr-banner" id="hr-banner"></div>
 <div class="hr-ring" id="hr-ring"><i class="hr-ring-t"></i><i class="hr-ring-m"></i><b class="hr-ring-l"></b><small class="hr-ring-h">TOCCA QUANDO I CERCHI COMBACIANO</small></div>
 <div class="hr-hay" id="hr-hay"><b>🌾 MANGIA LA PAGLIA!</b><div class="hr-hay-n"><span id="hr-hayn">0</span>/${HAY_N}</div><div class="hr-hay-bar"><i id="hr-haybar"></i></div><small>${TOUCH ? 'TOCCA LO SCHERMO' : 'PREMI SPAZIO O CLICCA'} PIÙ VELOCE CHE PUOI</small></div>
-<div class="hr-ctl" id="hr-ctl"><div class="hr-st"><div class="hr-st-l"><span>💨 FIATO</span><em id="hr-stx"></em></div><div class="hr-st-bar"><i id="hr-stbar"></i><u></u></div></div><button type="button" class="hr-sprint" id="hr-sprint"><b>SPRINT</b><small>${TOUCH ? 'tieni premuto' : 'tieni SPAZIO'}</small></button></div>
+<div class="hr-ctl" id="hr-ctl"><div class="hr-st"><div class="hr-jl" id="hr-jl"></div><div class="hr-st-l"><span>💨 FIATO</span><em id="hr-stx"></em></div><div class="hr-st-bar"><i id="hr-stbar"></i><u></u></div><div class="hr-rh"><span>RITMO</span><div class="hr-rh-bar"><s style="left:${TAP_MIN / TAP_HOLD * 100}%"></s><i id="hr-rhm"></i></div><em id="hr-rhx"></em></div></div><button type="button" class="hr-sprint" id="hr-sprint"><b>SPRINT</b><small>${TOUCH ? 'tocca a ritmo' : 'SPAZIO a ritmo'}</small></button></div>
 <div class="hr-intro" id="hr-intro"><small>STAR PARTY · ${n} FANTINI · 2 GIRI</small><h2>🏇 IPPODROMO DELLE STELLE</h2>
-<p><b>💨 SPRINT</b>: tieni premuto ${TOUCH ? 'il pulsante (o lo schermo)' : 'SPAZIO o il mouse'}. Il fiato cala in fretta e risale piano: se lo finisci il cavallo è <b>sfinito</b>!</p>
+<p><b>💨 SPRINT</b>: tocca ${TOUCH ? 'il pulsante (o lo schermo)' : 'SPAZIO o il mouse'} <b>a ritmo</b>, circa due volte al secondo: se fai spam non sprinti e perdi fiato. Il fiato cala in fretta e risale piano: se lo finisci il cavallo è <b>sfinito</b>!</p>
 <p><b>🚧 ${OB.length} OSTACOLI</b>: quando il cerchio grande si stringe, tocca quando combacia con quello fisso. <b>PERFETTO</b> = scatto enorme, <b>SBAGLIATO</b> = il cavallo inciampa.</p>
 <p><b>🌾 PAGLIA</b>: a metà giro i cavalli si fermano a mangiare: tocca <b>${HAY_N} volte</b> per ripartire prima!</p><div class="hr-count" id="hr-count"></div></div>
 <div class="hr-fallback" id="hr-fallback">La pista 3D non si è caricata su questo dispositivo: la corsa funziona lo stesso.</div></div>
@@ -436,7 +459,7 @@ function put(v, tick) {
   v.sim = mySim(v);
   flush(v);
 }
-function down(v, lag = 0, at = null) { if (!riding(v)) return; unlock(v); v.cnt = (v.cnt + 1) & 7; v.held = 1; v.stage.querySelector('#hr-sprint')?.classList.add('on'); put(v, at ?? exactTick(v) - lag / DT) }
+function down(v, lag = 0, at = null) { if (!riding(v)) return; unlock(v); v.tapAt = at ?? exactTick(v); v.cnt = (v.cnt + 1) & 7; v.held = 1; v.stage.querySelector('#hr-sprint')?.classList.add('on'); put(v, at ?? exactTick(v) - lag / DT) }
 function up(v, at = null) { if (!v.held) return; v.held = 0; v.stage.querySelector('#hr-sprint')?.classList.remove('on'); if (riding(v)) put(v, at ?? exactTick(v)) }
 async function flush(v) {
   if (!playing(v)) return;
@@ -458,8 +481,9 @@ function botPlay(v) {
   let et = exactTick(v);
   if (me.ring && me.ring.g < 0) { if (v.held) up(v); let off = me.ring.k % 3 === 2 ? 3 : 0; if (et >= me.ring.target + off - .3 && v.botRing !== me.ring.t0) { v.botRing = me.ring.t0; down(v, 0, me.ring.target + off); setTimeout(() => up(v), 60) } return }
   if (me.hay === 2) { let el = performance.now() - (v.botBite || 0), k = Math.min(6, Math.floor(el / 110)); if (k > 0) { v.botBite = performance.now(); for (let j = 0; j < k; j++) { down(v); up(v) } } return }
-  if (!v.held && me.st > .55 && !me.tired && me.hay !== 1) down(v);
-  else if (v.held && (me.st < .15 || me.hay === 1)) up(v);
+  if (v.held) up(v);
+  if (me.st > .55 && !me.tired) v.botRun = 1; if (me.st < .15 || me.tired || me.hay === 1) v.botRun = 0;
+  if (v.botRun && et - (v.botTap ?? -99) >= 8) { v.botTap = et; down(v); up(v) }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -493,7 +517,7 @@ const setText = (el, t) => { if (el && el.textContent !== t) el.textContent = t 
 function liveDist(v, p, ft) {
   if (p.arr) { let since = Math.max(0, (v.ctx.now() - v.r.mini.startsAt) / 1000 - p.arr * DTS), v0 = Math.max(6, p.v); return RACE_LEN + v0 * 1.6 * (1 - Math.exp(-since / 1.6)) }
   if (p.hay === 2) return HAY;
-  let step = p.ring ? p.ring.vl : p.v * DTS; return Math.min(RACE_LEN, p.dist + step * ft);
+  let step = p.fly ? 2 * TAKEOFF / FLY : p.ring ? p.ring.vl : p.v * DTS; return Math.min(RACE_LEN, p.dist + step * ft);
 }
 function hud(v, s, me, now) {
   let m = v.r.mini, st = v.stage, started = now >= m.startsAt, ord = rank(s), mine = me && playing(v);
@@ -514,6 +538,13 @@ function hud(v, s, me, now) {
     bar.style.background = me.tired ? '#ff3b3b' : k > .5 ? 'linear-gradient(90deg,#3ad16b,#9dff7a)' : k > .22 ? 'linear-gradient(90deg,#e8b020,#ffe07a)' : 'linear-gradient(90deg,#ff3b3b,#ff8a5a)';
     st.querySelector('#hr-ctl').classList.toggle('tired', !!me.tired);
     st.querySelector('#hr-ctl').classList.toggle('run', !!me.sprint);
+    // Ritmo: tempo dall'ultimo tocco (zona rossa = troppo presto, verde = giusto, poi lo sprint finisce).
+    let since = v.tapAt != null ? exactTick(v) - v.tapAt : 99, rm = st.querySelector('#hr-rhm');
+    rm.style.left = Math.min(100, since / TAP_HOLD * 100).toFixed(1) + '%';
+    rm.style.background = since < TAP_MIN ? '#ff5a5a' : since <= TAP_HOLD ? '#9dff7a' : '#ffffff80';
+    setText(st.querySelector('#hr-rhx'), v.spamAt && v.ctx.now() - v.spamAt < 1200 ? 'TROPPO VELOCE!' : since < TAP_MIN ? 'aspetta…' : since <= TAP_HOLD ? 'TOCCA!' : '');
+    let jk = me.jg.join(',');
+    if (v.jlKey !== jk) { v.jlKey = jk; st.querySelector('#hr-jl').innerHTML = '<b>SALTI</b>' + OB.map((_, k) => { let g = me.jg[k]; return g == null ? '<i>—</i>' : `<i style="--ink:${HORSES_GRADES[g].ink}">${HORSES_GRADES[g].name.replace('!', '')}</i>` }).join('') }
     setText(st.querySelector('#hr-stx'), me.tired ? 'SFINITO!' : me.sprint ? 'SPRINT!' : me.ring ? 'SALTO!' : me.hay === 2 ? 'MANGIA' : '');
   }
   // Prossimo ostacolo.
@@ -547,7 +578,7 @@ function hud(v, s, me, now) {
 // Cerchio del salto: il cerchio grande si stringe fino a quello fisso nel momento giusto.
 function ringHud(v, me, now) {
   let el = v.stage.querySelector('#hr-ring'), R = me?.ring, show = false;
-  let res = v.ringRes && now - v.ringRes.at < 750 ? v.ringRes : null;
+  let res = v.ringRes && now - v.ringRes.at < 1500 ? v.ringRes : null;
   if (R && R.g < 0 && playing(v)) {
     show = true;
     let tt = exactTick(v) - R.target, dim = Math.min(v.w, v.h), rT = dim * .17, r0 = Math.hypot(v.w, v.h) * .52;
@@ -564,14 +595,20 @@ function ringHud(v, me, now) {
     el.classList.remove('res');
   } else if (res) {
     show = true; el.classList.add('res'); el.style.setProperty('--rc', HORSES_GRADES[res.g].ink);
-    setText(el.querySelector('.hr-ring-l'), HORSES_GRADES[res.g].name); el.querySelector('.hr-ring-h').style.display = 'none';
-    el.style.setProperty('--rm', (Math.min(v.w, v.h) * .17 * (1 + (now - res.at) / 900)) + 'px');
+    setText(el.querySelector('.hr-ring-l'), HORSES_GRADES[res.g].name);
+    let hh = el.querySelector('.hr-ring-h'); hh.style.display = 'block'; setText(hh, res.why);
+    el.style.setProperty('--rm', (Math.min(v.w, v.h) * .17 * (1 + Math.min(1, (now - res.at) / 900))) + 'px');
   }
   el.classList.toggle('show', show);
   // Paglia.
   let hay = v.stage.querySelector('#hr-hay'), eat = me && me.hay === 2 && playing(v);
   hay.classList.toggle('show', !!eat);
   if (eat) { setText(hay.querySelector('#hr-hayn'), String(me.hayN)); hay.querySelector('#hr-haybar').style.width = (me.hayN / HAY_N * 100) + '%' }
+}
+// Spiegazione sotto l'esito: quanto presto o tardi hai toccato e cosa ottieni.
+function whyOf(g, e = 0) {
+  let ms = Math.round(Math.abs(e) * DT), when = e === 0 ? 'al momento giusto' : (e < 0 ? 'presto di ' : 'tardi di ') + (ms / 1000).toFixed(2).replace('.', ',') + ' s';
+  return when + ' · ' + ['scatto enorme!', 'bello scatto', 'scatto leggero', 'scatto quasi nullo', 'rallenti'][g];
 }
 function events(v, s, me) {
   let uid = v.ctx.uid, now = v.ctx.now();
@@ -580,9 +617,11 @@ function events(v, s, me) {
     v.evSeen = e.n;
     if (now - (v.r.mini.startsAt + e.t * DT) > 2500) continue;
     let mine = e.id === uid && playing(v);
-    if (e.k === 'grade' && mine) { v.ringRes = { g: e.g, at: now }; sfx(v, e.g <= 1 ? 'pointsClap' : e.g <= 2 ? 'select' : 'warning'); beep(v, [1046, 880, 660, 440, 220][e.g], .14, 'triangle', .22) }
-    if (e.k === 'jump' && mine) { if (e.g === 0) { banner(v, '⚡ PERFETTO!', 'Scatto bellissimo!', 'gold', 1200); v.flash = 1 } else if (e.g === 1) banner(v, '✨ OTTIMO!', 'Bello scatto', 'good', 1000) }
-    if (e.k === 'hit') { if (mine) { if (!v.ringRes || now - v.ringRes.at > 900) v.ringRes = { g: 4, at: now }; banner(v, '💥 SBAGLIATO!', 'Il cavallo ha urtato l\'ostacolo', 'bad', 1500); sfx(v, 'lose'); v.shake = .6 } v.hits = v.hits || {}; v.hits[e.id] = now }
+    if (e.k === 'grade') (v.grades ||= {})[e.id] = { g: e.g, at: now };
+    if (e.k === 'grade' && mine) { v.ringRes = { g: e.g, at: now, why: whyOf(e.g, e.e) }; sfx(v, e.g <= 1 ? 'pointsClap' : e.g <= 2 ? 'select' : 'warning'); beep(v, [1046, 880, 660, 440, 220][e.g], .14, 'triangle', .22) }
+    if (e.k === 'hit') (v.grades ||= {})[e.id] = { g: 4, at: now };
+    if (e.k === 'hit') { if (mine) { if (!v.ringRes || now - v.ringRes.at > 1600) v.ringRes = { g: 4, at: now, why: 'Non hai toccato: il cavallo ha urtato!' }; else v.ringRes.why += ' · il cavallo ha urtato!'; sfx(v, 'lose'); v.shake = .6 } v.hits = v.hits || {}; v.hits[e.id] = now }
+    if (e.k === 'spam' && mine) { v.spamAt = now; if (now - (v.spamBan || 0) > 2500) { v.spamBan = now; banner(v, '🚫 Troppo veloce!', 'Lo spam non vale: tocca a ritmo, circa 2 volte al secondo', 'bad', 1500); sfx(v, 'warning') } }
     if (e.k === 'tired' && mine) { banner(v, '😮‍💨 SFINITO!', 'Hai finito il fiato: lascia riposare il cavallo', 'bad', 1800); sfx(v, 'warning') }
     if (e.k === 'eat' && mine) { banner(v, '🌾 Sosta paglia!', (TOUCH ? 'Tocca' : 'Premi') + ' ' + HAY_N + ' volte per finirla', 'gold', 1500); sfx(v, 'cardSlide') }
     if (e.k === 'bite' && mine) { thud(v, .18); v.bite = now }
@@ -617,7 +656,7 @@ function frame(v, dt) {
   if (m.stage === 'crownPlay' && toGo > 0) {
     say(v, 'intro', () => sfx(v, 'intro'));
     for (let k = 3; k >= 1; k--) if (toGo <= k && toGo > k - 1) say(v, 'c' + k, () => { banner(v, String(k), '', 'big', 700); sfx(v, 'count') });
-  } else if (m.stage === 'crownPlay' && toGo > -1) say(v, 'go', () => { banner(v, '🏇 PARTITI!', playing(v) ? (TOUCH ? 'Tieni premuto SPRINT, ma occhio al fiato!' : 'Tieni premuto SPAZIO per sprintare, ma occhio al fiato!') : '', 'gold', 1700); sfx(v, 'go') });
+  } else if (m.stage === 'crownPlay' && toGo > -1) say(v, 'go', () => { banner(v, '🏇 PARTITI!', playing(v) ? (TOUCH ? 'Tocca SPRINT a ritmo, ma occhio al fiato!' : 'Tocca SPAZIO a ritmo per sprintare, ma occhio al fiato!') : '', 'gold', 1700); sfx(v, 'go') });
   if (me && playing(v) && !me.arr) {
     if (me.hay < 2 && HAY - me.dist < 55 && HAY - me.dist > 0) say(v, 'hay-warn', () => { banner(v, '🌾 Sosta paglia in arrivo!', 'Preparati a toccare ' + HAY_N + ' volte', '', 1700); sfx(v, 'warning') });
     if (me.ok < OB.length && !me.ring && OB[me.ok] - me.dist < 42 && OB[me.ok] - me.dist > 12) say(v, 'ob-warn' + me.ok, () => { banner(v, '⚠️ ' + JUMP_NAMES[jumpType(me.ok)] + ' in arrivo!', me.ok === 0 ? 'Tocca quando il cerchio grande combacia con quello fisso' : 'Ostacolo ' + (me.ok + 1) + ' di ' + OB.length, '', 1500); beep(v, 660, .1, 'square', .12) });
@@ -638,8 +677,7 @@ function frame(v, dt) {
     let k = clamp(d / 30, 0, 1), off = lerp(h.lane, h.lane * .85, k);
     // Salto: arco sopra l'ostacolo (se non è sbagliato).
     let jy = 0, pitch = 0, jk = -1;
-    for (let q = 0; q < OB.length; q++) { let u = (d - OB[q] + TAKEOFF) / 3.9; if (u > 0 && u < 1) { jk = q; let ok = p.jg?.[q] != null && p.jg[q] !== 4; if (ok) { jy = Math.sin(Math.PI * u) * (h.real ? .45 : 1.2); pitch = h.real ? 0 : Math.cos(Math.PI * u) * .3 } h.ju = ok ? u : -1 } }
-    if (jk < 0) h.ju = -1;
+    if (p.fly && !p.arr) { let u = clamp(1 - (p.fly - ft) / FLY, 0, 1); jk = p.ok - 1; jy = Math.sin(Math.PI * u) * (h.real ? .7 : 1.4); pitch = h.real ? 0 : Math.cos(Math.PI * u) * .3; h.ju = u } else h.ju = -1;
     h.root.position.set(o.x + o.ox * off, jy, o.z + o.oz * off);
     h.root.rotation.y = Math.atan2(-o.dz, o.dx); h.root.rotation.z = lerp(h.root.rotation.z, pitch, Math.min(1, dt * 14));
     // Inciampo dopo un salto sbagliato.
@@ -730,11 +768,12 @@ function tags(v, s) {
     let vis = vec.z < 1 && Math.abs(vec.x) < 1.1 && Math.abs(vec.y) < 1.1 && !(p.id === me && v.camPhase === 'run');
     tg.el.style.opacity = vis ? 1 : 0;
     if (vis) tg.el.style.transform = `translate(${(vec.x * .5 + .5) * v.w}px,${(-vec.y * .5 + .5) * v.h}px) translate(-50%,-100%)`;
-    let key = p.id + '|' + (p.arr ? p.place : '') + (p.hay === 2 ? 'h' : '');
+    let gr = v.grades?.[p.id], gs = gr && v.ctx.now() - gr.at < 1800 ? gr.g : -1;
+    let key = p.id + '|' + (p.arr ? p.place : '') + (p.hay === 2 ? 'h' : '') + '|' + gs;
     if (key !== tg.key) {
       tg.key = key;
       tg.el.style.setProperty('--ink', v.ctx.color(p.id)); tg.el.classList.toggle('mine', p.id === me);
-      tg.el.innerHTML = pic(v, p.id) + `<span class="hr-tn">${p.arr ? ['🥇', '🥈', '🥉'][p.place - 1] || p.place + '°' : ''}${esc(pname(v, p.id))}${p.hay === 2 ? ' 🌾' : ''}</span>`;
+      tg.el.innerHTML = pic(v, p.id) + `<span class="hr-tn">${p.arr ? ['🥇', '🥈', '🥉'][p.place - 1] || p.place + '°' : ''}${esc(pname(v, p.id))}${p.hay === 2 ? ' 🌾' : ''}</span>${gs >= 0 ? `<em class="hr-tg" style="--g:${HORSES_GRADES[gs].ink}">${HORSES_GRADES[gs].name.replace('!', '')}</em>` : ''}`;
     }
   });
 }
