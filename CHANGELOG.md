@@ -1,5 +1,10 @@
 # Registro aggiornamenti — Star Party
 
+## 22 dicembre 2026 — Isola dei Dadi: le sfide VS si guardano dal vivo 👀
+
+- Durante una **sfida VS 1 contro 1** chi non gioca non vede più solo la scheda ferma "i due sfidanti stanno giocando": guarda il minigioco dal vivo come lo vede uno dei due sfidanti, senza poter toccare nulla.
+- In basso c'è la barra 👀 SPETTATORE (la stessa del Torneo) per scegliere quale sfidante seguire, oppure ⚔️ Sfida per tornare alla scheda della sfida. Vale su tutte e due le mappe.
+
 ## 21 dicembre 2026 — Slittino a valanga: salto più rapido, avvisi piccoli sul telefono 🛷
 
 - Il SALTA si ricarica in 0,75 s invece di 1,7 s. Il cubo oggetto gira per 0,4 s invece di 0,7 s prima di poterlo usare.
