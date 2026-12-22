@@ -3,7 +3,7 @@
 // appare una freccia con un cerchio che si stringe: premi la freccia giusta quando il cerchio combacia.
 // PERFETTO = passo lungo (5 di fila = corsetta), BUONO = passo corto, sbagliata / in ritardo / a vuoto = barcolli.
 // Alla terza barcollata cadi giù tra le nuvole e sei fuori. Più si va avanti più le frecce arrivano veloci; ogni tanto
-// arriva una RAFFICA di vento (3 frecce di fila) o un PICCIONE si posa sull'asta (freccia da premere al contrario).
+// arriva una RAFFICA di vento (3 frecce di fila, un po' più ravvicinate). Ogni freccia ha il suo colore, uguale sul pulsante.
 // Classifica: prima chi arriva sull'altra montagna (in ordine di arrivo), poi tutti gli altri per metri percorsi.
 // La simulazione gira a passo fisso (50 ms) ed è identica su ogni dispositivo (solo + - * / floor, niente
 // Math.random). I comandi viaggiano come quelli di Ruba Corona (crownKey / crownInputs, azione crownInput,
@@ -13,9 +13,9 @@ export const WIRE_MS = 100000;
 export const WIRE_DT = 50;
 const DT = WIRE_DT, TICKS = WIRE_MS / DT;
 const TOUR = 7600, GRACE = 4000, END_SHOW = 3200;
-export const WIRE_LEN = 90;
-const LEN = WIRE_LEN, PERF = 1, GOOD = 3, LEAD = 28, FIRST = 30;
-const STEP_P = 1.1, STEP_G = .6, RUN_EVERY = 5, RUN_BONUS = 2.2, FALL_AT = 3, HEAL = 8, DOUBLE = 4;
+export const WIRE_LEN = 75;
+const LEN = WIRE_LEN, PERF = 2, GOOD = 4, LEAD = 30, FIRST = 34;
+const STEP_P = 1.1, STEP_G = .6, RUN_EVERY = 5, RUN_BONUS = 2.2, FALL_AT = 3, HEAL = 5;
 const check = (v, msg) => { if (!v) throw Error(msg) };
 const clampN = (v, a, b) => v < a ? a : v > b ? b : v;
 const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++)h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h ^ h >>> 16) >>> 0 };
@@ -28,20 +28,19 @@ export const WIRE_ARROWS = ['←', '↑', '↓', '→'];
 export const wireValidMask = m => Number.isInteger(m) && m >= 0 && m <= 15 && (m & 7) <= 4;
 
 // ---------------------------------------------------------------------------------------------
-// Le frecce: uguali per tutti, stessi tempi. k: 0 normale, 1 raffica, 2 piccione (al contrario).
+// Le frecce: uguali per tutti, stessi tempi. k: 0 normale, 1 raffica (k 2, il vecchio piccione al contrario, non esce più).
 // ---------------------------------------------------------------------------------------------
 const promptCache = new Map();
 export function wirePrompts(seed) {
   let c = promptCache.get(seed); if (c) return c;
-  let out = [], t = FIRST, n = 0, nextSp = 9 + Math.floor(roll(seed, 1) * 4), lastKind = roll(seed, 2) < .5 ? 1 : 2, prev = -1, prev2 = -1;
+  let out = [], t = FIRST, n = 0, nextSp = 9 + Math.floor(roll(seed, 1) * 4), prev = -1, prev2 = -1;
   const dir = () => { let d; for (let tries = 0; tries < 6; tries++) { d = Math.floor(roll(seed, 100 + n, tries) * 4); if (!(d === prev && d === prev2)) break } prev2 = prev; prev = d; return d };
   while (t < TICKS - 10) {
-    let gap = Math.max(10, Math.round(19 - 9 * Math.min(1, t / 1300)));
+    let gap = Math.max(13, Math.round(22 - 9 * Math.min(1, t / 1300)));
     if (n >= nextSp) {
-      let kind = roll(seed, 200 + n) < .3 ? lastKind : 3 - lastKind; lastKind = kind;
-      if (kind === 1) { let sp = Math.max(10, Math.round(gap * .75)); for (let j = 0; j < 3; j++) { out.push({ t: t + j * sp, d: dir(), k: 1, g: j }); n++ } t += 2 * sp + gap + 4 }
-      else { out.push({ t, d: dir(), k: 2 }); n++; t += gap + 4 }
-      nextSp = n + 6 + Math.floor(roll(seed, 300 + n) * 5);
+      // Raffica: 3 frecce un po' più ravvicinate (mai sotto 0,55 s), con una pausa prima e dopo.
+      let sp = Math.max(11, Math.round(gap * .78)); t += 4; for (let j = 0; j < 3; j++) { out.push({ t: t + j * sp, d: dir(), k: 1, g: j }); n++ } t += 2 * sp + gap + 6;
+      nextSp = n + 8 + Math.floor(roll(seed, 300 + n) * 5);
     } else { out.push({ t, d: dir(), k: 0 }); n++; t += gap }
   }
   if (promptCache.size > 6) promptCache.clear(); promptCache.set(seed, out);
@@ -86,10 +85,10 @@ function judge(s, p, g, why = '') {
 function pressKey(s, p, dir, P) {
   let q = P[p.k], t = s.tick;
   if (q && t >= q.t - GOOD) {
-    let want = q.k === 2 ? 3 - q.d : q.d;
+    let want = q.d;
     if (dir === want) judge(s, p, Math.abs(t - q.t) <= PERF ? 2 : 1);
-    else judge(s, p, 0, q.k === 2 && dir === q.d ? 'pigeon' : 'wrong');
-  } else if (t - p.lastHit > DOUBLE) wobble(s, p, 'early');
+    else judge(s, p, 0, 'wrong');
+  }
 }
 function cpuJudge(s, p, P) {
   let q = P[p.k], u = roll(p.seed, p.k), sk = p.skill, sp = Math.min(1, q.t / 1300);
@@ -199,6 +198,8 @@ const wireY = d => -SAG * Math.sin(Math.PI * clamp(d, 0, LEN) / LEN);
 const ARROW_SVG = ['M8 50 L46 18 L46 36 L92 36 L92 64 L46 64 L46 82 Z', 'M50 8 L82 46 L64 46 L64 92 L36 92 L36 46 L18 46 Z', 'M50 92 L82 54 L64 54 L64 8 L36 8 L36 54 L18 54 Z', 'M92 50 L54 18 L54 36 L8 36 L8 64 L54 64 L54 82 Z'];
 const arrowSvg = d => `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="${ARROW_SVG[d]}"/></svg>`;
 const ARROW_NAMES = ['sinistra', 'su', 'giù', 'destra'];
+// Un colore per direzione, uguale nel riquadro e sul pulsante: ← rosa, ↑ verde, ↓ azzurro, → giallo.
+const DIR_COLORS = ['#ff6fae', '#5fe08a', '#5ab8ff', '#ffd23a'];
 
 const css = `
 .wf-wrap{max-width:1500px;margin:0 auto;padding:4px 8px 14px;color:#fff}
@@ -244,12 +245,12 @@ const css = `
 .wf-frame.perfect{border-color:#ffe35a;box-shadow:0 0 0 3px #1c2a4a,0 0 28px #ffe35a}
 .wf-frame.good{border-color:#7dff8a}.wf-frame.bad{border-color:#ff5a5a;animation:wf-shake .25s}
 @keyframes wf-shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
-.wf-arrow{width:68%;height:68%;fill:#fff;filter:drop-shadow(0 3px 0 #0006);opacity:0;transition:opacity .08s}
+.wf-arrow{width:68%;height:68%;fill:var(--dc,#fff);filter:drop-shadow(0 3px 0 #0006);opacity:0;transition:opacity .08s}
 .wf-arrow svg{width:100%;height:100%;display:block}
-.wf-frame.gust .wf-arrow{fill:#9ff0ff}.wf-frame.pigeon .wf-arrow{fill:#ff8a8a}
+
 .wf-ring{position:absolute;inset:-4px;border-radius:26px;border:5px solid #ffe35a;box-shadow:0 0 12px #ffe35a;opacity:0;pointer-events:none}
 .wf-frame.gust .wf-ring{border-color:#5ae0ff;box-shadow:0 0 12px #5ae0ff}.wf-frame.pigeon .wf-ring{border-color:#ff7a7a;box-shadow:0 0 12px #ff7a7a}
-.wf-tagk{position:absolute;left:50%;top:-30px;transform:translateX(-50%);white-space:nowrap;padding:3px 10px;border-radius:999px;font-size:.72rem;font-weight:1000;display:none}
+.wf-tagk{position:absolute;z-index:3;left:50%;top:-40px;transform:translateX(-50%);white-space:nowrap;padding:3px 10px;border-radius:999px;font-size:.72rem;font-weight:1000;display:none}
 .wf-frame.gust .wf-tagk{display:block;background:#5ae0ff;color:#06303a}.wf-frame.pigeon .wf-tagk{display:block;background:#ff7a7a;color:#3a0606}
 .wf-next{display:flex;gap:6px;align-items:center;opacity:.9}
 .wf-next span{width:40px;height:40px;border-radius:12px;background:rgba(16,24,40,.62);border:2px solid #ffffff88;display:grid;place-items:center;fill:#fff}
@@ -260,9 +261,9 @@ const css = `
 .wf-judge.g2{color:#ffe35a}.wf-judge.g1{color:#7dff8a}.wf-judge.g0{color:#ff8a8a}
 @keyframes wf-pop{0%{opacity:0;transform:translate(-50%,10px) scale(.7)}15%{opacity:1;transform:translate(-50%,0) scale(1.12)}70%{opacity:1;transform:translate(-50%,-6px) scale(1)}100%{opacity:0;transform:translate(-50%,-14px)}}
 .wf-keys{position:absolute;z-index:7;left:10px;right:10px;bottom:10px;display:grid;grid-template-columns:1fr 1fr 14px 1fr 1fr;gap:10px}.wf-keys .wf-key:nth-child(3){grid-column:4}.wf-keys .wf-key:nth-child(4){grid-column:5}
-.wf-key{height:88px;border-radius:20px!important;border:3px solid #fff;background:linear-gradient(180deg,#3a5a8a,#1c2a4a);box-shadow:0 6px 0 #0c1628,0 10px 20px #0006;display:grid;place-items:center;padding:0;fill:#fff;touch-action:none;-webkit-tap-highlight-color:transparent;cursor:pointer}
+.wf-key{height:88px;border-radius:20px!important;border:3px solid var(--dc,#fff);background:linear-gradient(180deg,color-mix(in srgb,var(--dc,#3a5a8a) 55%,#1c2a4a),#1c2a4a);box-shadow:0 6px 0 #0c1628,0 10px 20px #0006;display:grid;place-items:center;padding:0;fill:#fff;touch-action:none;-webkit-tap-highlight-color:transparent;cursor:pointer}
 .wf-key svg{width:46px;height:46px}
-.wf-key.on{transform:translateY(4px);box-shadow:0 2px 0 #0c1628;background:linear-gradient(180deg,#ffe98a,#ffb02a);fill:#3a2a06}
+.wf-key.on{transform:translateY(4px);box-shadow:0 2px 0 #0c1628;background:var(--dc,#ffe98a);fill:#1c2a4a}
 .wf-key small{display:none}
 .wf-banner{position:absolute;left:50%;top:clamp(110px,28%,260px);transform:translate(-50%,-50%);z-index:8;display:none;pointer-events:none;padding:10px 22px;border-radius:18px;text-align:center;font-weight:1000;font-size:clamp(1rem,2.6vw,1.6rem);max-width:92%;background:linear-gradient(180deg,#fffef0,#ffe98a);color:#3a2a06;box-shadow:0 10px 30px #0006;animation:wf-in .35s cubic-bezier(.2,1.5,.4,1)}
 .wf-banner small{display:block;font-size:.55em;font-weight:800;opacity:.85;margin-top:2px}
@@ -321,14 +322,14 @@ export function wireView(r, ctx) {
   if (!view || view.key !== m.crownKey || !view.stage.isConnected) {
     wireDispose();
     if (!document.getElementById('wf-style')) { let st = document.createElement('style'); st.id = 'wf-style'; st.textContent = css; document.head.append(st) }
-    let keys = [1, 2, 0, 3].map(d => `<button class="wf-key" data-d="${d}" aria-label="Freccia ${ARROW_NAMES[d]}">${arrowSvg(d)}</button>`).join('');
+    let keys = [1, 2, 0, 3].map(d => `<button class="wf-key" data-d="${d}" style="--dc:${DIR_COLORS[d]}" aria-label="Freccia ${ARROW_NAMES[d]}">${arrowSvg(d)}</button>`).join('');
     ctx.app.innerHTML = `<section class="wf-wrap"><header class="wf-head"><div><small class="eyebrow">STAR PARTY · CIME GEMELLE</small><h1>Equilibrio sul <em>filo</em></h1><p>Premi la <b>freccia giusta</b> quando il cerchio combacia e attraversa fino all’altra montagna!</p></div><div class="wf-clock"><small>TEMPO</small><b id="wf-clock">1:40</b></div></header>
 <div class="wf-stage wf-cine" id="wf-stage"><div class="wf-labels" id="wf-labels"></div>
 <div class="wf-top"><div class="wf-chip" id="wf-me"><b id="wf-m">0 m</b><small>DI ${LEN} M</small></div><div class="wf-chip" id="wf-balc"><div class="wf-bal" id="wf-bal"><i></i><i></i><i></i></div><small>EQUILIBRIO</small></div><div class="wf-chip"><b id="wf-time">1:40</b><small>TEMPO</small></div></div>
 <div class="wf-track"><small id="wf-ph">Preparati…</small><div class="wf-line" id="wf-line"><span class="m0">⛰️</span><span class="m1">🏁</span></div></div>
 <div class="wf-intro" id="wf-intro"><small>STAR PARTY · MINIGIOCO · CIME GEMELLE</small><h2>🪢 EQUILIBRIO SUL FILO!</h2>
 <p>Ognuno ha il suo filo teso tra due montagne, sopra le nuvole. Nel riquadro appare una <b>freccia</b> con un <b>cerchio che si stringe</b>: premi la freccia giusta quando il cerchio combacia col riquadro!</p>
-<div class="wf-legend"><span>⭐ PERFETTO = passo lungo</span><span>🏃 5 perfetti di fila = corsetta</span><span>👍 BUONO = passo corto</span><span>😵 Sbagliata o in ritardo = barcolli</span><span>☁️ 3 barcollate = cadi e sei fuori</span><span>💨 Raffica: 3 frecce di fila</span><span>🐦 Piccione: premi AL CONTRARIO</span><span>🏆 Vince chi arriva primo</span></div>
+<div class="wf-legend"><span>⭐ PERFETTO = passo lungo</span><span>🏃 5 perfetti di fila = corsetta</span><span>👍 BUONO = passo corto</span><span>😵 Sbagliata o saltata = barcolli</span><span>☁️ 3 barcollate = cadi e sei fuori (5 giuste di fila ne recuperano una)</span><span>💨 Raffica: 3 frecce di fila</span><span>🎨 Ogni freccia ha il colore del suo pulsante</span><span>🎵 Premi sul “tic”</span><span>🏆 Vince chi arriva primo</span></div>
 <p>Frecce o WASD su PC · i 4 pulsanti in basso su telefono.</p></div>
 <div class="wf-count" id="wf-count"><span>3</span></div><div class="wf-banner" id="wf-banner"></div>
 <div class="wf-box" id="wf-box"><div class="wf-next left" aria-hidden="true"><span></span></div><div class="wf-frame" id="wf-frame"><span class="wf-tagk" id="wf-tagk"></span><div class="wf-arrow" id="wf-arrow"></div><i class="wf-ring" id="wf-ring"></i><b class="wf-judge" id="wf-judge"></b></div><div class="wf-next" id="wf-next"></div></div>
@@ -396,7 +397,7 @@ function botPlay(v) {
   if (!walking(v)) return;
   let P = wirePrompts(hash(v.r.mini.crownKey || 'x')), et = exactTick(v);
   v.botK ??= 0;
-  while (P[v.botK] && et >= P[v.botK].t - .4) { let q = P[v.botK], off = v.botK % 9 === 4 ? 2 : 0; v.botK++; press(v, q.k === 2 ? 3 - q.d : q.d, 0, q.t + off) }
+  while (P[v.botK] && et >= P[v.botK].t - .4) { let q = P[v.botK], off = v.botK % 9 === 4 ? 2 : 0; v.botK++; press(v, q.d, 0, q.t + off) }
 }
 async function flush(v) {
   if (v.ctx.watch) return;
@@ -423,6 +424,14 @@ function unlockAudio(v) {
     let master = c.createGain(); master.gain.value = .65; master.connect(c.destination);
     v.audio = { ctx: c, master, noise: buf };
   } catch { }
+}
+// "Tic" programmato nell'istante esatto in cui la freccia va premuta, così si va a ritmo.
+function beatAt(v, delay, gust) {
+  let a = v.audio; if (!a || a.ctx.state !== 'running' || !(delay >= 0) || delay > 3) return;
+  let vol = sfxVolume() * .9; if (!vol) return;
+  let c = a.ctx, t = c.currentTime + delay, o = c.createOscillator(), g = c.createGain();
+  o.type = 'triangle'; o.frequency.setValueAtTime(gust ? 1320 : 990, t); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.22 * vol, t + .004); g.gain.exponentialRampToValueAtTime(.0001, t + .09);
+  o.connect(g).connect(a.master); o.start(t); o.stop(t + .12);
 }
 function sfx(v, kind, k = 1) {
   let a = v.audio; if (!a || a.ctx.state !== 'running') return;
@@ -787,7 +796,7 @@ function box(v, s, me, et, P) {
   let k = show ? me.k : -1;
   if (k !== v.shownK) {
     v.shownK = k;
-    arrowEl.innerHTML = show ? arrowSvg(q.d) : ''; arrowEl.style.opacity = show ? 1 : 0;
+    arrowEl.innerHTML = show ? arrowSvg(q.d) : ''; arrowEl.style.opacity = show ? 1 : 0; if (show) { arrowEl.style.setProperty('--dc', DIR_COLORS[q.d]); beatAt(v, (q.t - et) * DT / 1000, q.k === 1) }
     frameEl.classList.toggle('gust', !!show && q.k === 1); frameEl.classList.toggle('pigeon', !!show && q.k === 2);
     tagk.textContent = show ? (q.k === 1 ? '💨 RAFFICA ' + (q.g + 1) + '/3' : q.k === 2 ? '🐦 AL CONTRARIO!' : '') : '';
     let nx = ''; if (show && 0) for (let j = 1; j <= 2; j++) { let qq = P[me.k + j]; if (qq && et >= qq.t - LEAD - 6) nx += `<span class="${qq.k === 1 ? 'gust' : qq.k === 2 ? 'pigeon' : ''}">${arrowSvg(qq.d)}</span>` }
@@ -821,12 +830,12 @@ function events(v, s, me) {
       if (k && e.g === 2 && v.ready) burst(v, k.x, wireY(p.dist) + .2, -p.dist, 4, ['#ffe35a', '#ffffff'], 1.2, 1.5, .4, .8);
       if (mine && !e.g && p && !p.out) { let left = FALL_AT - p.wob; if (left === 1) banner(v, '😵 Stai per cadere!', 'Ancora uno sbaglio e voli giù: concentrati!', 1300, 'bad') }
     }
-    else if (e.k === 'run') { if (mine) { sfx(v, 'run'); banner(v, '🏃 CORSETTA!', '5 perfetti di fila: scatto in avanti!', 1000, 'good') } if (k && v.ready) burst(v, k.x, wireY(p.dist) + .3, -p.dist, 10, ['#ffe35a', '#ff9d1a', '#ffffff'], 2, 2, .5, 1) }
-    else if (e.k === 'heal') { if (mine) { sfx(v, 'heal'); banner(v, '⚖️ Equilibrio ritrovato!', '8 frecce giuste di fila: una barcollata in meno', 1100, 'good') } }
+    else if (e.k === 'run') { if (mine) { sfx(v, 'run'); banner(v, '🏃 CORSETTA!', '', 800, 'good') } if (k && v.ready) burst(v, k.x, wireY(p.dist) + .3, -p.dist, 10, ['#ffe35a', '#ff9d1a', '#ffffff'], 2, 2, .5, 1) }
+    else if (e.k === 'heal') { if (mine) { sfx(v, 'heal'); banner(v, '⚖️ Equilibrio ritrovato!', '', 900, 'good') } }
     else if (e.k === 'fall') {
       sfx(v, 'fall', mine ? 1 : .35);
       if (mine) { v.shake = .8; banner(v, '☁️ Sei caduto!', 'Hai percorso ' + Math.round(e.dist) + ' m · ora guardi la gara', 2600, 'bad') }
-      else banner(v, '☁️ ' + nm(e.id) + ' è caduto!', 'Ha percorso ' + Math.round(e.dist) + ' m', 1400, '');
+      else if (!me || me.out || me.arr) banner(v, '☁️ ' + nm(e.id) + ' è caduto!', 'Ha percorso ' + Math.round(e.dist) + ' m', 1400, '');
     }
     else if (e.k === 'arrive') {
       sfx(v, mine ? 'arrive' : 'good', mine ? 1 : .4); if (v.ready) confetti(v, 0, 6, -LEN - 3, mine ? 120 : 40);
@@ -842,7 +851,7 @@ function events(v, s, me) {
   while (v.annK < P.length && P[v.annK].t - LEAD <= et) {
     let q = P[v.annK]; v.annK++;
     if (s.end || et - (q.t - LEAD) > 20) continue;
-    if (q.k === 1 && q.g === 0) { sfx(v, 'wind'); if (!me?.out) banner(v, '💨 RAFFICA DI VENTO!', '3 frecce di fila, tieni duro!', 1000, 'wind') }
+    if (q.k === 1 && q.g === 0) { sfx(v, 'wind', .7) }
     else if (q.k === 2) { sfx(v, 'coo', .8); if (me && !me.out && !me.arr) banner(v, '🐦 Un piccione sull’asta!', 'Premi la freccia AL CONTRARIO', 1000, 'bad') }
   }
 }
