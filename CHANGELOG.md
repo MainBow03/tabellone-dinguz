@@ -1,5 +1,12 @@
 # Registro aggiornamenti — Star Party
 
+## 22 dicembre 2026 — Isola dei Dadi: nuova mappa Stazione Spaziale 🚀
+
+- **Quarta mappa** dell'Isola dei Dadi, da scegliere in lobby: 120 caselle in 3D, dall'**hangar di lancio** alla **serra idroponica**, al **laboratorio**, fuori sulla **passerella nello spazio** e su per la rampa a spirale fino alla **sala comandi**. Sullo sfondo un pianeta gigante con gli anelli, la luna, un buco nero e la ruota abitativa che gira.
+- **Celle di energia ⚡** (massimo 5): aprono le camere stagne (+7), fanno superare le prove e alimentano lo scudo contro i meteoriti e i razzi contro il buco nero.
+- Eventi nuovi: **portali** 🌀, **jetpack** 🎒, **pioggia di meteoriti** ☄️ sul rivale davanti a te, **alieno clandestino** 👾 che rallenta chi scegli, **buco nero** 🕳️ che risucchia te e chi ti sta vicino, **razzo turbo** +D4 e **gravità invertita** 🙃: per tre round si cammina a testa in giù e le caselle blu e rosse si scambiano.
+- In cima serve un 5 o 6 per partire con la **navicella di fuga**, che decolla quando qualcuno vince.
+
 ## 22 dicembre 2026 — Equilibrio sul filo più facile e più chiaro 🪢
 
 - **Tempi più larghi** per PERFETTO e BUONO, e frecce un po' più lente: si gioca meglio anche da telefono. Il percorso è più corto (75 m), quindi la corsa dura come prima.
