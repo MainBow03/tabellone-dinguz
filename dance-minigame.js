@@ -1080,11 +1080,14 @@ function updateUI(v, force = false) {
       if (R.hint === 1) return j === i ? slotHtml(mv, 'cur', false) : slotHtml(-1, '', false, '✓');
       return slotHtml(-1, j === i ? 'cur' : '', false, j === i ? '♪' : '✓');
     }).join('');
-  } else if ((ph === 'input' || ph === 'go') && mine) {
-    html = Array.from({ length: R.n }, (_, j) => j < me.seq.length ? slotHtml(me.seq[j], '', true) : slotHtml(-1, j === me.seq.length ? 'cur' : '', false, String(j + 1))).join('');
+  } else if (ph === 'input' || ph === 'go') {
+    // Le mosse di Disco Star restano sempre visibili, anche mentre si inseriscono.
+    let starRow = R.moves.map((mv, j) => slotHtml(mv, 'star' + (mine && j === me.seq.length ? ' cur' : ''), false)).join('');
+    let meRow = mine ? Array.from({ length: R.n }, (_, j) => j < me.seq.length ? slotHtml(me.seq[j], 'star', false) : slotHtml(-1, 'star' + (j === me.seq.length ? ' cur' : ''), false, String(j + 1))).join('') : '';
+    html = `<div class="dz-rows"><div class="dz-row"><em>STAR</em>${starRow}</div>${meRow ? `<div class="dz-row"><em>TU</em>${meRow}</div>` : ''}</div>`;
   } else if (ph === 'cam' || ph === 'replay' || ph === 'party') {
     let lim = ph === 'cam' ? -1 : ph === 'party' ? R.n : Math.floor(rel / DANCE_SLOT), h = me?.hist[s.r];
-    let starRow = R.moves.map((mv, j) => j <= lim ? slotHtml(mv, 'star' + (j === lim && ph === 'replay' ? ' cur' : ''), false) : slotHtml(-1, 'star', false)).join('');
+    let starRow = R.moves.map((mv, j) => slotHtml(mv, 'star' + (j === lim && ph === 'replay' ? ' cur' : ''), false)).join('');
     let meRow = mine && h ? R.moves.map((mv, j) => { let shown = j < lim || (j === lim && rel - j * DANCE_SLOT >= PT_AT) || ph === 'party', x = h.seq[j]; return shown ? slotHtml(x ?? -1, 'star ' + (h.ok[j] ? 'ok' : 'no'), false, `<b class="mk">${h.ok[j] ? '✓' : '✗'}</b>`) : slotHtml(x ?? -1, 'star', false) }).join('') : '';
     html = `<div class="dz-rows"><div class="dz-row"><em>STAR</em>${starRow}</div>${meRow ? `<div class="dz-row"><em>TU</em>${meRow}</div>` : ''}</div>`;
   }
