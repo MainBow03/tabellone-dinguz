@@ -65,7 +65,7 @@ const SFX = {
   beep(a, hi) { tone(a, hi ? 1320 : 880, hi ? 1320 : 880, hi ? .4 : .14, 'square', .03) },
   undo(a) { tone(a, 700, 380, .1, 'triangle', .05) },
 };
-function sfx(v, name, ...args) { let a = au(v); if (!a) return; try { SFX[name](a, ...args) } catch { } }
+function sfx(v, name, ...args) { let a = au(v); if (!a) return; if (window.spSample?.('cosmic', name)) return; try { SFX[name](a, ...args) } catch { } }
 
 // ---------------------------------------------------------------------------------------------
 // Texture disegnate su canvas

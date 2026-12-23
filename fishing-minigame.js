@@ -634,15 +634,16 @@ function tone(v, freq, dur, type = 'sine', vol = .25, slide = 0, delay = 0) {
   o.connect(g).connect(a.master); o.start(t); o.stop(t + dur + .05);
 }
 function splashSnd(v, vol = .4) {
+  if (window.spSample?.('fish', 'splash', vol * 2.2)) return;
   let a = v.audio; if (!a || a.ctx.state !== 'running') return;
   let c = a.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), t = c.currentTime;
   s.buffer = a.noise; f.type = 'bandpass'; f.frequency.setValueAtTime(1400, t); f.frequency.exponentialRampToValueAtTime(300, t + .35);
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + .4); s.connect(f).connect(g).connect(a.master); s.start(t); s.stop(t + .45);
 }
-const sndPearl = (v, k = 0) => { tone(v, 1046 + k * 90, .18, 'triangle', .18); tone(v, 1568 + k * 90, .25, 'sine', .12, 0, .07) };
-const sndBite = v => { tone(v, 660, .12, 'square', .1); tone(v, 880, .14, 'square', .1, 0, .1) };
-const sndBad = v => tone(v, 300, .45, 'sawtooth', .12, -180);
-const sndFanfare = v => [523, 659, 784, 1046].forEach((f, i) => tone(v, f, .25, 'triangle', .16, 0, i * .09));
+const sndPearl = (v, k = 0) => { if (window.spSample?.('fish', 'pearl')) return; tone(v, 1046 + k * 90, .18, 'triangle', .18); tone(v, 1568 + k * 90, .25, 'sine', .12, 0, .07) };
+const sndBite = v => { if (window.spSample?.('fish', 'bite')) return; tone(v, 660, .12, 'square', .1); tone(v, 880, .14, 'square', .1, 0, .1) };
+const sndBad = v => { if (!window.spSample?.('fish', 'wrong')) tone(v, 300, .45, 'sawtooth', .12, -180) };
+const sndFanfare = v => window.spSample?.('fish', 'win') || [523, 659, 784, 1046].forEach((f, i) => tone(v, f, .25, 'triangle', .16, 0, i * .09));
 
 // ---------------------------------------------------------------------------------------------
 // Input

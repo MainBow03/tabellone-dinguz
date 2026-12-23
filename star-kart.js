@@ -744,7 +744,7 @@ function unlockAudio(v) {
 }
 function sfx(v, kind) {
   let a = v.audio; if (!a || a.ctx.state !== 'running') return;
-  let vol = sfxVolume(); if (!vol) return;
+  let vol = sfxVolume(); if (!vol) return; if (window.spSample?.('kart', kind, 1)) return;
   let c = a.ctx, t = c.currentTime, g = c.createGain(); g.connect(a.master);
   const tone = (type, f0, f1, dur, gain, delay = 0) => { let o = c.createOscillator(), gg = c.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t + delay); o.frequency.exponentialRampToValueAtTime(f1, t + delay + dur); gg.gain.setValueAtTime(0, t + delay); gg.gain.linearRampToValueAtTime(gain * vol, t + delay + .01); gg.gain.exponentialRampToValueAtTime(.001, t + delay + dur); o.connect(gg).connect(g); o.start(t + delay); o.stop(t + delay + dur + .05) };
   const noise = (type, f, dur, gain, delay = 0) => { let s = c.createBufferSource(); s.buffer = a.noise; let fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; let gg = c.createGain(); gg.gain.setValueAtTime(gain * vol, t + delay); gg.gain.exponentialRampToValueAtTime(.001, t + delay + dur); s.connect(fl).connect(gg).connect(g); s.start(t + delay); s.stop(t + delay + dur + .05) };

@@ -1132,7 +1132,7 @@ function unlockAudio() {
 function applyVolumes() { if (!AUDIO.ctx) return; AUDIO.master.gain.value = AUDIO.mute ? 0 : 1; AUDIO.sfx.gain.value = .7; AUDIO.music.gain.value = AUDIO.musicVol * .5 }
 function sfx(kind, vol = 1) {
   let a = AUDIO; if (!a.ctx || a.ctx.state !== 'running' || a.mute) return;
-  let sv = sfxVolume() * vol; if (!sv) return;
+  let sv = sfxVolume() * vol; if (!sv) return; if (window.spSample?.('brawl', kind, vol)) return;
   let c = a.ctx, t = c.currentTime, out = a.sfx;
   const tone = (type, f0, f1, dur, gain, delay = 0) => { let o = c.createOscillator(), gg = c.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t + delay); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + delay + dur); gg.gain.setValueAtTime(0, t + delay); gg.gain.linearRampToValueAtTime(gain * sv, t + delay + .008); gg.gain.exponentialRampToValueAtTime(.001, t + delay + dur); o.connect(gg).connect(out); o.start(t + delay); o.stop(t + delay + dur + .05) };
   const noise = (type, f, dur, gain, delay = 0, q = 1) => { let s = c.createBufferSource(); s.buffer = a.noise; s.playbackRate.value = .5 + Math.random(); let fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; let gg = c.createGain(); gg.gain.setValueAtTime(gain * sv, t + delay); gg.gain.exponentialRampToValueAtTime(.001, t + delay + dur); s.connect(fl).connect(gg).connect(out); s.start(t + delay); s.stop(t + delay + dur + .05) };
