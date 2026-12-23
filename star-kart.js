@@ -133,6 +133,9 @@ function rollItem(u, u2, rank, n) {
 // Comandi: bit 0-3 sterzo (0..14, 7 = dritto), bit 4 freno, bit 5 derapata, bit 6 oggetto.
 // ---------------------------------------------------------------------------------------------
 export const kartValidMask = m => Number.isInteger(m) && m >= 0 && m <= 127 && (m & 15) <= 14;
+// Pad dello sterzo più morbido degli altri minigiochi (richiesta di simo): più corsa del dito,
+// zona morta più ampia e curva più dolce, così le piccole correzioni non fanno sbandare il kart.
+const KART_PAD = { travel: .52, dead: .2, live: .14, full: .95, curve: 2 };
 export function kartMaskFor(steer, brake, drift, item) { return clampN(Math.round(steer * 7) + 7, 0, 14) | (brake ? 16 : 0) | (drift ? 32 : 0) | (item ? 64 : 0) }
 const steerOf = m => ((m & 15) - 7) / 7;
 
@@ -643,7 +646,7 @@ export function kartView(r, ctx) {
     let mine = (m.kartInputs?.[ctx.uid] || []).at(-1); if (mine) { v.lastTick = mine.tick; v.lastMask = mine.mask }
     if (!playing(v)) world.classList.add('sk-spect');
     const on = (el, type, fn, opt) => { el.addEventListener(type, fn, opt); v.listeners.push([el, type, fn]) };
-    bindPad({ pad: world.querySelector('#sk-pad'), stick: world.querySelector('#sk-stick'), on, axis: 'x', set: x => { v.padX = x }, onDown: () => unlockAudio(v) });
+    bindPad({ pad: world.querySelector('#sk-pad'), stick: world.querySelector('#sk-stick'), on, axis: 'x', tuning: KART_PAD, set: x => { v.padX = x }, onDown: () => unlockAudio(v) });
     const holdBtn = (el, key) => {
       on(el, 'pointerdown', e => { e.preventDefault(); el.setPointerCapture?.(e.pointerId); el.classList.add('held'); v[key] = true; unlockAudio(v) }, { passive: false });
       const up = () => { el.classList.remove('held'); v[key] = false };
