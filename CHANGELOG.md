@@ -1,5 +1,14 @@
 # Registro aggiornamenti — Star Party
 
+## 23 dicembre 2026 — Nuovo minigioco: Mosse di danza 🕺
+
+- **Palco da concerto in 3D:** pista LED che cambia colore a ritmo, maxischermo con equalizzatore, sipario rosso, casse, fasci di luce che si muovono, palla da discoteca e un pubblico che salta con i bastoncini luminosi.
+- **Disco Star:** il ballerino più figo della galassia, con ciuffo, occhiali, tuta di lustrini, catena d'oro e mantello, fa la sequenza di mosse sulla sua pedana. Poi tocca a voi: rifate le mosse nello stesso ordine con 12 pulsanti (braccio sinistro e destro, gamba sinistra e destra, inchino, in ginocchio, bicipiti, battimani, giravolta, salto, disco, robot), con l'omino disegnato su ogni pulsante. Si può annullare l'ultima mossa.
+- **Replay al rallentatore:** quando tutti hanno finito la telecamera inquadra Disco Star davanti e voi dietro, 1,5 secondi a mossa; ognuno balla quello che ha scelto, con +1 stile arcade sopra la testa se è giusta e +0 e faccia triste se è sbagliata.
+- **Fine round (4 s):** chi le ha azzeccate tutte balla a ritmo, gli altri sono tristi, piangono, si arrabbiano o sono scocciati a caso.
+- **4 round sempre più difficili:** 4, 5, 6 e 7 mosse, sempre più veloci; nel primo round si vedono i nomi delle mosse, nel secondo le icone solo per un attimo, poi niente aiuti, e nell'ultimo una mossa può ripetersi.
+- Funziona online, con le CPU e da spettatore; nuove statistiche, 3 achievement e una missione.
+
 ## 23 dicembre 2026 — Punti a non finire: lo Stadio Stellare rifatto 🏁
 
 - **Stadio nuovo al tramonto:** cielo sfumato con il sole basso e le prime stelle, un catino di tribune tutto intorno alla pista con migliaia di tifosi che saltano e fanno festa (più esultano quando qualcuno corre), tetto, quattro torri faro accese, skyline della città, cartelloni LED a bordo pista e tre maxischermi con la classifica live.

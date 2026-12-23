@@ -9,7 +9,7 @@ export const MINI_CATEGORIES=[
   {id:'brawl',icon:'⚔️',name:'Risse e scontri',hint:'Tutti contro tutti',games:['brawl','hens','duel','tnt','bumper','crown','paint']},
   {id:'survival',icon:'🧊',name:'Sopravvivenza ed esplorazione',hint:'Resisti, esplora, raccogli',games:['ice','bombs','shadow','manor','floor','tower','hotel','museum']},
   {id:'skill',icon:'⚡',name:'Riflessi e abilità',hint:'Tempismo e mano veloce',games:['date','wire','owl','clock','cake','veg','cosmic','fish','rhythm']},
-  {id:'mind',icon:'🧠',name:'Mente e strategia',hint:'Memoria, logica e astuzia',games:['majority','painting','memory','cups','puzzle','liquid','ceramic','stairs','park','cards']},
+  {id:'mind',icon:'🧠',name:'Mente e strategia',hint:'Memoria, logica e astuzia',games:['dance','majority','painting','memory','cups','puzzle','liquid','ceramic','stairs','park','cards']},
   {id:'luck',icon:'🍀',name:'Fortuna',hint:'Incrocia le dita',games:['chairs','press','luck','tooth','balloon','pinball']}
 ];
 export const MINI_OTHER_CATEGORY={id:'other',icon:'🎲',name:'Altri',hint:'Nuovi arrivi',games:[]};
