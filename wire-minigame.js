@@ -14,7 +14,7 @@ export const WIRE_DT = 50;
 const DT = WIRE_DT, TICKS = WIRE_MS / DT;
 const TOUR = 7600, GRACE = 4000, END_SHOW = 3200;
 export const WIRE_LEN = 75;
-const LEN = WIRE_LEN, PERF = 2, GOOD = 4, LEAD = 30, FIRST = 34;
+const LEN = WIRE_LEN, PERF = 2, GOOD = 4, LEAD = 30, FIRST = 34, CALM = 14;
 const STEP_P = 1.1, STEP_G = .6, RUN_EVERY = 5, RUN_BONUS = 2.2, FALL_AT = 3, HEAL = 5;
 const check = (v, msg) => { if (!v) throw Error(msg) };
 const clampN = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -69,6 +69,7 @@ function initial(r) {
 function ev(s, k, p, extra = {}) { s.ev.push({ n: ++s.evn, t: s.tick, k, id: p ? p.id : '', ...extra }); if (s.ev.length > 80) s.ev.splice(0, s.ev.length - 80) }
 function wobble(s, p, why, q) {
   p.wob++; p.okRun = 0; p.streak = 0; p.miss++; p.lastG = 0; p.lastT = s.tick;
+  p.calm = s.tick + CALM;
   ev(s, 'judge', p, { g: 0, why, pk: q ?? -1 });
   if (p.wob >= FALL_AT) { p.out = s.tick; ev(s, 'fall', p, { dist: p.dist }) }
 }
@@ -108,6 +109,8 @@ function step(r, s, maps) {
       if (m !== undefined && m !== p.prev) { p.prev = m; if (m & 7) pressKey(s, p, (m & 7) - 1, P) }
     }
     while (!p.out && !p.arr && p.k < P.length && t > P[p.k].t + GOOD) judge(s, p, 0, 'late');
+    // Dopo uno sbaglio la freccia troppo vicina viene saltata (senza penalità), così il cerchio dopo parte sempre largo come al solito.
+    while (!p.out && !p.arr && p.calm && p.k < P.length && P[p.k].t < p.calm) p.k++;
   }
   // Fine: nessuno più sul filo, oppure ne resta uno solo che ha già superato tutti i caduti (posizione decisa, anche dopo l'arrivo del penultimo).
   let alive = s.players.filter(p => !p.out && !p.arr);
