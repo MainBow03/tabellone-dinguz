@@ -5,10 +5,10 @@
     "starPartyLive": {
       "$room": {
         "$run": {
-          ".read": "auth != null && data.child('meta/members').child(auth.uid).val() == true",
+          ".read": "auth != null",
           ".write": "auth != null && data.exists() && !newData.exists() && (data.child('meta/owner').val() == auth.uid || (data.child('meta/expires').val() < now && data.child('meta/members').child(auth.uid).val() == true))",
           "meta": {
-            ".read": "auth != null && (!data.exists() || data.child('members').child(auth.uid).val() == true)",
+            ".read": "auth != null",
             ".write": "auth != null && !data.exists() && newData.exists() && $room.matches(/^[A-Z0-9]{6}$/) && newData.child('owner').val() == auth.uid && newData.child('members').child(auth.uid).val() == true",
             ".validate": "newData.hasChildren(['owner','game','key','members','expires'])",
             "owner": {
