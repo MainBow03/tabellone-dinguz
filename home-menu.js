@@ -105,6 +105,7 @@ export function homeMenuHTML(ctx){
       <div class="sph-level"><div class="sph-level-row"><strong>Livello ${L.lv}</strong><span>${h(L.title)}</span><small>${L.into}/${L.need} XP</small></div><div class="sph-xp" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Esperienza verso il prossimo livello"><i style="width:${pct}%"></i></div></div>
     </div>
     <div class="sph-prof-stats"><button type="button" data-action="careerStats"><b>${t.wins||0}</b><small>vittorie</small></button><button type="button" data-action="careerStats"><b>${t.mini||0}</b><small>minigiochi</small></button><button type="button" data-action="careerAchievements"><b>${ctx.career.unlocked}<i>/${ctx.career.achTotal}</i></b><small>trofei</small></button></div>
+    <button type="button" class="sph-cloud${ctx.cloud?' on':''}" data-action="socialAccount">${ctx.cloud?'☁️ Progressi salvati con Google':'☁️ Accedi con Google per non perdere i progressi'}</button>
   </div>
   <div class="sph-parade" aria-label="Il cast sul palco">${parade}<i class="sph-floor" aria-hidden="true"></i></div>
 </section>
@@ -115,6 +116,8 @@ ${ctx.resume?`<div class="sph-resume">${ctx.resume}</div>`:''}
   <button type="button" class="sph-pill p-mis" data-action="careerMissions"><span aria-hidden="true">🎯</span>Missioni${misLeft?`<b>${misLeft}</b>`:''}</button>
   <button type="button" class="sph-pill p-stat" data-action="careerStats"><span aria-hidden="true">📊</span>Statistiche</button>
   <button type="button" class="sph-pill p-ach" data-action="careerAchievements"><span aria-hidden="true">🏅</span>Trofei</button>
+  <button type="button" class="sph-pill p-rank" data-action="socialBoard"><span aria-hidden="true">🏆</span>Classifica</button>
+  <button type="button" class="sph-pill p-friends" data-action="socialFriends"><span aria-hidden="true">👥</span>Amici</button>
   <button type="button" class="sph-pill p-cast" data-home-cast><span aria-hidden="true">🎭</span>Il cast</button>
   <button type="button" class="sph-pill p-set" data-action="settings"><span aria-hidden="true">⚙️</span>Impostazioni</button>
 </nav>

@@ -12,6 +12,44 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Account Google: progressi completi, solo il proprietario li legge e li scrive.
+    function google() {
+      return request.auth != null && request.auth.token.firebase.identities.keys().hasAny(['google.com']);
+    }
+    match /profiles/{playerId} {
+      allow get: if google() && request.auth.uid == playerId;
+      allow list: if false;
+      allow create, update: if google() && request.auth.uid == playerId
+        && request.resource.data.keys().hasOnly(['v','totals','unlocked','missions','cursors','friends','friendCode','updated'])
+        && request.resource.data.friends is list && request.resource.data.friends.size() <= 50
+        && request.resource.data.updated == request.time;
+      allow delete: if google() && request.auth.uid == playerId;
+    }
+    // Classifica globale: solo nickname, personaggio e numeri (nessuna email). Prototipo per gruppi fidati, non anti-cheat.
+    match /leaderboard/{playerId} {
+      allow get: if request.auth != null;
+      allow list: if request.auth != null && request.query.limit <= 100;
+      allow create, update: if google() && request.auth.uid == playerId
+        && request.resource.data.keys().hasOnly(['name','char','lv','xp','wins','mini','podiums','trophies','code','updated'])
+        && request.resource.data.name is string && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 20
+        && request.resource.data.char is int && request.resource.data.lv is int
+        && request.resource.data.xp is int && request.resource.data.wins is int
+        && request.resource.data.mini is int && request.resource.data.podiums is int
+        && request.resource.data.trophies is int
+        && request.resource.data.wins >= 0 && request.resource.data.wins <= request.resource.data.mini
+        && request.resource.data.code is string
+        && request.resource.data.updated == request.time;
+      allow delete: if google() && request.auth.uid == playerId;
+    }
+    // Codice amico di 6 caratteri -> uid. Si crea una volta sola, non si può rubare.
+    match /friendCodes/{code} {
+      allow get: if request.auth != null;
+      allow list: if false;
+      allow create: if google() && code.matches('^[A-Z0-9]{6}$')
+        && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
     match /partyRooms/{code} {
       function signed() { return request.auth != null; }
       function old() { return resource.data; }

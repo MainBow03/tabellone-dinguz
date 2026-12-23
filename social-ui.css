@@ -1,0 +1,53 @@
+/* Classifica globale, amici e account Google (social.js). */
+.career-tabs{flex-wrap:wrap}
+.soc-body{display:grid;gap:12px;margin:14px 0}
+.soc-wait{text-align:center;padding:30px 0}
+.soc-metrics{display:flex;flex-wrap:wrap;gap:6px}
+.soc-metric{padding:7px 13px;border-radius:999px;border:1px solid #b6b0de55;background:#272842;color:#e8e3ff;font-weight:800;font-size:.82rem;cursor:pointer}
+.soc-metric.on{background:linear-gradient(180deg,#ffd76e,#f0a52a);color:#3b2204;border-color:#fff4}
+.soc-mine{padding:10px 14px;border-radius:14px;background:#1d2036;border:1px solid #ffd76e55;color:#f5dc9a;font-weight:700}
+.soc-mine b{font-size:1.15rem;color:#ffe9a8}
+.soc-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.soc-row{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:14px;background:linear-gradient(150deg,#3a3659,#25263f);border:1px solid #b6b0de33;border-left:4px solid var(--character,#8a7bff);min-width:0}
+.soc-row.soc-me{background:linear-gradient(150deg,#5a4a1f,#2e2a3f);border-color:#ffd76e88}
+.soc-row.soc-top1{box-shadow:0 0 0 1px #ffd76e66,0 6px 18px #ffc93a22}
+.soc-pos{flex:none;width:34px;text-align:center;font-size:1.05rem;color:#f5dc9a;font-variant-numeric:tabular-nums}
+.soc-row .soc-ava,.soc-row .avatar{flex:none;width:44px;height:44px;border-radius:12px;overflow:hidden}
+.soc-row .soc-ava img,.soc-row .avatar img{width:100%;height:100%;object-fit:cover}
+.soc-name{flex:1;min-width:0}
+.soc-name strong,.soc-name small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.soc-name strong{color:#fff;font-size:.95rem}
+.soc-name strong em{font-style:normal;font-size:.62rem;padding:1px 6px;margin-left:4px;border-radius:6px;background:#ffd76e;color:#3b2204;vertical-align:2px;text-transform:uppercase}
+.soc-name strong em.soc-f{background:#6fd3ff;color:#06314a}
+.soc-name small{color:#c9c4e0;font-size:.72rem}
+.soc-val{flex:none;text-align:right}
+.soc-val strong,.soc-val small{display:block}
+.soc-val strong{color:#ffe9a8;font-size:1.05rem;font-variant-numeric:tabular-nums}
+.soc-val small{color:#b9b2da;font-size:.64rem;text-transform:uppercase;letter-spacing:.05em}
+.soc-x{flex:none;padding:6px 10px!important;min-width:0!important}
+.soc-empty{text-align:center;padding:22px 14px;border-radius:16px;background:#1d2036;border:1px dashed #b6b0de55}
+.soc-empty strong{display:block;color:#fff0c4;margin-bottom:4px}
+.soc-login,.soc-acc{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px;border-radius:18px;background:linear-gradient(150deg,#3f3a66,#272842);border:1px solid #b6b0de55}
+.soc-login>div:nth-child(2),.soc-acc>div:nth-child(2){flex:1;min-width:200px}
+.soc-login strong,.soc-acc strong{color:#fff0c4}
+.soc-login p,.soc-acc p{margin:4px 0 0}
+.soc-g{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#fff;color:#4285f4;font:900 1.5rem/1 'SP Outfit',sans-serif;box-shadow:0 4px 12px #0005}
+.soc-g.on{box-shadow:0 0 0 3px #46d17a,0 4px 12px #0005}
+.soc-acc-buttons{display:flex;gap:8px;flex-wrap:wrap}
+.soc-steps{padding:12px 16px;border-radius:16px;background:#1d2036}
+.soc-steps h3{margin:0 0 6px;font-size:.95rem;color:#f5dc9a}
+.soc-steps ul,.soc-steps ol{margin:0;padding-left:20px;display:grid;gap:4px;color:#ddd8f2;font-size:.85rem}
+.soc-code{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;border-radius:16px;background:linear-gradient(150deg,#2b4a66,#25263f);border:1px solid #6fd3ff55}
+.soc-code>div{flex:1;min-width:200px}
+.soc-code small{color:#9fdcff;font-weight:800;letter-spacing:.08em;font-size:.68rem}
+.soc-code strong{display:block;font-size:1.8rem;letter-spacing:.18em;color:#fff;font-variant-numeric:tabular-nums}
+.soc-code p{margin:2px 0 0}
+.soc-add{display:flex;gap:8px}
+.soc-add input{flex:1;min-width:0;text-transform:uppercase;letter-spacing:.15em;font-weight:800}
+/* Menu principale: pulsante del salvataggio e pillole nuove */
+.sph-cloud{grid-column:1/-1;padding:7px 12px;border-radius:12px;border:1px dashed #ffd76e88;background:#ffd76e14;color:#ffe9a8;font-weight:800;font-size:.78rem;cursor:pointer}
+.sph-cloud.on{border-style:solid;border-color:#46d17a77;background:#46d17a18;color:#c9f5d6}
+.sph-cloud:hover{filter:brightness(1.15)}
+.sph-pill.p-rank{--p:#ff8a3d;--pd:#a8461a}
+.sph-pill.p-friends{--p:#3fd6a5;--pd:#1a8a63}
+@media (max-width:560px){.soc-row{padding:7px 9px;gap:8px}.soc-pos{width:26px}.soc-row .soc-ava,.soc-row .avatar{width:36px;height:36px}.soc-code strong{font-size:1.4rem}}
