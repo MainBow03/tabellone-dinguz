@@ -374,7 +374,7 @@ export function cosmicView3D(r, ctx) {
   // Le bottiglie 3D si possono anche toccare direttamente.
   v.root.querySelector('.cc3-front').addEventListener('pointerdown', e => pickBottle(v, e));
   hud(v);
-  (ctx.loadThree ? ctx.loadThree() : import('./three-fx.js?v=3')).then(T => { if (view === v && !v.dead) init3D(v, T) }).catch(e => { console.warn('Cocktail cosmici 3D', e); v.root.classList.add('cc3-no3d') });
+  (ctx.loadThree ? ctx.loadThree() : import('./three-fx.js?v=4')).then(T => { if (view === v && !v.dead) init3D(v, T) }).catch(e => { console.warn('Cocktail cosmici 3D', e); v.root.classList.add('cc3-no3d') });
   v.iv = null;
   let loop = () => { if (view !== v || v.dead) return; v.raf = requestAnimationFrame(loop); try { frame(v) } catch (e) { if (!v.warned) { v.warned = true; console.warn('Cocktail cosmici', e) } } };
   v.raf = requestAnimationFrame(loop);

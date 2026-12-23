@@ -19,7 +19,7 @@ const TYPES=new Set(Object.keys(TILE_COLORS));
 const mobileView=()=>matchMedia('(pointer:coarse)').matches||innerWidth<820;
 const sstep=(a,b,x)=>{let t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
 
-let threeP=null,view=null,cache=null;
+let threeP=null,view=null,cache=null,warmUp=null;
 const CITY_LOOK={hemi:['#d6ecff','#6d7a58',1.05],sun:['#fff1d8',3.9],sunDir:[-.55,.72,.42],fill:['#b8d4ff',.55,[80,40,-90]],fog:'#cfe6f3',clear:'#bfe3f5',exposure:1,post:{strength:.34,vignette:.2,sat:1.07,warm:.02},sky:'day',wall:'#c8b89c',road:'brick',far:['#6f9d5a','#3f86b5','#a9c3cf'],zone:{stone:'#cdbf9f',floor:'#efe2c4',sign:['#2d4f8f','#1b2f63']}};
 const WORLDS={city:{L:CityL,build:buildCity,look:CITY_LOOK,ground:cityGround},sleepy:{L:SleepyL,build:buildSleepy,look:SLEEPY_LOOK,ground:sleepyGround},aquarium:{L:AquaL,build:buildAquarium,look:AQUA_LOOK,ground:aquaGround}};
 const worldOf=map=>WORLDS[map?.id]||WORLDS.city;
@@ -29,7 +29,7 @@ export function board3dMount(viewport,map){
  if(view&&view.viewport===viewport)return;
  if(view)detach();
  let token={};board3dMount.token=token;
- threeP=threeP||import(THREE_URL).catch(e=>{threeP=null;throw e});
+ threeP=threeP||Promise.all([import(THREE_URL),import('./shader-warmup.js?v=1').catch(()=>null)]).then(([T,W])=>{warmUp=W?.warmRenderer||null;return T}).catch(e=>{threeP=null;throw e});
  threeP.then(T=>{if(board3dMount.token!==token||!viewport.isConnected)return;try{attach(T,viewport,map)}catch(e){console.warn('Star City XL 3D:',e);viewport.classList.remove('board3d');detach()}}).catch(e=>console.warn('Star City XL 3D non disponibile:',e));
 }
 export function board3dDispose(){detach();if(cache){disposeScene(cache.scene);cache=null}}
@@ -43,7 +43,7 @@ function attach(T,viewport,map){
  if(!cache||cache.mobile!==mobile||cache.mapId!==map.id){if(cache)disposeScene(cache.scene);cache=buildScene(T,map,mobile)}
  let c=cache;
  let canvas=document.createElement('canvas');canvas.className='board3d-canvas';canvas.setAttribute('aria-hidden','true');
- let renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'});
+ let renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'});warmUp?.(renderer);
  renderer.setPixelRatio(Math.min(devicePixelRatio||1,mobile?1.5:1.75));renderer.outputColorSpace=T.SRGBColorSpace;renderer.setClearColor(c.look.clear);
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=c.look.exposure;
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;

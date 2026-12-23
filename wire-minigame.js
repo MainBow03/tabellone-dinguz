@@ -362,7 +362,7 @@ export function wireView(r, ctx) {
       let b = stage.querySelector(`.wf-key[data-d="${d}"]`); b?.classList.add('on'); setTimeout(() => b?.classList.remove('on'), 110);
       press(v, d, lagOf(e));
     });
-    let load = ctx.loadThree ? ctx.loadThree() : import('./three-fx.js?v=3');
+    let load = ctx.loadThree ? ctx.loadThree() : import('./three-fx.js?v=4');
     load.then(T => { if (view === v) { try { build(v, T) } catch (e) { console.error(e); stage.querySelector('#wf-fallback').style.display = 'grid' } } }).catch(e => { console.warn('Equilibrio sul filo 3D non disponibile', e); stage.querySelector('#wf-fallback').style.display = 'grid' });
     v.ro = new ResizeObserver(() => resize(v)); v.ro.observe(stage);
     let loop = ts => {
@@ -502,7 +502,7 @@ function mountain(T, R, { r0, r1, h, top, snow = .55, flat = true, seg = 40, roc
 }
 // Dettagli veri: abeti innevati, rocce e ceppi Quaternius (CC0) sulle cime, roccia e legno con rilievo, luce HDR del cielo.
 function decorate(v, T) {
-  import('./three-assets.js?v=2').then(X => {
+  import('./three-assets.js?v=3').then(X => {
     if (view !== v || !v.scene) return;
     let scene = v.scene;
     X.useEnvironment(T, v.renderer, scene, 'sky', .35);

@@ -453,7 +453,7 @@ export function pressView(r, ctx) {
     });
     on(window, 'keyup', e => v.keys.delete(e.code));
     on(window, 'blur', () => v.keys.clear());
-    let load = ctx.loadThree ? ctx.loadThree() : import('./three-fx.js?v=3');
+    let load = ctx.loadThree ? ctx.loadThree() : import('./three-fx.js?v=4');
     load.then(T => { if (view === v) { try { build(v, T) } catch (e) { console.error(e); stage.querySelector('#pz-fallback').style.display = 'grid' } } }).catch(e => { console.warn('Pressa delle Botole 3D non disponibile', e); stage.querySelector('#pz-fallback').style.display = 'grid' });
     v.ro = new ResizeObserver(() => resize(v)); v.ro.observe(stage);
     let loop = ts => {
@@ -697,7 +697,7 @@ if(y<0.)c=mix(hor,vec3(.25,.22,.28),clamp(-y*6.,0.,1.));gl_FragColor=vec4(pow(c,
   v.confetti.mesh.frustumCulled = false; v.confetti.mesh.count = 0; scene.add(v.confetti.mesh);
   v.dm = dm; v.col = new T.Color();
   resize(v); v.ready = true;
-  import('./three-assets.js?v=2').then(X => { if (view === v && v.scene) { X.dressScene(T, v.renderer, v.scene, 'warehouse', 0.35) } }).catch(e => console.warn('Pressa: rilievo non caricato', e));
+  import('./three-assets.js?v=3').then(X => { if (view === v && v.scene) { X.dressScene(T, v.renderer, v.scene, 'warehouse', 0.35) } }).catch(e => console.warn('Pressa: rilievo non caricato', e));
 }
 function resize(v) {
   let b = v.stage.getBoundingClientRect(); v.w = Math.max(200, b.width); v.h = Math.max(200, b.height); v.portrait = v.h > v.w * 1.1;

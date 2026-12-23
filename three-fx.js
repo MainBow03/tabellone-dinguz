@@ -3,6 +3,7 @@
 // HDR + bloom, tone mapping neutro, contorni cartoon, rim light, ombre morbide,
 // illuminazione ambientale (IBL), cielo sfumato, particelle luminose, vignettatura e grana.
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
+import { shaderWait, shaderStamp, warmStats } from './shader-warmup.js?v=1';
 export * from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
 
 const FLAG = '__starPartyFx';
@@ -107,7 +108,8 @@ function environmentFor(renderer, dark) {
   softbox(0, 8, 0, 8, 8, 2.2, '#ffffff');
   softbox(-8, 3, 4, 3, 5, dark ? 3 : 1.6, dark ? '#c48bff' : '#ffe2c0');
   softbox(8, 2, -4, 3, 5, dark ? 3 : 1.4, dark ? '#6fe7ff' : '#cfe9ff');
-  const rt = pm.fromScene(env, 0.035);
+  // Stessa grandezza delle mappe HDR (models/env-*.hdr → 64): quando arriva la foto HDR gli shader non vanno ricompilati.
+  const rt = pm.fromScene(env, 0.035, 0.1, 100, { size: 64 });
   pm.dispose();
   sphere.geometry.dispose(); sphere.material.dispose();
   env.traverse(o => { if (o.isMesh && o !== sphere) { o.geometry.dispose(); o.material.dispose(); } });
@@ -151,6 +153,22 @@ function makeMotes(dark, scale) {
   return p;
 }
 
+// Shader pronti prima di disegnare (vedi shader-warmup.js): niente blocco di uno o più secondi all'avvio dei minigiochi.
+function warmup(renderer, scene, camera, st, ss) {
+  if (!st.warmPost) { // i passaggi del bloom e della composizione, una volta sola
+    st.warmPost = true;
+    try { const rt = renderer.getRenderTarget(); renderer.setRenderTarget(st.mips[0] || null); for (const m of [st.down, st.up, st.comp]) { st.quad.material = m; renderer.compile(st.fsScene, st.cam); } renderer.setRenderTarget(rt); } catch (e) { }
+  }
+  return st.warming = shaderWait(renderer, scene, camera, ss.warmState ||= {}, 't' + st.tier);
+}
+// Fotogramma saltato: se non si è ancora disegnato niente, almeno il colore del cielo al posto del nero.
+function holdFrame(renderer, ss) {
+  if (ss.drawn) return;
+  const c = ss.bgColor || ss.fogColor; if (!c) return;
+  const old = renderer.getClearColor(new T.Color()), a = renderer.getClearAlpha();
+  renderer.setRenderTarget(null); renderer.setClearColor(c, 1); renderer.clear(); renderer.setClearColor(old, a);
+}
+
 const RIM_KEY = 'spRim1';
 function upgradeMaterial(m, st) {
   if (!m || m.userData?.spFx || m.onBeforeCompile !== T.Material.prototype.onBeforeCompile) return;
@@ -170,7 +188,7 @@ function upgradeMaterial(m, st) {
 function luminance(c) { return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; }
 
 const states = new WeakMap();
-const fxStats = { frames: 0, tier: null };
+const fxStats = { frames: 0, tier: null, warm: warmStats };
 const tmpV = new T.Vector2(), tmp3 = new T.Vector3(), tmp3b = new T.Vector3(), box = new T.Box3(), sph = new T.Sphere();
 
 function createState(renderer) {
@@ -225,7 +243,7 @@ function prepareScene(renderer, scene, camera, st) {
     const fogColor = scene.fog?.color?.clone() || null;
     const refColor = bgColor || fogColor || renderer.getClearColor(new T.Color());
     const dark = luminance(refColor) < 0.18;
-    ss = { dark, bgColor, fogColor, motes: null, scanned: 0, lightDirs: new WeakMap(), shadowFollow: false, bounds: null, skyApplied: false };
+    ss = { dark, bgColor, fogColor, motes: null, scanned: 0, scanStamp: 0, drawn: false, lightDirs: new WeakMap(), shadowFollow: false, bounds: null, skyApplied: false };
     st.scenes.set(scene, ss);
     st.dark = dark;
     // Cielo sfumato al posto della tinta unita.
@@ -248,8 +266,8 @@ function prepareScene(renderer, scene, camera, st) {
     st.down.uniforms.knee.value = 0.3;
   }
   // Scansione periodica: nuovi oggetti, materiali e luci.
-  if (st.frame - ss.scanned >= 45 || ss.scanned === 0) {
-    ss.scanned = st.frame || 1;
+  if (st.frame - ss.scanned >= 45 || ss.scanned === 0 || (ss.scanStamp !== shaderStamp() && st.frame - ss.scanned >= 8)) {
+    ss.scanned = st.frame || 1; ss.scanStamp = shaderStamp();
     let dirLights = [], meshes = 0;
     scene.traverse(o => {
       if (o.userData?.spFxSkip) return;
@@ -355,19 +373,21 @@ function patchRenderer(renderer) {
     this.__spFxBusy = true;
     try {
       st.frame++;
-      adapt(st);
-      prepareScene(this, scene, camera, st);
+      if (st.warming) st.lastT = performance.now(); else adapt(st); // l'attesa degli shader non conta come lentezza
+      const ss = prepareScene(this, scene, camera, st);
       if (st.tier === 0) { // modalità leggera: solo tone mapping
         const tm = this.toneMapping, ex = this.toneMappingExposure;
         this.toneMapping = T.NeutralToneMapping; this.toneMappingExposure = 1.05;
-        orig.call(this, scene, camera);
+        if (warmup(this, scene, camera, st, ss)) { holdFrame(this, ss); this.toneMapping = tm; this.toneMappingExposure = ex; return; }
+        orig.call(this, scene, camera); ss.drawn = true;
         this.toneMapping = tm; this.toneMappingExposure = ex;
         return;
       }
       ensureTargets(this, st);
       // 1. Scena in HDR.
       this.setRenderTarget(st.rt);
-      orig.call(this, scene, camera);
+      if (warmup(this, scene, camera, st, ss)) { this.setRenderTarget(null); holdFrame(this, ss); return; }
+      orig.call(this, scene, camera); ss.drawn = true;
       // 2. Bloom (downsample + upsample).
       const mips = st.mips;
       let src = st.rt.texture;

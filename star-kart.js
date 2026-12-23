@@ -862,7 +862,7 @@ const KART_LOOK = {
 };
 function decorate(v, T, scatter) {
   let L = KART_LOOK[v.C.id]; if (!L) return;
-  import('./three-assets.js?v=2').then(X => {
+  import('./three-assets.js?v=3').then(X => {
     if (view !== v || !v.scene) return;
     let scene = v.scene, tx = v.tx, mob = X.ASSET_MOBILE;
     X.useEnvironment(T, v.renderer, scene, L.env, v.C.id === 'montagna' ? .25 : .4);

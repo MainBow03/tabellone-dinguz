@@ -1,5 +1,11 @@
 # Registro aggiornamenti — Star Party
 
+## 23 dicembre 2026 — Avvio dei giochi 3D senza blocchi ⚡
+
+- **Niente più scatto all'inizio:** all'avvio di ogni minigioco 3D e dei tabelloni (Party 3D e Isola dei Dadi) il browser doveva preparare 20-40 "programmi grafici" (shader) tutti insieme nel primo fotogramma, e la pagina restava bloccata per uno o più secondi; poi succedeva di nuovo quando arrivavano modelli, texture o la luce. Ora vengono preparati in anticipo, in parallelo dove il browser lo permette, e intanto il gioco continua a girare (tasti, tempo e musica non si fermano).
+- **Meno ricompilazioni:** i materiali nuovi ricevono subito il ritocco grafico invece di essere preparati due volte, e il calo automatico di qualità non scatta più per sbaglio durante il caricamento.
+- **Texture con rilievo calcolate più in fretta** all'inizio dei minigiochi.
+
 ## 23 dicembre 2026 — Punti a non finire: lo Stadio Stellare rifatto 🏁
 
 - **Stadio nuovo al tramonto:** cielo sfumato con il sole basso e le prime stelle, un catino di tribune tutto intorno alla pista con migliaia di tifosi che saltano e fanno festa (più esultano quando qualcuno corre), tetto, quattro torri faro accese, skyline della città, cartelloni LED a bordo pista e tre maxischermi con la classifica live.

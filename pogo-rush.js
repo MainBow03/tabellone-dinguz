@@ -811,7 +811,7 @@ const POGO_LOOK = {
 };
 function decorate(v, T, scatter) {
   let L = POGO_LOOK[v.C.id]; if (!L) return;
-  import('./three-assets.js?v=2').then(X => {
+  import('./three-assets.js?v=3').then(X => {
     if (view !== v || !v.scene) return;
     let scene = v.scene, mob = X.ASSET_MOBILE;
     X.useEnvironment(T, v.renderer, scene, L.env, v.C.id === 'ghiaccio' ? .25 : .4);

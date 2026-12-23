@@ -2,7 +2,7 @@
 // Stadio a catino chiuso al tramonto: pista con scie colorate per ogni corsia, folla che esulta,
 // torri faro, maxischermi, fuochi d'artificio e cerimonia sul podio. I ritratti dei personaggi
 // restano livelli DOM proiettati (le immagini esterne non sono caricabili come texture WebGL).
-import { useEnvironment } from './three-assets.js?v=2';
+import { useEnvironment } from './three-assets.js?v=3';
 
 const MOBILE = typeof navigator !== 'undefined' && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '');
 const LANE_W = 2.1, BASE_R = 17, STRAIGHT = 23;
