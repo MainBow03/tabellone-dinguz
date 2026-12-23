@@ -156,7 +156,7 @@ function pic(v, id) {
 }
 function sfx(v, kind) {
   try {
-    let vol = Number(document.getElementById('spSfxVolume')?.value ?? 55) / 100; if (!vol) return;
+    let vol = Number(document.getElementById('spSfxVolume')?.value ?? 55) / 100; if (!vol) return; if (window.spSample?.('memory', kind, 1)) return;
     let c = v.audio || (v.audio = new (window.AudioContext || window.webkitAudioContext)()); if (c.state !== 'running') c.resume?.();
     let t = c.currentTime, tone = (type, f0, f1, d, g, dl = 0) => { let o = c.createOscillator(), a = c.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t + dl); o.frequency.exponentialRampToValueAtTime(f1, t + dl + d); a.gain.setValueAtTime(.0001, t + dl); a.gain.linearRampToValueAtTime(g * vol, t + dl + .01); a.gain.exponentialRampToValueAtTime(.0001, t + dl + d); o.connect(a); a.connect(c.destination); o.start(t + dl); o.stop(t + dl + d + .02) };
     if (kind === 'flip') { tone('triangle', 500, 900, .08, .12); tone('sine', 1200, 700, .06, .05, .03) }

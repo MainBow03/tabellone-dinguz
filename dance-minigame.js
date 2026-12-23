@@ -238,6 +238,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const KEYMOVE = Object.fromEntries(DANCE_MOVES.map((m, i) => ['Key' + m.key, i]));
 const STAR_NAME = 'DISCO STAR';
 const BPM = 120, BEAT = 60 / BPM;
+// Battito delle animazioni: segue la musica registrata (120 bpm) quando suona, altrimenti l'orologio
+const danceBeat = wt => window.__spGameAudio?.beatTime?.('dance') ?? wt / BEAT;
 const MOVE_COLORS = ['#ff6fae', '#ff6fae', '#5ab8ff', '#5ab8ff', '#ffb347', '#ffb347', '#7dff8a', '#7dff8a', '#c88bff', '#c88bff', '#ffe35a', '#ffe35a'];
 
 // ---- Omini stilizzati dei pulsanti (lato sinistro dello schermo = "sinistro", come allo specchio) ----
@@ -505,7 +507,7 @@ function unlockAudio(v) {
 }
 function sfx(v, kind, k = 1) {
   let a = v.audio; if (!a || a.ctx.state !== 'running') return;
-  let vol = sfxVolume() * k; if (!vol) return;
+  let vol = sfxVolume() * k; if (!vol) return; if (window.spSample?.('dance', kind, k)) return;
   let c = a.ctx, t = c.currentTime, out = c.createGain(); out.connect(a.master);
   const tone = (type, f0, f1, dur, gain, delay = 0) => { let o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t + delay); o.frequency.exponentialRampToValueAtTime(f1, t + delay + dur); g.gain.setValueAtTime(.0001, t + delay); g.gain.linearRampToValueAtTime(gain * vol, t + delay + .008); g.gain.exponentialRampToValueAtTime(.0001, t + delay + dur); o.connect(g).connect(out); o.start(t + delay); o.stop(t + delay + dur + .05) };
   const noise = (type, f0, f1, dur, gain, delay = 0, q = .7) => { let s = c.createBufferSource(); s.buffer = a.noise; let fl = c.createBiquadFilter(); fl.type = type; fl.Q.value = q; fl.frequency.setValueAtTime(f0, t + delay); fl.frequency.exponentialRampToValueAtTime(f1, t + delay + dur); let g = c.createGain(); g.gain.setValueAtTime(.0001, t + delay); g.gain.linearRampToValueAtTime(gain * vol, t + delay + dur * .3); g.gain.exponentialRampToValueAtTime(.0001, t + delay + dur); s.connect(fl).connect(g).connect(out); s.start(t + delay, Math.random() * .3); s.stop(t + delay + dur + .05) };
@@ -560,7 +562,7 @@ function textures(T) {
 }
 function drawScreen(v) {
   let sc = v.screen; if (!sc) return;
-  let g = sc.g, w = sc.c.width, h = sc.c.height, s = v.sim, wt = performance.now() / 1000, beat = wt / BEAT;
+  let g = sc.g, w = sc.c.width, h = sc.c.height, s = v.sim, wt = performance.now() / 1000, beat = danceBeat(wt);
   let gr = g.createLinearGradient(0, 0, w, h); let hue = (wt * 20) % 360; gr.addColorStop(0, `hsl(${hue},80%,18%)`); gr.addColorStop(1, `hsl(${(hue + 80) % 360},80%,12%)`); g.fillStyle = gr; g.fillRect(0, 0, w, h);
   // Equalizzatore.
   let bars = 32, bw = w / bars;
@@ -925,7 +927,7 @@ function frame(v, dt) {
   if (now - v.hudAt > 90) { v.hudAt = now; hud(v, s, now); updateUI(v) }
   if (recap && !v.recapShown && m.revealRows) { v.recapShown = true; showConclusion(v, m.revealRows) }
   if (!v.ready) return;
-  let T = v.T, cam = v.camera, wt = performance.now() / 1000, beat = wt / BEAT, Po = v.portrait;
+  let T = v.T, cam = v.camera, wt = performance.now() / 1000, beat = danceBeat(wt), Po = v.portrait;
   v.stage.classList.toggle('dz-cine', now < m.startsAt - 3300);
   let me = s.players.find(p => p.id === ctx.uid), mine = playing(v) && !ctx.watch;
   // ---- Disco Star ----

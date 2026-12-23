@@ -557,7 +557,7 @@ function unlockAudio(v) {
 }
 function sfx(v, kind, k = 1) {
   let a = v.audio; if (!a || a.ctx.state !== 'running') return;
-  let c = a.ctx, t = c.currentTime, vol = sfxVolume() * k; if (vol <= 0) return;
+  let c = a.ctx, t = c.currentTime, vol = sfxVolume() * k; if (vol <= 0) return; if (window.spSample?.('duel', kind, k)) return;
   a.out.gain.value = vol;
   const noise = (dur, f0, f1, q, gain, type = 'lowpass', at = t) => { let s = c.createBufferSource(); s.buffer = a.noise; let f = c.createBiquadFilter(); f.type = type; f.frequency.setValueAtTime(f0, at); f.frequency.exponentialRampToValueAtTime(Math.max(40, f1), at + dur); f.Q.value = q; let g = c.createGain(); g.gain.setValueAtTime(gain, at); g.gain.exponentialRampToValueAtTime(.001, at + dur); s.connect(f); f.connect(g); g.connect(a.out); s.start(at, Math.random() * .5); s.stop(at + dur + .05) };
   const tone = (f0, f1, dur, gain, type = 'sine', at = t) => { let o = c.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, at); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), at + dur); let g = c.createGain(); g.gain.setValueAtTime(gain, at); g.gain.exponentialRampToValueAtTime(.001, at + dur); o.connect(g); g.connect(a.out); o.start(at); o.stop(at + dur + .05) };
