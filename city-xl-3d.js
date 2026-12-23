@@ -4,22 +4,24 @@
 // (#tile-i, #pawns, #starMarker, dataset di #cityWorld) e lo si mostra nel mondo 3D.
 import {detailTerrain,foliage,islandWind,puffTexture} from './island-terrain.js';
 import {createIslandPost} from './island-post.js';
-import * as CityL from './city-xl-layout.js?v=3';
-import {buildCity} from './city-xl-city.js?v=3';
-import * as SleepyL from './sleepy-layout.js?v=1';
-import {buildSleepy,SLEEPY_LOOK,sleepyGround} from './sleepy-world.js?v=1';
+import * as CityL from './city-xl-layout.js?v=4';
+import {buildCity} from './city-xl-city.js?v=4';
+import * as SleepyL from './sleepy-layout.js?v=2';
+import {buildSleepy,SLEEPY_LOOK,sleepyGround} from './sleepy-world.js?v=2';
+import * as AquaL from './aquarium-layout.js?v=1';
+import {buildAquarium,AQUA_LOOK,aquaGround} from './aquarium-world.js?v=1';
 
 const THREE_URL='https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
 export const MAP_W=1800,MAP_H=900,UNIT=10;
-const TILE_COLORS={start:'#f7e7a0',blue:'#3c8fdd',red:'#e2585c',bonus:'#4fbf8c',event:'#f2b84b',bank:'#4fbfa8',portal:'#9a85dd',fork:'#2b9a96',fountain:'#4fb8e0',gift:'#ef8aa5',toll:'#dd8b7b',tornado:'#9384d6',swap:'#5fb0dc',shop:'#f6a957',taxi:'#efc94c',balloon:'#d58ad0',limo:'#8f80d4',unlucky:'#8d3f72',lucky:'#56be7a',boardDuel:'#ea7e55',clone:'#3fd6b5',stellarGift:'#ffd36a',stellarGate:'#c58bff'};
-const SPECIAL=new Set(['start','shop','fork','lucky','unlucky','boardDuel','clone','stellarGift','stellarGate','balloon','limo','taxi','tornado','portal','fountain','swap']);
+const TILE_COLORS={start:'#f7e7a0',blue:'#3c8fdd',red:'#e2585c',bonus:'#4fbf8c',event:'#f2b84b',bank:'#4fbfa8',portal:'#9a85dd',fork:'#2b9a96',fountain:'#4fb8e0',gift:'#ef8aa5',toll:'#dd8b7b',tornado:'#9384d6',swap:'#5fb0dc',shop:'#f6a957',taxi:'#efc94c',balloon:'#d58ad0',limo:'#8f80d4',unlucky:'#8d3f72',lucky:'#56be7a',boardDuel:'#ea7e55',clone:'#3fd6b5',stellarGift:'#ffd36a',stellarGate:'#c58bff',tide:'#2fb7d6',shell:'#e58ac0',crab:'#e0663f'};
+const SPECIAL=new Set(['start','shop','fork','lucky','unlucky','boardDuel','clone','stellarGift','stellarGate','balloon','limo','taxi','tornado','portal','fountain','swap','tide','shell']);
 const TYPES=new Set(Object.keys(TILE_COLORS));
 const mobileView=()=>matchMedia('(pointer:coarse)').matches||innerWidth<820;
 const sstep=(a,b,x)=>{let t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
 
 let threeP=null,view=null,cache=null;
 const CITY_LOOK={hemi:['#d6ecff','#6d7a58',1.05],sun:['#fff1d8',3.9],sunDir:[-.55,.72,.42],fill:['#b8d4ff',.55,[80,40,-90]],fog:'#cfe6f3',clear:'#bfe3f5',exposure:1,post:{strength:.34,vignette:.2,sat:1.07,warm:.02},sky:'day',wall:'#c8b89c',road:'brick',far:['#6f9d5a','#3f86b5','#a9c3cf'],zone:{stone:'#cdbf9f',floor:'#efe2c4',sign:['#2d4f8f','#1b2f63']}};
-const WORLDS={city:{L:CityL,build:buildCity,look:CITY_LOOK,ground:cityGround},sleepy:{L:SleepyL,build:buildSleepy,look:SLEEPY_LOOK,ground:sleepyGround}};
+const WORLDS={city:{L:CityL,build:buildCity,look:CITY_LOOK,ground:cityGround},sleepy:{L:SleepyL,build:buildSleepy,look:SLEEPY_LOOK,ground:sleepyGround},aquarium:{L:AquaL,build:buildAquarium,look:AQUA_LOOK,ground:aquaGround}};
 const worldOf=map=>WORLDS[map?.id]||WORLDS.city;
 
 export function board3dMount(viewport,map){
@@ -102,7 +104,7 @@ function updateCamera(v,dt,time){
  {let gh=F.heightAt(cp.x,cp.z)+2.2;if(cp.y<gh)cp.y=gh}
  v.chaseK+=((chase?1:0)-v.chaseK)*(1-Math.exp(-dt*3));
  cam.position.copy(cp);cam.lookAt(cl);cam.aspect=aspect;let dd=cp.distanceTo(cl);cam.near=Math.max(.35,dd*.025);cam.far=Math.max(dd*8+500,1600);cam.fov=portrait&&!chase?52:44;cam.updateProjectionMatrix();
- c.scene.fog.near=dd*1.6+30;c.scene.fog.far=dd*7+380;
+ {let fk=c.look.fogK||[1.6,30,7,380];c.scene.fog.near=dd*fk[0]+fk[1];c.scene.fog.far=dd*fk[2]+fk[3]}
  c.sky.position.copy(cp);
  // ombre nitide: la mappa delle ombre copre solo la zona inquadrata
  {let near=chase||dice,span=near?(v.mobile?48:58):Math.min(140,dd*.95+20),cx=cl.x,cz=cl.z,sh=v.shadowAt||(v.shadowAt={x:1e9,z:1e9,span:0,t:0}),now=performance.now();
@@ -262,12 +264,18 @@ export function worldVaryings(sh){
 
 // ---------- cielo ----------
 function buildSky(o){
- const {T,scene,c,sunDir,look}=o,night=look.sky==='night';
+ const {T,scene,c,sunDir,look}=o,night=look.sky==='night',ocean=look.sky==='ocean';
  let m=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:{sunDir:{value:sunDir},time:o.time,moonDir:{value:new T.Vector3(...(look.moonDir||[-.3,.42,-.85])).normalize()}},
   vertexShader:'varying vec3 vDir;void main(){vDir=position;vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p.xyww;gl_Position.z*=.99999;}',
   fragmentShader:`uniform vec3 sunDir,moonDir;uniform float time;varying vec3 vDir;${NOISE}
 void main(){vec3 d=normalize(vDir);float h=d.y;
- ${night?`
+ ${ocean?`
+ vec3 hor=vec3(.012,.15,.25),top=vec3(.2,.62,.78),c=mix(hor,top,pow(smoothstep(-.02,1.,h),1.3));
+ if(h<0.)c=mix(hor,vec3(.004,.04,.07),smoothstep(0.,.35,-h));
+ if(h>0.){vec2 uv=d.xz/(h+.06)*1.6+vec2(time*.035,time*.02);float r=cFbm(uv*1.4+vec2(0.,time*.08));float r2=cFbm(uv*3.1-vec2(time*.06,0.));
+  float win=smoothstep(.45,.95,h);c+=vec3(.55,.92,1.)*win*(.25+1.1*pow(r*r2*2.,2.));
+  float a=atan(d.z,d.x);float sh=pow(cNoise(vec2(a*16.,time*.12)),4.)*smoothstep(.02,.5,h)*(1.-smoothstep(.7,.98,h));c+=vec3(.25,.6,.7)*sh*.5;}
+ `:night?`
  vec3 top=vec3(.025,.035,.11),hor=vec3(.16,.2,.42),c=mix(hor,top,pow(smoothstep(-.02,.75,h),.6));
  if(h<0.)c=mix(hor,vec3(.06,.08,.16),smoothstep(0.,.25,-h));
  float md=max(dot(d,moonDir),0.);float disc=smoothstep(.9985,.9992,md);
