@@ -1083,10 +1083,9 @@ function updateUI(v, force = false) {
       return slotHtml(-1, j === i ? 'cur' : '', false, j === i ? '♪' : '✓');
     }).join('');
   } else if (ph === 'input' || ph === 'go') {
-    // Le mosse di Disco Star restano sempre visibili, anche mentre si inseriscono.
-    let starRow = R.moves.map((mv, j) => slotHtml(mv, 'star' + (mine && j === me.seq.length ? ' cur' : ''), false)).join('');
-    let meRow = mine ? Array.from({ length: R.n }, (_, j) => j < me.seq.length ? slotHtml(me.seq[j], 'star', false) : slotHtml(-1, 'star' + (j === me.seq.length ? ' cur' : ''), false, String(j + 1))).join('') : '';
-    html = `<div class="dz-rows"><div class="dz-row"><em>STAR</em>${starRow}</div>${meRow ? `<div class="dz-row"><em>TU</em>${meRow}</div>` : ''}</div>`;
+    // La fila di Disco Star si vede fino al via; mentre si copia resta solo la propria.
+    if (ph === 'go') html = R.moves.map(mv => slotHtml(mv)).join('');
+    else if (mine) html = Array.from({ length: R.n }, (_, j) => j < me.seq.length ? slotHtml(me.seq[j], '', true) : slotHtml(-1, j === me.seq.length ? 'cur' : '', false, String(j + 1))).join('');
   } else if (ph === 'cam' || ph === 'replay' || ph === 'party') {
     let lim = ph === 'cam' ? -1 : ph === 'party' ? R.n : Math.floor(rel / DANCE_SLOT), h = me?.hist[s.r];
     let starRow = R.moves.map((mv, j) => slotHtml(mv, 'star' + (j === lim && ph === 'replay' ? ' cur' : ''), false)).join('');
