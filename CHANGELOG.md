@@ -1,5 +1,9 @@
 # Registro aggiornamenti — Star Party
 
+## 23 dicembre 2026 — Mosse di danza: icone sempre visibili
+
+- La fila con le icone delle mosse di Disco Star non sparisce più: resta in basso anche mentre inserisci le mosse e durante il replay, con la tua fila sotto.
+
 ## 23 dicembre 2026 — Mosse di danza più facile 🕺
 
 - Meno mosse: 3, 4, 5 e 6 nei quattro round (prima 4, 5, 6 e 7), e Disco Star balla più lentamente (da 1,6 s a 1 s per mossa invece di 1,1–0,7 s).
