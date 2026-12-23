@@ -54,7 +54,7 @@ export const DATE_SUSPECTS = [
 ];
 export const DATE_TRAITS = [
   [['🎩', 'il cilindro', 'Indosso sempre il cilindro', 'Non porto mai il cilindro'], ['🧢', 'il berretto', 'Ho un berretto sportivo', 'Odio i berretti'], ['🎀', 'il fiocco', 'Ho un fiocco in testa', 'Niente fiocchi per me']],
-  [['👓', 'gli occhiali', 'Porto gli occhiali da vista', 'Ci vedo benissimo: niente occhiali'], ['🥸', 'i baffi', 'Ho dei baffi magnifici', 'Non ho i baffi'], ['😎', 'gli occhiali da sole', 'Porto gli occhiali da sole anche di notte', 'Gli occhiali da sole? Mai']],
+  [['👓', 'gli occhiali', 'Porto gli occhiali da vista', 'Ci vedo benissimo: niente occhiali'], ['🧔', 'la barba', 'Ho una barba folta', 'Niente barba per me'], ['😎', 'gli occhiali da sole', 'Porto gli occhiali da sole anche di notte', 'Gli occhiali da sole? Mai']],
   [['🌹', 'una rosa', 'Ti ho portato una rosa', 'Le rose mi fanno starnutire'], ['🍫', 'i cioccolatini', 'Adoro i cioccolatini', 'Odio il cioccolato'], ['🎸', 'la chitarra', 'Suono la chitarra sotto le finestre', 'Non so suonare la chitarra']]
 ];
 const LETTER_OPEN = ['Stella del mio cielo,', 'A te che sei più dolce del tiramisù,', 'Cuore mio (anche se non lo sai ancora),', 'A chi mi ha rubato il cuore e la forchetta,', 'Per la persona più bella del ristorante,', 'Tesoro dal tavolo accanto,'];
@@ -134,7 +134,7 @@ export function datePlan(seed) {
       let guard = 0;
       while ((alive.size || clues.length < 2) && clues.length < 4 && guard++ < 20) {
         let best = null, bs = -1;
-        for (let [ci, c] of cands.entries()) { if (clues.includes(c)) continue; let s = kills(c).length * 10 + R(70 + l, ci + guard * 31) * 9 + (clues.some(x => x.cat === c.cat) ? -6 : 0); if (!alive.size) s = R(80 + l, ci) * 9 + (clues.some(x => x.cat === c.cat) ? -20 : 0); if (s > bs) { bs = s; best = c } }
+        for (let [ci, c] of cands.entries()) { if (clues.includes(c)) continue; let s = kills(c).length * 10 + (c.pos ? 9 : 0) + R(70 + l, ci + guard * 31) * 4 + (clues.some(x => x.cat === c.cat) ? -6 : 0); if (!alive.size) s = R(80 + l, ci) * 9 + (clues.some(x => x.cat === c.cat) ? -20 : 0); if (s > bs) { bs = s; best = c } }
         if (!best) break; for (let i of kills(best)) alive.delete(i); clues.push(best);
       }
       clues.sort((a, b) => a.cat - b.cat);
@@ -278,7 +278,7 @@ function cpuStep(s, p, ph, t) {
     for (let [i, Q] of ph.qs.entries()) if (t === Q.show + 26 + Math.floor(R(450, i) * 50)) {
       let q = partnerOf(s, p), w = DATE_QUESTIONS[Q.q][2], pick;
       // A volte "legge nel pensiero" del partner (se ha già scelto), altrimenti sceglie per gusto.
-      if (q && q.sa[i] >= 0 && R(460, i) < (q.npc || p.npc ? .5 : .28) + .3 * sk) pick = q.sa[i];
+      if (q && q.sa[i] >= 0 && R(460, i) < .55 + .35 * sk) pick = q.sa[i];
       else { let tot = w.reduce((a, b) => a + b, 0), u = R(470, i) * tot; pick = 0; while (pick < 3 && u >= w[pick]) { u -= w[pick]; pick++ } }
       p.sa[i] = pick; ev(s, 'ans', p, { i, b: pick });
     }
@@ -517,10 +517,12 @@ const css = `
 .ad-ch{position:relative;min-width:0;min-height:66px;border-radius:18px!important;border:3px solid var(--dc,#fff);background:linear-gradient(180deg,rgba(255,255,255,.96),color-mix(in srgb,var(--dc) 30%,#fff));color:#2a0818;font:inherit;font-weight:900;font-size:.95rem;display:flex;align-items:center;gap:8px;padding:6px 10px 6px 8px;text-align:left;box-shadow:0 5px 0 color-mix(in srgb,var(--dc) 60%,#000),0 10px 18px #0006;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
 .ad-ch .k{flex:none;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:var(--dc);fill:#2a0818}
 .ad-ch .k svg{width:20px;height:20px}
-.ad-ch .t{flex:1;min-width:0;line-height:1.15;overflow-wrap:break-word;hyphens:auto}
+.ad-ch .t{flex:1;min-width:0;line-height:1.15;overflow-wrap:normal;word-break:normal;hyphens:manual}
 .ad-ch .t small{display:block;font-size:.72rem;opacity:.8;font-weight:800}
 .ad-ch .e{font-size:2rem;line-height:1}
-.ad-ch .tr{font-size:1.1rem;letter-spacing:2px;white-space:nowrap}
+.ad-ch .tr{display:flex!important;gap:4px;margin-top:3px;font-size:1.25rem;white-space:nowrap;opacity:1!important}.ad-ch .tr span{display:grid;place-items:center;width:1.55em;height:1.55em;border-radius:9px;background:#fff;box-shadow:inset 0 0 0 2px #2a081822}.ad-ch .tr span.ok{background:#8ff0a4;box-shadow:inset 0 0 0 2px #0c3d1a}
+.ad-letter .how{margin-top:6px;padding:5px 10px;border-radius:12px;background:#fff3;font:800 .82rem system-ui,sans-serif;color:#6a2a12;text-align:center}
+.ad-letter ul li{list-style:none;margin-left:-14px}
 .ad-ch .who{position:absolute;right:-6px;top:-10px;display:flex;gap:2px}
 .ad-ch .who .ad-av{width:24px;height:24px}
 .ad-ch.sel{outline:4px solid #fff;outline-offset:2px;transform:translateY(2px)}
@@ -539,6 +541,7 @@ const css = `
 .ad-letter .res.ok{background:#c8f7d0;color:#0c3d1a}.ad-letter .res.ko{background:#ffd6d6;color:#6a0a0a}
 .ad-quest{top:62px;width:min(620px,92%);text-align:center;padding:12px 18px;border-radius:22px;background:linear-gradient(180deg,#5a1a8a,#2a0a4a);border:3px solid #d8a8ff;box-shadow:0 14px 40px #000a}
 .ad-quest small{font-weight:1000;letter-spacing:.2em;font-size:.62rem;color:#e8c8ff}
+.ad-quest .hint{margin:4px 0 0;font-size:.78rem;font-weight:800;opacity:.85}
 .ad-quest h3{margin:2px 0 0;font-size:clamp(1.2rem,4vw,1.9rem);font-weight:1000}
 .ad-quest .res{display:none;margin-top:6px;font-weight:1000}.ad-quest .res.on{display:block}
 .ad-quest i{display:block;height:6px;border-radius:9px;background:#0005;margin-top:8px;overflow:hidden}.ad-quest i u{display:block;height:100%;background:linear-gradient(90deg,#d8a8ff,#ff7ab0);transform-origin:left}
@@ -619,7 +622,7 @@ const css = `
 .ad-cine .ad-keys,.ad-cine .ad-tapw,.ad-cine .ad-choices,.ad-cine .ad-box,.ad-cine .ad-help,.ad-cine .ad-top,.ad-cine .ad-couple,.ad-cine .ad-board,.ad-cine .ad-labels{opacity:0;transition:opacity .4s}
 .ad-wrap .sp-conclude{border-radius:22px}
 @media(pointer:fine){.ad-keys{left:50%;right:auto;transform:translateX(-50%);width:min(420px,60%);bottom:12px;gap:8px;opacity:.9}.ad-key{height:58px;border-radius:14px!important}.ad-key svg{width:30px;height:30px}.ad-tap{height:62px;font-size:1.1rem}.ad-box{--keysH:66px}.ad-spag,.ad-kissp{bottom:92px}.ad-choices{bottom:14px}}
-@media(pointer:coarse){.ad-help{display:none}.ad-box{--keysH:94px}}
+@media(pointer:coarse){.ad-ch .k{display:none}.ad-ch{padding-left:10px}.ad-help{display:none}.ad-box{--keysH:94px}}
 @media(max-width:980px){.ad-head{display:none}.ad-stage{height:calc(100svh - 110px);min-height:400px;border-radius:18px}.ad-board{display:none}}
 @media(max-width:620px){.ad-top{top:58px;max-width:none;gap:6px}.ad-chip{min-width:50px;padding:4px 8px}.ad-chip b{font-size:1rem}.ad-couple{top:8px;max-width:calc(100% - 20px);padding:5px 10px;gap:6px}.ad-couple b{display:none}
  .ad-pic{width:30px;height:30px;border-width:2px;font-size:1rem}.ad-tag.me .ad-pic{width:36px;height:36px}.ad-name{font-size:.58rem}.ad-intro{bottom:auto;top:12%}.ad-intro p{font-size:.78rem}.ad-legend span{font-size:.64rem}
@@ -1456,7 +1459,8 @@ function endingFx(v, s, fp, ph, et, wt, dt) {
 // Interfaccia
 // ---------------------------------------------------------------------------------------------
 const ENDING_COLS = { fireworks: ['#ff5a9a', '#2a1a7a'], hearts: ['#ff8ac0', '#b0104a'], disco: ['#c46bff', '#2a0a6a'], confetti: ['#ffb35a', '#e0306f'], rain: ['#6a7a9a', '#1a2440'], wine: ['#c8123a', '#3a0418'], fire: ['#ff7a1a', '#6a0a0a'] };
-function clueText(c) { let tr = DATE_TRAITS[c.cat][c.val]; return (c.pos ? tr[2] : tr[3]) + ' ' + (c.pos ? tr[0] : '🚫' + tr[0]) }
+function clueText(c) { let tr = DATE_TRAITS[c.cat][c.val]; return (c.pos ? tr[0] : '🚫' + tr[0]) + ' ' + (c.pos ? tr[2] : tr[3]) }
+const clueOk = (c, tr) => c.pos ? tr[c.cat] === c.val : tr[c.cat] !== c.val;
 function ctlMode(v, ph, et, me) {
   if (!ph || !playing(v) || v.ctx.watch || v.sim?.end) return 'none';
   let k = ph.k;
@@ -1523,7 +1527,7 @@ function ui(v, s, me, partner, ph, et, now) {
     if (!L) el.style.display = 'none';
     else {
       let rev = et > L.due, my = me.la[li], ok = my === L.right;
-      el.innerHTML = `<span class="cnt" id="ad-lcnt">💌 LETTERA ${li + 1} DI 2</span><span class="seal">💌</span><h3>${esc(LETTER_OPEN[L.open])}</h3><ul>${L.clues.map(c => `<li>${esc(clueText(c))}</li>`).join('')}</ul><p>— ${esc(LETTER_CLOSE[L.close])}</p><div class="res ${rev ? 'on ' + (ok ? 'ok' : 'ko') : ''}">${rev ? (ok ? '🎯 Indovinato! Era ' + esc(DATE_SUSPECTS[L.sus[L.right]][1]) + (me.lt[li] - L.show <= 100 ? ' · +6 cuori (velocissimo!)' : ' · +4 cuori') : (my < 0 ? '⌛ Niente risposta: era ' : '❌ Sbagliato: era ') + esc(DATE_SUSPECTS[L.sus[L.right]][1]) + '!') : ''}</div>`;
+      el.innerHTML = `<span class="cnt" id="ad-lcnt">💌 LETTERA ${li + 1} DI 2</span><span class="seal">💌</span><h3>${esc(LETTER_OPEN[L.open])}</h3><ul>${L.clues.map(c => `<li>${esc(clueText(c))}</li>`).join('')}</ul><p>— ${esc(LETTER_CLOSE[L.close])}</p><div class="how">🔎 Chi l’ha scritta? Cerca chi ha <b>tutti</b> questi dettagli sotto il nome${L.clues.some(c => !c.pos) ? ' · 🚫 = non ce l’ha' : ''}</div><div class="res ${rev ? 'on ' + (ok ? 'ok' : 'ko') : ''}">${rev ? (ok ? '🎯 Indovinato! Era ' + esc(DATE_SUSPECTS[L.sus[L.right]][1]) + (me.lt[li] - L.show <= 100 ? ' · +6 cuori (velocissimo!)' : ' · +4 cuori') : (my < 0 ? '⌛ Niente risposta: era ' : '❌ Sbagliato: era ') + esc(DATE_SUSPECTS[L.sus[L.right]][1]) + '!') : ''}</div>`;
       if (!rev) { el.style.display = 'block'; el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; sfx(v, 'letter') } else el.style.display = 'block';
       U.chK = '';
     }
@@ -1535,7 +1539,7 @@ function ui(v, s, me, partner, ph, et, now) {
     if (!Q) el.style.display = 'none';
     else {
       let rev = et > Q.due, D = DATE_QUESTIONS[Q.q], same = rev && me.sa[Qi] >= 0 && partner && me.sa[Qi] === partner.sa[Qi];
-      el.innerHTML = `<small>🔮 DOMANDA ${Qi + 1} DI 4 · RISPONDI COME IL TUO PARTNER</small><h3>${esc(D[0])}</h3><i><u id="ad-qtime"></u></i><div class="res ${rev ? 'on' : ''}">${rev ? (same ? '💞 Stessa risposta! +3 cuori a testa' : me.sa[Qi] < 0 ? '⌛ Non hai risposto…' : '😅 Risposte diverse…') : ''}</div>`;
+      el.innerHTML = `<small>🔮 DOMANDA ${Qi + 1} DI 4 · RISPONDI COME IL TUO PARTNER</small>${rev ? '' : '<p class="hint" id="ad-qhint"></p>'}<h3>${esc(D[0])}</h3><i><u id="ad-qtime"></u></i><div class="res ${rev ? 'on' : ''}">${rev ? (same ? '💞 Stessa risposta! +3 cuori a testa' : me.sa[Qi] < 0 ? '⌛ Non hai risposto…' : '😅 Risposte diverse…') : ''}</div>`;
       el.style.display = 'block'; U.chK = ''; if (rev) sfx(v, same ? 'spark' : 'wah', .7);
     }
   }
@@ -1546,9 +1550,8 @@ function ui(v, s, me, partner, ph, et, now) {
     for (let el of st.querySelectorAll('.ad-ch')) {
       let b = +el.dataset.b, e = el.querySelector('.e'), tt = el.querySelector('.t'), who = el.querySelector('.who'), cls = ['ad-ch'];
       if (L) {
-        let su = DATE_SUSPECTS[L.sus[b]], tr = L.traits[b].map((x, c) => DATE_TRAITS[c][x][0]).join('');
-        e.textContent = su[0]; tt.innerHTML = `${esc(su[1])}<small class="tr">${tr}</small>`;
-        let rev = et > L.due; if (me.la[li] === b) cls.push('sel'); if (rev) cls.push(b === L.right ? 'right' : me.la[li] === b ? 'wrong' : 'dim');
+        let su = DATE_SUSPECTS[L.sus[b]], rev = et > L.due, tr = L.traits[b].map((x, c) => { let hit = rev && b === L.right && L.clues.some(q => q.cat === c); return `<span class="${hit ? 'ok' : ''}" title="${esc(DATE_TRAITS[c][x][1])}">${DATE_TRAITS[c][x][0]}</span>` }).join('');
+        e.textContent = su[0]; tt.innerHTML = `${esc(su[1])}<small class="tr">${tr}</small>`; if (me.la[li] === b) cls.push('sel'); if (rev) cls.push(b === L.right ? 'right' : me.la[li] === b ? 'wrong' : 'dim');
         who.innerHTML = rev && partner && partner.la[li] === b ? avatar(v, partner.id) : '';
       } else {
         let D = DATE_QUESTIONS[Q.q], txt = D[1][b], sp = txt.indexOf(' ');
@@ -1559,6 +1562,8 @@ function ui(v, s, me, partner, ph, et, now) {
       el.className = cls.join(' ');
     }
   }
+  if (Q && et <= Q.due) for (let p of [me, partner]) { let k = p && v.lovers.get(p.id); if (k && p.sa[Qi] >= 0) { let em = '💭' + DATE_QUESTIONS[Q.q][1][p.sa[Qi]].split(' ')[0]; if (k.bub.textContent !== em) k.bub.textContent = em; k.bubT = performance.now() / 1000 + .3 } }
+  if (Q && et <= Q.due) { let h = st.querySelector('#ad-qhint'); if (h) { let pa = partner?.sa[Qi] ?? -1, mi = me.sa[Qi], txt = pa >= 0 ? '💭 ' + (partner.npc ? 'Il tuo partner' : name(v, partner.id)) + ' pensa a ' + DATE_QUESTIONS[Q.q][1][pa].split(' ')[0] + (mi < 0 ? ' · seguilo!' : mi === pa ? ' · siete d’accordo!' : ' · cambia idea?') : mi >= 0 ? '💭 Hai risposto per primo: il partner vede la tua idea' : '💭 Chi risponde per primo fa vedere la sua idea all’altro'; if (h.textContent !== txt) h.textContent = txt } }
   if (Q && et <= Q.due) { let u = $('ad-qtime') || st.querySelector('#ad-qtime'); if (u) u.style.transform = `scaleX(${clamp((Q.due - et) / (Q.due - Q.show), 0, 1)})` }
   if (L && et <= L.due) { let c = st.querySelector('#ad-lcnt'); if (c) { let txt = '💌 LETTERA ' + (li + 1) + ' DI 2 · ⏳ ' + Math.max(0, Math.ceil((L.due - et) * DT / 1000)) + ' s'; if (c.textContent !== txt) c.textContent = txt } }
   // Lo spaghetto.
