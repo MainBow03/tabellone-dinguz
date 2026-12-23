@@ -5,23 +5,25 @@
 import {detailTerrain,foliage,islandWind,puffTexture} from './island-terrain.js';
 import {createIslandPost} from './island-post.js';
 import * as CityL from './city-xl-layout.js?v=4';
-import {buildCity} from './city-xl-city.js?v=4';
+import {buildCity} from './city-xl-city.js?v=5';
 import * as SleepyL from './sleepy-layout.js?v=2';
-import {buildSleepy,SLEEPY_LOOK,sleepyGround} from './sleepy-world.js?v=2';
+import {buildSleepy,SLEEPY_LOOK,sleepyGround} from './sleepy-world.js?v=3';
 import * as AquaL from './aquarium-layout.js?v=1';
-import {buildAquarium,AQUA_LOOK,aquaGround} from './aquarium-world.js?v=1';
+import {buildAquarium,AQUA_LOOK,aquaGround} from './aquarium-world.js?v=2';
+import * as KidsL from './kidsroom-layout.js?v=1';
+import {buildKidsroom,KIDS_LOOK,kidsGround} from './kidsroom-world.js?v=1';
 
 const THREE_URL='https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
 export const MAP_W=1800,MAP_H=900,UNIT=10;
-const TILE_COLORS={start:'#f7e7a0',blue:'#3c8fdd',red:'#e2585c',bonus:'#4fbf8c',event:'#f2b84b',bank:'#4fbfa8',portal:'#9a85dd',fork:'#2b9a96',fountain:'#4fb8e0',gift:'#ef8aa5',toll:'#dd8b7b',tornado:'#9384d6',swap:'#5fb0dc',shop:'#f6a957',taxi:'#efc94c',balloon:'#d58ad0',limo:'#8f80d4',unlucky:'#8d3f72',lucky:'#56be7a',boardDuel:'#ea7e55',clone:'#3fd6b5',stellarGift:'#ffd36a',stellarGate:'#c58bff',tide:'#2fb7d6',shell:'#e58ac0',crab:'#e0663f'};
-const SPECIAL=new Set(['start','shop','fork','lucky','unlucky','boardDuel','clone','stellarGift','stellarGate','balloon','limo','taxi','tornado','portal','fountain','swap','tide','shell']);
+const TILE_COLORS={start:'#f7e7a0',blue:'#3c8fdd',red:'#e2585c',bonus:'#4fbf8c',event:'#f2b84b',bank:'#4fbfa8',portal:'#9a85dd',fork:'#2b9a96',fountain:'#4fb8e0',gift:'#ef8aa5',toll:'#dd8b7b',tornado:'#9384d6',swap:'#5fb0dc',shop:'#f6a957',taxi:'#efc94c',balloon:'#d58ad0',limo:'#8f80d4',unlucky:'#8d3f72',lucky:'#56be7a',boardDuel:'#ea7e55',clone:'#3fd6b5',stellarGift:'#ffd36a',stellarGate:'#c58bff',tide:'#2fb7d6',shell:'#e58ac0',crab:'#e0663f',toyCar:'#ff7a3d',teddy:'#c98b5a',brick:'#e04848'};
+const SPECIAL=new Set(['start','shop','fork','lucky','unlucky','boardDuel','clone','stellarGift','stellarGate','balloon','limo','taxi','tornado','portal','fountain','swap','tide','shell','toyCar','teddy']);
 const TYPES=new Set(Object.keys(TILE_COLORS));
 const mobileView=()=>matchMedia('(pointer:coarse)').matches||innerWidth<820;
 const sstep=(a,b,x)=>{let t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
 
 let threeP=null,view=null,cache=null,warmUp=null;
 const CITY_LOOK={hemi:['#d6ecff','#6d7a58',1.05],sun:['#fff1d8',3.9],sunDir:[-.55,.72,.42],fill:['#b8d4ff',.55,[80,40,-90]],fog:'#cfe6f3',clear:'#bfe3f5',exposure:1,post:{strength:.34,vignette:.2,sat:1.07,warm:.02},sky:'day',wall:'#c8b89c',road:'brick',far:['#6f9d5a','#3f86b5','#a9c3cf'],zone:{stone:'#cdbf9f',floor:'#efe2c4',sign:['#2d4f8f','#1b2f63']}};
-const WORLDS={city:{L:CityL,build:buildCity,look:CITY_LOOK,ground:cityGround},sleepy:{L:SleepyL,build:buildSleepy,look:SLEEPY_LOOK,ground:sleepyGround},aquarium:{L:AquaL,build:buildAquarium,look:AQUA_LOOK,ground:aquaGround}};
+const WORLDS={city:{L:CityL,build:buildCity,look:CITY_LOOK,ground:cityGround},sleepy:{L:SleepyL,build:buildSleepy,look:SLEEPY_LOOK,ground:sleepyGround},aquarium:{L:AquaL,build:buildAquarium,look:AQUA_LOOK,ground:aquaGround},kidsroom:{L:KidsL,build:buildKidsroom,look:KIDS_LOOK,ground:kidsGround}};
 const worldOf=map=>WORLDS[map?.id]||WORLDS.city;
 
 export function board3dMount(viewport,map){
@@ -264,12 +266,14 @@ export function worldVaryings(sh){
 
 // ---------- cielo ----------
 function buildSky(o){
- const {T,scene,c,sunDir,look}=o,night=look.sky==='night',ocean=look.sky==='ocean';
+ const {T,scene,c,sunDir,look}=o,night=look.sky==='night',ocean=look.sky==='ocean',room=look.sky==='room';
  let m=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:{sunDir:{value:sunDir},time:o.time,moonDir:{value:new T.Vector3(...(look.moonDir||[-.3,.42,-.85])).normalize()}},
   vertexShader:'varying vec3 vDir;void main(){vDir=position;vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p.xyww;gl_Position.z*=.99999;}',
   fragmentShader:`uniform vec3 sunDir,moonDir;uniform float time;varying vec3 vDir;${NOISE}
 void main(){vec3 d=normalize(vDir);float h=d.y;
- ${ocean?`
+ ${room?`
+ vec3 c=mix(vec3(.95,.86,.75),vec3(.99,.95,.9),smoothstep(-.1,.6,h));if(h<0.)c=mix(vec3(.95,.86,.75),vec3(.72,.5,.32),smoothstep(0.,.3,-h));
+ `:ocean?`
  vec3 hor=vec3(.012,.15,.25),top=vec3(.2,.62,.78),c=mix(hor,top,pow(smoothstep(-.02,1.,h),1.3));
  if(h<0.)c=mix(hor,vec3(.004,.04,.07),smoothstep(0.,.35,-h));
  if(h>0.){vec2 uv=d.xz/(h+.06)*1.6+vec2(time*.035,time*.02);float r=cFbm(uv*1.4+vec2(0.,time*.08));float r2=cFbm(uv*3.1-vec2(time*.06,0.));
@@ -311,7 +315,7 @@ function buildTerrain(o){
  let m=detailTerrain(new T.MeshStandardMaterial({vertexColors:true,roughness:.95}));
  let mesh=new T.Mesh(g,m);mesh.receiveShadow=true;mesh.castShadow=true;scene.add(mesh);o.terrain=mesh;
  // anello lontano: colline e mare fino all'orizzonte
- {let gg=new T.RingGeometry(150,900,64,6);gg.rotateX(-Math.PI/2);let p2=gg.attributes.position,cc=new Float32Array(p2.count*3);
+ if(!o.look.noFar){let gg=new T.RingGeometry(150,900,64,6);gg.rotateX(-Math.PI/2);let p2=gg.attributes.position,cc=new Float32Array(p2.count*3);
   for(let k=0;k<p2.count;k++){let x=p2.getX(k)+90,z=p2.getZ(k)+40,r=Math.hypot(x-90,z-40),north=z<60?1:0,hh=north||!o.L.b0?(10+Math.max(0,60-z)*.12)*(.7+.3*Math.sin(x*.02))*sstep(150,260,r)+Math.sin(x*.013+z*.02)*8:-6;p2.setXYZ(k,x,hh,z);tmp.set(north||!o.L.b0?o.look.far[0]:o.look.far[1]).lerp(C(o.look.far[2]),sstep(250,700,r)*.6);cc[k*3]=tmp.r;cc[k*3+1]=tmp.g;cc[k*3+2]=tmp.b}
   gg.setAttribute('color',new T.BufferAttribute(cc,3));gg.computeVertexNormals();let fm=new T.Mesh(gg,new T.MeshStandardMaterial({vertexColors:true,roughness:1}));scene.add(fm)}
 }
@@ -396,16 +400,25 @@ function buildRoads(o){
    float m=smoothstep(0.,.07,f.x)*smoothstep(1.,.93,f.x)*smoothstep(0.,.1,f.y)*smoothstep(1.,.9,f.y);
    float tone=.86+.22*cHash(id)+.06*cNoise(vCW.xz*.7);vec3 brick=c*tone*mix(vec3(1.),vec3(1.05,.93,.84),step(.72,cHash(id+5.)));
    c=mix(brick*.62,brick,m);
+   #ifdef CXL_MAT
+   {float n1=cNoise(vCW.xz*2.3)*.5+cNoise(vCW.xz*9.)*.5;c=diffuseColor.rgb*(.88+.2*n1);
+    float dash=step(.5,fract(s*.16))*smoothstep(.035,.02,abs(u-.5));float side=smoothstep(.03,.015,abs(u-.19))+smoothstep(.03,.015,abs(u-.81));c=mix(c,vec3(.97,.96,.92),max(dash,side)*.95);}
+   #endif
    #ifdef CXL_STONE
    {vec2 p=vCW.xz*.75;vec2 i2=floor(p),f2=fract(p);float d1=8.,d2=8.;vec2 cid=vec2(0);
     for(int yy=-1;yy<=1;yy++)for(int xx=-1;xx<=1;xx++){vec2 g=vec2(xx,yy),oo=vec2(cHash(i2+g),cHash(i2+g+19.3))*.8+.1;float dd=length(g+oo-f2);if(dd<d1){d2=d1;d1=dd;cid=i2+g;}else if(dd<d2)d2=dd;}
     float ed=smoothstep(.03,.18,d2-d1);vec3 st=diffuseColor.rgb*(.8+.3*cHash(cid));vec3 moss=vec3(.2,.34,.2)*(.8+.4*cNoise(vCW.xz*2.));
     c=mix(mix(moss,st*.45,.3),st,ed);c=mix(c,moss,smoothstep(.6,.8,cFbm(vCW.xz*.4))*(1.-ed)*.8);}
    #endif
-   float edge=smoothstep(.13,.1,u)+smoothstep(.87,.9,u);c=mix(c,vec3(.78,.76,.72)*(.9+.15*cNoise(vec2(s*3.,u*9.))),edge);
+   float edge=smoothstep(.13,.1,u)+smoothstep(.87,.9,u);
+   #ifdef CXL_MAT
+   c=mix(c,mix(vec3(.96,.3,.32),vec3(.97,.96,.93),step(.5,fract(s*.25))),edge);
+   #else
+   c=mix(c,vec3(.78,.76,.72)*(.9+.15*cNoise(vec2(s*3.,u*9.))),edge);
+   #endif
    float gut=smoothstep(.1,.115,u)*smoothstep(.13,.115,u)+smoothstep(.87,.885,u)*smoothstep(.9,.885,u);c*=1.-gut*.45;
    c*=.92+.1*cFbm(vCW.xz*.25);
-   diffuseColor.rgb=c;}`)};paver.customProgramCacheKey=()=>'cxl-road'+o.look.road;if(o.look.road==='stone'){paver.defines={CXL_STONE:''};paver.color.set(o.look.roadColor||'#b9ab94')}
+   diffuseColor.rgb=c;}`)};paver.customProgramCacheKey=()=>'cxl-road'+o.look.road;if(o.look.road==='stone'){paver.defines={CXL_STONE:''};paver.color.set(o.look.roadColor||'#b9ab94')}if(o.look.road==='mat'){paver.defines={CXL_MAT:''};paver.color.set(o.look.roadColor||'#5b606c')}
  const curb=new T.MeshStandardMaterial({color:o.look.curb||'#a9a39a',roughness:.9,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
  F.roads.forEach((r,k)=>{let pts=r.pts,hs=r.h;let g=ribbonGeo(T,pts,hs,5.2,.07),m=new T.Mesh(g,paver);m.receiveShadow=true;m.renderOrder=1;scene.add(m);
   let g2=ribbonGeo(T,pts,hs,6.2,.035),m2=new T.Mesh(g2,curb);m2.receiveShadow=true;scene.add(m2)});
