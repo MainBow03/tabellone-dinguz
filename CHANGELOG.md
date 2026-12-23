@@ -1,5 +1,11 @@
 # Registro aggiornamenti — Star Party
 
+## 23 dicembre 2026 — Uno, due, tre, stella!: musichetta della conta e gufo più furbo 🦉
+
+- **Musichetta della conta:** mentre il gufo canta UNO, DUE, TRE parte una melodia nuova a tempo con le sue parole (accelera e rallenta con lui). Quando si gira su STELLA! la musica si zittisce di colpo: niente musica = fermi tutti!
+- **Gufo realistico:** piumaggio disegnato piuma per piuma, disco facciale, ciuffi sulle orecchie, iridi arancioni, becco adunco, artigli sul ceppo nodoso con radici e muschio. Respira, e mentre guarda testa e occhi seguono chi è più vicino.
+- **Gufo furbo:** a volte gira solo la testa come i gufi veri, a volte fa un **tranello** e salta il TRE (STELLA! arriva prima). Quando qualcuno è vicino all'arrivo diventa più sospettoso: più finte, più tranelli e guarda un po' più a lungo.
+
 ## 23 dicembre 2026 — Duelli fortunati: round da 30 secondi e oggetti più chiari 🎰
 
 - Ogni round dura **30 secondi** invece di 15.

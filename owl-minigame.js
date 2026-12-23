@@ -182,10 +182,17 @@ function startGreen(s, t) {
   // Il canto: UNO, DUE, TRE a ritmo variabile, poi STELLA (= fine del verde).
   let w = [.6 + roll(s.seed, s.round * 131 + k, 2), .6 + roll(s.seed, s.round * 131 + k, 3), .6 + roll(s.seed, s.round * 131 + k, 4), .35 + roll(s.seed, s.round * 131 + k, 5) * .8], sum = w[0] + w[1] + w[2] + w[3];
   s.chant = [0, Math.round(w[0] / sum * G), Math.round((w[0] + w[1]) / sum * G)];
+  // Il gufo furbo: quando qualcuno si avvicina diventa più sospettoso (più finte, più tranelli).
+  let near = owlNear(s), r8 = roll(s.seed, s.round * 131 + k, 8);
+  s.trick = '';
+  if (!first && r8 < .14 + near * .16) { s.trick = 'skip'; G = Math.max(14, s.chant[2]); s.chant[2] = 1e6 }
+  else if (!first && r8 > .72 - near * .1) s.trick = 'head';
   s.ph = 'green'; s.phT = t; s.phLen = G; if (first) s.raceT = t;
-  s.fakeAt = !first && roll(s.seed, s.round * 131 + k, 6) < .3 ? Math.floor(G * (.3 + roll(s.seed, s.round * 131 + k, 7) * .4)) : -1;
+  s.fakeAt = !first && s.trick !== 'skip' && roll(s.seed, s.round * 131 + k, 6) < .3 + near * .2 ? Math.floor(G * (.3 + roll(s.seed, s.round * 131 + k, 7) * .4)) : -1;
   ev(s, 'green', null, { round: s.round });
 }
+// 0 = tutti lontani, 1 = qualcuno è quasi al gufo (oltre il 60% del percorso)
+function owlNear(s) { let best = 0; for (let p of racers(s)) best = Math.max(best, -p.z / s.L); return clamp((best - .6) / .3, 0, 1) }
 function surf(s, p) { return surface(s.geo, p.x, p.z) }
 function move(s, p, su) {
   let lvl = p.mask >> 4 & 3, dir = DIRS[p.mask & 15], tx = 0, tz = 0, acc = su.ice ? ICE_ACC : ACC;
@@ -216,8 +223,8 @@ function step(r, s, maps) {
   // Fasi del gufo.
   if (s.ph === 'intro' && dur >= s.phLen) startGreen(s, t);
   else if (s.ph === 'green' && dur === s.fakeAt) ev(s, 'fake', null);
-  else if (s.ph === 'green' && dur >= s.phLen) { s.ph = 'turn'; s.phT = t; s.phLen = TURN_T; ev(s, 'stella', null, { round: s.round }) }
-  else if (s.ph === 'turn' && dur >= s.phLen) { s.ph = 'watch'; s.phT = t; s.phLen = 30 + Math.floor(roll(s.seed, s.round * 131 + s.rT, 9) * 36); ev(s, 'watch', null) }
+  else if (s.ph === 'green' && dur >= s.phLen) { s.ph = 'turn'; s.phT = t; s.phLen = TURN_T; ev(s, 'stella', null, { round: s.round, trick: s.trick || '' }) }
+  else if (s.ph === 'turn' && dur >= s.phLen) { s.ph = 'watch'; s.phT = t; s.phLen = 30 + Math.floor(roll(s.seed, s.round * 131 + s.rT, 9) * 36) + Math.round(owlNear(s) * 18); ev(s, 'watch', null) }
   else if (s.ph === 'watch' && dur >= s.phLen) startGreen(s, t);
   else if (s.ph === 'outro' && dur >= s.phLen) {
     let left = P.filter(p => !p.out);
@@ -308,7 +315,7 @@ function cpuMask(s, p) {
   let dx = gx - p.x, dz = gz - p.z, dl = Math.sqrt(dx * dx + dz * dz) || 1, sp = RUN;
   if ((su.ice || surface(g, p.x, p.z - 1).ice) && p.slowIce) sp = RUN * .45;
   // Prudenza: verso la fine del canto i più cauti rallentano.
-  if (ph === 'green' && dur > s.chant[2] && roll(p.seed, s.round * 131 + s.rT, 46) < (p.skill - .5) * .5) sp = Math.min(sp, RUN * .45);
+  if (ph === 'green' && dur > (s.trick === 'skip' ? s.chant[1] + 6 : s.chant[2]) && roll(p.seed, s.round * 131 + s.rT, 46) < (p.skill - .5) * .5) sp = Math.min(sp, RUN * .45);
   return owlMaskFor(dx / dl * sp, dz / dl * sp);
 }
 
@@ -619,8 +626,8 @@ function sfx(v, kind, k = 1) {
   const tone = (type, f0, f1, dur, gain, delay = 0) => { let o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t + delay); o.frequency.exponentialRampToValueAtTime(f1, t + delay + dur); g.gain.setValueAtTime(.0001, t + delay); g.gain.linearRampToValueAtTime(gain * vol, t + delay + .008); g.gain.exponentialRampToValueAtTime(.0001, t + delay + dur); o.connect(g); g.connect(out); o.start(t + delay); o.stop(t + delay + dur + .05) };
   const noise = (type, f0, f1, dur, gain, delay = 0, q = .7) => { let s = c.createBufferSource(); s.buffer = a.noise; let fl = c.createBiquadFilter(); fl.type = type; fl.Q.value = q; fl.frequency.setValueAtTime(f0, t + delay); fl.frequency.exponentialRampToValueAtTime(f1, t + delay + dur); let g = c.createGain(); g.gain.setValueAtTime(.0001, t + delay); g.gain.linearRampToValueAtTime(gain * vol, t + delay + .01); g.gain.exponentialRampToValueAtTime(.0001, t + delay + dur); s.connect(fl); fl.connect(g); g.connect(out); s.start(t + delay); s.stop(t + delay + dur + .05) };
   if (kind === 'w0') { tone('triangle', 523, 523, .22, .22); tone('sine', 1046, 1046, .12, .06) }
-  else if (kind === 'w1') { tone('triangle', 587, 587, .22, .22); tone('sine', 1175, 1175, .12, .06) }
-  else if (kind === 'w2') { tone('triangle', 659, 659, .22, .22); tone('sine', 1318, 1318, .12, .06) }
+  else if (kind === 'w1') { tone('triangle', 698, 698, .22, .22); tone('sine', 1397, 1397, .12, .06) }
+  else if (kind === 'w2') { tone('triangle', 784, 784, .22, .22); tone('sine', 1568, 1568, .12, .06) }
   else if (kind === 'stella') { tone('square', 784, 1046, .18, .12); tone('triangle', 1046, 1568, .45, .2, .08); noise('highpass', 1800, 6000, .35, .12); tone('sine', 300, 180, .5, .18, .05) }
   else if (kind === 'hoot') { tone('sine', 420, 340, .28, .25); tone('sine', 380, 300, .4, .22, .34) }
   else if (kind === 'caught') { tone('sawtooth', 220, 210, .45, .16); tone('square', 110, 105, .45, .1); noise('bandpass', 1200, 900, .3, .2, 0, 3) }
@@ -632,6 +639,45 @@ function sfx(v, kind, k = 1) {
   else if (kind === 'tick') { tone('square', 1500, 1500, .05, .07) }
   else if (kind === 'fake') { tone('sine', 380, 460, .2, .16) }
   else if (kind === 'win') { [523, 659, 784, 1047, 1319].forEach((f, i) => tone('triangle', f, f, .32, .2, i * .11)) }
+}
+
+// Musichetta della conta (originale): ogni parola del gufo apre una frase che riempie
+// il tempo fino alla parola dopo, così la musica accelera e rallenta con il canto.
+// UNO = Do, DUE = Fa, TRE = Sol7, STELLA = Do acuto; quando il gufo si gira si zittisce.
+const MID = n => 440 * 2 ** ((n - 69) / 12);
+const CHANT_SONG = [
+  { bass: [48, 55], mel: [72, 76, 79, 76, 72, 79, 84, 79], ch: [60, 64, 67] },
+  { bass: [53, 48], mel: [77, 81, 84, 81, 77, 76, 72, 77], ch: [60, 65, 69] },
+  { bass: [43, 50], mel: [79, 77, 74, 71, 74, 77, 79, 83], ch: [59, 62, 65, 67] }
+];
+function chantMusic(v, s, w, dur) {
+  let a = v.audio; if (!a || a.ctx.state !== 'running' || w < 0 || w > 2) return;
+  let vol = sfxVolume(); if (!vol) return;
+  let next = Math.min(s.phLen, w < 2 ? s.chant[w + 1] : s.phLen), ticks = next - dur; if (ticks < 3) return;
+  let c = a.ctx, t0 = c.currentTime + .02, segLen = ticks * DT / 1000, full = (next - s.chant[w]) * DT / 1000;
+  if (!v.mus || v.mus.ctx !== c) { let g = c.createGain(); g.connect(a.master); v.mus = { ctx: c, g } }
+  let g = v.mus.g; g.gain.cancelScheduledValues(t0); g.gain.setValueAtTime(vol * .9, t0);
+  let song = CHANT_SONG[w], n = Math.max(2, Math.min(8, Math.round(full / .17))), step = full / n, first = Math.ceil((dur - s.chant[w]) * DT / 1000 / step - .01);
+  const note = (type, f, t, len, gain, cut = 2600) => {
+    if (t + len > t0 + segLen + .03) len = Math.max(.03, t0 + segLen - t); if (len <= .02) return;
+    let o = c.createOscillator(), e = c.createGain(), fl = c.createBiquadFilter(); o.type = type; o.frequency.value = f; fl.type = 'lowpass'; fl.frequency.value = cut;
+    e.gain.setValueAtTime(.0001, t); e.gain.linearRampToValueAtTime(gain, t + .008); e.gain.exponentialRampToValueAtTime(.0008, t + len);
+    o.connect(fl).connect(e).connect(g); o.start(t); o.stop(t + len + .02);
+  };
+  for (let i = Math.max(0, first); i < n; i++) {
+    let t = t0 + (s.chant[w] * DT / 1000 + i * step) - dur * DT / 1000; if (t < t0 - .005) continue;
+    note('triangle', MID(song.mel[i % 8]), t, Math.min(.2, step * .8), i === 0 ? .1 : .075);
+    note('square', MID(song.mel[i % 8] + 12), t, .05, .012, 5000);
+    if (i % 2 === 0) note('triangle', MID(song.bass[(i >> 1) % 2]), t, Math.min(.3, step * 1.6), .2, 700);
+    else for (let m of song.ch) note('square', MID(m), t, Math.min(.09, step * .6), .014, 1800);
+  }
+  // Rullo che sale prima di STELLA
+  if (w === 2 || next === s.phLen) for (let j = 0; j < 4; j++) { let t = t0 + segLen - .2 + j * .05; if (t > t0) note('square', MID(79 + j * 2), t, .04, .02, 4000) }
+}
+function chantMusicStop(v, fast = .04) {
+  let m = v.mus; if (!m) return; v.mus = null;
+  let t = m.ctx.currentTime; try { m.g.gain.cancelScheduledValues(t); m.g.gain.setValueAtTime(m.g.gain.value, t); m.g.gain.linearRampToValueAtTime(0, t + fast) } catch { }
+  setTimeout(() => { try { m.g.disconnect() } catch { } }, 600);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -711,46 +757,155 @@ if(y<0.)c=mix(hor,vec3(.45,.6,.4),clamp(-y*6.,0.,1.));gl_FragColor=vec4(pow(c,ve
   v.dm = new T.Object3D(); v.col = new T.Color();
   resize(v); v.ready = true;
 }
+// Il gufo gigante: un gufo reale (tipo gufo reale europeo) con piumaggio disegnato,
+// disco facciale, ciuffi auricolari, iridi arancioni, artigli sul ceppo.
+function owlTextures(T) {
+  let R = prng(97);
+  const make = (w, h, draw, srgb = true) => { let c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h, c); let t = new T.CanvasTexture(c); if (srgb) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; t.userData.canvas = c; return t };
+  // Rilievo ricavato dalla luminosità (piume più chiare = più in fuori).
+  const relief = (src, k = 3) => {
+    let w = src.width, h = src.height, d = src.getContext('2d').getImageData(0, 0, w, h).data, c = document.createElement('canvas'); c.width = w; c.height = h;
+    let g = c.getContext('2d'), out = g.createImageData(w, h), o = out.data, H = (x, y) => { let i = ((((y % h) + h) % h) * w + (((x % w) + w) % w)) * 4; return (d[i] + d[i + 1] + d[i + 2]) / 765 };
+    for (let y = 0; y < h; y++)for (let x = 0; x < w; x++) { let dx = (H(x + 1, y) - H(x - 1, y)) * k, dy = (H(x, y + 1) - H(x, y - 1)) * k, l = Math.hypot(dx, dy, 1), i = (y * w + x) * 4; o[i] = (-dx / l * .5 + .5) * 255; o[i + 1] = (dy / l * .5 + .5) * 255; o[i + 2] = 255 / l; o[i + 3] = 255 }
+    g.putImageData(out, 0, 0); let t = new T.CanvasTexture(c); t.anisotropy = 4; return t;
+  };
+  // Una piuma: goccia con rachide e bordo più chiaro.
+  const feather = (g, x, y, len, wid, col, edge, streak, ang = 0) => {
+    g.save(); g.translate(x, y); g.rotate(ang);
+    g.beginPath(); g.moveTo(0, -len * .5); g.bezierCurveTo(wid, -len * .3, wid * .9, len * .35, 0, len * .5); g.bezierCurveTo(-wid * .9, len * .35, -wid, -len * .3, 0, -len * .5);
+    let gr = g.createLinearGradient(0, -len * .5, 0, len * .5); gr.addColorStop(0, col); gr.addColorStop(.75, col); gr.addColorStop(1, edge); g.fillStyle = gr; g.fill();
+    g.strokeStyle = 'rgba(0,0,0,.07)'; g.lineWidth = .7; g.stroke();
+    if (streak) { g.fillStyle = streak; g.beginPath(); g.ellipse(0, len * .05, wid * .18, len * .36, 0, 0, 6.283); g.fill() }
+    g.strokeStyle = 'rgba(255,240,210,.25)'; g.lineWidth = .8; g.beginPath(); g.moveTo(0, -len * .4); g.lineTo(0, len * .4); g.stroke();
+    g.restore();
+  };
+  const mix = (a, b, k) => a.map((x, i) => Math.round(x + (b[i] - x) * k));
+  const css = c => `rgb(${c[0]},${c[1]},${c[2]})`;
+  let tx = {};
+  // Corpo: davanti petto fulvo chiaro con striature scure, dietro dorso bruno macchiettato (u=0 e u=1 = davanti).
+  tx.body = make(512, 512, (g, w, h) => {
+    let front = [214, 160, 92], back = [104, 70, 40];
+    for (let x = 0; x < w; x++) { let k = .5 - .5 * Math.cos(x / w * 6.283); g.fillStyle = css(mix(front, back, k)); g.fillRect(x, 0, 1, h) }
+    for (let row = 0; row < 52; row++)for (let i = 0; i < 70; i++) {
+      let x = (i + (row % 2) * .5) / 70 * w + (R() - .5) * 6, y = row / 52 * h + (R() - .5) * 5, k = .5 - .5 * Math.cos(x / w * 6.283);
+      let c = mix(mix(mix(front, back, k), [255, 230, 190], R() * .2 * (1 - k)), [70, 45, 25], R() * .15), streak = k < .45 ? (R() < .7 ? `rgba(40,22,10,${.35 + R() * .3})` : null) : R() < .4 ? 'rgba(30,18,8,.4)' : null;
+      feather(g, x, y, 15 + R() * 6, 6 + R() * 2.5, css(c), css(mix(c, [250, 225, 180], .3)), streak, (R() - .5) * .5);
+    }
+    // Barrature sottili sul petto.
+    g.strokeStyle = 'rgba(60,35,15,.35)'; g.lineWidth = 1; for (let i = 0; i < 260; i++) { let x = R() * w, k = .5 - .5 * Math.cos(x / w * 6.283); if (k > .5) continue; let y = R() * h; g.beginPath(); g.moveTo(x - 4, y); g.quadraticCurveTo(x, y + 2, x + 4, y); g.stroke() }
+  });
+  tx.bodyN = relief(tx.body.userData.canvas, 4);
+  tx.breast = make(256, 256, (g, w, h) => {
+    g.fillStyle = '#d6a45e'; g.fillRect(0, 0, w, h);
+    for (let row = 0; row < 30; row++)for (let i = 0; i < 34; i++) { let x = (i + (row % 2) * .5) / 34 * w + (R() - .5) * 4, y = row / 30 * h + (R() - .5) * 4, c = mix([226, 178, 110], [190, 130, 70], R()); feather(g, x, y, 15 + R() * 5, 6 + R() * 2, css(c), css(mix(c, [250, 228, 185], .35)), R() < .65 ? `rgba(45,25,10,${.35 + R() * .3})` : null, (R() - .5) * .4) }
+    g.strokeStyle = 'rgba(70,40,15,.3)'; g.lineWidth = 1; for (let i = 0; i < 160; i++) { let x = R() * w, y = R() * h; g.beginPath(); g.moveTo(x - 3, y); g.quadraticCurveTo(x, y + 2, x + 3, y); g.stroke() }
+  });
+  tx.breastN = relief(tx.breast.userData.canvas, 3);
+  tx.head = make(256, 256, (g, w, h) => {
+    g.fillStyle = '#8a5c34'; g.fillRect(0, 0, w, h);
+    for (let row = 0; row < 26; row++)for (let i = 0; i < 26; i++) { let x = (i + (row % 2) * .5) / 26 * w, y = row / 26 * h, c = mix([150, 102, 58], [90, 58, 32], R()); feather(g, x, y, 14, 6, css(c), css(mix(c, [230, 190, 130], .35)), R() < .45 ? 'rgba(40,22,8,.4)' : null, (R() - .5) * .4) }
+  });
+  tx.headN = relief(tx.head.userData.canvas, 3);
+  // Disco facciale: raggi fini dal centro, bordo scuro.
+  tx.disc = make(256, 256, (g, w, h) => {
+    let cx = w / 2, cy = h / 2, gr = g.createRadialGradient(cx, cy, 10, cx, cy, w / 2); gr.addColorStop(0, '#c89058'); gr.addColorStop(.55, '#d9a868'); gr.addColorStop(.84, '#b07a42'); gr.addColorStop(.92, '#3a2412'); gr.addColorStop(1, '#2a1a0c');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 520; i++) { let a = R() * 6.283, r0 = 18 + R() * 30, r1 = r0 + 30 + R() * 60; g.strokeStyle = R() < .5 ? 'rgba(70,40,15,.35)' : 'rgba(255,225,170,.3)'; g.lineWidth = .8 + R(); g.beginPath(); g.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); g.lineTo(cx + Math.cos(a + .05) * r1, cy + Math.sin(a + .05) * r1); g.stroke() }
+  });
+  // Iride arancione con fibre e anello scuro.
+  tx.iris = make(128, 128, (g, w, h) => {
+    let cx = w / 2, gr = g.createRadialGradient(cx, cx, 8, cx, cx, cx); gr.addColorStop(0, '#ffcf3a'); gr.addColorStop(.6, '#ff8a10'); gr.addColorStop(.9, '#c84a00'); gr.addColorStop(1, '#301000');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 180; i++) { let a = R() * 6.283; g.strokeStyle = R() < .5 ? 'rgba(255,230,120,.45)' : 'rgba(150,50,0,.4)'; g.lineWidth = 1; g.beginPath(); g.moveTo(cx + Math.cos(a) * 18, cx + Math.sin(a) * 18); g.lineTo(cx + Math.cos(a) * (40 + R() * 20), cx + Math.sin(a) * (40 + R() * 20)); g.stroke() }
+  });
+  // Penne remiganti: barre chiare e scure.
+  tx.wing = make(256, 512, (g, w, h) => {
+    g.fillStyle = '#6a4626'; g.fillRect(0, 0, w, h);
+    for (let row = 0; row < 18; row++)for (let i = 0; i < 9; i++) { let x = (i + (row % 2) * .5) / 9 * w, y = row / 18 * h * .55, c = mix([120, 80, 44], [70, 44, 24], R()); feather(g, x, y, 40, 16, css(c), css(mix(c, [220, 180, 120], .5)), R() < .5 ? 'rgba(30,16,6,.6)' : null) }
+    for (let i = 0; i < 7; i++) { let x = (i + .5) / 7 * w; g.fillStyle = '#4a2e16'; g.fillRect(x - 15, h * .5, 30, h * .5); for (let b = 0; b < 8; b++) { g.fillStyle = 'rgba(190,140,85,.4)'; g.fillRect(x - 15, h * .52 + b * h * .06, 30, h * .016) } g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x + 14, h * .5, 2, h * .5) }
+  });
+  tx.wingN = relief(tx.wing.userData.canvas, 3);
+  tx.bark = make(256, 512, (g, w, h) => {
+    g.fillStyle = '#5a4028'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 70; i++) { let x = R() * w, wd = 3 + R() * 9; g.fillStyle = R() < .5 ? 'rgba(30,20,10,.55)' : 'rgba(140,110,80,.35)'; g.beginPath(); g.moveTo(x, 0); for (let y = 0; y <= h; y += 16)g.lineTo(x + Math.sin(y * .03 + i) * 6 + (R() - .5) * 3, y); g.lineTo(x + wd, h); for (let y = h; y >= 0; y -= 16)g.lineTo(x + wd + Math.sin(y * .03 + i) * 6, y); g.fill() }
+    for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(${80 + R() * 40 | 0},${120 + R() * 50 | 0},${40 + R() * 20 | 0},.5)`; g.beginPath(); g.ellipse(R() * w, h * (.75 + R() * .25), 6 + R() * 16, 3 + R() * 8, 0, 0, 6.283); g.fill() }
+  });
+  tx.bark.wrapS = tx.bark.wrapT = T.RepeatWrapping; tx.bark.repeat.set(3, 1);
+  tx.barkN = relief(tx.bark.userData.canvas, 6); tx.barkN.wrapS = tx.barkN.wrapT = T.RepeatWrapping; tx.barkN.repeat.set(3, 1);
+  tx.rings = make(256, 256, (g, w, h) => { g.fillStyle = '#c89a62'; g.fillRect(0, 0, w, h); for (let r = 6; r < 128; r += 5 + R() * 5) { g.strokeStyle = `rgba(110,70,35,${.3 + R() * .3})`; g.lineWidth = 1.5; g.beginPath(); g.arc(128 + (R() - .5) * 3, 128 + (R() - .5) * 3, r, 0, 6.283); g.stroke() } g.strokeStyle = '#3a2612'; g.lineWidth = 10; g.beginPath(); g.arc(128, 128, 124, 0, 6.283); g.stroke(); g.strokeStyle = 'rgba(40,25,10,.6)'; g.lineWidth = 2; for (let i = 0; i < 5; i++) { let a = R() * 6.283; g.beginPath(); g.moveTo(128, 128); g.lineTo(128 + Math.cos(a) * 110, 128 + Math.sin(a) * 110); g.stroke() } });
+  return tx;
+}
 function makeOwl(v, T) {
   let g = new T.Group(), body = new T.Group(); g.add(body); v.scene.add(g);
-  const M = (c, o = {}) => new T.MeshStandardMaterial({ color: c, roughness: .7, ...o });
+  let X = v.owlTx ||= owlTextures(T);
+  const M = (c, o = {}) => new T.MeshStandardMaterial({ color: c, roughness: .8, ...o });
   const part = (geo, mat, x, y, z, parent = body, sh = true) => { let o = new T.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = sh; o.receiveShadow = true; parent.add(o); return o };
-  let brown = M('#8a5a34'), dark = M('#5a3a22'), cream = M('#f2dcb0'), beakM = M('#ffb02a', { roughness: .4 }), bark = M('#6a4a2a'), leaf = M('#3e9a3a');
-  // Trespolo: un grosso ceppo con le foglie.
-  part(new T.CylinderGeometry(2.4, 2.9, 2.2, 18), bark, 0, 1.1, 0, g); part(new T.CylinderGeometry(2.45, 2.45, .2, 18), M('#c89a62'), 0, 2.22, 0, g);
-  for (let k = 0; k < 7; k++) { let a = k / 7 * 6.283; part(new T.SphereGeometry(1.1, 10, 8), leaf, Math.cos(a) * 3, .5, Math.sin(a) * 3, g) }
-  // Corpo.
-  let b = part(new T.SphereGeometry(2.3, 28, 20), brown, 0, 4.6, 0); b.scale.set(1, 1.18, .92);
-  let belly = part(new T.SphereGeometry(1.75, 24, 16), cream, 0, 4.3, .95); belly.scale.set(1, 1.15, .6);
-  // Piume sul petto (a V) e sulla schiena.
-  for (let r = 0; r < 4; r++)for (let k = -2; k <= 2; k++) { let f = part(new T.ConeGeometry(.16, .3, 4), M('#d8b882'), k * .45 + (r % 2) * .22, 5.2 - r * .55, 2.0 - Math.abs(k) * .12, body, false); f.rotation.x = Math.PI }
-  for (let r = 0; r < 4; r++)for (let k = -2; k <= 2; k++) { let f = part(new T.SphereGeometry(.24, 8, 6), dark, k * .55 + (r % 2) * .27, 5.6 - r * .7, -2.0 + Math.abs(k) * .15, body, false); f.scale.set(1, .6, .5) }
-  // Ali.
+  let plumage = M('#ffffff', { map: X.body, normalMap: X.bodyN, normalScale: new T.Vector2(.9, .9), roughness: .92 });
+  let headM = M('#ffffff', { map: X.head, normalMap: X.headN, normalScale: new T.Vector2(.8, .8), roughness: .92 });
+  let wingM = M('#ffffff', { map: X.wing, normalMap: X.wingN, normalScale: new T.Vector2(.8, .8), roughness: .88, side: T.DoubleSide });
+  let darkF = M('#4a2e18', { roughness: .95 }), buff = M('#d9b07a', { roughness: .95 }), claw = M('#262428', { roughness: .3, metalness: .1 }), beakM = M('#2e2a2a', { roughness: .32 });
+  // Trespolo: ceppo nodoso con radici, corteccia e muschio.
+  let stumpGeo = new T.CylinderGeometry(2.3, 2.9, 2.3, 28, 6), sp = stumpGeo.attributes.position;
+  for (let i = 0; i < sp.count; i++) { let x = sp.getX(i), z = sp.getZ(i), y = sp.getY(i), a = Math.atan2(z, x), k = 1 + Math.sin(a * 5 + y) * .05 + Math.sin(a * 11) * .03; if (Math.hypot(x, z) > .1) { sp.setX(i, x * k); sp.setZ(i, z * k) } }
+  stumpGeo.computeVertexNormals();
+  let barkM = M('#ffffff', { map: X.bark, normalMap: X.barkN, normalScale: new T.Vector2(1.4, 1.4), roughness: .95 });
+  part(stumpGeo, barkM, 0, 1.15, 0, g);
+  part(new T.CircleGeometry(2.3, 28), M('#ffffff', { map: X.rings, roughness: .85 }), 0, 2.31, 0, g).rotation.x = -Math.PI / 2;
+  for (let k = 0; k < 6; k++) { let a = k / 6 * 6.283 + .3, rt = part(new T.ConeGeometry(.75, 2.8, 8), barkM, Math.cos(a) * 2.6, .45, Math.sin(a) * 2.6, g); rt.rotation.set(Math.sin(a) * 1.15, 0, -Math.cos(a) * 1.15); rt.scale.set(1, 1, .6) }
+  let moss = M('#5f8a2e', { roughness: 1 });
+  for (let k = 0; k < 9; k++) { let a = k / 9 * 6.283 + .5, m = part(new T.SphereGeometry(.55 + (k % 3) * .15, 10, 6), moss, Math.cos(a) * 2.75, .15, Math.sin(a) * 2.75, g); m.scale.set(1.3, .35, 1) }
+  // Corpo a goccia (tornio): largo in basso, stretto alle spalle.
+  let prof = [[0, 2.25], [1.2, 2.3], [1.9, 2.6], [2.25, 3.3], [2.35, 4.2], [2.2, 5.2], [1.85, 6.1], [1.45, 6.8], [1.2, 7.1]].map(([r, y]) => new T.Vector2(r, y));
+  let b = part(new T.LatheGeometry(prof, 36), plumage, 0, 0, 0); b.scale.set(1, 1, .9);
+  // Pancia un po' in fuori, piumino morbido.
+  let belly = part(new T.SphereGeometry(1.9, 28, 18), M('#ffffff', { map: X.breast, normalMap: X.breastN, normalScale: new T.Vector2(.9, .9), roughness: .95 }), 0, 4.1, .9); belly.scale.set(1, 1.25, .75); belly.rotation.y = 0;
+  // Coda.
+  for (let k = -2; k <= 2; k++) { let t = part(new T.CapsuleGeometry(.22, 1.4, 4, 8), wingM, k * .26, 2.5, -1.85, body); t.rotation.x = -.5; t.rotation.z = k * .08; t.scale.set(1, 1, .3) }
+  // Ali chiuse con le remiganti che scendono sopra la coda.
   let wings = [];
-  for (let s of [-1, 1]) { let w = new T.Group(); w.position.set(s * 2.05, 5.2, -.1); body.add(w); let wm = part(new T.SphereGeometry(1.2, 16, 12), dark, 0, -1, 0, w); wm.scale.set(.42, 1.35, .9); wings.push(w) }
-  // Zampe.
-  for (let s of [-1, 1]) for (let k = -1; k <= 1; k++) { let c = part(new T.CapsuleGeometry(.12, .35, 4, 8), beakM, s * .8 + k * .22, 2.45, .9, body); c.rotation.x = 1.3 }
-  // Testa.
-  let head = new T.Group(); head.position.set(0, 7.6, 0); body.add(head);
-  let hd = part(new T.SphereGeometry(1.75, 28, 20), brown, 0, 0, 0, head); hd.scale.set(1.12, .95, 1);
-  let face = part(new T.SphereGeometry(1.45, 24, 16), cream, 0, -.05, .55, head); face.scale.set(1.15, .85, .7);
-  for (let s of [-1, 1]) { let ear = part(new T.ConeGeometry(.45, 1.3, 8), dark, s * 1.15, 1.45, -.1, head); ear.rotation.z = -s * .45 }
-  let eyes = [], pupils = [], lids = [];
   for (let s of [-1, 1]) {
-    let ring = part(new T.TorusGeometry(.62, .12, 8, 24), M('#ffb02a', { emissive: '#7a4000', emissiveIntensity: .3 }), s * .7, .15, 1.38, head, false);
-    let eye = part(new T.SphereGeometry(.6, 20, 16), new T.MeshStandardMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: .25, roughness: .25 }), s * .7, .15, 1.22, head, false);
-    let pupil = part(new T.SphereGeometry(.32, 16, 12), new T.MeshStandardMaterial({ color: '#141018', roughness: .2, emissive: '#000000' }), s * .7, .15, 1.7, head, false);
-    let shine = part(new T.SphereGeometry(.09, 8, 6), new T.MeshBasicMaterial({ color: '#ffffff' }), s * .7 + .12, .3, 1.98, head, false);
-    let lid = part(new T.SphereGeometry(.64, 20, 12, 0, Math.PI * 2, 0, Math.PI * .5), brown, s * .7, .15, 1.22, head, false); lid.rotation.x = -.2;
-    eyes.push(eye); pupils.push(pupil); lids.push(lid); ring.rotation.y = 0;
+    let w = new T.Group(); w.position.set(s * 2.05, 6.2, -.2); body.add(w);
+    let cov = part(new T.SphereGeometry(1.25, 20, 16), wingM, 0, -1.4, -.1, w); cov.scale.set(.38, 1.55, 1);
+    for (let j = 0; j < 5; j++) { let f = part(new T.CapsuleGeometry(.24, 2.2, 4, 8), wingM, -s * j * .05, -2.6 - j * .12, -.55 - j * .2, w); f.rotation.x = -.45 - j * .05; f.scale.set(.35, 1, 1) }
+    wings.push(w);
   }
-  let beak = part(new T.ConeGeometry(.28, .8, 10), beakM, 0, -.45, 1.85, head); beak.rotation.x = Math.PI / 2 + .5;
-  // Cappellino da stella sopra la testa (il gufo di Star Party!).
-  let star = new T.Shape(); for (let k = 0; k < 10; k++) { let a = Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? .3 : .7; star[k ? 'lineTo' : 'moveTo'](Math.cos(a) * rr, Math.sin(a) * rr) } star.closePath();
-  let st = part(new T.ExtrudeGeometry(star, { depth: .2, bevelEnabled: false }), M('#ffd21a', { emissive: '#6a4a00', emissiveIntensity: .6, roughness: .35 }), 0, 2.05, -.1, head); st.rotation.y = 0;
+  // Zampe piumate con artigli che stringono il bordo del ceppo.
+  for (let s of [-1, 1]) {
+    let leg = part(new T.SphereGeometry(.55, 14, 10), buff, s * .75, 2.55, 1.25); leg.scale.set(1, .8, 1.1);
+    for (let k = -1; k <= 1; k++) { let c = part(new T.ConeGeometry(.08, .55, 6), claw, s * .75 + k * .24, 2.25, 1.85, body); c.rotation.x = 2.2; c.rotation.z = -k * .15 }
+    let back = part(new T.ConeGeometry(.08, .45, 6), claw, s * .75, 2.3, .85, body); back.rotation.x = -2.3;
+  }
+  // Testa.
+  let head = new T.Group(); head.position.set(0, 7.85, 0); body.add(head);
+  let hd = part(new T.SphereGeometry(1.8, 32, 22), headM, 0, 0, 0, head); hd.scale.set(1.14, .92, .85);
+  // Disco facciale: due conche ai lati del becco, con il bordo scuro.
+  let discM = M('#ffffff', { map: X.disc, roughness: .95 });
+  for (let s of [-1, 1]) { let d = part(new T.SphereGeometry(1.0, 24, 12, 0, 6.283, 0, 1.15), discM, s * .68, -.05, 1.0, head, false); d.rotation.x = Math.PI / 2; d.scale.set(1, .6, 1.05) }
+  // Sopracciglia chiare a V e ciuffi auricolari.
+  for (let s of [-1, 1]) {
+    let br = part(new T.CapsuleGeometry(.1, .7, 4, 8), M('#e6c79a', { roughness: .95 }), s * .5, .66, 1.5, head, false); br.rotation.z = s * 1.2; br.rotation.x = .3; br.scale.z = .45;
+    for (let k = 0; k < 4; k++) { let t = part(new T.ConeGeometry(.17 - k * .02, 1.25 + k * .12, 6), k % 2 ? darkF : headM, s * (1.0 + k * .1), 1.25 + k * .1, .15 - k * .14, head); t.rotation.z = -s * (.35 + k * .06); t.rotation.x = -.15 - k * .05; t.scale.z = .5 }
+  }
+  // Occhi: globo scuro, iride arancione (s'illumina quando guarda), pupilla mobile, cornea lucida.
+  let eyes = [], pupils = [], lids = [], eyeX = [];
+  for (let s of [-1, 1]) {
+    let ex = s * .66, ey = .12, ez = 1.35;
+    part(new T.SphereGeometry(.56, 20, 16), M('#0c0806', { roughness: .4 }), ex, ey, ez - .3, head, false);
+    let eye = part(new T.CircleGeometry(.47, 32), new T.MeshStandardMaterial({ color: '#ffffff', map: X.iris, emissive: '#ffffff', emissiveMap: X.iris, emissiveIntensity: .25, roughness: .3 }), ex, ey, ez + .36, head, false);
+    let pupil = part(new T.CircleGeometry(.24, 24), new T.MeshStandardMaterial({ color: '#050404', roughness: .2 }), ex, ey, ez + .375, head, false);
+    pupil.scale.z = 1;
+    let cornea = part(new T.SphereGeometry(.5, 20, 14, 0, 6.283, 0, 1.0), new T.MeshStandardMaterial({ color: '#ffffff', transparent: true, opacity: .12, roughness: .02, metalness: .2, depthWrite: false }), ex, ey, ez + .05, head, false); cornea.rotation.x = Math.PI / 2;
+    part(new T.CircleGeometry(.07, 10), new T.MeshBasicMaterial({ color: '#ffffff' }), ex + .14, ey + .16, ez + .55, head, false);
+    let lid = part(new T.SphereGeometry(.6, 20, 12, 0, Math.PI * 2, 0, Math.PI * .5), headM, ex, ey, ez - .02, head, false); lid.rotation.x = .9;
+    eyes.push(eye); pupils.push(pupil); lids.push(lid); eyeX.push(ex);
+  }
+  // Becco adunco grigio scuro, mezzo nascosto dalle setole.
+  let beak = part(new T.ConeGeometry(.2, .55, 12), beakM, 0, -.42, 1.62, head); beak.rotation.x = Math.PI / 2 + .75;
+  let hook = part(new T.ConeGeometry(.08, .25, 8), beakM, 0, -.68, 1.78, head); hook.rotation.x = Math.PI - .2;
+  for (let k = 0; k < 7; k++) { let a = (k - 3) * .22, bs = part(new T.ConeGeometry(.07, .5, 5), buff, Math.sin(a) * .35, -.18 - Math.abs(a) * .2, 1.72, head, false); bs.rotation.x = 1.9; bs.rotation.z = -a * 1.4 }
   // Ventaglio rosso dello sguardo sul percorso.
   let fan = new T.Mesh(new T.CircleGeometry(1, 40, Math.PI / 2 - .34, .68), new T.MeshBasicMaterial({ map: v.tx.fan, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, side: T.DoubleSide })); fan.rotation.x = Math.PI / 2; fan.position.y = .2; fan.renderOrder = 3; v.scene.add(fan);
-  return { g, body, head, wings, eyes, pupils, lids, fan, yaw: Math.PI, blink: 0 };
+  return { g, body, head, wings, eyes, pupils, lids, eyeX, fan, yaw: Math.PI, blink: 0, headYaw: 0, headMode: false, look: 0 };
 }
 // Il percorso del round (si ricostruisce a ogni round).
 function buildCourse(v, s) {
@@ -993,13 +1148,24 @@ function frame(v, dt) {
   let T = v.T, cam = v.camera, wt = performance.now() / 1000, f = focusOf(v, s), dur = s.tick - s.phT + alpha, L = s.L, hw = s.geo.hw;
   v.stage.classList.toggle('ow-cine', now < m.startsAt - 3300);
   // ---- Gufo ----
-  let O = v.owl, yaw = owlYaw(s, alpha); O.yaw += angDiff(yaw, O.yaw) * (1 - Math.exp(-dt * 22)); O.g.rotation.y = O.yaw;
-  let watching = s.ph === 'watch' || (s.ph === 'turn' && dur > TURN_T * .6);
-  O.head.rotation.z = s.ph === 'green' ? Math.sin(wt * 3.2) * .12 : 0;
+  let O = v.owl, yaw = owlYaw(s, alpha), watching = s.ph === 'watch' || (s.ph === 'turn' && dur > TURN_T * .6);
+  // Come i gufi veri, a volte gira solo la testa (fino a 180°) e il corpo resta di spalle.
+  if ((s.ph === 'turn' || s.ph === 'watch') && s.trick === 'head') O.headMode = true;
+  else if (s.ph !== 'green' && s.ph !== 'turn' && s.ph !== 'watch') O.headMode = false;
+  let bodyYaw = O.headMode ? Math.PI : yaw, headT = O.headMode ? angDiff(yaw, Math.PI) : 0;
+  if (O.headMode && s.ph === 'green') { headT = 0; if (Math.abs(O.headYaw) < .05) O.headMode = false }
+  // Mentre guarda, testa e occhi seguono chi è più vicino.
+  let lookT = 0; if (watching && f) lookT = clamp(Math.atan2(f.x, (f.z ?? 0) + L + 6.5) * .8, -.35, .35);
+  O.look += (lookT - O.look) * (1 - Math.exp(-dt * 6));
+  O.yaw += angDiff(bodyYaw, O.yaw) * (1 - Math.exp(-dt * 22)); O.g.rotation.y = O.yaw;
+  O.headYaw += angDiff(headT, O.headYaw) * (1 - Math.exp(-dt * 26)); O.head.rotation.y = O.headYaw + O.look;
+  O.head.rotation.z = s.ph === 'green' ? Math.sin(wt * 3.2) * .12 : watching ? Math.sin(wt * 1.3) * .06 : 0;
+  O.head.rotation.x = watching ? .08 : 0;
   O.body.position.y = s.ph === 'green' ? Math.abs(Math.sin(wt * 3.2)) * .15 : 0;
+  O.body.scale.set(1 + Math.sin(wt * 1.8) * .012, 1, 1 + Math.sin(wt * 1.8) * .02);
   O.wings.forEach((w, i) => { w.rotation.z = (i ? -1 : 1) * (s.ph === 'green' ? .15 + Math.sin(wt * 6.4) * .12 : s.end ? .9 + Math.sin(wt * 10) * .4 : .05) });
   O.blink = Math.max(0, O.blink - dt); if (Math.random() < dt * .3 && !watching) O.blink = .14;
-  for (let i = 0; i < 2; i++) { O.lids[i].visible = O.blink > 0; O.eyes[i].material.emissive.set(watching ? '#ff3a1a' : '#ffffff'); O.eyes[i].material.emissiveIntensity = watching ? .9 + Math.sin(wt * 12) * .3 : .25; let px = f ? clamp((f.x - 0) / 30, -.12, .12) : 0; O.pupils[i].position.x = (i ? .7 : -.7) + px; O.pupils[i].scale.setScalar(watching ? .7 : 1) }
+  for (let i = 0; i < 2; i++) { O.lids[i].visible = O.blink > 0; O.eyes[i].material.emissive.set(watching ? '#ff3a1a' : '#ffffff'); O.eyes[i].material.emissiveIntensity = watching ? .9 + Math.sin(wt * 12) * .3 : .25; let px = f ? clamp((f.x - 0) / 30, -.12, .12) : 0; O.pupils[i].position.x = O.eyeX[i] + px * .8; O.pupils[i].scale.setScalar(watching ? .6 : 1) }
   O.fan.material.opacity += ((watching ? .42 + Math.sin(wt * 8) * .06 : 0) - O.fan.material.opacity) * (1 - Math.exp(-dt * 10));
   O.fan.rotation.z = Math.sin(wt * 1.6) * .08;
   v.stage.querySelector('#ow-vign').style.opacity = watching && me && !me.out && !me.fin && playing(v) ? .9 : 0;
@@ -1098,7 +1264,7 @@ function events(v, s, me) {
   for (let e of s.ev) {
     if (e.n <= v.evSeen) continue;
     let mine = e.id === uid;
-    if (e.k === 'stella') { sfx(v, 'stella'); setTimeout(() => { if (view === v) sfx(v, 'hoot', .7) }, 260) }
+    if (e.k === 'stella') { sfx(v, 'stella'); setTimeout(() => { if (view === v) sfx(v, 'hoot', .7) }, 260); if (e.trick === 'skip' && e.t > s.tick - 20) banner(v, '🦉 Tranello!', 'Ha saltato il TRE…', 1100, 'bad') }
     else if (e.k === 'fake') { sfx(v, 'fake'); if (me && !me.out && !me.fin) banner(v, '🦉 Finta!', 'Il gufo ti ha fatto prendere un colpo…', 900, '') }
     else if (e.k === 'caught') {
       beam(v, e.id); sfx(v, 'caught', mine ? 1 : .4); burst(v, e.x, 1.2, e.z, 12, ['#ff3a1a', '#ffffff'], 3, 3, .5);
@@ -1126,7 +1292,8 @@ function events(v, s, me) {
   }
   v.evSeen = Math.max(v.evSeen, last);
   // Il canto del gufo, parola per parola.
-  if (s.ph === 'green') { let dur = s.tick - s.phT, w = s.chant.filter(x => dur >= x).length - 1, key = 'w' + s.round + ':' + s.rT + ':' + w; if (w >= 0 && !v.once.has(key)) { v.once.add(key); sfx(v, 'w' + w) } }
+  if (s.ph === 'green') { let dur = s.tick - s.phT, w = s.chant.filter(x => dur >= x).length - 1, key = 'w' + s.round + ':' + s.rT + ':' + w; if (w >= 0 && !v.once.has(key)) { v.once.add(key); if (dur - s.chant[w] < 3) sfx(v, 'w' + w); chantMusicStop(v, .01); chantMusic(v, s, w, dur) } }
+  else if (v.mus) chantMusicStop(v);
   // Ultimi 5 secondi del timer.
   if (['green', 'turn', 'watch'].includes(s.ph)) { let left = s.lim - (s.tick - (s.raceT || s.tick)), key = 'tk' + s.round + ':' + Math.ceil(left / 20); if (left <= 100 && left > 0 && !v.once.has(key)) { v.once.add(key); sfx(v, 'tick') } }
 }
