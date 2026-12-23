@@ -1,5 +1,13 @@
 # Registro aggiornamenti — Star Party
 
+## 23 dicembre 2026 — Punti a non finire: lo Stadio Stellare rifatto 🏁
+
+- **Stadio nuovo al tramonto:** cielo sfumato con il sole basso e le prime stelle, un catino di tribune tutto intorno alla pista con migliaia di tifosi che saltano e fanno festa (più esultano quando qualcuno corre), tetto, quattro torri faro accese, skyline della città, cartelloni LED a bordo pista e tre maxischermi con la classifica live.
+- **La corsa si vede:** ogni concorrente lascia sulla sua corsia una scia del suo colore lunga quanto i metri fatti. Chi riceve i punti corre davvero, saltella, alza polvere e scintille, con un fascio di luce sopra e un grande "+punti" che spunta sulla testa. Il primo in classifica ha la corona.
+- **Traguardo vero:** portale con striscione "TRAGUARDO · 6.000 m", linea a scacchi, numeri di corsia dipinti e nastro rosso che si spezza quando arriva il vincitore, con fuochi d'artificio.
+- **Cerimonia:** podio dorato con tappeto rosso, coppa che gira, occhi di bue che seguono il premiato, coriandoli e fuochi d'artificio.
+- **Bug sistemati:** il retro nero di un maxischermo copriva la pista quando la telecamera seguiva i corridori; la telecamera finiva dietro le tribune; i nomi dei concorrenti si sovrapponevano tutti insieme; i metri oltre i 1.000 erano scritti senza punto ("6200 m"); "1 minigiochi" nella classifica finale. Sul telefono la vista dello stadio è più grande.
+
 ## 23 dicembre 2026 — Appuntamento al buio: fluido e senza caos 💘
 
 - **Niente più lag:** un errore faceva ricostruire tutto il ristorante 3D ogni pochi secondi, e così si perdevano anche i tasti premuti. Ora la sala si costruisce una volta sola, gli oggetti fermi sono uniti in pochi pezzi, le luci sono meno (le candele fanno una pozza di luce calda finta) e sul telefono non ci sono ombre. Sul telefono di prova si va circa 6 volte più veloci.
