@@ -1,5 +1,11 @@
 # Registro aggiornamenti — Star Party
 
+## 23 dicembre 2026 — Duelli fortunati: round da 30 secondi e oggetti più chiari 🎰
+
+- Ogni round dura **30 secondi** invece di 15.
+- La slot resta aperta un po' di più e, quando si ferma, mostra due schede grandi **HAI TROVATO!**: l'arma e il potere con nome, a cosa servono e se il potere si usa col pulsante o è sempre attivo.
+- Durante il round, sul telefono il riquadro in basso a sinistra mostra **LA TUA ARMA** e **POTERE**. A ogni nuovo round arma e potere lampeggiano per farti notare che sono cambiati.
+
 ## 22 dicembre 2026 — Duelli fortunati: più fluido, più bello, poteri spiegati 🤠
 
 - **Movimento più fluido:** le posizioni scorrono tra un passo e l'altro della partita, la visuale ondeggia appena mentre corri e si inclina nei passi laterali. Sul telefono lo sguardo col dito è più morbido e più rapido nei gesti ampi.

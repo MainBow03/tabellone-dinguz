@@ -2,7 +2,7 @@
 // Le regole del torneo (sorteggio, coppie, gironi) restano in index.html; le regole del duello (slot machine,
 // armi, poteri, round al meglio dei 3) stanno in duel-west.js. Qui c'è solo come si vede e come si comanda.
 import { bindPad } from './touch-pad.js?v=3';
-import { DW, GUNS, POWERS, GUN_LIST, POWER_LIST, OBST, SPAWN, dwYawOf, dwSees, dwRay } from './duel-west.js?v=1';
+import { DW, GUNS, POWERS, GUN_LIST, POWER_LIST, OBST, SPAWN, dwYawOf, dwSees, dwRay } from './duel-west.js?v=2';
 
 const TAU = Math.PI * 2, S = 1 / 30, EYE = 1.55;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -239,6 +239,26 @@ html.df-lock,html.df-lock body{overflow:hidden!important;overscroll-behavior:non
 .dw-tip span{font-size:.78rem;line-height:1.3}
 .dw-tip>div{flex:1;min-width:0}
 .dw-touch .dw-tip{bottom:auto;top:92px;width:min(520px,calc(100% - 24px))}
+.dw-slot.found .dw-reels,.dw-slot.found .dw-tags{display:none}
+.dw-found{display:none;flex-direction:column;align-items:center;gap:8px}
+.dw-slot.found .dw-found{display:flex}
+.dw-found>b{font-size:1.15rem;letter-spacing:.14em;color:#ffcf5a;text-shadow:0 2px 0 #5a1a0a}
+.dw-found>div{display:flex;gap:10px}
+.dw-found>div>div{width:min(170px,40vw);padding:8px 8px 9px;border-radius:12px;background:#fff3dc;color:#3b200e;border:3px solid #3b200e;box-shadow:inset 0 -4px 0 #0002;animation:dwPop .45s cubic-bezier(.2,1.6,.4,1) backwards;display:flex;flex-direction:column;align-items:center;gap:2px}
+.dw-found>div>div+div{animation-delay:.18s}
+.dw-found small{font-size:.58rem;font-weight:900;letter-spacing:.18em;color:#a0522d}
+.dw-found i{font-style:normal;font-size:2.4rem;line-height:1.1}
+.dw-found strong{font-size:1rem;line-height:1.1}
+.dw-found span{font-size:.7rem;line-height:1.25;color:#5a3418}
+.dw-found em{font-style:normal;font-size:.56rem;font-weight:900;margin-top:2px;padding:2px 7px;border-radius:999px;background:#3b200e;color:#ffe2a8;letter-spacing:.06em}
+.dw-found em.on{background:#3f7a2a;color:#fff}
+@keyframes dwPop{0%{opacity:0;transform:scale(.4) rotate(-6deg)}100%{opacity:1;transform:none}}
+.dw-gun>small,.dw-kp small{font-size:.56rem;letter-spacing:.16em;color:#f3c48a;font-weight:900}
+.dw-kp{display:none;margin-top:3px;padding-top:4px;border-top:1px solid #c98a4a88;font-size:.75rem;font-weight:800;color:#fff3dc}
+.dw-touch .dw-kp{display:block}
+.dw-swap{animation:dwSwap .8s}
+@keyframes dwSwap{0%,60%{box-shadow:0 0 0 4px #ffcf5a,0 0 24px #ffcf5a;transform:scale(1.08)}}
+@media(max-height:460px){.dw-found i{font-size:1.8rem}.dw-found span{display:none}.dw-found>div>div{width:140px}}
 .dw-item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
 .dw-item #dwItemIcon{font-size:1.7rem}
 .dw-item small{font-size:.52rem;letter-spacing:.04em;line-height:1;max-width:64px}
@@ -280,7 +300,7 @@ function foot(r) {
 }
 
 function howTo() {
-  return '<div class="df-howto"><div><i>🎰</i><b>Slot machine</b><span>Prima di ogni round ti dà un’arma (Revolver, Due pistole, Doppietta, Winchester) e un potere a sorpresa.</span></div><div><i>🛢️</i><b>Ripari</b><span>Barili, casse, carro e fieno fermano i proiettili. Esci allo scoperto solo per sparare!</span></div><div><i>⭐</i><b>Al meglio dei 3</b><span>4 cuori a round, 15 secondi. Due round vinti e il duello è tuo.</span></div></div>' +
+  return '<div class="df-howto"><div><i>🎰</i><b>Slot machine</b><span>Prima di ogni round ti dà un’arma (Revolver, Due pistole, Doppietta, Winchester) e un potere a sorpresa.</span></div><div><i>🛢️</i><b>Ripari</b><span>Barili, casse, carro e fieno fermano i proiettili. Esci allo scoperto solo per sparare!</span></div><div><i>⭐</i><b>Al meglio dei 3</b><span>4 cuori a round, 30 secondi. Due round vinti e il duello è tuo.</span></div></div>' +
     '<div class="df-powers"><b>I POTERI DELLA SLOT</b>' + POWER_LIST.map(k => '<div><i>' + POWERS[k].icon + '</i><span><b>' + esc(POWERS[k].name) + '</b> <em class="' + (HOW[k].kind === 'TOCCA' ? 'use' : '') + '">' + (HOW[k].kind === 'TOCCA' ? '👆 pulsante POTERE (E)' : '✓ sempre attivo') + '</em><br>' + esc(howShort(k)) + '</span></div>').join('') + '</div>';
 }
 
@@ -404,9 +424,9 @@ function buildPlay(r, ctx) {
     '<div class="dw-ui"><div class="dw-hurt" id="dwHurt"></div><div class="dw-dead" id="dwDead"></div><div id="dwTags"></div>' +
     '<div class="dw-top">' + card(r, ctx, left, 'l', meId) + '<div class="dw-mid"><span class="dw-round df-west" id="dwRound">' + esc(label) + '</span><b class="dw-time df-west" id="dwTime">—</b><div class="dw-wins" id="dwWins"></div></div>' + card(r, ctx, right, 'r', meId) + '</div>' +
     '<div class="dw-cross" id="dwCross"><b id="dwMark"></b></div>' +
-    '<div class="dw-slot" id="dwSlot"><small class="df-west">🎰 SLOT DEL SALOON · ROUND <span id="dwSlotRound">1</span></small><div class="dw-tags df-west"><span>ARMA</span><span>POTERE</span></div><div class="dw-reels"><div class="dw-reel" id="dwReelG"><ul></ul></div><div class="dw-reel" id="dwReelP"><ul></ul></div></div><div class="dw-res" id="dwRes"></div><div class="dw-foe" id="dwFoe"></div></div>' +
+    '<div class="dw-slot" id="dwSlot"><small class="df-west">🎰 SLOT DEL SALOON · ROUND <span id="dwSlotRound">1</span></small><div class="dw-tags df-west"><span>ARMA</span><span>POTERE</span></div><div class="dw-reels"><div class="dw-reel" id="dwReelG"><ul></ul></div><div class="dw-reel" id="dwReelP"><ul></ul></div></div><div class="dw-found" id="dwFound"></div><div class="dw-res" id="dwRes"></div><div class="dw-foe" id="dwFoe"></div></div>' +
     '<div class="dw-tip" id="dwTip"></div><div class="dw-banner" id="dwBanner"></div><div class="dw-count df-west" id="dwCount"></div><div class="dw-msg" id="dwMsg"></div>' +
-    (meId ? '<div class="dw-gun" id="dwGun"><b id="dwGunName">Revolver</b><div class="dw-ammo" id="dwAmmo"></div><div class="dw-rl" id="dwRl"><i></i></div></div><div class="dw-pow" id="dwPow"></div>' : '') +
+    (meId ? '<div class="dw-gun" id="dwGun"><small>LA TUA ARMA</small><b id="dwGunName">Revolver</b><div class="dw-ammo" id="dwAmmo"></div><div class="dw-rl" id="dwRl"><i></i></div><div class="dw-kp" id="dwKp"></div></div><div class="dw-pow" id="dwPow"></div>' : '') +
     (active ? '<div class="dw-help">' + (touch ? '' : '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> muoviti · mouse guarda · <kbd>clic</kbd> spara · <kbd>E</kbd> potere · <kbd>R</kbd> ricarica') + '</div><div class="dw-lockhint">🖱️ Clicca sul gioco per usare il mouse</div>' : '<div class="dw-spect">👁 Stai guardando il duello' + (meId ? '' : ' · il tuo turno arriverà') + '</div>') +
     '</div>' +
     (active ? '<div class="dw-ctrl"><div class="dw-pad" id="dwPad"><div class="dw-stick"></div></div><button class="dw-btn dw-fire" id="dwFire"><span>🔫</span>SPARA</button><button class="dw-btn dw-item" id="dwItem"><span id="dwItemIcon">🎰</span><small id="dwItemTxt">POTERE</small><b id="dwItemN"></b></button><button class="dw-btn dw-reload" id="dwReload">🔄<br>RICARICA</button></div>' : '') +
@@ -1073,10 +1093,12 @@ function hud(v, sim, now) {
   slot(v, sim, started);
   // Arma e potere.
   let me = v.meId ? sim.players.find(p => p.id === v.meId) : null;
-  let hideKit = sim.phase === 'slot' && sim.pt < 46;
+  let hideKit = sim.phase === 'slot';
   if (h.hideKit !== hideKit) { h.hideKit = hideKit; for (let el of root.querySelectorAll('#dwGun,#dwPow')) el.style.visibility = hideKit ? 'hidden' : '' }
   if (me) {
     let g = GUNS[me.gun], ammo = me.gun + ':' + me.ammo + ':' + (me.reload > 0);
+    let kitKey = sim.round + ':' + me.gun + ':' + me.power;
+    if (!hideKit && h.kitKey !== kitKey) { let first = !h.kitKey; h.kitKey = kitKey; if (!first || sim.round > 1) for (let el of root.querySelectorAll('#dwGun,#dwPow,#dwItem')) { el.classList.remove('dw-swap'); void el.offsetWidth; el.classList.add('dw-swap') } }
     if (h.ammo !== ammo) { h.ammo = ammo; root.querySelector('#dwGunName').textContent = g.icon + ' ' + g.name + (me.reload > 0 ? ' · ricarica…' : ''); root.querySelector('#dwAmmo').innerHTML = Array.from({ length: g.mag }, (_, i) => '<i class="' + (i < me.ammo ? '' : 'off') + '"></i>').join('') }
     let rlEl = root.querySelector('#dwRl'); rlEl.classList.toggle('on', me.reload > 0); if (me.reload > 0) rlEl.firstChild.style.width = ((1 - me.reload / g.reload) * 100).toFixed(0) + '%';
     let P = POWERS[me.power], usable = P.uses > 0, pow = me.power + ':' + me.uses + ':' + me.shoe;
@@ -1084,6 +1106,7 @@ function hud(v, sim, now) {
       h.pow = pow;
       let txt = me.power === 'tnt' ? 'Dinamite × ' + me.uses : me.power === 'soda' ? (me.uses ? 'Sarsaparilla' : 'Sarsaparilla bevuta') : me.power === 'shoe' ? (me.shoe ? 'Ferro di cavallo pronto' : 'Ferro di cavallo usato') : P.name;
       root.querySelector('#dwPow').innerHTML = '<small>POTERE · ' + (usable ? (me.uses ? 'PREMI E' : 'USATO') : 'SEMPRE ATTIVO') + '</small>' + P.icon + ' ' + esc(txt) + '<small>' + esc(howShort(me.power)) + '</small>';
+      let kp = root.querySelector('#dwKp'); if (kp) kp.innerHTML = '<small>POTERE</small><br>' + P.icon + ' ' + esc(txt) + (usable ? '' : ' ✓');
       let ib = root.querySelector('#dwItem'); if (ib) { ib.querySelector('#dwItemIcon').textContent = P.icon; ib.querySelector('#dwItemTxt').textContent = usable ? (me.uses ? (me.power === 'tnt' ? 'LANCIA' : 'BEVI') : 'USATO') : 'ATTIVO ✓'; ib.querySelector('#dwItemN').textContent = usable && me.uses ? me.uses : ''; ib.classList.toggle('passive', !usable); ib.classList.toggle('off', usable && me.uses <= 0) }
     }
     root.querySelector('#dwDead')?.classList.toggle('on', me.hp <= 0);
@@ -1112,7 +1135,7 @@ function slot(v, sim, started) {
     el.querySelector('#dwReelG ul').innerHTML = reelList('gun', me.gun, sim.round);
     el.querySelector('#dwReelP ul').innerHTML = reelList('power', me.power, sim.round + 2);
     el.querySelector('#dwRes').innerHTML = v.meId ? '' : esc(name(v, me.id)); el.querySelector('#dwFoe').textContent = '';
-    el.querySelector('#dwReelG').classList.remove('stop'); el.querySelector('#dwReelP').classList.remove('stop');
+    el.classList.remove('found'); el.querySelector('#dwFound').innerHTML = ''; el.querySelector('#dwReelG').classList.remove('stop'); el.querySelector('#dwReelP').classList.remove('stop');
   }
   const spin = (sel, stopAt, hk) => {
     let k = clamp(sim.pt / stopAt, 0, 1), e = 1 - Math.pow(1 - k, 3), idx = e * 17, ul = el.querySelector(sel + ' ul');
@@ -1124,8 +1147,12 @@ function slot(v, sim, started) {
   spin('#dwReelG', 28, 'reelG'); spin('#dwReelP', 44, 'reelP');
   if (sim.pt >= 46 && h.slotRes !== key) {
     h.slotRes = key;
-    let G = GUNS[me.gun], P = POWERS[me.power];
-    el.querySelector('#dwRes').innerHTML = (v.meId ? '' : esc(name(v, me.id)) + ': ') + '<b>' + G.icon + ' ' + esc(G.name) + '</b> · ' + esc(G.desc) + '<br><b>' + P.icon + ' ' + esc(P.name) + '</b> · ' + esc(v.meId && v.touch ? HOW[me.power].touch : howShort(me.power));
+    let G = GUNS[me.gun], P = POWERS[me.power], H = HOW[me.power];
+    el.querySelector('#dwFound').innerHTML = '<b class="df-west">' + (v.meId ? 'HAI TROVATO!' : esc(name(v, me.id)).toUpperCase() + ' HA TROVATO') + '</b><div>' +
+      '<div><small>ARMA</small><i>' + G.icon + '</i><strong>' + esc(G.name) + '</strong><span>' + esc(G.desc) + '</span></div>' +
+      '<div><small>POTERE</small><i>' + P.icon + '</i><strong>' + esc(P.name) + '</strong><span>' + esc(P.desc) + '</span><em class="' + (H.kind === 'TOCCA' ? '' : 'on') + '">' + (H.kind === 'TOCCA' ? (v.touch ? '👆 TOCCA POTERE' : '⌨️ TASTO E') : '✓ SEMPRE ATTIVO') + '</em></div></div>';
+    el.querySelector('#dwRes').textContent = '';
+    el.classList.add('found'); sfx(v, 'clunk', .9);
     el.querySelector('#dwFoe').textContent = (v.meId ? 'Avversario' : name(v, foe.id)) + ': ' + GUNS[foe.gun].icon + ' ' + GUNS[foe.gun].name + ' · ' + POWERS[foe.power].icon + ' ' + POWERS[foe.power].name;
   }
 }

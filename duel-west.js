@@ -4,9 +4,9 @@
 // tabella arrotondata, gli angoli dei bot da un'approssimazione con sole + − × ÷ (uguale su tutti i browser).
 //
 // Partita al meglio dei 3 round. Ogni round: slot machine (3 s, arma e potere a sorpresa per ciascuno),
-// duello (max 15 s) e pausa (2,5 s). Vince il round chi azzera l'avversario o, allo scadere, chi ha più cuori.
+// duello (max 30 s) e pausa (2,5 s). Vince il round chi azzera l'avversario o, allo scadere, chi ha più cuori.
 
-export const DW = { W: 900, H: 540, DT: 50, SLOT: 60, FIGHT: 300, END: 50, ROUNDS: 3, WIN: 2, HP: 4, R: 15, SPEED: 150, YAW: 256 };
+export const DW = { W: 900, H: 540, DT: 50, SLOT: 100, FIGHT: 600, END: 50, ROUNDS: 3, WIN: 2, HP: 4, R: 15, SPEED: 150, YAW: 256 };
 DW.ROUND = DW.SLOT + DW.FIGHT + DW.END;
 DW.TICKS = DW.ROUND * DW.ROUNDS;
 DW.MS = DW.TICKS * DW.DT;
