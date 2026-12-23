@@ -51,6 +51,7 @@ const CHALLENGES=[
   {id:'sled',game:'sled',icon:'✨',text:'Fai 4 trick in volo in Slittino a valanga',target:4,key:'sledTricks'},
   {id:'hens',game:'hens',icon:'🐔',text:'Porta 6 galline nel tuo recinto in Ladri di galline',target:6,key:'hensCaught'},
   {id:'brawl',game:'brawl',icon:'💎',text:'Raccogli 8 gemme nell’Arena delle Gemme',target:8,key:'brawlGems'},
+  {id:'dance',game:'dance',icon:'🕺',text:'Azzecca 30 mosse in Mosse di danza',target:30,key:'danceMoves'},
   {id:'date',game:'date',icon:'💘',text:'Conquista 40 cuori in Appuntamento al buio',target:40,key:'dateHearts'},
   {id:'owl',game:'owl',icon:'🦉',text:'Supera 3 round in Uno, due, tre, stella!',target:3,key:'owlRounds'},
   {id:'wire',game:'wire',icon:'🪢',text:'Fai 25 frecce perfette in Equilibrio sul filo',target:25,key:'wirePerfect'},
