@@ -54,14 +54,14 @@ export function bombsMaskFor(x, dash) {
   return m | (dash ? 4 : 0);
 }
 
-// Muro: pioli a quinconce (5 file) e 5 pioli a molla scelti dal seme della partita.
+// Muro: pioli a quinconce (5 file) e 6 pioli a molla scelti dal seme della partita.
 const walls = new Map();
 export function bombsWall(key) {
   let W = walls.get(key); if (W) return W;
   let h = hash(String(key)), pegs = [];
   ROWS.forEach((y, r) => { let odd = r % 2, n = odd ? 7 : 8, x0 = odd ? 2.8 : 1.6; for (let k = 0; k < n; k++)pegs.push({ x: x0 + k * 2.4, y, r, spring: 0 }) });
   let springs = 0;
-  for (let j = 0; j < 60 && springs < 5; j++) { let i = Math.floor(roll(h, j, 3) * pegs.length); if (!pegs[i].spring && pegs[i].r > 0) { pegs[i].spring = 1; springs++ } }
+  for (let j = 0; j < 60 && springs < 6; j++) { let i = Math.floor(roll(h, j, 3) * pegs.length); if (!pegs[i].spring && pegs[i].r > 0) { pegs[i].spring = 1; springs++ } }
   W = { key, pegs, theme: (h >>> 3) % BOMBS_THEMES.length };
   if (walls.size > 12) walls.clear(); walls.set(key, W);
   return W;
