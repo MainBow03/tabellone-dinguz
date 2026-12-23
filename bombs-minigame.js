@@ -7,6 +7,11 @@
 // La simulazione gira a passo fisso (50 ms) ed è identica su ogni dispositivo (solo + - * / sqrt floor, niente
 // Math.random). I comandi viaggiano come quelli di Ruba Corona (crownKey / crownInputs, azione crownInput, stream
 // Realtime 'crown'), quindi le regole Firebase non cambiano.
+// VERSIONE PLUS (Partita libera Plus, r.plus): un concorrente estratto a sorte È il Re Miccione. Sale sul
+// camminamento, si muove a destra e a sinistra e lancia lui le bombe (una alla volta; un lancio premuto mentre la
+// bomba è ancora in campo parte appena è pronta). Regina e Principino arrivano come sempre. Classifica come in
+// L'Ultimo nell'Ombra Plus: se il Re fa saltare tutti è primo; altrimenti prima chi è rimasto in piedi, poi il Re,
+// poi gli eliminati dall'ultimo al primo.
 import { bindPad as sharedPad } from './touch-pad.js?v=3';
 
 export const BOMBS_MS = 90000;
@@ -63,15 +68,21 @@ export function bombsWall(key) {
 }
 
 function ids(r) { return r.mini.bombsIds || r.order }
+const isPlus = r => !!r?.plus;
+const KING_SPEED = 6.4, KING_WIND = 4;
+// Plus: il concorrente che fa il Re Miccione (deterministico dal crownKey, come il primo Gufo dell'Ombra Plus).
+export function bombsKing(r) { let list = ids(r); return list[Math.floor(roll(hash(r.mini.crownKey || 'x'), 91) * list.length) % list.length] }
 function wallOf(r) { return bombsWall(r.mini.crownKey || 'x') }
 function cpuAt(r, id, t) { let sw = r.mini?.cpuSwitch?.[id]; return Number.isInteger(sw) ? t >= sw : !!r.players[id]?.cpu }
 function skillOf(r, id) { let p = r.players[id]; return clampN(p?.cpuSkill ?? (.4 + roll(hash(String(id)), 5) * .5), 0, 1) }
 
 function initial(r) {
-  let list = ids(r), n = list.length, seed = hash(r.mini.crownKey || 'x');
-  let s = { tick: 0, seed, end: 0, alive: n, bombs: [], bseq: 0, booms: [], outs: [], throws: [], pegT: [] };
-  s.players = list.map((id, i) => {
-    let x = 1.6 + (BW - 3.2) * (i + .5) / n;
+  let list = ids(r), seed = hash(r.mini.crownKey || 'x'), plus = isPlus(r), kingId = plus ? bombsKing(r) : '';
+  let yard = list.map((id, i) => ({ id, i })).filter(q => q.id !== kingId), n = yard.length;
+  let s = { tick: 0, seed, end: 0, plus, kingId, alive: n, bombs: [], bseq: 0, booms: [], outs: [], throws: [], pegT: [] };
+  if (plus) s.king = { mask: 0, prev: 0, last: 0, dir: 0, queued: 0, hits: 0, skill: skillOf(r, kingId) };
+  s.players = yard.map(({ id, i }, j) => {
+    let x = 1.6 + (BW - 3.2) * (j + .5) / n;
     return { id, i, x, vx: 0, face: x < BW / 2 ? 1 : -1, out: 0, by: -1, fly: 1, dashUntil: 0, cd: 0, mask: 0, prev: 0, last: 0, dodges: 0, skill: skillOf(r, id), goal: x, cmd: 0 };
   });
   s.royals = ROYALS.map((D, k) => ({ k, x: k === 0 ? BW / 2 : k === 1 ? -2 : BW + 2, st: 'off', t: 0, on: 0, tg: '', aimX: BW / 2, off: 0, face: k === 1 ? 1 : -1, bomb: -1, thrown: 0 }));
@@ -80,7 +91,7 @@ function initial(r) {
 
 function landT(b) { let d = FL - BR - b.y; if (d <= 0) return 0; return (-b.vy + Math.sqrt(b.vy * b.vy + 2 * G * d)) / G }
 
-function royalStep(s, R, t) {
+function royalStep(r, s, R, t, maps) {
   let D = ROYALS[R.k], live = s.players.filter(p => !p.out);
   if (R.st === 'off') { if (t < Math.max(1, D.at)) return; R.st = 'enter'; R.t = t; R.on = t }
   let walk = (tx, sp) => {
@@ -95,6 +106,7 @@ function royalStep(s, R, t) {
     return;
   }
   if (!live.length) return;
+  if (s.plus && R.k === 0 && !cpuAt(r, s.kingId, t)) return kingHuman(s, R, t, maps, walk);
   if (R.st === 'cool') {
     if (R.bomb >= 0) { walk(R.x + (R.face * .4), 1); if (R.x < 1.2 || R.x > BW - 1.2) R.face = -R.face; return }
     if (t - R.t < D.cool) return;
@@ -122,12 +134,35 @@ function royalStep(s, R, t) {
   }
 }
 
+// Plus: il Re Miccione guidato da un concorrente. Comando come i concorrenti: 1 sinistra, 2 destra, 4 LANCIA,
+// 8 piano. Il lancio parte dopo una breve carica (KING_WIND) da dove si trova il Re, con un po' di spinta nella
+// direzione in cui sta camminando.
+function kingHuman(s, R, t, maps, walk) {
+  let K = s.king, D = ROYALS[0], cmd = maps.get(s.kingId)?.get(t);
+  if (cmd !== undefined) { K.mask = cmd; K.last = t }
+  if (t - K.last > 40) K.mask = 0;
+  let mask = K.mask, dir = (mask & 2 ? 1 : 0) - (mask & 1 ? 1 : 0), k = mask & 8 ? .55 : 1;
+  if (mask & 4 && !(K.prev & 4)) K.queued = 1;
+  K.prev = mask;
+  if (R.st === 'wind') {
+    if (t - R.t < KING_WIND) return;
+    let j = roll(s.seed, t, 13) - .5;
+    let b = { i: s.bseq++, by: 0, x: R.x + R.face * .15, y: CAT - 1.5, vx: clampN(K.dir * 1.5 * k + j * .8, -2.6, 2.6), vy: -1.6, t0: t, tg: '' };
+    s.bombs.push(b); R.bomb = b.i; R.thrown++; R.st = 'cool'; R.t = t; K.queued = 0;
+    s.throws.push({ t, k: 0, tg: '' });
+    return;
+  }
+  R.st = 'cool'; R.tg = '';
+  if (dir) { K.dir = dir; walk(clampN(R.x + dir * 3, .9, BW - .9), KING_SPEED * k) } else K.dir = 0;
+  if (K.queued && R.bomb < 0 && t - R.t >= D.cool) { R.st = 'wind'; R.t = t }
+}
+
 function boom(s, b, t, x, y) {
   s.booms.push({ t, x, y, by: b.by, i: b.i });
   for (let p of s.players) {
     if (p.out) continue;
     let dx = p.x - x, dy = (FL - .6) - y, d = Math.sqrt(dx * dx + dy * dy);
-    if (d < KILLR) { p.out = t; p.by = b.by; p.fly = dx >= 0 ? 1 : -1; p.vx = 0; s.alive--; s.outs.push({ t, id: p.id, by: b.by, x: p.x }) }
+    if (d < KILLR) { if (s.plus && b.by === 0) s.king.hits++; p.out = t; p.by = b.by; p.fly = dx >= 0 ? 1 : -1; p.vx = 0; s.alive--; s.outs.push({ t, id: p.id, by: b.by, x: p.x }) }
     else if (d < NEAR && y > LAST_ROW) p.dodges++;
   }
   for (let R of s.royals) if (R.bomb === b.i) { R.bomb = -1; R.t = t }
@@ -201,7 +236,7 @@ function cpuCmd(r, s, p, t) {
 function step(r, s, W, maps) {
   if (s.end) return;
   let t = ++s.tick, n = s.players.length;
-  for (let R of s.royals) royalStep(s, R, t);
+  for (let R of s.royals) royalStep(r, s, R, t, maps);
   // concorrenti
   for (let p of s.players) {
     if (p.out) continue;
@@ -235,7 +270,7 @@ function step(r, s, W, maps) {
   s.bombs = keep;
   if (s.booms.length > 40) s.booms = s.booms.slice(-40);
   if (s.throws.length > 40) s.throws = s.throws.slice(-40);
-  if (n > 1 && s.alive <= 1) s.end = t;
+  if (s.plus ? s.alive <= 0 : n > 1 && s.alive <= 1) s.end = t;
   if (!s.end && t >= TICKS) s.end = t;
 }
 
@@ -289,6 +324,15 @@ export function bombsInput(r, actor, a, now) {
 }
 function rowsOf(s) {
   let end = s.end || s.tick;
+  if (s.plus) {
+    // Plus (regola dell'Ombra Plus): se il Re ha fatto saltare tutti è primo; altrimenti prima chi è in piedi,
+    // poi il Re, poi gli eliminati dall'ultimo al primo.
+    let all = !s.players.some(p => !p.out), K = { id: s.kingId, i: -1, king: 1, out: 0, dodges: -1 };
+    let grp = p => p.king ? (all ? 0 : 1) : p.out ? 2 : 0;
+    return [...s.players, K].sort((a, b) => grp(a) - grp(b) || (b.out || 0) - (a.out || 0) || b.dodges - a.dodges || a.i - b.i)
+      .map((p, i) => p.king ? { id: p.id, place: i + 1, arrived: all, time: end * DT, dodges: -1, score: s.king.hits, king: 1, hits: s.king.hits, allOut: all }
+        : { id: p.id, place: i + 1, arrived: !p.out, time: (p.out || end) * DT, dodges: p.dodges, score: p.dodges });
+  }
   return [...s.players].sort((a, b) => (a.out ? 1 : 0) - (b.out ? 1 : 0) || (b.out || 0) - (a.out || 0) || b.dodges - a.dodges || a.i - b.i)
     .map((p, i) => ({ id: p.id, place: i + 1, arrived: !p.out, time: (p.out || end) * DT, dodges: p.dodges, score: p.dodges }));
 }
@@ -300,7 +344,7 @@ export function bombsComplete(r, now) {
   let s = bombsSim(r, Math.min(now, m.deadline));
   return !!s.end && now >= m.startsAt + s.end * DT + END_SHOW;
 }
-export const __bombsTest = { initial, step, bombsWall, cpuCmd, rowsOf, landT, TICKS, DT, QUEEN_AT, PRINCE_AT, KILLR };
+export const __bombsTest = { initial, step, kingHuman, bombsWall, cpuCmd, rowsOf, landT, TICKS, DT, QUEEN_AT, PRINCE_AT, KILLR };
 
 // =============================================================================================
 // Vista (canvas 2D, di lato): muro del castello con i pioli, camminamento dei reali in alto,
@@ -371,6 +415,14 @@ const css = `
 .lb-help{position:absolute;z-index:4;left:50%;bottom:10px;transform:translateX(-50%);margin:0;padding:4px 12px;border-radius:10px;background:#120a22b0;font-size:.72rem;white-space:nowrap;pointer-events:none}
 .lb-spect .lb-pad,.lb-spect .lb-dash,.lb-spect .lb-help{display:none}
 .lb-wrap .sp-conclude{border-radius:22px}
+.lb-plus{display:inline-block;vertical-align:middle;padding:3px 9px;border-radius:10px;background:linear-gradient(180deg,#ff8ae0,#c43fd6);border:2px solid #fff;color:#fff;font-size:.42em;font-style:normal;letter-spacing:.14em;transform:rotate(-6deg);-webkit-text-fill-color:#fff}
+.lb-cast-plus div{width:150px}
+.lb-kingpic{position:relative;width:72px;height:72px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 40% 30%,#fff7c0,#ffd23f 70%,#a06a10);border:3px solid #fff;font-size:2rem;margin-top:12px}
+.lb-kingpic img{width:100%;height:100%;object-fit:contain;object-position:center top;border-radius:50%}
+.lb-kingpic i{position:absolute;top:-24px;left:50%;transform:translateX(-50%) rotate(-8deg);font-style:normal;font-size:1.7rem;filter:drop-shadow(0 2px 2px #0008)}
+.lb-chip.king{background:linear-gradient(180deg,#ffe46a,#d89a10);color:#3a1a00;text-shadow:none}
+.lb-king .lb-pad{opacity:.75}
+.lb-king .lb-dash:before{background:radial-gradient(circle at 35% 30%,#fff3b0,#ffc21a 55%,#a0600a)}
 @media(pointer:fine){.lb-pad{opacity:.45}.lb-dash{width:96px;height:96px;opacity:.85}}
 @media(pointer:coarse){.lb-help{display:none}}
 @media(max-width:980px){.lb-head{display:none}.lb-stage{height:calc(100svh - 110px);min-height:380px;border-radius:18px}}
@@ -389,9 +441,20 @@ export function bombsDispose() {
 function playing(v) { let r = v.r, m = r.mini; return ids(r).includes(v.ctx.uid) && !r.players[v.ctx.uid]?.cpu && !Number.isInteger(m.cpuSwitch?.[v.ctx.uid]) }
 function curTick(v) { return Math.floor((v.ctx.now() - v.r.mini.startsAt) / DT) }
 function mySim(v) { let m = v.r.mini, now = Math.min(v.ctx.now(), m.deadline); return playing(v) ? bombsSim(v.r, now, v.ctx.uid, v.pending) : bombsSim(v.r, now) }
-function active(v) { let me = v.sim?.players.find(p => p.id === v.ctx.uid); return !!me && !me.out && !v.sim?.end }
+function amKing(v) { return !!v.kingId && v.kingId === v.ctx.uid }
+function active(v) { if (amKing(v)) return !!v.sim && !v.sim.end; let me = v.sim?.players.find(p => p.id === v.ctx.uid); return !!me && !me.out && !v.sim?.end }
+const nameOf = (v, id) => v.r.players[id]?.name || 'Concorrente';
+// Plus: nome di chi lancia (il Re Miccione è il concorrente estratto).
+const royalName = (v, k) => k === 0 && v.kingId ? nameOf(v, v.kingId) + ' (Re Miccione)' : ROYALS[k].name;
 function racing(v) { let m = v.r.mini, now = v.ctx.now(); return m.stage === 'crownPlay' && now >= m.startsAt && now < m.deadline && playing(v) && active(v) }
 function inkOf(i) { return INKS[i % INKS.length] }
+
+// Plus: scheda del concorrente estratto come Re Miccione.
+function plusIntro(r, ctx) {
+  let id = bombsKing(r), ch = ctx.roster?.[r.players[id]?.char], me = id === ctx.uid, nm = esc(r.players[id]?.name || 'Concorrente');
+  return `<div class="lb-cast lb-cast-plus"><div style="--ink:#ffd23f;--d:200ms"><span class="lb-kingpic">${ch?.img ? `<img src="${esc(ch.img)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : esc(ch?.icon || '★')}<i>👑</i></span><b>${me ? 'TU' : nm}</b><em>IL RE MICCIONE</em></div></div>
+<p>${me ? '<b>Sei tu il Re Miccione!</b> Muoviti sul camminamento con A/D o le frecce e <b>lancia le bombe</b> con SPAZIO. Fai saltare tutti per vincere!' : `<b>${nm}</b> è il Re Miccione e lancia le bombe dall’alto. <b>Scappa a destra e sinistra</b>, SCATTO con SPAZIO.`} Regina Scintilla arriva a 0:45, Principino Botto a 0:25. Se il Re fa saltare tutti vince lui; se resti in piedi fino alla fine stai davanti al Re.</p>`;
+}
 
 export function bombsView(r, ctx) {
   let m = r.mini;
@@ -399,19 +462,19 @@ export function bombsView(r, ctx) {
     bombsDispose();
     if (!document.getElementById('lb-style')) { let st = document.createElement('style'); st.id = 'lb-style'; st.textContent = css; document.head.append(st) }
     let W = wallOf(r), TH = BOMBS_THEMES[W.theme], list = ids(r);
-    ctx.app.innerHTML = `<section class="lb-wrap"><header class="lb-head"><div><small class="eyebrow">STAR PARTY · ${esc(TH.name.toUpperCase())}</small><h1>Lancia-bombe a tradimento!</h1><p>Schiva le bombe che rimbalzano tra i pioli · <b>vince l’ultimo rimasto</b></p></div><div class="lb-clock"><small>TEMPO</small><b id="lb-clock">00:00</b></div></header>
+    ctx.app.innerHTML = `<section class="lb-wrap"><header class="lb-head"><div><small class="eyebrow">STAR PARTY · ${esc(TH.name.toUpperCase())}</small><h1>Lancia-bombe a tradimento!${r.plus ? ' <span class="lb-plus">PLUS</span>' : ''}</h1><p>${r.plus ? 'Un concorrente è il <b>Re Miccione</b> e lancia le bombe · <b>resisti fino alla fine</b>' : 'Schiva le bombe che rimbalzano tra i pioli · <b>vince l’ultimo rimasto</b>'}</p></div><div class="lb-clock"><small>TEMPO</small><b id="lb-clock">00:00</b></div></header>
 <div class="lb-stage" id="lb-stage"><canvas class="lb-cv" id="lb-cv"></canvas>
 <div class="lb-top" id="lb-top"></div><div class="lb-timer" id="lb-timer">1:30</div><div class="lb-royals" id="lb-royals"></div>
-<div class="lb-intro" id="lb-intro"><small>STAR PARTY · MINIGIOCO · ${TH.icon} ${esc(TH.name.toUpperCase())}</small><h2>💣 LANCIA-BOMBE A TRADIMENTO!</h2>
-<div class="lb-cast">${ROYALS.map((D, k) => `<div style="--ink:${D.ink};--d:${300 + k * 450}ms"><canvas data-royal="${k}" width="128" height="128"></canvas><b>${esc(D.name)}</b><em>${k === 0 ? 'subito' : k === 1 ? 'a 0:45' : 'a 0:25'}</em></div>`).join('')}</div>
-<p>Le bombe rimbalzano tra i pioli come in un flipper: <b>scappa a destra e sinistra</b>. Se ti esplode addosso sei fuori! <b>SCATTO</b> con SPAZIO. Vince l’ultimo rimasto.</p></div>
+<div class="lb-intro" id="lb-intro"><small>STAR PARTY · MINIGIOCO · ${TH.icon} ${esc(TH.name.toUpperCase())}</small><h2>💣 LANCIA-BOMBE A TRADIMENTO!${r.plus ? ' <span class="lb-plus">PLUS</span>' : ''}</h2>
+${r.plus ? plusIntro(r, ctx) : `<div class="lb-cast">${ROYALS.map((D, k) => `<div style="--ink:${D.ink};--d:${300 + k * 450}ms"><canvas data-royal="${k}" width="128" height="128"></canvas><b>${esc(D.name)}</b><em>${k === 0 ? 'subito' : k === 1 ? 'a 0:45' : 'a 0:25'}</em></div>`).join('')}</div>
+<p>Le bombe rimbalzano tra i pioli come in un flipper: <b>scappa a destra e sinistra</b>. Se ti esplode addosso sei fuori! <b>SCATTO</b> con SPAZIO. Vince l’ultimo rimasto.</p>`}</div>
 <div class="lb-count" id="lb-count"><span>3</span></div><div class="lb-banner" id="lb-banner"></div>
 <div class="lb-pad" id="lb-pad" role="application" aria-label="Movimento"><div class="lb-stick" id="lb-stick"></div></div>
 <button class="lb-dash" id="lb-dash" aria-label="Scatto"><b>SCATTO<small>SPAZIO</small></b></button>
 <p class="lb-help">A/D o frecce ← → per correre · SPAZIO scatto · schiva le bombe!</p>
 </div></section>`;
     let stage = ctx.app.querySelector('#lb-stage'), canvas = stage.querySelector('#lb-cv');
-    let v = view = { key: m.crownKey, r, ctx, stage, canvas, g: canvas.getContext('2d'), W, th: THEME[W.theme], imgs: {}, listeners: [], pending: [], sending: false, lastSend: 0, lastTick: 0, lastMask: 0, keys: new Set(), padX: 0, dashUntil: 0, raf: 0, lastFrame: 0, disp: new Map(), rdisp: [], bdisp: new Map(), fx: [], parts: [], scorch: [], boomSeen: -1, outSeen: 0, throwSeen: -1, count: -1, shake: 0, hudAt: 0, w: 0, h: 0, dpr: 1, bot: /lbbot/.test(location.hash), time: 0, recapShown: false, endShown: false, pegFlash: [], royalSeen: 1 };
+    let v = view = { key: m.crownKey, r, ctx, kingId: r.plus ? bombsKing(r) : '', stage, canvas, g: canvas.getContext('2d'), W, th: THEME[W.theme], imgs: {}, listeners: [], pending: [], sending: false, lastSend: 0, lastTick: 0, lastMask: 0, keys: new Set(), padX: 0, dashUntil: 0, raf: 0, lastFrame: 0, disp: new Map(), rdisp: [], bdisp: new Map(), fx: [], parts: [], scorch: [], boomSeen: -1, outSeen: 0, throwSeen: -1, count: -1, shake: 0, hudAt: 0, w: 0, h: 0, dpr: 1, bot: /lbbot/.test(location.hash), time: 0, recapShown: false, endShown: false, pegFlash: [], royalSeen: 1 };
     let last = (m.crownInputs?.[ctx.uid] || []).at(-1); if (last) { v.lastTick = last.tick; v.lastMask = last.mask }
     list.forEach((id, i) => {
       let ch = ctx.roster?.[r.players[id]?.char], img = null;
@@ -421,6 +484,7 @@ export function bombsView(r, ctx) {
     stage.querySelector('#lb-pad').style.setProperty('--ink', v.imgs[ctx.uid]?.color || '#ffd0f0');
     stage.querySelectorAll('canvas[data-royal]').forEach(c => { let g = c.getContext('2d'), k = +c.dataset.royal; g.translate(64, 118); g.scale(44, 44); drawRoyal(g, k, { t: k * .7, look: 0, mood: 1, walk: 0 }) });
     buildSprites(v);
+    if (amKing(v)) { stage.classList.add('lb-king'); let db = stage.querySelector('#lb-dash'); db.setAttribute('aria-label', 'Lancia'); db.innerHTML = '<b>LANCIA<small>SPAZIO</small></b>'; stage.querySelector('.lb-help').textContent = 'A/D o frecce ← → per muovere il Re · SPAZIO lancia la bomba!' }
     if (!playing(v)) stage.classList.add('lb-spect');
     requestAnimationFrame(() => { let b = stage.getBoundingClientRect(); if (b.bottom > innerHeight + 4 || b.top < -4) stage.scrollIntoView({ block: b.height > innerHeight - 10 ? 'start' : 'end' }) });
     const on = (el, type, fn, opt) => { el.addEventListener(type, fn, opt); v.listeners.push([el, type, fn]) };
@@ -455,7 +519,7 @@ function pressDash(v) {
   if (!racing(v)) return;
   let me = v.sim?.players.find(p => p.id === v.ctx.uid);
   if (me && me.cd > curTick(v) + 1) { v.stage.querySelector('#lb-dash')?.animate?.([{ transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], { duration: 160 }); return }
-  v.dashUntil = curTick(v) + 2; sfx(v, 'dash');
+  v.dashUntil = curTick(v) + 2; if (!amKing(v)) sfx(v, 'dash');
 }
 function sampleInput(v) {
   if (!racing(v)) return;
@@ -463,7 +527,10 @@ function sampleInput(v) {
   for (let c in KEYS) if (v.keys.has(c)) x += KEYS[c];
   if (!x) x = v.padX;
   let mask = bombsMaskFor(x, cur + 1 <= v.dashUntil);
-  if (v.bot && v.sim) { // pilota automatico solo per i test (#lbbot)
+  if (v.bot && v.sim && amKing(v)) { // pilota automatico del Re (Plus): va verso un concorrente e lancia
+    let R = v.sim.royals[0], tg = v.sim.players.filter(p => !p.out).sort((a, b) => Math.abs(a.x - R.x) - Math.abs(b.x - R.x))[0], d = tg ? tg.x - R.x : 0;
+    mask = bombsMaskFor(Math.abs(d) < .3 ? 0 : Math.sign(d), cur % 4 < 2);
+  } else if (v.bot && v.sim) { // pilota automatico solo per i test (#lbbot)
     let me = v.sim.players.find(p => p.id === v.ctx.uid);
     if (me && !me.out) { let c = cpuCmd(v.r, v.sim, { ...me, skill: 1, cmd: me.cmd || { dir: 0, k: 1, dash: false } }, v.sim.tick + 1); mask = bombsMaskFor(c.dir * c.k, c.dash) }
   }
@@ -767,7 +834,8 @@ function drawRoyals(v, g, s, now, dt) {
       if (tau > 1.6 && !v.laughed) { v.laughed = 1; sfx(v, 'laugh', .8) }
       let juggle = tau > 2 ? 1 : 0;
       g.save(); g.translate(X(v, R.x), Y(v, y)); g.scale(z * v.cs * (1 + squash), z * v.cs * (1 - squash)); drawRoyal(g, 0, { t: v.time, look: Math.sin(v.time * 1.5), mood: tau > 1.4 ? 1 : 0, walk: 0, hold: juggle ? .6 + Math.abs(Math.sin(v.time * 5)) * .6 : 0, face: 1 }); g.restore();
-      if (tau > 1.5 && tau < 3.4) speech(v, g, X(v, R.x) + z * 1.2, Y(v, CAT - 2.3), 'Ah ah ah! Chi salta per primo?');
+      if (tau > 1.5 && tau < 3.4) speech(v, g, X(v, R.x) + z * 1.2, Y(v, CAT - 2.3), v.kingId ? (amKing(v) ? 'Il Re Miccione sei tu!' : nameOf(v, v.kingId) + ' è il Re Miccione!') : 'Ah ah ah! Chi salta per primo?');
+      if (v.kingId) kingTag(v, g, R.x, y);
       // la regina e il principino sbirciano da dietro le torri
       for (let j of [1, 2]) {
         let t0 = j === 1 ? 2.6 : 3.4, pk = clamp((tau - t0) / .4, 0, 1) * clamp((t0 + 2.6 - tau) / .4, 0, 1); if (pk <= 0) continue;
@@ -782,9 +850,13 @@ function drawRoyals(v, g, s, now, dt) {
     let dx = R.x - d.x; d.x += dx * (1 - Math.exp(-dt / .05)); if (Math.abs(dx) > 3) d.x = R.x;
     let moving = Math.abs(dx) > .01; d.walk = moving ? d.walk + dt * 12 : 0;
     let tg = R.tg && s.players.find(p => p.id === R.tg), look = tg ? clamp((tg.x - R.x) / 4, -1, 1) : R.face * .5; d.look += (look - d.look) * Math.min(1, dt * 8);
-    let hold = R.st === 'aim' ? 1 : R.st === 'wind' ? 1 : R.st === 'cool' && R.bomb < 0 && s.tick - R.t > ROYALS[k].cool - 6 ? .5 : 0;
-    let wind = R.st === 'wind' ? clamp((s.tick - R.t) / 7, 0, 1) : 0;
+    let human = s.plus && k === 0 && !R.tg, ready = R.bomb < 0 && s.tick - R.t >= ROYALS[k].cool;
+    let hold = R.st === 'aim' ? 1 : R.st === 'wind' ? 1 : human ? (ready ? 1 : 0) : R.st === 'cool' && R.bomb < 0 && s.tick - R.t > ROYALS[k].cool - 6 ? .5 : 0;
+    let wind = R.st === 'wind' ? clamp((s.tick - R.t) / (human ? KING_WIND : 7), 0, 1) : 0;
+    // Plus, vista del Re: linea tratteggiata da dove cadrà la bomba
+    if (human && amKing(v) && !s.end) { g.save(); g.setLineDash([z * .2, z * .25]); g.strokeStyle = ready ? 'rgba(255,210,63,.7)' : 'rgba(255,255,255,.22)'; g.lineWidth = Math.max(1.5, z * .06); g.beginPath(); g.moveTo(X(v, d.x), Y(v, CAT + .7)); g.lineTo(X(v, d.x), Y(v, ROWS[0] - .2)); g.stroke(); g.restore() }
     g.save(); g.translate(X(v, d.x), Y(v, CAT)); g.scale(z * v.cs, z * v.cs); drawRoyal(g, k, { t: v.time + k, look: d.look, mood: R.st === 'aim' || R.st === 'wind' ? 2 : 1, walk: d.walk, hold, wind, face: R.face }); g.restore();
+    if (k === 0 && v.kingId) kingTag(v, g, d.x, CAT);
     // mirino sopra al bersaglio
     if (tg && !tg.out && (R.st === 'aim' || R.st === 'wind')) {
       let pd = v.disp.get(tg.id), px = X(v, pd ? pd.x : tg.x), py = Y(v, FL - CHAR_H * v.cs - .55), rr = z * (.42 + (R.st === 'wind' ? .1 * Math.sin(v.time * 30) : 0));
@@ -793,6 +865,16 @@ function drawRoyals(v, g, s, now, dt) {
       g.font = `${Math.round(z * .4)}px system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ROYALS[k].icon, px, py);
     }
   });
+}
+// Plus: ritratto e nome del concorrente sopra al Re Miccione.
+function kingTag(v, g, x, y) {
+  let z = v.z, a = v.imgs[v.kingId], px = X(v, x), py = Y(v, y - 2.75 * v.cs), rr = z * .42, img = a?.img;
+  g.save(); g.fillStyle = '#ffd23f'; g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.arc(px, py, rr, 0, TAU); g.fill(); g.stroke(); g.clip();
+  if (imgOk(img)) { let w = rr * 2, h = w * img.naturalHeight / img.naturalWidth; g.drawImage(img, px - w / 2, py - rr, w, h) }
+  else { g.fillStyle = '#3a1a00'; g.font = `${Math.round(rr)}px system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(a?.icon || '★', px, py) }
+  g.restore();
+  let t = amKing(v) ? 'TU' : nameOf(v, v.kingId), fs = Math.max(10, Math.round(z * .3)); g.font = `1000 ${fs}px system-ui`; g.textAlign = 'center'; g.textBaseline = 'bottom';
+  g.lineWidth = 3; g.strokeStyle = '#000'; g.strokeText('👑 ' + t, px, py - rr - 2); g.fillStyle = '#ffe46a'; g.fillText('👑 ' + t, px, py - rr - 2);
 }
 function speech(v, g, x, y, text, side = 'l', ink = '#ffd23f') {
   let fs = Math.max(11, Math.round(v.z * .36)); g.font = `900 ${fs}px system-ui,sans-serif`;
@@ -861,7 +943,8 @@ function events(v, s, me, now) {
   if (s.outs.length > v.outSeen) {
     for (let q of s.outs.slice(v.outSeen)) if (s.tick - q.t < 30) {
       sfx(v, 'out', q.id === ctx.uid ? 1 : .5);
-      if (q.id === ctx.uid) banner(v, '💥 Sei saltato in aria!', 'Ti ha colpito ' + ROYALS[q.by].name + ' · ora fai il tifo', 2200, 'bad');
+      if (q.id === ctx.uid) banner(v, '💥 Sei saltato in aria!', 'Ti ha colpito ' + royalName(v, q.by) + ' · ora fai il tifo', 2200, 'bad');
+      else if (amKing(v) && q.by === 0 && !s.end) banner(v, '🎯 Hai colpito ' + name(q.id) + '!', 'Restano ' + s.players.filter(p => !p.out).length, 1300, 'good');
       else if (!s.end) banner(v, '💥 ' + name(q.id) + ' è saltato in aria!', 'Restano ' + s.players.filter(p => !p.out).length, 1300);
     }
     v.outSeen = s.outs.length;
@@ -872,7 +955,11 @@ function events(v, s, me, now) {
   }
   if (s.end && !v.endShown) {
     v.endShown = true; let live = s.players.filter(p => !p.out);
-    if (live.length === 1) { banner(v, '🏆 ' + (live[0].id === ctx.uid ? 'Sei l’ultimo rimasto!' : name(live[0].id) + ' è l’ultimo rimasto!'), 'Ha resistito a tutte le bombe', 2600, 'good'); sfx(v, 'win') }
+    if (s.plus) {
+      if (!live.length) { banner(v, '👑 ' + (amKing(v) ? 'Hai fatto saltare tutti!' : name(s.kingId) + ' ha fatto saltare tutti!'), 'Il Re Miccione vince la sfida', 2600, amKing(v) ? 'good' : 'royal'); sfx(v, amKing(v) ? 'win' : 'laugh') }
+      else { banner(v, '⏱️ Tempo scaduto!', 'In piedi: ' + live.map(p => name(p.id)).join(', '), 2600, 'good'); sfx(v, 'win') }
+    }
+    else if (live.length === 1) { banner(v, '🏆 ' + (live[0].id === ctx.uid ? 'Sei l’ultimo rimasto!' : name(live[0].id) + ' è l’ultimo rimasto!'), 'Ha resistito a tutte le bombe', 2600, 'good'); sfx(v, 'win') }
     else if (live.length > 1) { banner(v, '⏱️ Tempo scaduto!', 'Sopravvissuti: ' + live.map(p => name(p.id)).join(', '), 2600, 'good'); sfx(v, 'win') }
     else banner(v, '💥 Nessuno è rimasto in piedi!', 'Esplosione finale', 2400, 'bad');
   }
@@ -917,11 +1004,12 @@ function hud(v, s, me, now) {
   let mm = String(Math.floor(el / 60000)).padStart(2, '0') + ':' + String(Math.floor(el / 1000) % 60).padStart(2, '0');
   let cl = q('#lb-clock'); if (cl && cl.textContent !== mm) cl.textContent = mm;
   let tm = q('#lb-timer'), sec = Math.ceil(left / 1000), ts = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); if (tm.textContent !== ts) tm.textContent = ts; tm.classList.toggle('hot', !s.end && left < 10000 && now >= m.startsAt);
-  let html = s.players.map(p => `<div class="lb-chip ${p.id === v.ctx.uid ? 'me' : ''} ${p.out ? 'out' : ''}" style="--ink:${v.imgs[p.id].color}">${avatar(v, p.id)}<i>${p.out ? '💥' : '❤️'}</i></div>`).join(''), top = q('#lb-top');
+  let html = (s.plus ? `<div class="lb-chip king ${s.kingId === v.ctx.uid ? 'me' : ''}">${avatar(v, s.kingId)}<i>👑</i></div>` : '') + s.players.map(p => `<div class="lb-chip ${p.id === v.ctx.uid ? 'me' : ''} ${p.out ? 'out' : ''}" style="--ink:${v.imgs[p.id].color}">${avatar(v, p.id)}<i>${p.out ? '💥' : '❤️'}</i></div>`).join(''), top = q('#lb-top');
   if (top.dataset.h !== html) { top.dataset.h = html; top.innerHTML = html }
-  let rh = ROYALS.map((D, k) => `<span class="${s.tick >= D.at && now >= m.startsAt ? 'on' : ''}" style="--ink:${D.ink}">${D.icon} <b>${k ? (k === 1 ? '0:45' : '0:25') : '1:30'}</b> ${esc(D.short)}</span>`).join(''), ro = q('#lb-royals');
+  let rh = ROYALS.map((D, k) => `<span class="${s.tick >= D.at && now >= m.startsAt ? 'on' : ''}" style="--ink:${D.ink}">${D.icon} <b>${k ? (k === 1 ? '0:45' : '0:25') : '1:30'}</b> ${esc(k === 0 && v.kingId ? nameOf(v, v.kingId) : D.short)}</span>`).join(''), ro = q('#lb-royals');
   if (ro.dataset.h !== rh) { ro.dataset.h = rh; ro.innerHTML = rh }
-  let db = q('#lb-dash'); if (db && me) { let cd = clamp((me.cd - s.tick) / DASH_CD, 0, 1); db.style.setProperty('--p', (1 - cd).toFixed(2)); db.classList.toggle('wait', cd > 0) }
+  let db = q('#lb-dash'); if (db && amKing(v)) { let R = s.royals[0], ok = R.bomb < 0 ? clamp((s.tick - R.t) / ROYALS[0].cool, 0, 1) : 0; if (R.st === 'wind') ok = 1; db.style.setProperty('--p', ok.toFixed(2)); db.classList.toggle('wait', ok < 1) }
+  else if (db && me) { let cd = clamp((me.cd - s.tick) / DASH_CD, 0, 1); db.style.setProperty('--p', (1 - cd).toFixed(2)); db.classList.toggle('wait', cd > 0) }
   if (me?.out && !st.classList.contains('lb-spect')) st.classList.add('lb-spect');
   let intro = q('#lb-intro'), showIntro = now < m.startsAt - 3300 && now >= (m.tourAt || 0) + 3800; if (intro.style.display !== (showIntro ? 'block' : 'none')) intro.style.display = showIntro ? 'block' : 'none';
   let cEl = q('#lb-count'), l2 = m.startsAt - now, n = l2 > 0 && l2 <= 3300 ? Math.ceil(l2 / 1100) : l2 <= 0 && l2 > -800 ? 0 : -1;
@@ -936,7 +1024,7 @@ function showConclusion(v, rows) {
   let r = v.r, ctx = v.ctx, until = (r.mini.revealAt || ctx.now()) + (ctx.recapMs || 5000), medal = ['🥇', '🥈', '🥉'], list = ids(r);
   v.stage.querySelector('.sp-conclude')?.remove();
   let el = document.createElement('div'); el.className = 'sp-conclude';
-  el.innerHTML = `<div class="sp-conclude-card"><small class="eyebrow">SFIDA TERMINATA · LANCIA-BOMBE A TRADIMENTO</small><h2>CONCLUSIONE</h2><ol>${rows.slice(0, 8).map((x, i) => `<li class="${x.id === ctx.uid ? 'me' : ''}" style="--ink:${inkOf(list.indexOf(x.id))};--d:${600 + i * 160}ms"><span>${medal[i] || (i + 1) + '°'}</span><b>${esc(r.players[x.id]?.name || 'Concorrente')}${x.id === ctx.uid ? ' (tu)' : ''}</b><em>${x.arrived ? '🏆 in piedi' : '💥 ' + fmtS(x.time)} · 😅 ${x.dodges}</em></li>`).join('')}</ol><p class="sp-conclude-next">Classifica finale tra <b data-until>…</b></p></div>`;
+  el.innerHTML = `<div class="sp-conclude-card"><small class="eyebrow">SFIDA TERMINATA · LANCIA-BOMBE A TRADIMENTO${r.plus ? ' PLUS' : ''}</small><h2>CONCLUSIONE</h2><ol>${rows.slice(0, 8).map((x, i) => `<li class="${x.id === ctx.uid ? 'me' : ''}" style="--ink:${inkOf(list.indexOf(x.id))};--d:${600 + i * 160}ms"><span>${medal[i] || (i + 1) + '°'}</span><b>${esc(r.players[x.id]?.name || 'Concorrente')}${x.id === ctx.uid ? ' (tu)' : ''}</b><em>${x.king ? (x.allOut ? '👑 Re · tutti saltati!' : '👑 Re · ' + (x.hits || 0) + ' colpiti') : (x.arrived ? '🏆 in piedi' : '💥 ' + fmtS(x.time)) + ' · 😅 ' + x.dodges}</em></li>`).join('')}</ol><p class="sp-conclude-next">Classifica finale tra <b data-until>…</b></p></div>`;
   v.stage.append(el); try { ctx.sfx?.('win') } catch { }
   let tick = () => { if (!el.isConnected) return; let b = el.querySelector('[data-until]'); if (b) b.textContent = Math.max(0, Math.ceil((until - ctx.now()) / 1000)) + ' s'; setTimeout(tick, 250) }; tick();
 }
