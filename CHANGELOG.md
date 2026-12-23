@@ -1,5 +1,9 @@
 # Registro aggiornamenti — Star Party
 
+## 23 dicembre 2026 — Mosse di danza: si copia a memoria
+
+- Le icone di Disco Star restano in fila per tutto il suo ballo, ma spariscono quando tocca a voi rifare le mosse (così era troppo facile). Resta la vostra fila, e nel replay tornano tutte e due.
+
 ## 23 dicembre 2026 — Mosse di danza: icone sempre visibili
 
 - La fila con le icone delle mosse di Disco Star non sparisce più: resta in basso anche mentre inserisci le mosse e durante il replay, con la tua fila sotto.
