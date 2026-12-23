@@ -630,7 +630,7 @@ export function sledView(r, ctx) {
     on(window, 'keyup', e => v.keys.delete(e.code));
     on(window, 'blur', () => v.keys.clear());
     on(stage, 'pointerdown', () => unlockAudio(v));
-    let load = ctx.loadThree ? ctx.loadThree() : import('./three-fx.js?v=3');
+    let load = ctx.loadThree ? ctx.loadThree() : import('./three-fx.js?v=4');
     load.then(T => { if (view === v) { try { build(v, T) } catch (e) { console.error(e); stage.querySelector('#sl-fallback').style.display = 'grid' } } }).catch(e => { console.warn('Slittino 3D non disponibile', e); stage.querySelector('#sl-fallback').style.display = 'grid' });
     v.ro = new ResizeObserver(() => resize(v)); v.ro.observe(stage);
     let loop = ts => {
@@ -979,7 +979,7 @@ function build(v, T) {
 // Dettagli veri: pini innevati Quaternius (CC0) vicino alla pista e neve con rilievo.
 // Su telefono solo gli alberi-ostacolo, per non appesantire (i coni lontani restano).
 function decorate(v, T) {
-  import('./three-assets.js?v=2').then(X => {
+  import('./three-assets.js?v=3').then(X => {
     if (view !== v || !v.scene) return;
     X.retexture(T, v.scene, v.snowTex, 'snow', { bump: 2, normalScale: .7 });
     return X.loadKit('./models/kit-pines-lo.glb').then(kit => {

@@ -1132,7 +1132,7 @@ void main(){vec2 uv=vU*.22+vec2(time*.05,time*.03);float a=n(uv)*.55+n(uv*2.6-ve
 }
 // Modelli 3D veri (Quaternius, CC0), superfici con rilievo, erba al vento e luce HDR: arrivano dopo la scena base.
 function decorate(v, T) {
-  import('./three-assets.js?v=2').then(X => {
+  import('./three-assets.js?v=3').then(X => {
     if (view !== v || !v.scene) return;
     let scene = v.scene, tx = v.tx;
     X.useEnvironment(T, v.renderer, scene, 'park', .4);

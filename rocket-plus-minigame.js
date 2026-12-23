@@ -501,7 +501,7 @@ export function rpView(r, ctx) {
     on(window, 'keyup', e => v.keys.delete(e.code));
     on(window, 'blur', () => { v.keys.clear(); v.turboTouch = false });
     on(stage, 'pointerdown', () => unlockAudio(v));
-    let load = ctx.loadThree ? ctx.loadThree() : import('./three-fx.js?v=3');
+    let load = ctx.loadThree ? ctx.loadThree() : import('./three-fx.js?v=4');
     load.then(T => { if (view === v) { try { build(v, T) } catch (e) { console.error(e); stage.querySelector('#rp-fallback').style.display = 'grid' } } }).catch(e => { console.warn('Razzi Plus 3D non disponibile', e); stage.querySelector('#rp-fallback').style.display = 'grid' });
     v.ro = new ResizeObserver(() => resize(v)); v.ro.observe(stage);
     let loop = ts => {
@@ -598,7 +598,7 @@ void main(){vec3 d=normalize(vD);float y=d.y*.5+.5;vec3 col=mix(uBot,uTop,smooth
 
 // Prato vero intorno alla rampa (erba con rilievo, ciuffi, alberi e cespugli Quaternius CC0) e luce HDR del cielo.
 function decorate(v, T) {
-  import('./three-assets.js?v=2').then(X => {
+  import('./three-assets.js?v=3').then(X => {
     if (view !== v || !v.scene) return;
     X.dressScene(T, v.renderer, v.scene, 'sky', .35);
     let m = v.grassDisc.material, s = X.surface(T, 'grass', [111, 191, 90], { bump: 1.6 });

@@ -435,7 +435,7 @@ export function horsesView(r, ctx) {
     on(window, 'keydown', e => { if (!KEYS.has(e.code) || !riding(v)) return; e.preventDefault(); if (e.repeat || v.keys[e.code]) return; v.keys[e.code] = 1; v.keyHeld = 1; down(v, lagOf(e)) });
     on(window, 'keyup', e => { if (!KEYS.has(e.code)) return; delete v.keys[e.code]; v.keyHeld = Object.keys(v.keys).length ? 1 : 0; if (!v.keyHeld && !v.ptrs.size) up(v) });
     on(window, 'blur', () => { v.keys = {}; v.keyHeld = 0; v.ptrs.clear(); if (v.held) up(v) });
-    let load = ctx.loadThree ? ctx.loadThree() : import('./three-fx.js?v=3');
+    let load = ctx.loadThree ? ctx.loadThree() : import('./three-fx.js?v=4');
     load.then(T => { if (view === v) { try { build(v, T) } catch (e) { console.error(e); stage.querySelector('#hr-fallback').style.display = 'grid' } } }).catch(e => { console.warn('Ippodromo 3D non disponibile', e); stage.querySelector('#hr-fallback').style.display = 'grid' });
     v.ro = new ResizeObserver(() => resize(v)); v.ro.observe(stage);
     v.iv = setInterval(() => { if (view !== v) return; try { if (v.bot) botPlay(v); flush(v) } catch { } }, 20);
@@ -958,7 +958,7 @@ function build(v, T) {
   dressField(v);
   resize(v); v.ready = true;
   loadRealHorses(v, T).catch(e => console.warn('Ippodromo: cavalli 3D veri non caricati, restano quelli semplici', e));
-  import('./three-assets.js?v=2').then(X => { if (view === v) decorate(v, T, X) }).catch(e => console.warn('Ippodromo: dettagli 3D non caricati', e));
+  import('./three-assets.js?v=3').then(X => { if (view === v) decorate(v, T, X) }).catch(e => console.warn('Ippodromo: dettagli 3D non caricati', e));
 }
 // Alberi veri (KayKit, CC0), luce HDR e erba al vento attorno alla pista.
 function decorate(v, T, X) {

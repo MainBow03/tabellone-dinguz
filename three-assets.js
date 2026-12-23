@@ -134,8 +134,17 @@ function avgColor(img) {
 const rgb = (c, k = 1, a = 1) => `rgba(${Math.max(0, Math.min(255, c[0] * k)) | 0},${Math.max(0, Math.min(255, c[1] * k)) | 0},${Math.max(0, Math.min(255, c[2] * k)) | 0},${a})`;
 export function normalFromHeight(T, src, k) {
   const w = src.width, h = src.height, d = src.getContext('2d').getImageData(0, 0, w, h).data, c = document.createElement('canvas'); c.width = w; c.height = h;
-  const g = c.getContext('2d'), out = g.createImageData(w, h), o = out.data, H = (x, y) => d[(((y + h) % h) * w + ((x + w) % w)) * 4] / 255;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const dx = (H(x + 1, y) - H(x - 1, y)) * k, dy = (H(x, y + 1) - H(x, y - 1)) * k, l = Math.hypot(dx, dy, 1), i = (y * w + x) * 4; o[i] = (-dx / l * .5 + .5) * 255; o[i + 1] = (dy / l * .5 + .5) * 255; o[i + 2] = (1 / l * .5 + .5) * 255; o[i + 3] = 255 }
+  const g = c.getContext('2d'), out = g.createImageData(w, h), o = out.data;
+  // Solo il canale rosso, letto una volta in un array piatto: molto più veloce che leggere i pixel uno per uno (conta all'avvio del minigioco).
+  const H = new Float32Array(w * h); for (let i = 0, n = w * h; i < n; i++) H[i] = d[i * 4] * k / 255;
+  for (let y = 0; y < h; y++) {
+    const row = y * w, up = ((y + h - 1) % h) * w, dn = ((y + 1) % h) * w;
+    for (let x = 0; x < w; x++) {
+      const xl = x ? x - 1 : w - 1, xr = x < w - 1 ? x + 1 : 0;
+      const dx = H[row + xr] - H[row + xl], dy = H[dn + x] - H[up + x], l = 1 / Math.sqrt(dx * dx + dy * dy + 1), i = (row + x) * 4;
+      o[i] = (-dx * l * .5 + .5) * 255; o[i + 1] = (dy * l * .5 + .5) * 255; o[i + 2] = (l * .5 + .5) * 255; o[i + 3] = 255;
+    }
+  }
   g.putImageData(out, 0, 0); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; return t;
 }
 // Disegna a cavallo dei bordi, così la texture si ripete senza cuciture.

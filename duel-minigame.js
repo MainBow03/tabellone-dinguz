@@ -488,7 +488,7 @@ function buildPlay(r, ctx) {
     }
   }
   if (!active && meId === null) stage.querySelector('.dw-cross')?.remove();
-  let load = ctx.loadThree ? ctx.loadThree() : import('./three-fx.js?v=3');
+  let load = ctx.loadThree ? ctx.loadThree() : import('./three-fx.js?v=4');
   load.then(T => { if (play === v) { try { build(v, T) } catch (e) { console.error(e); stage.querySelector('#dwFallback').style.display = 'grid' } } }).catch(e => { console.warn('Duelli fortunati 3D non disponibile', e); stage.querySelector('#dwFallback').style.display = 'grid' });
   v.ro = new ResizeObserver(() => resize(v)); v.ro.observe(stage);
   let loop = ts => {
@@ -741,7 +741,7 @@ function build(v, T) {
   let dot = new T.Mesh(new T.CircleGeometry(.25, 20), v.tntRing.material); v.tntRing.add(dot);
   v.tumble = makeTumbleweed(T); scene.add(v.tumble); v.tumble.visible = false; v.tumbleAt = 4;
   resize(v);
-  import('./three-assets.js?v=2').then(X => { if (play === v && v.scene) X.dressScene(T, v.renderer, v.scene, 'sunset', .4) }).catch(e => console.warn('Duelli: rilievo non caricato', e));
+  import('./three-assets.js?v=3').then(X => { if (play === v && v.scene) X.dressScene(T, v.renderer, v.scene, 'sunset', .4) }).catch(e => console.warn('Duelli: rilievo non caricato', e));
 }
 
 // Dettagli della città: lanterne sotto i portici, manifesti WANTED, abbeveratoi, cactus e mulino oltre le staccionate, nuvole.
