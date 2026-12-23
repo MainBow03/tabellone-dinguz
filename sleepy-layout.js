@@ -1,7 +1,7 @@
 // Star Party — Alberi Zzzz: disegno del tabellone (nessuna dipendenza da three).
 // Stesse unità di Star City XL: x 0…180, z 0…90 (1 unità = 10 px della mappa 1800×900).
 // L'ordine delle caselle è quello delle regole: anello di 34 + viali da 10, 5, 6 e 4 caselle.
-import {catmull,resample,makeField} from './city-xl-layout.js?v=3';
+import {catmull,resample,makeField} from './city-xl-layout.js?v=4';
 
 export const BW=180,BH=90;
 export const LEVELS=[0,3.4];

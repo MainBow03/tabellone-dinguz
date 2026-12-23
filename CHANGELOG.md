@@ -1,5 +1,13 @@
 # Registro aggiornamenti — Star Party
 
+## 23 dicembre 2026 — Nuovo minigioco: Appuntamento al buio 💘
+
+- **Coppie a caso:** il destino accoppia i giocatori (se siete dispari arriva l'Ammiratore Mascherato). Ogni coppia ha il suo nome ship e il suo tavolo nel ristorante 3D **Luna Rossa**: finestre sulla città di notte, luci a festoni, lampadario, palla da discoteca, pianoforte, violinista e pista da ballo luminosa.
+- **6 prove insieme:** sguardi a tempo, **lettere anonime** (indovina chi te le manda tra 16 sospetti dagli indizi), **anima gemella** (rispondete uguale a 4 domande), **lo spaghetto** alla Lilli e il Vagabondo, **il lento** a frecce sulla pista e **il bacio finale** con la barra da fermare nel cuore. Fare le cose giuste in due vale cuori in più.
+- **8 imprevisti:** cameriere che rovescia il vino, entra l'EX, chiama la mamma, il menu che prende fuoco, il piccione, il peperoncino killer, il violinista stonato e il paparazzo. Il vino e l'ex capitano sempre.
+- **16 finali:** dalla fuga a Las Vegas alla proposta di matrimonio, dai fuochi d'artificio al "restiamo amici", fino al disastro totale. Alla fine ogni coppia riceve la **copertina della sua fanfic** con un titolo ridicolo e le stelline.
+- Vince la coppia con più cuori. Nel profilo: cuori totali, baci, vittorie e finali scoperti, con 3 traguardi nuovi e una sfida settimanale.
+
 ## 23 dicembre 2026 — Uno, due, tre, stella!: musichetta della conta e gufo più furbo 🦉
 
 - **Musichetta della conta:** mentre il gufo canta UNO, DUE, TRE parte una melodia nuova a tempo con le sue parole (accelera e rallenta con lui). Quando si gira su STELLA! la musica si zittisce di colpo: niente musica = fermi tutti!
