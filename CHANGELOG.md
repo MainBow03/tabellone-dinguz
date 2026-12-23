@@ -1,5 +1,11 @@
 # Registro aggiornamenti — Star Party
 
+## 23 dicembre 2026 — Appuntamento al buio: fluido e senza caos 💘
+
+- **Niente più lag:** un errore faceva ricostruire tutto il ristorante 3D ogni pochi secondi, e così si perdevano anche i tasti premuti. Ora la sala si costruisce una volta sola, gli oggetti fermi sono uniti in pochi pezzi, le luci sono meno (le candele fanno una pozza di luce calda finta) e sul telefono non ci sono ombre. Sul telefono di prova si va circa 6 volte più veloci.
+- **Tasti che rispondono:** a ogni tocco (o tasto da tastiera) il pulsante si illumina, si abbassa, fa un'onda e un "tic", subito.
+- **Meno caos:** le scritte arrivano una alla volta e mai sopra il titolo della prova, "Scintilla" e "Armonia" stanno sotto il giudizio invece che in un banner, meno scossoni della visuale, durante il gioco vedi solo le etichette della tua coppia e la visuale passa alla pista quando siete quasi arrivati.
+
 ## 23 dicembre 2026 — Nuovo minigioco: Appuntamento al buio 💘
 
 - **Coppie a caso:** il destino accoppia i giocatori (se siete dispari arriva l'Ammiratore Mascherato). Ogni coppia ha il suo nome ship e il suo tavolo nel ristorante 3D **Luna Rossa**: finestre sulla città di notte, luci a festoni, lampadario, palla da discoteca, pianoforte, violinista e pista da ballo luminosa.
