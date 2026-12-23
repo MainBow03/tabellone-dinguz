@@ -6,6 +6,12 @@
 - **Meno ricompilazioni:** i materiali nuovi ricevono subito il ritocco grafico invece di essere preparati due volte, e il calo automatico di qualità non scatta più per sbaglio durante il caricamento.
 - **Texture con rilievo calcolate più in fretta** all'inizio dei minigiochi.
 
+## 23 dicembre 2026 — Appuntamento al buio: lettere e domande che si possono ragionare 💌
+
+- **Lettere anonime:** sotto ogni sospetto ci sono i suoi 3 dettagli in tondini chiari, e ogni indizio della lettera comincia con la stessa emoji (🚫 = non ce l'ha). La lettera spiega cosa fare: trova chi ha tutti i dettagli. C'è sempre un solo sospetto giusto, gli indizi sono quasi sempre del tipo "ho…", e dopo la risposta i dettagli giusti si colorano di verde. I baffi 🥸 (si confondevano con gli occhiali) diventano la barba 🧔.
+- **Anima gemella:** chi risponde per primo fa vedere la sua idea all'altro ("💭 Il tuo partner pensa a 🏝️ · seguilo!"), anche nel fumetto sopra la testa. Così ci si può mettere d'accordo invece di tirare a indovinare, e le CPU seguono più spesso il partner.
+- Su telefono i nomi dei sospetti non vanno più a capo a metà parola.
+
 ## 23 dicembre 2026 — Punti a non finire: lo Stadio Stellare rifatto 🏁
 
 - **Stadio nuovo al tramonto:** cielo sfumato con il sole basso e le prime stelle, un catino di tribune tutto intorno alla pista con migliaia di tifosi che saltano e fanno festa (più esultano quando qualcuno corre), tetto, quattro torri faro accese, skyline della città, cartelloni LED a bordo pista e tre maxischermi con la classifica live.
