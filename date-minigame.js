@@ -487,7 +487,7 @@ const css = `
 .ad-icon svg{width:100%;height:100%;display:block}
 .ad-ring{position:absolute;inset:-4px;border-radius:30px;border:5px solid #ff7ab0;box-shadow:0 0 12px #ff7ab0;opacity:0;pointer-events:none}
 .ad-judge{position:absolute;left:50%;bottom:calc(100% + 14px);transform:translateX(-50%);font-weight:1000;font-size:clamp(1.2rem,3.4vw,2rem);white-space:nowrap;color:#fff;text-shadow:0 3px 0 #3a0a24,0 0 14px #000a;opacity:0}
-.ad-judge.on{animation:ad-jpop .7s ease-out}
+.ad-judge.on{animation:ad-jpop .7s ease-out}.ad-judge small{display:block;font-size:.55em;color:#ffd0e4;letter-spacing:.04em}
 .ad-judge.g2{color:#ffe35a}.ad-judge.g1{color:#7dff8a}.ad-judge.g0{color:#ff8a8a}.ad-judge.g3{color:#ff7ab0}
 @keyframes ad-jpop{0%{opacity:0;transform:translate(-50%,10px) scale(.7)}15%{opacity:1;transform:translate(-50%,0) scale(1.12)}70%{opacity:1;transform:translate(-50%,-6px) scale(1)}100%{opacity:0;transform:translate(-50%,-14px)}}
 .ad-qte{display:none;flex-direction:column;align-items:center;gap:6px}
@@ -500,6 +500,11 @@ const css = `
 .ad-stage[data-ctl=keys] .ad-keys{display:grid}.ad-stage[data-ctl=tap] .ad-tapw{display:flex}.ad-stage[data-ctl=choices] .ad-choices{display:grid}
 .ad-key{height:84px;border-radius:20px!important;border:3px solid var(--dc,#fff);background:linear-gradient(180deg,color-mix(in srgb,var(--dc,#8a3a5a) 55%,#3a0a24),#2a0818);box-shadow:0 6px 0 #1a0410,0 10px 20px #0006;display:grid;place-items:center;padding:0;fill:#fff;touch-action:none;-webkit-tap-highlight-color:transparent;cursor:pointer}
 .ad-key svg{width:44px;height:44px}
+.ad-key,.ad-tap,.ad-ch{position:relative;overflow:visible;transition:transform .06s,filter .06s}
+.ad-key::after,.ad-tap::after,.ad-ch::after{content:'';position:absolute;inset:-3px;border-radius:inherit;border:3px solid #fff;opacity:0;pointer-events:none}
+.ad-key.hit::after,.ad-tap.hit::after,.ad-ch.hit::after{animation:ad-ripple .35s ease-out}
+@keyframes ad-ripple{0%{opacity:.95;transform:scale(.92)}100%{opacity:0;transform:scale(1.22)}}
+.ad-key.on,.ad-tap.on,.ad-ch.on{filter:brightness(1.35) saturate(1.2)}.ad-ch.on{transform:translateY(3px) scale(.97)}
 .ad-key.on,.ad-key.want{background:var(--dc,#ffe98a);fill:#2a0818}.ad-key.on{transform:translateY(4px);box-shadow:0 2px 0 #1a0410}
 .ad-key.want{animation:ad-want .3s infinite alternate}
 @keyframes ad-want{to{box-shadow:0 6px 0 #1a0410,0 0 26px var(--dc)}}
@@ -507,6 +512,7 @@ const css = `
 .ad-tap{width:min(360px,80%);height:86px;border-radius:999px!important;border:4px solid #fff;background:linear-gradient(180deg,#ff8ac0,#e0306f);box-shadow:0 7px 0 #7a1038,0 12px 26px #0007;color:#fff;font:inherit;font-size:1.35rem;font-weight:1000;letter-spacing:.06em;display:flex;align-items:center;justify-content:center;gap:10px;touch-action:none;-webkit-tap-highlight-color:transparent;cursor:pointer;text-shadow:0 2px 0 #7a1038}
 .ad-tap svg{width:34px;height:34px;fill:#fff}
 .ad-tap.on{transform:translateY(5px);box-shadow:0 2px 0 #7a1038}
+.ad-tap span{white-space:nowrap}@media(max-width:620px){.ad-tap{font-size:1.1rem}}
 .ad-choices{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;max-width:760px;margin:0 auto}
 .ad-ch{position:relative;min-width:0;min-height:66px;border-radius:18px!important;border:3px solid var(--dc,#fff);background:linear-gradient(180deg,rgba(255,255,255,.96),color-mix(in srgb,var(--dc) 30%,#fff));color:#2a0818;font:inherit;font-weight:900;font-size:.95rem;display:flex;align-items:center;gap:8px;padding:6px 10px 6px 8px;text-align:left;box-shadow:0 5px 0 color-mix(in srgb,var(--dc) 60%,#000),0 10px 18px #0006;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
 .ad-ch .k{flex:none;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:var(--dc);fill:#2a0818}
@@ -695,7 +701,7 @@ export function dateView(r, ctx) {
     requestAnimationFrame(() => { let b = stage.getBoundingClientRect(); if (b.bottom > innerHeight + 4 || b.top < -4) stage.scrollIntoView({ block: b.height > innerHeight - 10 ? 'start' : 'end' }) });
     const on = (el, type, fn, opt) => { el.addEventListener(type, fn, opt); v.listeners.push([el, type, fn]) };
     for (let b of stage.querySelectorAll('.ad-key,.ad-tap,.ad-ch')) {
-      on(b, 'pointerdown', e => { e.preventDefault(); unlockAudio(v); b.classList.add('on'); press(v, +b.dataset.b, lagOf(e)) }, { passive: false });
+      on(b, 'pointerdown', e => { e.preventDefault(); unlockAudio(v); b.classList.add('on'); hitFx(b); press(v, +b.dataset.b, lagOf(e)) }, { passive: false });
       for (let t of ['pointerup', 'pointercancel', 'pointerleave']) on(b, t, () => b.classList.remove('on'));
     }
     on(stage.querySelector('#ad-spec'), 'click', e => { e.preventDefault(); let s = v.sim; if (!s) return; let others = s.players.filter(p => !p.npc && p.id !== v.ctx.uid), cur = s.couples[s.players.find(p => p.id === v.watch)?.c ?? -1]; others = others.filter(p => !cur || p.c !== cur.i || true); if (!others.length) return; let i = others.findIndex(p => p.id === v.watch); for (let k = 1; k <= others.length; k++) { let q = others[(i + k) % others.length]; if (!cur || q.c !== cur.i || others.length === 1) { v.watch = q.id; break } } });
@@ -706,7 +712,7 @@ export function dateView(r, ctx) {
       let b = KEYB[e.code]; if (b === undefined) return;
       e.preventDefault(); unlockAudio(v); if (e.repeat) return;
       let el = stage.dataset.ctl === 'tap' ? stage.querySelector('#ad-tap') : stage.dataset.ctl === 'choices' ? stage.querySelector(`.ad-ch[data-b="${b}"]`) : stage.querySelector(`.ad-key[data-b="${b}"]`);
-      el?.classList.add('on'); setTimeout(() => el?.classList.remove('on'), 110);
+      if (el) { el.classList.add('on'); hitFx(el); setTimeout(() => el.classList.remove('on'), 140) }
       press(v, b, lagOf(e));
     });
     let load = ctx.loadThree ? ctx.loadThree() : import('./three-fx.js?v=3');
@@ -722,6 +728,7 @@ export function dateView(r, ctx) {
     v.iv = setInterval(() => { if (view !== v) return; try { if (v.bot) botPlay(v); flush(v) } catch { } }, 20);
   } else { view.r = r; view.ctx = ctx }
 }
+function hitFx(el) { el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit') }
 const lagOf = e => { let t = e?.timeStamp; return Number.isFinite(t) && t > 0 && typeof performance !== 'undefined' ? performance.now() - t : 0 };
 
 // Ogni pressione diventa un cambio di maschera nel tick più vicino all'istante del tocco.
@@ -731,6 +738,7 @@ function press(v, b, lag = 0, at = null) {
   if (tick > DATE_TICKS) return;
   v.parity ^= 1; let mask = (b + 1) | v.parity << 3;
   v.pending.push({ tick, mask }); v.lastTick = tick; v.lastMask = mask;
+  if (!v.bot) sfx(v, 'tap', .7);
   v.sim = mySim(v);
   flush(v);
 }
@@ -803,6 +811,7 @@ function sfx(v, kind, k = 1) {
   else if (kind === 'flash') { noise('highpass', 3000, 6000, .12, .4); tone('sine', 2400, 600, .3, .06, .05) }
   else if (kind === 'chili') { noise('bandpass', 800, 3000, .8, .3, 0, 1); tone('sawtooth', 300, 900, .6, .06) }
   else if (kind === 'gasp') { noise('bandpass', 1400, 700, .35, .3, 0, 2); tone('triangle', 600, 900, .2, .08) }
+  else if (kind === 'tap') tone('triangle', 660, 520, .05, .07);
   else if (kind === 'swish') noise('bandpass', 600, 2400, .25, .35, 0, 1.5);
   else if (kind === 'slurp') { noise('bandpass', 500 + Math.random() * 300, 1800, .1, .25, 0, 4) }
   else if (kind === 'letter') { noise('highpass', 2000, 4000, .2, .2); tone('sine', 880, 1320, .15, .08, .1) }
@@ -898,9 +907,9 @@ function build(v, T) {
   let stage = v.stage, s0 = v.sim || mySim(v), nc = s0.couples.length;
   let renderer = new T.WebGLRenderer({ antialias: !MOBILE, powerPreference: 'high-performance' });
   v.renderer = renderer; v.T = T;
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, MOBILE ? 1.25 : 1.6));
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, MOBILE ? 1.15 : 1.3));
   renderer.outputColorSpace = T.SRGBColorSpace; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
-  renderer.shadowMap.enabled = !MOBILE; renderer.shadowMap.type = T.PCFSoftShadowMap;
+  renderer.shadowMap.enabled = false;
   stage.prepend(renderer.domElement);
   let scene = v.scene = new T.Scene(); scene.background = new T.Color('#1a0610'); scene.fog = new T.Fog('#2a0a18', 22, 60);
   scene.userData.spFxNoSky = true; scene.userData.spFxNoMotes = true; scene.userData.spFxOutline = .35;
@@ -909,18 +918,22 @@ function build(v, T) {
   const add = (geo, mat, x, y, z, parent = scene, shadow = true) => { let o = new T.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = shadow; o.receiveShadow = true; parent.add(o); return o };
   let R = prng(11);
   // ---- Luci ----
-  scene.add(new T.HemisphereLight('#ffd8c8', '#3a1020', .7));
+  scene.add(new T.HemisphereLight('#ffd8c8', '#5a2030', .85));
   scene.add(new T.AmbientLight('#ff9ab8', .12));
   let moon = new T.DirectionalLight('#9ab0ff', .35); moon.position.set(-10, 12, -14); scene.add(moon);
-  let key = v.key = new T.SpotLight('#ffd0a8', 70, 30, .42, .55, 1.4); key.position.set(0, ROOM_H - .2, 0); key.castShadow = !MOBILE; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -.0008; key.shadow.normalBias = .03; scene.add(key, key.target);
+  // Su telefono niente ombre (il pipeline FX le accenderebbe da solo sulla luce direzionale).
+  if (MOBILE) moon.userData.spFxSkip = true;
+  let key = v.keyLight = new T.SpotLight('#ffd0a8', 70, 30, .42, .55, 1.4); key.position.set(0, ROOM_H - .2, 0); scene.add(key, key.target);
   v.chandLight = new T.PointLight('#ffc890', 22, 18, 1.6); v.chandLight.position.set(0, 4.6, 0); scene.add(v.chandLight);
   v.discoSpots = [];
-  for (let i = 0; i < 3; i++) { let sp = new T.SpotLight(['#ff4fa0', '#4fc8ff', '#ffd24a'][i], 0, 20, .28, .5, 1.2); sp.position.set(0, ROOM_H - .4, 0); scene.add(sp, sp.target); v.discoSpots.push(sp) }
+  { let cg = new T.ConeGeometry(1, 1, 20, 1, true); cg.translate(0, -.5, 0);
+    for (let i = 0; i < 3; i++) { let cm = new T.MeshBasicMaterial({ color: ['#ff4fa0', '#4fc8ff', '#ffd24a'][i], transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, toneMapped: false, fog: false }); let cone = new T.Mesh(cg, cm); cone.position.set(0, ROOM_H - .9, 0); cone.scale.set(.9, ROOM_H - .9, .9); cone.userData.dyn = true; cone.userData.spFxShadow = true; cone.renderOrder = 3; scene.add(cone);
+      let spot = new T.Mesh(new T.CircleGeometry(.9, 24), new T.MeshBasicMaterial({ color: cm.color, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false })); spot.rotation.x = -Math.PI / 2; spot.position.y = .03; spot.userData.dyn = true; spot.userData.spFxShadow = true; scene.add(spot); v.discoSpots.push({ cone, spot }) } }
   // ---- Stanza ----
   let floor = add(new T.PlaneGeometry(HW * 2, HW * 2), M({ map: tx.floor, roughness: .45, metalness: .05 }), 0, 0, 0, scene, false); floor.rotation.x = -Math.PI / 2;
   let dmat = new T.MeshStandardMaterial({ map: tx.dance, emissive: '#ffffff', emissiveMap: tx.dance, emissiveIntensity: .25, roughness: .25, metalness: .1 });
   v.danceMat = dmat;
-  let dfl = add(new T.CircleGeometry(4.3, 48), dmat, 0, .012, 0, scene, false); dfl.rotation.x = -Math.PI / 2;
+  let dfl = add(new T.CircleGeometry(4.3, 48), dmat, 0, .012, 0, scene, false); dfl.rotation.x = -Math.PI / 2; dfl.userData.dyn = true;
   let rim = add(new T.TorusGeometry(4.35, .07, 8, 64), M({ color: '#d8a84a', metalness: .8, roughness: .3 }), 0, .03, 0, scene, false); rim.rotation.x = Math.PI / 2;
   let wallMat = M({ map: tx.wall, roughness: .85 }), woodMat = M({ map: tx.wood, roughness: .55 }), gold = M({ color: '#d8a84a', metalness: .85, roughness: .3 });
   v.windows = [];
@@ -1008,10 +1021,12 @@ function build(v, T) {
       let back = add(heartGeo, velvet, 0, 1.0, .24, cg2); back.scale.set(1, 1, 1);
       add(new T.CylinderGeometry(.02, .02, .55, 6), gold, -.22, .72, .24, cg2, false); add(new T.CylinderGeometry(.02, .02, .55, 6), gold, .22, .72, .24, cg2, false);
     }
-    let candleLight = new T.PointLight('#ffa050', MOBILE ? 0 : 3.2, 5, 1.8); candleLight.position.set(.12, 1.25, 0); tg.add(candleLight);
+    // Pozza di luce calda della candela sul pavimento (al posto di una luce vera: costa un solo disegno).
+    let pool = add(new T.PlaneGeometry(4.2, 4.2), v.poolMat ||= new T.MeshBasicMaterial({ map: tx.glow, color: '#ff8a40', transparent: true, opacity: .55, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }), 0, .025, 0, tg, false); pool.rotation.x = -Math.PI / 2;
     // Il menu che può prendere fuoco.
     let menu = add(new T.BoxGeometry(.18, .01, .26), M({ color: '#7a1a2a' }), -.35, .79, -.1, tg, false);
-    v.tables.push({ g: tg, plates, glasses, light: candleLight, menu, P, flame: fl });
+    menu.userData.dyn = true; for (let o of [...plates, ...glasses]) o.userData.dyn = true;
+    v.tables.push({ g: tg, plates, glasses, menu, P, flame: fl });
   }
   // Tavoli vuoti per riempire la sala.
   for (let k = 0; k < 6; k++) {
@@ -1052,8 +1067,35 @@ function build(v, T) {
   // Nuvoletta di pioggia per i finali tristi.
   v.cloud = new T.Group(); for (let k = 0; k < 5; k++) { let c = new T.Mesh(new T.SphereGeometry(.28 + (k % 2) * .1, 12, 10), M({ color: '#6a6a7a', roughness: 1 })); c.position.set((k - 2) * .26, (k % 2) * .08, 0); v.cloud.add(c) } v.cloud.visible = false; scene.add(v.cloud);
   v.dm = dm; v.col = col;
+  v.disco.userData.dyn = true; if (v.neon) v.neon.userData.dyn = true; for (let w of v.windows) w.userData.dyn = true;
+  bakeStatic(v, T);
   resize(v); v.ready = true;
   decorate(v, T);
+}
+// Unisce tutti gli oggetti fermi della sala in poche mesh (una per materiale): da ~600 a poche
+// decine di disegni per frame. Gli oggetti animati hanno userData.dyn e restano separati.
+function bakeStatic(v, T) {
+  let scene = v.scene, groups = new Map(), kill = [], mats = new Map();
+  scene.updateMatrixWorld(true);
+  const sig = m => [m.type, m.color?.getHexString(), m.map?.uuid, m.roughness, m.metalness, m.emissive?.getHexString(), m.emissiveIntensity, m.emissiveMap?.uuid, m.transparent, m.opacity, m.side, m.flatShading, m.toneMapped, m.alphaTest, m.depthWrite, m.blending, m.fog].join('|');
+  const walk = (o, vis) => {
+    if (o.userData.dyn) return;
+    vis = vis && o.visible;
+    for (let c of o.children) walk(c, vis);
+    if (!vis || !o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.children.length || Array.isArray(o.material) || !o.geometry?.attributes?.position) return;
+    if (o.matrixWorld.determinant() <= 0) return;
+    let k = sig(o.material); if (!mats.has(k)) mats.set(k, o.material);
+    let list = groups.get(k) || []; list.push(o); groups.set(k, list); kill.push(o);
+  };
+  walk(scene, true);
+  for (let [k, list] of groups) {
+    let parts = list.map(o => { let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); g.applyMatrix4(o.matrixWorld); if (!g.attributes.normal) g.computeVertexNormals(); return g });
+    let n = parts.reduce((a, g) => a + g.attributes.position.count, 0), pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), off = 0;
+    for (let g of parts) { let c = g.attributes.position.count; pos.set(g.attributes.position.array, off * 3); nor.set(g.attributes.normal.array, off * 3); if (g.attributes.uv) uv.set(g.attributes.uv.array, off * 2); off += c; g.dispose() }
+    let geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('normal', new T.BufferAttribute(nor, 3)); geo.setAttribute('uv', new T.BufferAttribute(uv, 2)); geo.computeBoundingSphere();
+    let mesh = new T.Mesh(geo, mats.get(k)); mesh.receiveShadow = !mesh.material.transparent; mesh.castShadow = false; mesh.userData.spFxShadow = true; mesh.matrixAutoUpdate = false; mesh.updateMatrix(); scene.add(mesh);
+  }
+  for (let o of kill) o.parent?.remove(o);
 }
 function resize(v) {
   let b = v.stage.getBoundingClientRect(); v.w = Math.max(200, b.width); v.h = Math.max(200, b.height); v.portrait = v.h > v.w * 1.1;
@@ -1107,7 +1149,7 @@ function person(v, o) {
   if (o.tray) { tray = new T.Group(); tray.position.set(0, -.5, -.18); armR.add(tray); let tm = new T.Mesh(new T.CylinderGeometry(.26, .26, .02, 18), new T.MeshStandardMaterial({ color: '#d8d8e0', metalness: .8, roughness: .25 })); tray.add(tm); let wg = new T.Mesh(new T.CylinderGeometry(.05, .03, .16, 10), new T.MeshStandardMaterial({ color: '#7a0a1a', roughness: .2 })); wg.position.y = .09; tray.add(wg); v.wineGlass = wg }
   if (o.violin) { violin = new T.Group(); violin.position.set(-.22, 1.32, -.32); violin.rotation.set(.2, .4, .9); rig.add(violin); let vb = new T.Mesh(new T.SphereGeometry(.13, 12, 10), new T.MeshStandardMaterial({ color: '#a8501a', roughness: .35 })); vb.scale.set(.7, 1.2, .3); violin.add(vb); let nk = new T.Mesh(new T.BoxGeometry(.03, .28, .03), black); nk.position.y = .24; violin.add(nk); bow = new T.Mesh(new T.CylinderGeometry(.008, .008, .5, 4), new T.MeshStandardMaterial({ color: '#e8d8b0' })); bow.position.set(0, -.45, -.1); bow.rotation.z = 1.4; armR.add(bow) }
   let perch = bird(v, .7); perch.position.set(0, .38, 0); head.add(perch); perch.visible = false;
-  v.scene.add(g);
+  g.userData.dyn = true; v.scene.add(g);
   return { g, rig, head, armL, armR, legL, legR, eyes, hearts, blush, bm, mouth, lips, stain, sweat, letter, tray, violin, bow, perch, skinM, skin0: skinM.color.clone(), x: 0, z: 0, ry: 0, sit: 0, walk: 0 };
 }
 function bird(v, sc = 1) {
@@ -1117,7 +1159,7 @@ function bird(v, sc = 1) {
   let beak = new T.Mesh(new T.ConeGeometry(.035, .1, 6), new T.MeshStandardMaterial({ color: '#ffb03a' })); beak.rotation.x = -Math.PI / 2; beak.position.set(0, .12, -.28); b.add(beak);
   let wings = [];
   for (let sx of [-1, 1]) { let w = new T.Mesh(new T.SphereGeometry(.12, 8, 6), new T.MeshStandardMaterial({ color: '#6a7080' })); w.scale.set(.3, .6, 1.1); w.position.set(sx * .14, .04, 0); b.add(w); wings.push(w) }
-  b.userData.wings = wings; b.scale.setScalar(sc);
+  b.userData.wings = wings; b.userData.dyn = true; b.scale.setScalar(sc);
   if (!v.scene.children.includes(b) && sc === 1) v.scene.add(b);
   return b;
 }
@@ -1183,17 +1225,16 @@ function frame(v, dt) {
   let T = v.T, cam = v.camera, wt = performance.now() / 1000;
   v.stage.classList.toggle('ad-cine', now < m.startsAt - 3300);
   v.rot ||= s.couples.map(() => 0);
-  let pk = ph?.k || 'tour', onFloor = FLOOR_PH.includes(pk) && !(pk === 'dance' && t < ph.t0 + 8), rel = ph ? et - ph.t0 : 0;
+  let pk = ph?.k || 'tour', onFloor = FLOOR_PH.includes(pk) && !(pk === 'dance' && t < ph.t0 + 30), rel = ph ? et - ph.t0 : 0;
   // ---- Luci e ambiente ----
   let danceOn = pk === 'dance' || pk === 'kiss' || pk === 'end';
   v.dance = (v.dance || 0) + ((danceOn ? 1 : 0) - (v.dance || 0)) * (1 - Math.exp(-dt * 1.5));
   v.danceMat.emissiveIntensity = .2 + v.dance * (.55 + .35 * Math.sin(wt * 6));
   v.danceMat.map.offset.x = v.dance > .1 ? Math.floor(wt * 2) * .1 : 0;
   v.disco.rotation.y += dt * (.3 + v.dance * 1.4);
-  v.discoSpots.forEach((sp, i) => { sp.intensity = v.dance * 60; let a = wt * (.6 + i * .25) + i * 2.1; sp.target.position.set(Math.cos(a) * 3, 0, Math.sin(a) * 3) });
+  v.discoSpots.forEach(({ cone, spot }, i) => { let a = wt * (.6 + i * .25) + i * 2.1, x = Math.cos(a) * 3, z = Math.sin(a) * 3, on = v.dance > .02; cone.visible = spot.visible = on; if (!on) return; spot.position.x = x; spot.position.z = z; spot.material.opacity = v.dance * .55; cone.material.opacity = v.dance * .07; let L = Math.hypot(x, ROOM_H - .9, z); cone.scale.set(.9, L, .9); cone.quaternion.setFromUnitVectors(v.down ||= new T.Vector3(0, -1, 0), (v.tv3 ||= new T.Vector3()).set(x, -(ROOM_H - .9), z).normalize()) });
   v.chandLight.intensity = 22 * (1 - v.dance * .5);
   for (let [i, f] of v.flames.entries()) { let fl = .85 + Math.sin(wt * 13 + i * 1.7) * .08 + Math.sin(wt * 23 + i) * .06; f.scale.y = (f.userData.h ??= f.scale.y) * fl; f.scale.x = (f.userData.w ??= f.scale.x) * (2 - fl) }
-  for (let tb of v.tables) tb.light.intensity = MOBILE ? 0 : 3.2 * (.85 + Math.sin(wt * 11 + tb.P.a * 5) * .1);
   // ---- Innamorati ----
   for (let [ci, c] of s.couples.entries()) {
     let boost = 0; for (let id of [c.a, c.b]) { let k = v.lovers.get(id); if (k && wt - k.loveT < .6 && pk === 'dance') boost = 1 }
@@ -1240,14 +1281,14 @@ function frame(v, dt) {
   else { let qk = 1 - Math.exp(-dt * smooth); cam.position.lerp(want, qk); v.look.lerp(look, qk * 1.2) }
   if (v.shake > 0) { v.shake = Math.max(0, v.shake - dt); cam.position.x += (Math.random() - .5) * v.shake * .3; cam.position.y += (Math.random() - .5) * v.shake * .25 }
   cam.lookAt(v.look);
-  v.key.position.set(onFloor ? Pl.fx : Pl.x, ROOM_H - .2, onFloor ? Pl.fz : Pl.z); v.key.target.position.set(onFloor ? Pl.fx : Pl.x, 0, onFloor ? Pl.fz : Pl.z);
+  v.keyLight.position.set(onFloor ? Pl.fx : Pl.x, ROOM_H - .2, onFloor ? Pl.fz : Pl.z); v.keyLight.target.position.set(onFloor ? Pl.fx : Pl.x, 0, onFloor ? Pl.fz : Pl.z);
   cam.updateMatrixWorld();
   // ---- Etichette ----
   let W = v.w, Hh = v.h, vec = v.tmpV || (v.tmpV = new T.Vector3());
   for (let p of s.players) {
     let k = v.lovers.get(p.id);
     vec.set(k.x, (k.sit > .5 ? 1.95 : 2.35) + (k.perch.visible ? .3 : 0), k.z).project(cam);
-    let dd = cam.position.distanceTo(k.g.position), vis = vec.z < 1 && Math.abs(vec.x) < 1.1 && Math.abs(vec.y) < 1.1 && dd < 16 && (k.c === fk.c || dd < 9 || !started);
+    let dd = cam.position.distanceTo(k.g.position), vis = vec.z < 1 && Math.abs(vec.x) < 1.1 && Math.abs(vec.y) < 1.1 && dd < 16 && (k.c === fk.c || !started);
     k.tagEl.style.display = vis ? 'flex' : 'none';
     if (vis) {
       k.tagEl.style.transform = `translate(${(vec.x * .5 + .5) * W}px,${(-vec.y * .5 + .5) * Hh}px) translate(-50%,-100%) scale(${clamp(5 / dd, .6, 1.1)})`; k.tagEl.style.zIndex = String(1000 - Math.round(dd * 10));
@@ -1437,12 +1478,13 @@ function ui(v, s, me, partner, ph, et, now) {
   let tShow = ph && ((ph.a && et >= ph.t0 && et < ph.a) || (pk === 'qte' && et >= ph.t0 && et < ph.w0)), tKey = tShow ? pk + ph.t0 : '';
   if (tKey !== U.tKey) {
     U.tKey = tKey; let el = $('ad-title');
-    if (!tShow) el.style.display = 'none';
+    if (!tShow) { el.style.display = 'none'; if (v.bq?.length) setTimeout(() => { if (view === v && !v.ui.tKey && v.bq.length) banner(v, ...v.bq.shift()) }, 150) }
     else {
       let I = PHASE_INFO[pk];
       if (pk === 'qte') { let Q = DATE_QTE[ph.q]; el.className = 'ad-title qte'; el.innerHTML = `<small>⚠️ IMPREVISTO ${ph.n + 1} DI 4</small><h2>${Q.icon} ${esc(Q.name)}</h2><p>Premi il tasto giusto, svelto!</p>` }
       else { el.className = 'ad-title'; el.innerHTML = `<small>PROVA ${PHASE_NO[pk]} DI 6</small><h2>${I[0]} ${esc(I[1])}</h2><p>${esc(I[2])}</p>` }
       el.style.display = 'block'; el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
+      v.bq = []; let bn = $('ad-banner'); if (bn) bn.style.display = 'none'; v.bannerUntil = 0;
     }
   }
   // Il destino ha scelto.
@@ -1567,8 +1609,11 @@ function hud(v, s, me, partner, ph, et, now) {
 }
 function banner(v, text, sub, ms = 1300, kind = '') {
   let b = v.stage.querySelector('#ad-banner'); if (!b) return;
+  let now = performance.now(), busy = now < (v.bannerUntil || 0) || v.ui.tKey;
+  if (busy) { v.bq ||= []; if (v.bq.length < 2) v.bq.push([text, sub, ms, kind]); return }
+  v.bannerUntil = now + ms;
   b.className = 'ad-banner ' + kind; b.innerHTML = esc(text) + (sub ? '<small>' + esc(sub) + '</small>' : ''); b.style.display = 'block'; b.style.animation = 'none'; void b.offsetWidth; b.style.animation = '';
-  clearTimeout(v.bannerT); v.bannerT = setTimeout(() => { if (view === v) b.style.display = 'none' }, ms);
+  clearTimeout(v.bannerT); v.bannerT = setTimeout(() => { if (view !== v) return; b.style.display = 'none'; v.bannerUntil = 0; setTimeout(() => { if (view === v && v.bq?.length && !v.ui.tKey) banner(v, ...v.bq.shift()) }, 120) }, ms);
 }
 function judgeFx(v, txt, g) {
   let st = v.stage, el = st.querySelector('#ad-judge'), fr = st.querySelector('#ad-frame');
@@ -1600,7 +1645,7 @@ function events(v, s, fp, ph) {
       if (k) k.loveT = wt; if (kq) kq.loveT = wt;
       if (inCouple || q?.c === fc) {
         if (v.ready && k && kq) { let a = headPos(v, k), b = headPos(v, kq); hearts(v, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2, 10, .5, 1.4) }
-        sfx(v, 'spark', .8); banner(v, e.k === 'spark' ? '✨ SCINTILLA!' : '💞 ARMONIA!', '+1 cuore a testa', 700, 'love');
+        sfx(v, 'spark', .8); if (mineP && (e.id === uid || e.with === uid)) { let j = v.stage.querySelector('#ad-judge'); if (j && !j.querySelector('small')) j.insertAdjacentHTML('beforeend', `<small>${e.k === 'spark' ? '✨ SCINTILLA +1' : '💞 ARMONIA +1'}</small>`) }
       }
     }
     else if (e.k === 'pick') { if (mine) sfx(v, 'swish', .6) }
@@ -1622,7 +1667,7 @@ function events(v, s, fp, ph) {
           else if (e.q === 'pigeon') { k.bub.textContent = '🐦'; k.bubT = wt + 1.6; sfx(v, 'coo', mine ? 1 : .4) }
         } else { sparks(v, hp.x, hp.y + .4, hp.z, 10, ['#7dff8a', '#ffffff', '#ffe35a'], 1.2, 1.6, .5, 1); if (e.q === 'flash' && mine) { flash(v); sfx(v, 'flash', .7) } }
       }
-      if (mine) { banner(v, (e.ok ? '✅ ' : '💥 ') + (e.ok ? Q.ok : Q.bad), e.ok ? '+2 cuori' : '−1 cuore', 1500, e.ok ? 'good' : 'bad'); sfx(v, e.ok ? 'good' : 'miss'); if (!e.ok) v.shake = .45 }
+      if (mine) { banner(v, (e.ok ? '✅ ' : '💥 ') + (e.ok ? Q.ok : Q.bad), e.ok ? '+2 cuori' : '−1 cuore', 1500, e.ok ? 'good' : 'bad'); sfx(v, e.ok ? 'good' : 'miss'); if (!e.ok) v.shake = .22 }
     }
     else if (e.k === 'spag') {
       let q = v.lovers.get(e.with);
@@ -1641,7 +1686,7 @@ function events(v, s, fp, ph) {
   }
   v.evSeen = Math.max(v.evSeen, last);
   // Suoni all'inizio delle prove e degli imprevisti (una volta sola).
-  if (ph && v.phSeen !== ph.t0 && v.et - ph.t0 < 20) { v.phSeen = ph.t0; if (ph.k === 'qte') { sfx(v, 'gasp', .8); v.shake = .25 } else if (ph.k !== 'end') sfx(v, 'heart', .6) }
+  if (ph && v.phSeen !== ph.t0 && v.et - ph.t0 < 20) { v.phSeen = ph.t0; if (ph.k === 'qte') sfx(v, 'gasp', .8); else if (ph.k !== 'end') sfx(v, 'heart', .6) }
   if (ph?.k === 'qte' && v.qSeen !== ph.t0 && v.et >= ph.w0) { v.qSeen = ph.t0; sfx(v, { wine: 'swish', ex: 'gasp', mom: 'ring', candle: 'fire', pigeon: 'coo', chili: 'chili', violin: 'violin', flash: 'flash' }[ph.q], .7) }
 }
 function showConclusion(v, rows) {
