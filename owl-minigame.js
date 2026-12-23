@@ -641,38 +641,48 @@ function sfx(v, kind, k = 1) {
   else if (kind === 'win') { [523, 659, 784, 1047, 1319].forEach((f, i) => tone('triangle', f, f, .32, .2, i * .11)) }
 }
 
-// Musichetta della conta (originale): ogni parola del gufo apre una frase che riempie
-// il tempo fino alla parola dopo, così la musica accelera e rallenta con il canto.
-// UNO = Do, DUE = Fa, TRE = Sol7, STELLA = Do acuto; quando il gufo si gira si zittisce.
+// Canzoncina della conta (melodia originale): una filastrocca cantata da una vocina da bambola,
+// lenta e un po' inquietante, con il carillon sotto. Ogni parola (UNO, DUE, TRE) apre una frase
+// che si allunga o si accorcia col tempo del canto; "stel-la" arriva proprio quando il gufo si gira
+// e la musica si tronca di colpo. Col tranello "skip" il TRE non arriva: si zittisce a metà.
 const MID = n => 440 * 2 ** ((n - 69) / 12);
 const CHANT_SONG = [
-  { bass: [48, 55], mel: [72, 76, 79, 76, 72, 79, 84, 79], ch: [60, 64, 67] },
-  { bass: [53, 48], mel: [77, 81, 84, 81, 77, 76, 72, 77], ch: [60, 65, 69] },
-  { bass: [43, 50], mel: [79, 77, 74, 71, 74, 77, 79, 83], ch: [59, 62, 65, 67] }
+  { mel: [76, 76, 72, 76], low: 45 },          // U-no… (la-la-fa-la)
+  { mel: [74, 74, 71, 74], low: 43 },          // du-e…
+  { mel: [72, 71, 69, 71], low: 40, end: [79, 76] } // tre… e poi STEL-LA
 ];
 function chantMusic(v, s, w, dur) {
   let a = v.audio; if (!a || a.ctx.state !== 'running' || w < 0 || w > 2) return;
   let vol = sfxVolume(); if (!vol) return;
   let next = Math.min(s.phLen, w < 2 ? s.chant[w + 1] : s.phLen), ticks = next - dur; if (ticks < 3) return;
-  let c = a.ctx, t0 = c.currentTime + .02, segLen = ticks * DT / 1000, full = (next - s.chant[w]) * DT / 1000;
+  let c = a.ctx, t0 = c.currentTime + .02, segLen = ticks * DT / 1000, full = (next - s.chant[w]) * DT / 1000, start = t0 - (dur - s.chant[w]) * DT / 1000;
   if (!v.mus || v.mus.ctx !== c) { let g = c.createGain(); g.connect(a.master); v.mus = { ctx: c, g } }
-  let g = v.mus.g; g.gain.cancelScheduledValues(t0); g.gain.setValueAtTime(vol * .9, t0);
-  let song = CHANT_SONG[w], n = Math.max(2, Math.min(8, Math.round(full / .17))), step = full / n, first = Math.ceil((dur - s.chant[w]) * DT / 1000 / step - .01);
-  const note = (type, f, t, len, gain, cut = 2600) => {
-    if (t + len > t0 + segLen + .03) len = Math.max(.03, t0 + segLen - t); if (len <= .02) return;
-    let o = c.createOscillator(), e = c.createGain(), fl = c.createBiquadFilter(); o.type = type; o.frequency.value = f; fl.type = 'lowpass'; fl.frequency.value = cut;
-    e.gain.setValueAtTime(.0001, t); e.gain.linearRampToValueAtTime(gain, t + .008); e.gain.exponentialRampToValueAtTime(.0008, t + len);
-    o.connect(fl).connect(e).connect(g); o.start(t); o.stop(t + len + .02);
+  let g = v.mus.g; g.gain.cancelScheduledValues(t0); g.gain.setValueAtTime(vol * 1.1, t0);
+  let song = CHANT_SONG[w], end = t0 + segLen;
+  // vocina: dente di sega con vibrato, filtrata su due formanti ("u"/"a"), attacco morbido
+  const voice = (m, t, len, gain, vowel = 0) => {
+    if (t + len > end + .01) len = end - t; if (len <= .04 || t < t0 - .005) return;
+    let o = c.createOscillator(), lfo = c.createOscillator(), lg = c.createGain(), e = c.createGain(); o.type = 'sawtooth'; o.frequency.value = MID(m);
+    lfo.frequency.value = 5.2; lg.gain.value = MID(m) * .012; lfo.connect(lg).connect(o.frequency);
+    let f1 = c.createBiquadFilter(), f2 = c.createBiquadFilter(), mix = c.createGain(); f1.type = f2.type = 'bandpass'; f1.Q.value = 2.5; f2.Q.value = 7;
+    f1.frequency.value = MID(m); f2.frequency.value = vowel ? 1250 : 1000; mix.gain.value = 1;
+    e.gain.setValueAtTime(.0001, t); e.gain.linearRampToValueAtTime(gain, t + Math.min(.06, len * .3)); e.gain.setValueAtTime(gain, t + len * .7); e.gain.exponentialRampToValueAtTime(.0008, t + len);
+    o.connect(f1).connect(mix); o.connect(f2).connect(mix); mix.connect(e).connect(g);
+    o.start(t); lfo.start(t); o.stop(t + len + .02); lfo.stop(t + len + .02);
   };
-  for (let i = Math.max(0, first); i < n; i++) {
-    let t = t0 + (s.chant[w] * DT / 1000 + i * step) - dur * DT / 1000; if (t < t0 - .005) continue;
-    note('triangle', MID(song.mel[i % 8]), t, Math.min(.2, step * .8), i === 0 ? .1 : .075);
-    note('square', MID(song.mel[i % 8] + 12), t, .05, .012, 5000);
-    if (i % 2 === 0) note('triangle', MID(song.bass[(i >> 1) % 2]), t, Math.min(.3, step * 1.6), .2, 700);
-    else for (let m of song.ch) note('square', MID(m), t, Math.min(.09, step * .6), .014, 1800);
-  }
-  // Rullo che sale prima di STELLA
-  if (w === 2 || next === s.phLen) for (let j = 0; j < 4; j++) { let t = t0 + segLen - .2 + j * .05; if (t > t0) note('square', MID(79 + j * 2), t, .04, .02, 4000) }
+  // carillon: sinusoide acuta con coda che si spegne
+  const bell = (m, t, len, gain) => {
+    if (t < t0 - .005 || t >= end - .02) return; len = Math.min(len, end - t);
+    let o = c.createOscillator(), e = c.createGain(); o.type = 'sine'; o.frequency.value = MID(m + 12);
+    e.gain.setValueAtTime(.0001, t); e.gain.linearRampToValueAtTime(gain, t + .004); e.gain.exponentialRampToValueAtTime(.0006, t + len);
+    o.connect(e).connect(g); o.start(t); o.stop(t + len + .02);
+  };
+  let notes = song.mel.slice(0, Math.max(2, Math.min(4, Math.round(full / .28)))), tail = song.end && w === 2 ? song.end : null;
+  let body = tail ? full * .72 : full, step = body / notes.length;
+  notes.forEach((m, i) => { let t = start + i * step; voice(m, t, step * .95, i === 0 ? .2 : .16, i % 2); bell(m, t, Math.min(.9, step * 1.6), .05) });
+  // nota bassa tenuta, come un organetto lontano
+  voice(song.low, Math.max(t0, start), full, .05, 0);
+  if (tail) { let ts = start + body, st = (full - body) / 2; tail.forEach((m, i) => { voice(m, ts + i * st, st * (i ? 1.4 : .95), .24, 1); bell(m, ts + i * st, .6, .07) }) }
 }
 function chantMusicStop(v, fast = .04) {
   let m = v.mus; if (!m) return; v.mus = null;
@@ -1292,7 +1302,7 @@ function events(v, s, me) {
   }
   v.evSeen = Math.max(v.evSeen, last);
   // Il canto del gufo, parola per parola.
-  if (s.ph === 'green') { let dur = s.tick - s.phT, w = s.chant.filter(x => dur >= x).length - 1, key = 'w' + s.round + ':' + s.rT + ':' + w; if (w >= 0 && !v.once.has(key)) { v.once.add(key); if (dur - s.chant[w] < 3) sfx(v, 'w' + w); chantMusicStop(v, .01); chantMusic(v, s, w, dur) } }
+  if (s.ph === 'green') { let dur = s.tick - s.phT, w = s.chant.filter(x => dur >= x).length - 1, key = 'w' + s.round + ':' + s.rT + ':' + w; if (w >= 0 && !v.once.has(key)) { v.once.add(key); chantMusicStop(v, .01); chantMusic(v, s, w, dur) } }
   else if (v.mus) chantMusicStop(v);
   // Ultimi 5 secondi del timer.
   if (['green', 'turn', 'watch'].includes(s.ph)) { let left = s.lim - (s.tick - (s.raceT || s.tick)), key = 'tk' + s.round + ':' + Math.ceil(left / 20); if (left <= 100 && left > 0 && !v.once.has(key)) { v.once.add(key); sfx(v, 'tick') } }

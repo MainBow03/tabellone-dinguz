@@ -2,7 +2,7 @@
 // I file stanno in audio/sfx/<nome>.mp3 e audio/music/<brano>.mp3 e passano dal master
 // degli effetti del gioco: rispettano il cursore del volume e il muto.
 // Se un file manca o non si carica, chi chiama ripiega sui vecchi suoni sintetizzati.
-import { SFX_NAMES, SFX_OVERRIDES, SFX_ALIASES, MUSIC_OF, MUSIC_INFO, GAME_SFX } from './audio/manifest.js?v=1';
+import { SFX_NAMES, SFX_OVERRIDES, SFX_ALIASES, MUSIC_OF, MUSIC_INFO, GAME_SFX } from './audio/manifest.js?v=2';
 
 const BASE = new URL('./audio/', import.meta.url).href;
 const SFX_SET = new Set(SFX_NAMES);
