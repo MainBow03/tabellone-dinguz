@@ -259,7 +259,7 @@ function flakeTexture(T) {
 
 // Dettagli veri: abeti innevati Quaternius (CC0) sugli isolotti, neve e ghiaccio con rilievo, luce HDR del cielo.
 function decorate(v, T) {
-  import('./three-assets.js?v=2').then(X => {
+  import('./three-assets.js?v=3').then(X => {
     if (view !== v || !v.scene) return;
     let scene = v.scene;
     X.useEnvironment(T, v.renderer, scene, 'sky', .3);

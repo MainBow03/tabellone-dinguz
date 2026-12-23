@@ -1,5 +1,11 @@
 # Registro aggiornamenti — Star Party
 
+## 23 dicembre 2026 — Avvio dei giochi 3D senza blocchi ⚡
+
+- **Niente più scatto all'inizio:** all'avvio di ogni minigioco 3D e dei tabelloni (Party 3D e Isola dei Dadi) il browser doveva preparare 20-40 "programmi grafici" (shader) tutti insieme nel primo fotogramma, e la pagina restava bloccata per uno o più secondi; poi succedeva di nuovo quando arrivavano modelli, texture o la luce. Ora vengono preparati in anticipo, in parallelo dove il browser lo permette, e intanto il gioco continua a girare (tasti, tempo e musica non si fermano).
+- **Meno ricompilazioni:** i materiali nuovi ricevono subito il ritocco grafico invece di essere preparati due volte, e il calo automatico di qualità non scatta più per sbaglio durante il caricamento.
+- **Texture con rilievo calcolate più in fretta** all'inizio dei minigiochi.
+
 ## 23 dicembre 2026 — Appuntamento al buio: lettere e domande che si possono ragionare 💌
 
 - **Lettere anonime:** sotto ogni sospetto ci sono i suoi 3 dettagli in tondini chiari, e ogni indizio della lettera comincia con la stessa emoji (🚫 = non ce l'ha). La lettera spiega cosa fare: trova chi ha tutti i dettagli. C'è sempre un solo sospetto giusto, gli indizi sono quasi sempre del tipo "ho…", e dopo la risposta i dettagli giusti si colorano di verde. I baffi 🥸 (si confondevano con gli occhiali) diventano la barba 🧔.

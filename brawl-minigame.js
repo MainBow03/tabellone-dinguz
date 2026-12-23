@@ -1821,7 +1821,7 @@ function build(v, T) {
   v.aimMat = aimM;
   v.ray = new T.Raycaster(); v.plane = new T.Plane(new T.Vector3(0, 1, 0), 0); v.v2 = new T.Vector2(); v.v3 = new T.Vector3(); v.tmp = new T.Vector3();
   v.tver = -1; v.ready = true;
-  import('./three-assets.js?v=2').then(X => { if (view === v && v.scene) { X.dressScene(T, v.renderer, v.scene, 'park', 0.3) } }).catch(e => console.warn('Arena delle Gemme: rilievo non caricato', e));
+  import('./three-assets.js?v=3').then(X => { if (view === v && v.scene) { X.dressScene(T, v.renderer, v.scene, 'park', 0.3) } }).catch(e => console.warn('Arena delle Gemme: rilievo non caricato', e));
 }
 // Muri e casse: ricostruiti quando la mappa cambia (casse rotte, muri abbattuti dalla megabomba).
 function rebuildTiles(v, s) {

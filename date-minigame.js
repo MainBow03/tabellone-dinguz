@@ -718,7 +718,7 @@ export function dateView(r, ctx) {
       if (el) { el.classList.add('on'); hitFx(el); setTimeout(() => el.classList.remove('on'), 140) }
       press(v, b, lagOf(e));
     });
-    let load = ctx.loadThree ? ctx.loadThree() : import('./three-fx.js?v=3');
+    let load = ctx.loadThree ? ctx.loadThree() : import('./three-fx.js?v=4');
     load.then(T => { if (view === v) { try { build(v, T) } catch (e) { console.error(e); stage.querySelector('#ad-fallback').style.display = 'grid' } } }).catch(e => { console.warn('Appuntamento al buio 3D non disponibile', e); stage.querySelector('#ad-fallback').style.display = 'grid' });
     v.ro = new ResizeObserver(() => resize(v)); v.ro.observe(stage);
     let loop = ts => {
@@ -896,7 +896,7 @@ function textures(T) {
   return tx;
 }
 function decorate(v, T) {
-  import('./three-assets.js?v=2').then(X => {
+  import('./three-assets.js?v=3').then(X => {
     if (view !== v || !v.scene) return;
     X.retexture(T, v.scene, v.tx.floor, 'planks', { bump: 2.2, normalScale: .7 });
     return X.dressScene(T, v.renderer, v.scene, 'night', .32, { strength: 1.6, normalScale: .4, skip: o => o.material?.map === v.tx.floor || o.material?.map === v.tx.dance });

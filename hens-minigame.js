@@ -670,7 +670,7 @@ export function hensView(r, ctx) {
     });
     on(window, 'keyup', e => v.keys.delete(e.code));
     on(window, 'blur', () => v.keys.clear());
-    let load = ctx.loadThree ? ctx.loadThree() : import('./three-fx.js?v=3');
+    let load = ctx.loadThree ? ctx.loadThree() : import('./three-fx.js?v=4');
     load.then(T => { if (view === v) { try { build(v, T) } catch (e) { console.error(e); stage.querySelector('#hg-fallback').style.display = 'grid' } } }).catch(e => { console.warn('Ladri di galline 3D non disponibile', e); stage.querySelector('#hg-fallback').style.display = 'grid' });
     v.ro = new ResizeObserver(() => resize(v)); v.ro.observe(stage);
     let loop = ts => {
@@ -966,7 +966,7 @@ if(y<0.)c=mix(hor,vec3(.45,.62,.35),clamp(-y*5.,0.,1.));gl_FragColor=vec4(pow(c,
   let hillMat = M({ color: '#7aa65a', roughness: 1 });
   for (let k = 0; k < 9; k++) { let a = k / 9 * Math.PI * 2 + .2, d = 150 + (k % 3) * 25, hl = add(new T.SphereGeometry(40 + (k % 4) * 12, 28, 14), hillMat, Math.cos(a) * d, -14, Math.sin(a) * d, scene, false); hl.scale.y = .45 }
   // Modelli 3D veri, luce HDR ed erba al vento: arrivano dopo, il gioco parte comunque con la scena base.
-  import('./three-assets.js?v=2').then(X => { if (view === v) decorate(v, T, X, barn, mill, trunks, leaves) }).catch(e => console.warn('Fattoria: dettagli 3D non caricati', e));
+  import('./three-assets.js?v=3').then(X => { if (view === v) decorate(v, T, X, barn, mill, trunks, leaves) }).catch(e => console.warn('Fattoria: dettagli 3D non caricati', e));
   // ---- Galline (istanze: 9 chiamate di disegno per tutte) ----
   let HN = HEN_MAX;
   const IM = (geo, mat, n = HN) => { let o = new T.InstancedMesh(geo, mat, n); o.castShadow = true; o.count = 0; o.frustumCulled = false; scene.add(o); return o };

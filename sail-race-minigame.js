@@ -617,7 +617,7 @@ w+=vec3(uWind.x*.04,1.1,uWind.y*.04)*tail;vA=.55-tail*.4;gl_Position=projectionM
   let resize = () => { let w = world.clientWidth, h = world.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix() };
   v.ro = new ResizeObserver(resize); v.ro.observe(world); resize();
   v.ready3d = true;
-  import('./three-assets.js?v=2').then(X => { if (view === v && v.scene) { X.dressScene(T, v.renderer, v.scene, null, 0) } }).catch(e => console.warn('Tempesta in porto: rilievo non caricato', e));
+  import('./three-assets.js?v=3').then(X => { if (view === v && v.scene) { X.dressScene(T, v.renderer, v.scene, null, 0) } }).catch(e => console.warn('Tempesta in porto: rilievo non caricato', e));
 }
 
 function displaceRock(g, seed, amt) {

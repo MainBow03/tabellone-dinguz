@@ -553,7 +553,7 @@ export function owlView(r, ctx) {
     });
     on(window, 'keyup', e => { v.keys.delete(e.code); try { v.sim = mySim(v); sampleInput(v); flush(v) } catch { } });
     on(window, 'blur', () => v.keys.clear());
-    let load = ctx.loadThree ? ctx.loadThree() : import('./three-fx.js?v=3');
+    let load = ctx.loadThree ? ctx.loadThree() : import('./three-fx.js?v=4');
     load.then(T => { if (view === v) { try { build(v, T) } catch (e) { console.error(e); stage.querySelector('#ow-fallback').style.display = 'grid' } } }).catch(e => { console.warn('Uno, due, tre, stella 3D non disponibile', e); stage.querySelector('#ow-fallback').style.display = 'grid' });
     v.ro = new ResizeObserver(() => resize(v)); v.ro.observe(stage);
     let loop = ts => {
@@ -993,7 +993,7 @@ const OWL_LOOK = {
 };
 function decorateCourse(v, G, id, th, ground, deco, pts, L, hw) {
   let T = v.T, look = OWL_LOOK[id] || OWL_LOOK.meadow;
-  (v.assets ||= import('./three-assets.js?v=2')).then(X => {
+  (v.assets ||= import('./three-assets.js?v=3')).then(X => {
     if (v.course !== G) return;
     if (v.envName !== look[0]) { v.envName = look[0]; X.useEnvironment(T, v.renderer, v.scene, look[0], .45) }
     // Terreno attorno al percorso.
