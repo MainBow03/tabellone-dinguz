@@ -1,5 +1,12 @@
 # Registro aggiornamenti — Star Party
 
+## 23 dicembre 2026 — Mosse di danza più facile 🕺
+
+- Meno mosse: 3, 4, 5 e 6 nei quattro round (prima 4, 5, 6 e 7), e Disco Star balla più lentamente (da 1,6 s a 1 s per mossa invece di 1,1–0,7 s).
+- Le icone non spariscono più: mentre Disco Star balla, ogni mossa resta in fila in basso con icona e nome, in tutti i round. Niente più mosse ripetute.
+- Meno mosse da ricordare: nei primi due round ne escono solo 6 diverse (braccia, gambe, inchino, in ginocchio), poi 8 (con bicipiti e battimani), e sui pulsanti compaiono solo quelle che possono uscire.
+- Più tempo per scegliere le mosse.
+
 ## 23 dicembre 2026 — Nuovo minigioco: Mosse di danza 🕺
 
 - **Palco da concerto in 3D:** pista LED che cambia colore a ritmo, maxischermo con equalizzatore, sipario rosso, casse, fasci di luce che si muovono, palla da discoteca e un pubblico che salta con i bastoncini luminosi.

@@ -41,14 +41,14 @@ export const danceValidMask = m => Number.isInteger(m) && m >= 0 && m <= 31 && (
 // Round: n mosse, spd = tick per mossa nell'anteprima, pool = quante mosse possono uscire, hint = aiuti a schermo
 // (2 icona e nome mentre balla, 1 icona per un attimo, 0 niente), rep = mosse uguali di fila permesse.
 export const DANCE_ROUNDS = [
-  { n: 4, spd: 22, pool: 8, hint: 2, rep: 0 },
-  { n: 5, spd: 19, pool: 10, hint: 1, rep: 0 },
-  { n: 6, spd: 16, pool: 12, hint: 0, rep: 0 },
-  { n: 7, spd: 14, pool: 12, hint: 0, rep: 1 }
+  { n: 3, spd: 32, pool: 6, hint: 2, rep: 0 },
+  { n: 4, spd: 28, pool: 6, hint: 2, rep: 0 },
+  { n: 5, spd: 24, pool: 8, hint: 2, rep: 0 },
+  { n: 6, spd: 21, pool: 8, hint: 2, rep: 0 }
 ];
 export const DANCE_SLOT = 30;                 // 1,5 s per mossa nel replay
 const INTRO = 34, SHOW_TAIL = 10, GO = 20, CAM = 26, PARTY = 80, DONE_WAIT = 15, PT_AT = 12;
-const inputMax = n => 50 + 28 * n;
+const inputMax = n => 70 + 36 * n;
 const showLen = R => R.n * R.spd + SHOW_TAIL;
 export const danceRoundLen = R => INTRO + showLen(R) + GO + inputMax(R.n) + CAM + R.n * DANCE_SLOT + PARTY;
 const TICKS = DANCE_ROUNDS.reduce((a, R) => a + danceRoundLen(R), 0) + 4;
@@ -102,7 +102,7 @@ function initial(r) {
 function ev(s, k, p, extra = {}) { s.ev.push({ n: ++s.evn, t: s.tick, k, id: p ? p.id : '', ...extra }); if (s.ev.length > 120) s.ev.splice(0, s.ev.length - 120) }
 function cpuMove(s, p, R) {
   let k = p.seq.length, sk = p.skill, want = R.moves[k], u = roll(p.seed, s.r * 16 + k, 5);
-  let pc = clampN(.985 - (1 - sk) * .5 - (R.n - 4) * .04 - k * .012 * (1.2 - sk), .38, .985);
+  let pc = clampN(.985 - (1 - sk) * .45 - (R.n - 3) * .035 - k * .012 * (1.2 - sk), .38, .985);
   if (u < pc) return want;
   let d = Math.floor(roll(p.seed, s.r * 16 + k, 6) * (R.pool - 1)); return d >= want ? d + 1 : d;
 }
@@ -310,7 +310,7 @@ const css = `
 .dz-rows{display:flex;flex-direction:column;gap:5px}.dz-row{display:flex;gap:6px;align-items:center}.dz-row>em{font-style:normal;font-size:.56rem;font-weight:900;letter-spacing:.08em;width:36px;text-align:right;opacity:.85}
 .dz-bar{position:absolute;z-index:5;left:50%;transform:translateX(-50%);bottom:calc(var(--padH,0px) + 6px);width:min(420px,70%);height:7px;border-radius:9px;background:#ffffff22;overflow:hidden;display:none;pointer-events:none}
 .dz-bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff3a6a,#ffe35a,#7dff8a);transform-origin:left;border-radius:9px}
-.dz-pad{position:absolute;z-index:6;left:50%;bottom:10px;transform:translateX(-50%);display:none;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;width:min(820px,calc(100% - 20px))}
+.dz-pad{position:absolute;z-index:6;left:50%;bottom:10px;transform:translateX(-50%);display:none;grid-template-columns:repeat(var(--padCols,7),minmax(0,1fr));gap:7px;width:min(calc(var(--padCols,7) * 118px),calc(100% - 20px))}
 .dz-stage.dz-input .dz-pad{display:grid}
 .dz-btn{position:relative;height:74px;border-radius:16px;border:2px solid #fff;background:linear-gradient(180deg,color-mix(in srgb,var(--mc) 55%,#2a0a4a),color-mix(in srgb,var(--mc) 25%,#140828));color:#fff;font-weight:900;padding:3px 2px 4px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;box-shadow:0 4px 0 #0008,0 0 0 2px #0004;cursor:pointer;touch-action:none;transition:transform .06s}
 .dz-btn svg{width:34px;height:40px;flex:1;filter:drop-shadow(0 2px 0 #0006)}
@@ -320,7 +320,7 @@ const css = `
 .dz-btn.hit{animation:dz-hit .28s}
 @keyframes dz-hit{0%{box-shadow:0 0 0 0 #fff,0 4px 0 #0008}100%{box-shadow:0 0 0 16px #fff0,0 4px 0 #0008}}
 .dz-btn[disabled]{opacity:.4;filter:grayscale(.6)}
-.dz-btn.undo{--mc:#888;grid-column:7;grid-row:1/3;height:auto}
+.dz-btn.undo{--mc:#888;grid-column:var(--padCols,7);grid-row:1/3;height:auto}
 .dz-btn.undo b{font-size:1.6rem;flex:1;display:grid;place-items:center}
 .dz-others{position:absolute;z-index:4;right:10px;top:10px;display:flex;flex-direction:column;gap:5px;pointer-events:none;max-width:30%}
 .dz-o{display:flex;align-items:center;gap:6px;padding:3px 9px 3px 3px;border-radius:999px;background:rgba(20,8,40,.74);border:2px solid var(--ink,#fff);font-size:.7rem;font-weight:900;white-space:nowrap}
@@ -363,7 +363,7 @@ const css = `
  .dz-pic{width:28px;height:28px;border-width:2px;font-size:.9rem}.dz-tag.me .dz-pic{width:34px;height:34px}.dz-name{font-size:.56rem;padding:1px 6px 2px}.dz-pop{font-size:1.5rem}
  .dz-intro{bottom:auto;top:12%}.dz-intro p{font-size:.76rem}.dz-legend span{font-size:.64rem}.dz-banner{white-space:normal;width:86%}}
 @media(max-height:520px) and (orientation:landscape){.dz-head{display:none}.dz-stage{height:calc(100svh - 12px);min-height:260px;border-radius:14px}
- .dz-pad{grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;bottom:6px;width:min(720px,calc(100% - 12px))}.dz-btn{height:50px;border-radius:12px}.dz-btn svg{width:24px;height:28px}.dz-btn span{font-size:.52rem}
+ .dz-pad{gap:5px;bottom:6px;width:min(calc(var(--padCols,7) * 100px),calc(100% - 12px))}.dz-btn{height:50px;border-radius:12px}.dz-btn svg{width:24px;height:28px}.dz-btn span{font-size:.52rem}
  .dz-slot{width:36px;height:42px}.dz-slot svg{width:24px;height:28px}.dz-slot small{display:none}.dz-slot.star{width:32px;height:36px}.dz-strip{padding:4px 6px;gap:4px}
  .dz-cap{font-size:.8rem;top:6px;padding:4px 14px}.dz-top{top:6px;max-width:24%}.dz-chip{min-width:44px;padding:3px 7px}.dz-chip b{font-size:.95rem}.dz-others{top:6px}.dz-o{font-size:.6rem}
  .dz-intro{transform:translateX(-50%) scale(.74);transform-origin:50% 100%;bottom:2%}.dz-pic{width:26px;height:26px;border-width:2px}.dz-tag.me .dz-pic{width:32px;height:32px}.dz-name{font-size:.54rem}.dz-banner{top:30%}}
@@ -400,12 +400,12 @@ export function danceView(r, ctx) {
 <p><b>Disco Star</b> fa una sequenza di mosse: <b>memorizzale!</b> Appena finisce tocca a voi: rifate le stesse mosse <b>nello stesso ordine</b> con i pulsanti.</p>
 <p>Poi la sequenza riparte <b>al rallentatore</b> e i vostri personaggi ballano quello che avete scelto: ogni mossa giusta vale <b>+1</b>!</p>
 <div class="dz-legend"><span>🪞 Sinistra/destra come allo specchio</span><span>✅ Mossa giusta = +1</span><span>😢 Sbagliata = +0</span><span>✨ Tutte giuste = balletto finale</span><span>📈 4 round sempre più difficili</span><span>↶ Puoi annullare l’ultima mossa</span></div>
-<p>Tasti Q W E R T Y / A S D F G H su PC · ⌫ annulla · i pulsanti in basso su telefono.</p></div>
+<p>Tasti Q W E R T Y A S su PC · ⌫ annulla · i pulsanti in basso su telefono.</p></div>
 <div class="dz-count" id="dz-count"></div><div class="dz-banner" id="dz-banner"></div>
 <div class="dz-strip" id="dz-strip"></div><div class="dz-bar" id="dz-bar"><i></i></div>
 <div class="dz-pad" id="dz-pad">${pad.join('')}</div>
 <div class="dz-spec"><div><span>👁️</span><span id="dz-spec">Guardi la gara</span></div></div>
-<p class="dz-help">Q W E R T Y / A S D F G H · ⌫ annulla</p>
+<p class="dz-help">Q W E R T Y A S · ⌫ annulla</p>
 <div class="dz-fallback" id="dz-fallback">Il 3D non si è caricato su questo dispositivo. Ricarica la pagina per riprovare.</div>
 </div></section>`;
     let stage = ctx.app.querySelector('#dz-stage');
@@ -1051,7 +1051,7 @@ function stageFx(v, s, ph, rel, R, wt, beat, dt, party) {
 // ---------------------------------------------------------------------------------------------
 // Interfaccia: didascalia, mosse in fila, pulsanti, avversari
 // ---------------------------------------------------------------------------------------------
-const HINT_TXT = ['Ti diciamo i nomi delle mosse', 'Le icone appaiono solo per un attimo', 'Niente aiuti: solo occhi!', 'Più veloce, e una mossa può ripetersi!'];
+const HINT_TXT = ['Solo 6 mosse diverse', 'Sempre 6 mosse diverse', 'Arrivano bicipiti e battimani', 'Ultimo round, un po’ più veloce'];
 const LEVEL_TXT = ['FACILE', 'MEDIO', 'DIFFICILE', 'DA CAMPIONI'];
 function slotHtml(i, cls = '', label = true, extra = '') { return i >= 0 ? `<div class="dz-slot fill ${cls}" style="--mc:${MOVE_COLORS[i]}">${figSvg(i, '#fff', MOVE_COLORS[i])}${label ? `<small>${esc(DANCE_MOVES[i].short)}</small>` : ''}${extra}</div>` : `<div class="dz-slot ${cls}">${extra || '?'}</div>` }
 function updateUI(v, force = false) {
@@ -1077,7 +1077,7 @@ function updateUI(v, force = false) {
     html = R.moves.map((mv, j) => {
       if (j > i || i >= R.n && R.hint < 1) return slotHtml(-1, j === i ? 'cur' : '', false, R.hint ? '?' : '♪');
       if (R.hint === 2) return slotHtml(mv, j === i ? 'cur' : '');
-      if (R.hint === 1) return j === i && u < .55 ? slotHtml(mv, 'cur', false) : slotHtml(-1, j === i ? 'cur' : '', false, '✓');
+      if (R.hint === 1) return j === i ? slotHtml(mv, 'cur', false) : slotHtml(-1, '', false, '✓');
       return slotHtml(-1, j === i ? 'cur' : '', false, j === i ? '♪' : '✓');
     }).join('');
   } else if ((ph === 'input' || ph === 'go') && mine) {
@@ -1095,6 +1095,7 @@ function updateUI(v, force = false) {
   if (inp) {
     let full = me.seq.length >= R.n, key = full + ':' + me.seq.length;
     if (v.padKey !== key || force) { v.padKey = key; for (let b of st.querySelectorAll('.dz-btn')) b.disabled = b.dataset.undo ? !me.seq.length : full }
+    if (v.padPool !== R.pool) { v.padPool = R.pool; for (let b of st.querySelectorAll('.dz-btn[data-m]')) b.style.display = +b.dataset.m < R.pool ? '' : 'none'; st.style.setProperty('--padCols', Math.ceil(R.pool / 2) + 1) }
   }
   let pad = v.padEl || (v.padEl = st.querySelector('#dz-pad')), ph2 = inp ? pad.offsetHeight + 8 : 0;
   if (v.padH !== ph2) { v.padH = ph2; st.style.setProperty('--padH', ph2 + 'px') }
