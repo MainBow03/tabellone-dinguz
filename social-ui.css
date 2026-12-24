@@ -51,3 +51,12 @@
 .sph-pill.p-rank{--p:#ff8a3d;--pd:#a8461a}
 .sph-pill.p-friends{--p:#3fd6a5;--pd:#1a8a63}
 @media (max-width:560px){.soc-row{padding:7px 9px;gap:8px}.soc-pos{width:26px}.soc-row .soc-ava,.soc-row .avatar{width:36px;height:36px}.soc-code strong{font-size:1.4rem}}
+/* Amici online */
+.soc-st{margin-top:2px;font-weight:800}
+.soc-st.st-lobby{color:#7dffb0}.soc-st.st-play{color:#ffd76e}.soc-st.st-on{color:#9fe6ff}.soc-st.st-off{color:#a9a3c6;font-weight:600}
+.soc-dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:#6b6688;box-shadow:0 0 0 2px #0004}
+.soc-dot.st-lobby{background:#46d17a;box-shadow:0 0 0 2px #0004,0 0 10px #46d17a}
+.soc-dot.st-play{background:#ffc93a;box-shadow:0 0 0 2px #0004,0 0 10px #ffc93a}
+.soc-dot.st-on{background:#3fb4ff;box-shadow:0 0 0 2px #0004,0 0 10px #3fb4ff}
+.soc-go{flex:none;padding:8px 12px!important;font-size:.82rem!important;white-space:nowrap}
+.soc-row .soc-name small.soc-st{white-space:normal}
