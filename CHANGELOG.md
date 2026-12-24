@@ -1,5 +1,9 @@
 # Registro aggiornamenti — Star Party
 
+## 24 dicembre 2026 — Tolti due minigiochi 🧹
+
+- Rimossi Museo a mezzanotte e Cristalli del destino: non compaiono più nella scelta dei minigiochi, nelle categorie, nelle modalità, nelle missioni e negli achievement.
+
 ## 24 dicembre 2026 — 20 cornici nuove e capelli sistemati 🖼️
 
 - 20 cornici nuove nel negozio: Pixel 8-bit, Legno intagliato, Zampette, Ghirlanda col fiocco, Fumetto POW!, Lucine di Natale, Fondale con bolle, Circuito, Ciliegio in fiore, Cuore che batte, Palla di neve, Roccia lavica, Tempesta, Infestata, Codice verde, Trono reale, Glitch VHS, Ologramma, Diamante e Buco nero. Molte sono animate.

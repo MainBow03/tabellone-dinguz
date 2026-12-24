@@ -1,5 +1,5 @@
 # Star Party · Board Rush — Alpha 0.2
-Prototipo fan-made per 2–8 partecipanti e 5–20 round. Tabellone CSS 3D con 32 caselle, CPU, Memory cosmico, Cristalli del destino. Roster di otto personaggi: SpongeBob, Zatch Bell, Gumball, Francine, Gwen, Ren, Robot Boy, Peridot. Nuova interfaccia Neon Carnival.
+Prototipo fan-made per 2–8 partecipanti e 5–20 round. Tabellone CSS 3D con 32 caselle, CPU e Memory cosmico. Roster di otto personaggi: SpongeBob, Zatch Bell, Gumball, Francine, Gwen, Ren, Robot Boy, Peridot. Nuova interfaccia Neon Carnival.
 
 ## Test
 Apri index.html via un server HTTP locale (es. python -m http.server 8000) e prova la modalità CPU. Per l'online, Firebase tabellone-dinguz è già configurato nel codice. Abilita autenticazione anonima, crea Firestore e pubblica firestore.rules nella console Firebase. Per test con due utenti, usa due profili browser diversi. Se necessario, autorizza mainbow03.github.io in Firebase Authentication.
