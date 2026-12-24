@@ -3,7 +3,7 @@
 // armi, poteri, round al meglio dei 3) stanno in duel-west.js. Qui c'è solo come si vede e come si comanda.
 import { bindPad } from './touch-pad.js?v=3';
 import { DW, GUNS, POWERS, GUN_LIST, POWER_LIST, OBST, SPAWN, dwYawOf, dwSees, dwRay } from './duel-west.js?v=2';
-import { wearOutfit, outfitOf } from './outfit-3d.js?v=1';
+import { wearOutfit, outfitOf } from './outfit-3d.js?v=2';
 
 const TAU = Math.PI * 2, S = 1 / 30, EYE = 1.55;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -852,7 +852,7 @@ function makeCowboy(v, id) {
   for (let L of [legL, legR]) { part(new T.CylinderGeometry(.125, .115, .46, 10, 1, true, -Math.PI * .1, Math.PI * 1.2), chapM, 0, -.28, 0, L); part(new T.BoxGeometry(.19, .05, .1), boot, 0, -.73, -.08, L) }
   let ring = new T.Mesh(new T.RingGeometry(.46, .58, 32), new T.MeshBasicMaterial({ color, transparent: true, opacity: .75, depthWrite: false, toneMapped: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = .03; g.add(ring);
   let blob = new T.Mesh(new T.CircleGeometry(.5, 20), new T.MeshBasicMaterial({ color: '#000', transparent: true, opacity: .25, depthWrite: false })); blob.rotation.x = -Math.PI / 2; blob.position.y = .02; g.add(blob);
-  if (wearOutfit(T, { g, head }, outfitOf(v.r, id), { r: .22, top: .2, hatScale: 1.15, yaw: Math.PI, noHat: !outfitOf(v.r, id)?.hat })?.hat) hat.visible = false;
+  if (wearOutfit(T, { g, head }, outfitOf(v.r, id), { r: .22, yaw: Math.PI, noHat: !outfitOf(v.r, id)?.hat })?.hat) hat.visible = false;
   v.scene.add(g);
   // Cartellino col nome e la faccia del personaggio.
   let tag = document.createElement('div'); tag.className = 'dw-tag'; tag.style.setProperty('--ink', v.ctx.color(id));

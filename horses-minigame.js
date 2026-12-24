@@ -10,7 +10,7 @@
 // La simulazione gira a passo fisso (50 ms) ed è identica su ogni dispositivo (niente Math.random). I comandi
 // viaggiano come in Equilibrio sul filo (crownKey / crownInputs, azione crownInput, stream Realtime 'crown'):
 // regole Firebase invariate. Maschera = tenuto (bit 0) | contatore delle pressioni mod 8 (bit 1-3).
-import { wearOutfit, outfitOf } from './outfit-3d.js?v=1';
+import { wearOutfit, outfitOf } from './outfit-3d.js?v=2';
 
 export const HORSES_MS = 110000;
 export const HORSES_DT = 50;
@@ -1110,7 +1110,7 @@ function makeHorse(v, T, i) {
   let reinGeo = new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(new Float32Array(9), 3));
   let reins = new T.Line(reinGeo, new T.LineBasicMaterial({ color: '#2a1a10' })); reins.frustumCulled = false; reins.visible = false; root.add(reins);
   root.visible = false;
-  { let id = ids(v.r)[i]; wearOutfit(T, { g: root, head: jh }, outfitOf(v.r, id), { r: .14, top: .1, yaw: -Math.PI / 2, auraScale: 1.7, h: 1.6 }); }
+  { let id = ids(v.r)[i]; wearOutfit(T, { g: root, head: jh }, outfitOf(v.r, id), { r: .13, yaw: -Math.PI / 2, hide: [helmet], auraScale: 1.7, h: 1.6 }); }
   return { root, body, anat, neck, head, tail, legs, jock, torso, arms, reins, mats: { coat, dark, mane, silkA, silkB, cloth, shirt }, ph: i * 1.3, s: 0, speed: 0, lane: laneOff(i, v.n), x: 0, z: 0, yaw: 0, idle: Math.random() * 6 };
 }
 

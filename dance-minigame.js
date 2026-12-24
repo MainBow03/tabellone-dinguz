@@ -9,7 +9,7 @@
 // "Sinistra" e "destra" sono come allo specchio: il lato sinistro dello schermo.
 // La simulazione gira a passo fisso (50 ms) ed è identica su ogni dispositivo (niente Math.random). I comandi
 // viaggiano come quelli di Ruba Corona (crownKey / crownInputs, azione crownInput, stream Realtime 'crown').
-import { wearOutfit, outfitOf } from './outfit-3d.js?v=1';
+import { wearOutfit, outfitOf } from './outfit-3d.js?v=2';
 
 export const DANCE_DT = 50;
 const DT = DANCE_DT;
@@ -736,7 +736,7 @@ function makeDancer(v, o) {
   part(G.belt, star ? pants : black, 0, .06, 0, torso);
   let head = new T.Group(); head.position.set(0, .9, 0); torso.add(head);
   let skull = part(G.head, skin, 0, 0, 0, head);
-  let style = o.style ?? 0, k_cape = null;
+  let style = o.style ?? 0, k_cape = null, hair = null;
   if (star) {
     // Ciuffo alla Elvis, occhiali da sole a goccia e catena d'oro.
     let cap = part(G.cap, hairM, 0, .04, -.03, head); cap.rotation.x = .25;
@@ -756,7 +756,7 @@ function makeDancer(v, o) {
     let trim = part(new T.BoxGeometry(.8, .04, .04), mat({ color: '#ffd84a', metalness: 1, roughness: .2 }), 0, .7, -.3, torso, false);
     k_cape = cape;
   } else {
-    let cap = part(G.cap, hairM, 0, .03, -.03, head); cap.rotation.x = .22;
+    let cap = part(G.cap, hairM, 0, .03, -.03, head); cap.rotation.x = .22; hair = cap;
     if (style === 1) for (let sx of [-1, 1]) { let t = part(new T.SphereGeometry(.12, 10, 8), hairM, sx * .27, -.05, -.08, head); t.scale.set(.6, 1.3, 1) }
     if (style === 2) part(new T.SphereGeometry(.14, 12, 10), hairM, 0, .2, -.26, head);
     if (style === 3) for (let kk = 0; kk < 5; kk++) { let c = part(new T.ConeGeometry(.07, .2, 6), hairM, (kk - 2) * .1, .3, .05 - Math.abs(kk - 2) * .04, head); c.rotation.z = (kk - 2) * -.25 }
@@ -792,7 +792,7 @@ function makeDancer(v, o) {
   }
   v.stage.querySelector('#dz-labels').append(tagEl);
   Object.assign(k, { tagEl, bub, pop, cnt, shownCnt: -1, shownBub: '' });
-  if (o.id) wearOutfit(T, { g, head }, outfitOf(v.r, o.id), { r: .3, top: .36, yaw: Math.PI });
+  if (o.id) wearOutfit(T, { g, head }, outfitOf(v.r, o.id), { r: .32, yaw: Math.PI, hide: [hair] });
   return k;
 }
 

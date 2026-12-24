@@ -13,7 +13,7 @@
 // dalla botola dopo 5 s). Chi viene toccato da un gufo è trovato: resta fermo 5 s, poi si trasforma in gufo e caccia
 // anche lui. Il Gufo vince se trova tutti entro 1:30; gli altri in classifica secondo quando sono stati trovati.
 import { bindPad } from './touch-pad.js?v=3';
-import { wearOutfit, outfitOf } from './outfit-3d.js?v=1';
+import { wearOutfit, outfitOf } from './outfit-3d.js?v=2';
 
 export const SHADOW_MS = 90000;
 export const SHADOW_DT = 50;
@@ -922,7 +922,7 @@ function makePawn(v, T, id) {
   // piccolo alone: ognuno vede un po' attorno a sé, il proprio un po' di più
   let mine = id === v.ctx.uid;
   let halo = new T.Mesh(new T.CircleGeometry(mine ? 2.6 : 1.3, 32), new T.MeshBasicMaterial({ map: haloTex(T), color: mine ? '#9a90ff' : color, transparent: true, opacity: mine ? .55 : .3, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false })); halo.rotation.x = -Math.PI / 2; halo.position.y = .04; halo.userData.spFxSkip = true; g.add(halo);
-  wearOutfit(T, { g, head }, outfitOf(v.r, id), { r: .3, top: .36 });
+  wearOutfit(T, { g, head }, outfitOf(v.r, id), { r: .3, hide: [hood] });
   v.scene.add(g);
   let tag = document.createElement('div'); tag.className = 'uo-tag' + (mine ? ' me' : ''); tag.style.setProperty('--ink', inkOf(v, id));
   let pic = document.createElement('div'); pic.className = 'uo-pic'; pic.textContent = v.imgs[id]?.icon || '★';

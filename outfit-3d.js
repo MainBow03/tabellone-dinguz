@@ -34,110 +34,128 @@ function heartShape(T) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Cappelli (misure in raggi della testa: 1 = raggio della testa, y = 0 sopra la testa o il berretto)
+// Cappelli. Misure in raggi della testa (1 = raggio), origine al centro della testa, davanti = -z.
+// Si calzano sulla testa (il berretto o il casco del minigioco viene nascosto), come un cappello vero.
 // ---------------------------------------------------------------------------------------------
+const V2 = (T, pts) => pts.map(([x, y]) => new T.Vector2(x, y));
+function lathe(T, key, pts, seg = 48) { return geo(T, key, () => { let g = new T.LatheGeometry(V2(T, pts), seg); g.computeVertexNormals(); return g }) }
+// Piega una geometria verticale verso +x (amt alla punta), per punte morbide e corna.
+function bent(g, amt, h0, h1, axis = 'x') { let p = g.attributes.position; for (let i = 0; i < p.count; i++) { let t = Math.max(0, (p.getY(i) - h0) / (h1 - h0)); axis === 'x' ? p.setX(i, p.getX(i) + amt * t * t) : p.setZ(i, p.getZ(i) + amt * t * t) } g.computeVertexNormals(); return g }
+// Rumore leggero sui vertici: pelliccia, pompon, piume.
+function fluff(g, amt, seed = 1) { let p = g.attributes.position, v = { x: 0, y: 0, z: 0 }; for (let i = 0; i < p.count; i++) { v.x = p.getX(i); v.y = p.getY(i); v.z = p.getZ(i); let n = Math.sin(v.x * 23.1 + seed) * Math.sin(v.y * 19.7 + seed * 2) * Math.sin(v.z * 21.3 + seed * 3), l = Math.hypot(v.x, v.y, v.z) || 1, k = 1 + n * amt / l; p.setXYZ(i, v.x * k, v.y * k, v.z * k) } g.computeVertexNormals(); return g }
+function fabric(T, color, o = {}) { return mat(T, 'f' + color + JSON.stringify(o), () => new T.MeshPhysicalMaterial({ color, roughness: .82, sheen: 1, sheenRoughness: .45, sheenColor: new T.Color(color).lerp(new T.Color('#ffffff'), .35), ...o })) }
+function metal(T, color, o = {}) { return mat(T, 'm' + color + JSON.stringify(o), () => new T.MeshPhysicalMaterial({ color, metalness: .75, roughness: .28, clearcoat: .6, clearcoatRoughness: .2, emissive: new T.Color(color).multiplyScalar(.22), ...o })) }
+const GOLD = '#f2b632';
+function stripes(T, key, a, b, n = 10) { return canvasTex(T, key, 256, (x, s) => { x.fillStyle = a; x.fillRect(0, 0, s, s); x.fillStyle = b; for (let i = -n; i < n * 2; i++) { x.beginPath(); let w = s / n; x.moveTo(i * w, s); x.lineTo(i * w + w / 2, s); x.lineTo(i * w + w / 2 + s * .6, 0); x.lineTo(i * w + s * .6, 0); x.fill() } }) }
+
 const HATS = {
   hat_party(T, h) {
-    let c = mesh(T, geo(T, 'party', () => new T.ConeGeometry(.46, 1.05, 20)), std(T, '#ff5fa2', { emissive: '#5a1030', emissiveIntensity: .25 }), 0, .5, 0, h);
-    mesh(T, geo(T, 'partyBand', () => new T.TorusGeometry(.44, .06, 8, 24)), std(T, '#ffd23a'), 0, .03, 0, h).rotation.x = Math.PI / 2;
-    for (let i = 0; i < 3; i++) mesh(T, geo(T, 'dot', () => new T.SphereGeometry(.07, 8, 6)), std(T, ['#5ad1ff', '#ffd23a', '#7dff8a'][i]), Math.cos(i * 2.1) * .3, .3 + i * .13, Math.sin(i * 2.1) * .3 - (i === 1 ? .0 : 0), h);
-    mesh(T, geo(T, 'pom', () => new T.SphereGeometry(.15, 12, 10)), std(T, '#ffd23a'), 0, 1.05, 0, h);
-    h.rotation.z = .22; c.rotation.y = .3;
+    let tex = stripes(T, 'partyStripes', '#ff4f9a', '#ffe14a', 6);
+    let cone = mesh(T, lathe(T, 'partyCone', [[0, 2.0], [.09, 1.94], [.45, 1.15], [.8, .45], [.84, .4], [0, .4]], 40), mat(T, 'partyM', () => new T.MeshPhysicalMaterial({ map: tex, roughness: .35, clearcoat: .8, clearcoatRoughness: .15 })), 0, 0, 0, h);
+    let pom = mesh(T, geo(T, 'partyPom', () => fluff(new T.IcosahedronGeometry(.2, 4), .05, 3)), fabric(T, '#ffffff'), 0, 2.03, 0, h);
+    let tinsel = mesh(T, geo(T, 'partyTin', () => fluff(new T.TorusGeometry(.62, .07, 10, 48), .03, 5)), metal(T, '#5ad1ff', { roughness: .2 }), 0, .43, 0, h); tinsel.rotation.x = Math.PI / 2; tinsel.scale.setScalar(1.33);
+    let str = mesh(T, geo(T, 'partyStr', () => new T.TorusGeometry(.98, .012, 4, 32, Math.PI * .9)), std(T, '#f4f4f4'), 0, -.05, 0, h); str.rotation.y = Math.PI / 2; str.rotation.z = -Math.PI * .95;
+    h.rotation.z = .12; cone.userData.noShadowSelf = true; pom.castShadow = true;
   },
   hat_santa(T, h) {
-    let red = std(T, '#d8232a', { roughness: .8 }), white = std(T, '#ffffff', { roughness: .95 });
-    mesh(T, geo(T, 'santaBand', () => new T.CylinderGeometry(.98, 1.0, .34, 24)), white, 0, .0, 0, h);
-    mesh(T, geo(T, 'santaBase', () => new T.CylinderGeometry(.5, .9, .75, 20)), red, 0, .5, 0, h);
-    let tip = new T.Group(); tip.position.set(0, .86, 0); tip.rotation.z = -1.0; h.add(tip);
-    mesh(T, geo(T, 'santaTip', () => new T.ConeGeometry(.5, .95, 18)), red, 0, .46, 0, tip);
-    mesh(T, geo(T, 'santaPom', () => new T.SphereGeometry(.22, 12, 10)), white, 0, .95, 0, tip);
-    tip.userData.sway = 1;
+    let red = fabric(T, '#c8102e'), fur = mat(T, 'furM', () => new T.MeshStandardMaterial({ color: '#fbfbf6', roughness: 1 }));
+    mesh(T, geo(T, 'santaBody', () => bent(new T.LatheGeometry(V2(T, [[0, 1.95], [.12, 1.85], [.42, 1.3], [.78, .8], [.92, .5], [.9, .45]]), 40, 0, Math.PI * 2), -1.05, 1.0, 1.95)), red, 0, 0, 0, h);
+    let band = mesh(T, geo(T, 'santaFur', () => fluff(new T.TorusGeometry(.93, .17, 14, 56), .07, 2)), fur, 0, .47, 0, h); band.rotation.x = Math.PI / 2;
+    mesh(T, geo(T, 'santaPom2', () => fluff(new T.IcosahedronGeometry(.24, 4), .07, 7)), fur, -1.02, 1.72, 0, h);
+    h.rotation.z = -.06;
   },
   hat_chef(T, h) {
-    let w = std(T, '#ffffff', { roughness: .9 });
-    mesh(T, geo(T, 'chefBand', () => new T.CylinderGeometry(.78, .82, .45, 24)), w, 0, .15, 0, h);
-    let puff = geo(T, 'chefPuff', () => new T.SphereGeometry(.42, 14, 10));
-    for (let i = 0; i < 6; i++) mesh(T, puff, w, Math.cos(i / 6 * TAU) * .45, .62, Math.sin(i / 6 * TAU) * .45, h);
-    mesh(T, geo(T, 'chefTop', () => new T.SphereGeometry(.55, 16, 12)), w, .0, .78, 0, h);
+    let w = mat(T, 'chefM', () => new T.MeshPhysicalMaterial({ color: '#ffffff', roughness: .9, sheen: .6, sheenColor: new T.Color('#eef4ff') }));
+    mesh(T, lathe(T, 'chefBand', [[.94, .38], [.96, .42], [.97, 1.0], [.95, 1.02], [.9, 1.0]], 48), w, 0, 0, 0, h);
+    mesh(T, geo(T, 'chefTop', () => { let g = new T.LatheGeometry(V2(T, [[.9, 1.0], [1.12, 1.25], [1.25, 1.6], [1.12, 1.9], [.6, 2.05], [0, 2.08]]), 64); let p = g.attributes.position; for (let i = 0; i < p.count; i++) { let x = p.getX(i), z = p.getZ(i), y = p.getY(i), a = Math.atan2(z, x), k = 1 + Math.sin(a * 9) * .05 * Math.min(1, (y - 1) * 2); p.setX(i, x * k); p.setZ(i, z * k) } g.computeVertexNormals(); return g }), w, 0, 0, 0, h);
+    h.rotation.z = .05;
   },
   hat_propeller(T, h) {
-    let cols = ['#ff4d4d', '#ffd23a', '#3fb4ff', '#5ad16a'];
-    for (let i = 0; i < 4; i++) mesh(T, geo(T, 'beanie' + i, () => new T.SphereGeometry(1.0, 20, 10, i * Math.PI / 2, Math.PI / 2, 0, Math.PI / 2)), std(T, cols[i]), 0, -.42, 0, h);
-    mesh(T, geo(T, 'stem', () => new T.CylinderGeometry(.06, .06, .4, 8)), std(T, '#333a48'), 0, .72, 0, h);
-    let p = new T.Group(); p.position.y = .93; h.add(p); p.userData.spin = 14;
-    let blade = geo(T, 'blade', () => new T.BoxGeometry(1.5, .05, .26));
-    mesh(T, blade, std(T, '#ff4d4d'), 0, 0, 0, p); mesh(T, blade, std(T, '#3fb4ff'), 0, .01, 0, p).rotation.y = Math.PI / 2;
-    mesh(T, geo(T, 'knob', () => new T.SphereGeometry(.1, 8, 6)), std(T, '#ffd23a'), 0, .05, 0, p);
+    let cols = ['#e63946', '#ffd23a', '#2a8bd8', '#3aa85a'];
+    for (let i = 0; i < 4; i++) mesh(T, geo(T, 'beanie' + i, () => new T.SphereGeometry(1.05, 24, 14, i * Math.PI / 2, Math.PI / 2, 0, Math.PI * .47)), fabric(T, cols[i]), 0, .02, 0, h);
+    let vis = mesh(T, geo(T, 'beanieVisor', () => { let g = new T.CylinderGeometry(1.12, 1.12, .05, 32, 1, false, Math.PI * .7, Math.PI * .6); return g }), fabric(T, '#e63946'), 0, .12, 0, h); vis.rotation.y = Math.PI; vis.scale.set(1, 1, 1.25);
+    mesh(T, geo(T, 'stem', () => new T.CylinderGeometry(.05, .07, .32, 10)), metal(T, '#c9ccd6'), 0, 1.18, 0, h);
+    let p = new T.Group(); p.position.y = 1.36; h.add(p); p.userData.spin = 14;
+    let blade = geo(T, 'blade2', () => { let s = new T.Shape(); s.moveTo(0, -.07); s.quadraticCurveTo(.5, -.16, .82, -.05); s.quadraticCurveTo(.86, .05, .8, .08); s.quadraticCurveTo(.5, .12, 0, .07); let g = new T.ExtrudeGeometry(s, { depth: .025, bevelEnabled: true, bevelSize: .01, bevelThickness: .01, bevelSegments: 2 }); g.rotateX(Math.PI / 2); return g });
+    for (let i = 0; i < 2; i++) { let b = mesh(T, blade, mat(T, 'bladeM' + i, () => new T.MeshPhysicalMaterial({ color: i ? '#2a8bd8' : '#e63946', roughness: .3, clearcoat: 1 })), 0, 0, 0, p); b.rotation.y = i * Math.PI; b.rotation.x = .18 * (i ? -1 : 1) }
+    mesh(T, geo(T, 'knob2', () => new T.SphereGeometry(.09, 12, 10)), metal(T, GOLD), 0, .03, 0, p);
   },
   hat_antlers(T, h) {
-    let brown = std(T, '#8a5a2b', { roughness: .8 }), seg = geo(T, 'antler', () => new T.CylinderGeometry(.06, .08, .7, 8)), tine = geo(T, 'tine', () => new T.CylinderGeometry(.04, .06, .38, 8));
+    let band = fabric(T, '#7a1f2a'), horn = mat(T, 'antlerM', () => new T.MeshStandardMaterial({ color: '#8b5a2b', roughness: .75 }));
+    let arc = mesh(T, geo(T, 'antArc', () => new T.TorusGeometry(1.02, .06, 10, 40, Math.PI)), band, 0, .08, .05, h); arc.rotation.y = 0;
+    let main = geo(T, 'antMain', () => bent(new T.CylinderGeometry(.045, .085, 1.0, 10, 8).translate(0, .5, 0), .35, 0, 1)), tine = geo(T, 'antTine', () => bent(new T.CylinderGeometry(.03, .055, .48, 8, 5).translate(0, .24, 0), .12, 0, .48));
     for (let s of [-1, 1]) {
-      let a = new T.Group(); a.position.set(s * .5, -.1, 0); a.rotation.z = -s * .45; h.add(a);
-      mesh(T, seg, brown, 0, .35, 0, a);
-      let up = new T.Group(); up.position.y = .68; up.rotation.z = s * .55; a.add(up); mesh(T, seg, brown, 0, .3, 0, up).scale.y = .85;
-      mesh(T, tine, brown, -s * .14, .4, 0, a).rotation.z = s * .9;
-      mesh(T, tine, brown, s * .12, .28, 0, up).rotation.z = -s * .8;
-      mesh(T, tine, brown, -s * .1, .5, 0, up).rotation.z = s * .7;
+      let a = new T.Group(); a.position.set(s * .72, .78, .05); a.rotation.z = -s * .35; a.scale.x = s; h.add(a);
+      mesh(T, main, horn, 0, 0, 0, a);
+      for (let [y, rz, sc] of [[.35, -.9, 1], [.62, -.75, .85], [.82, .9, .7]]) { let t = mesh(T, tine, horn, .04 + y * y * .3, y, 0, a); t.rotation.z = rz; t.scale.setScalar(sc) }
+      mesh(T, geo(T, 'bell', () => new T.SphereGeometry(.09, 12, 10)), metal(T, GOLD), 0, -.02, -.05, a);
     }
-    mesh(T, geo(T, 'antBand', () => new T.TorusGeometry(.9, .07, 8, 28, Math.PI)), std(T, '#d8232a'), 0, -.25, 0, h).rotation.y = 0;
   },
   hat_bunny(T, h) {
-    let w = std(T, '#ffffff', { roughness: .9 }), pink = std(T, '#ff9fc6', { roughness: .8 }), ear = geo(T, 'ear', () => new T.CapsuleGeometry(.17, .85, 6, 12)), inner = geo(T, 'earIn', () => new T.CapsuleGeometry(.1, .7, 6, 10));
-    for (let s of [-1, 1]) {
-      let e = new T.Group(); e.position.set(s * .38, .0, .05); e.rotation.z = -s * .2; e.rotation.x = .1; h.add(e); e.userData.flop = s;
-      mesh(T, ear, w, 0, .62, 0, e).scale.z = .5;
-      mesh(T, inner, pink, 0, .62, -.06, e).scale.z = .35;
-    }
-    mesh(T, geo(T, 'bunnyBand', () => new T.TorusGeometry(.92, .06, 8, 28, Math.PI)), std(T, '#ff9fc6'), 0, -.12, 0, h);
+    let w = mat(T, 'bunnyM', () => new T.MeshPhysicalMaterial({ color: '#fdfdfd', roughness: .95, sheen: 1, sheenRoughness: .3, sheenColor: new T.Color('#ffffff') })), pink = fabric(T, '#ffb3cf');
+    mesh(T, geo(T, 'bunArc', () => new T.TorusGeometry(1.02, .055, 10, 40, Math.PI)), fabric(T, '#ff8fbf'), 0, .1, .05, h);
+    let ear = geo(T, 'ear2', () => { let g = new T.SphereGeometry(.3, 24, 16); g.scale(1, 2.6, .38); g.translate(0, .78, 0); return bent(g, .12, .3, 1.55, 'z') });
+    let inner = geo(T, 'earIn2', () => { let g = new T.SphereGeometry(.2, 20, 12); g.scale(1, 2.6, .25); g.translate(0, .8, -.06); return bent(g, .12, .3, 1.55, 'z') });
+    for (let s of [-1, 1]) { let e = new T.Group(); e.position.set(s * .5, .75, .05); e.rotation.z = -s * .22; e.userData.flop = s; h.add(e); mesh(T, ear, w, 0, 0, 0, e); mesh(T, inner, pink, 0, 0, 0, e) }
   },
   hat_top(T, h) {
-    let black = std(T, '#16161e', { roughness: .4 });
-    mesh(T, geo(T, 'topBrim', () => new T.CylinderGeometry(1.05, 1.05, .07, 28)), black, 0, .02, 0, h);
-    mesh(T, geo(T, 'topCrown', () => new T.CylinderGeometry(.62, .6, 1.05, 24)), black, 0, .57, 0, h);
-    mesh(T, geo(T, 'topBand', () => new T.CylinderGeometry(.625, .625, .2, 24)), std(T, '#c8102e'), 0, .17, 0, h);
-    h.rotation.z = -.08;
+    let felt = mat(T, 'topFelt', () => new T.MeshPhysicalMaterial({ color: '#141418', roughness: .55, sheen: 1, sheenRoughness: .35, sheenColor: new T.Color('#4a4a60'), clearcoat: .25, clearcoatRoughness: .5 }));
+    mesh(T, lathe(T, 'topHat', [[0, 1.95], [.88, 1.95], [.92, 1.92], [.95, 1.8], [.9, .9], [.92, .55], [1.25, .5], [1.48, .55], [1.53, .62], [1.5, .64], [1.22, .56], [.93, .58]], 56), felt, 0, 0, 0, h);
+    mesh(T, lathe(T, 'topRibbon', [[.915, .6], [.928, .62], [.915, .9], [.9, .92]], 56), mat(T, 'satinRed', () => new T.MeshPhysicalMaterial({ color: '#9e0f22', roughness: .25, clearcoat: .8 })), 0, 0, 0, h);
+    mesh(T, geo(T, 'topBuckle', () => new T.BoxGeometry(.22, .2, .05)), metal(T, GOLD), 0, .76, -.92, h);
+    h.rotation.z = -.1; h.rotation.x = .05;
   },
   hat_witch(T, h) {
-    let purple = std(T, '#5a2a8a', { roughness: .7 });
-    mesh(T, geo(T, 'witchBrim', () => new T.CylinderGeometry(1.4, 1.4, .06, 30)), purple, 0, .02, 0, h);
-    mesh(T, geo(T, 'witchBase', () => new T.CylinderGeometry(.4, .75, .95, 22)), purple, 0, .5, 0, h);
-    mesh(T, geo(T, 'witchBand', () => new T.CylinderGeometry(.74, .76, .16, 22)), std(T, '#ffb11a', { metalness: .3 }), 0, .12, 0, h);
-    let tip = new T.Group(); tip.position.y = .95; tip.rotation.z = .7; h.add(tip); tip.userData.sway = 1;
-    mesh(T, geo(T, 'witchTip', () => new T.ConeGeometry(.4, .9, 18)), purple, 0, .42, 0, tip);
-    mesh(T, geo(T, 'witchStar', () => new T.OctahedronGeometry(.13, 0)), glow(T, '#ffe14a'), .0, .2, -.42, tip);
+    let felt = mat(T, 'witchFelt', () => new T.MeshPhysicalMaterial({ color: '#3b1d5e', roughness: .85, sheen: 1, sheenRoughness: .5, sheenColor: new T.Color('#8a5ac8') }));
+    mesh(T, geo(T, 'witchBrim2', () => { let g = new T.LatheGeometry(V2(T, [[.9, .52], [1.3, .48], [1.75, .52], [1.95, .62], [1.93, .66], [1.7, .58], [1.3, .55], [.9, .6]]), 64); let p = g.attributes.position; for (let i = 0; i < p.count; i++) { let x = p.getX(i), z = p.getZ(i), r = Math.hypot(x, z), a = Math.atan2(z, x); p.setY(i, p.getY(i) + Math.sin(a * 3 + .5) * .08 * Math.max(0, r - 1)) } g.computeVertexNormals(); return g }), felt, 0, 0, 0, h);
+    mesh(T, geo(T, 'witchCone2', () => bent(new T.LatheGeometry(V2(T, [[0, 3.0], [.05, 2.98], [.3, 2.1], [.62, 1.2], [.9, .55]]), 40), .85, 1.6, 3.0)), felt, 0, 0, 0, h);
+    mesh(T, lathe(T, 'witchBand', [[.86, .62], [.88, .64], [.79, .9], [.77, .92]], 48), fabric(T, '#e08a1a'), 0, 0, 0, h);
+    let buckle = mesh(T, geo(T, 'witchBuckle', () => { let s = new T.Shape(); s.moveTo(-.18, -.15); s.lineTo(.18, -.15); s.lineTo(.18, .15); s.lineTo(-.18, .15); s.lineTo(-.18, -.15); let hole = new T.Path(); hole.moveTo(-.1, -.08); hole.lineTo(-.1, .08); hole.lineTo(.1, .08); hole.lineTo(.1, -.08); hole.lineTo(-.1, -.08); s.holes.push(hole); return new T.ExtrudeGeometry(s, { depth: .04, bevelEnabled: false }) }), metal(T, GOLD), 0, .77, -.84, h); buckle.rotation.x = -.28;
+    h.rotation.z = .06;
   },
   hat_pirate(T, h) {
-    let black = std(T, '#1c1a22', { roughness: .7 }), gold = std(T, '#ffcf40', { metalness: .4, roughness: .35, emissive: '#3a2600', emissiveIntensity: .4 });
-    let brim = mesh(T, geo(T, 'tricorn', () => new T.CylinderGeometry(1.15, 1.15, .32, 3)), black, 0, .12, 0, h); brim.rotation.y = Math.PI / 2;
-    let trim = mesh(T, geo(T, 'tricornTrim', () => new T.CylinderGeometry(1.2, 1.2, .08, 3)), gold, 0, .3, 0, h); trim.rotation.y = Math.PI / 2;
-    mesh(T, geo(T, 'pirCrown', () => new T.SphereGeometry(.72, 18, 10, 0, TAU, 0, Math.PI / 2)), black, 0, .28, 0, h).scale.y = .8;
-    mesh(T, geo(T, 'skull', () => new T.SphereGeometry(.17, 12, 10)), std(T, '#ffffff'), 0, .42, -.66, h);
-    for (let s of [-1, 1]) { let b = mesh(T, geo(T, 'bone', () => new T.CapsuleGeometry(.04, .3, 4, 6)), std(T, '#ffffff'), 0, .4, -.7, h); b.rotation.z = s * .8; b.rotation.x = Math.PI / 2 * 0 }
+    let felt = mat(T, 'pirFelt', () => new T.MeshPhysicalMaterial({ color: '#17141c', roughness: .8, sheen: 1, sheenRoughness: .5, sheenColor: new T.Color('#3a3450') }));
+    mesh(T, lathe(T, 'pirCrown2', [[0, 1.38], [.55, 1.33], [.85, 1.12], [.95, .8], [.95, .5]], 48), felt, 0, 0, 0, h);
+    // Tesa a tricorno: un disco piegato in su in tre punti (una punta davanti).
+    let brimG = geo(T, 'tricorn2', () => { let g = new T.LatheGeometry(V2(T, [[.92, .5], [1.4, .5], [1.75, .52], [1.78, .58], [1.4, .56], [.92, .58]]), 72); let p = g.attributes.position; for (let i = 0; i < p.count; i++) { let x = p.getX(i), z = p.getZ(i), r = Math.hypot(x, z), a = Math.atan2(z, x), up = Math.pow(Math.max(0, Math.cos(3 * (a - Math.PI / 2) + Math.PI)), 0), k = Math.max(0, r - .95); let lift = (.5 + .5 * Math.cos(3 * (a + Math.PI / 2))); p.setY(i, p.getY(i) + (1 - lift) * k * 1.25); let pull = 1 - (1 - lift) * .24 * Math.min(1, k * 1.6); p.setX(i, x * pull); p.setZ(i, z * pull) } g.computeVertexNormals(); return g });
+    mesh(T, brimG, felt, 0, 0, 0, h);
+    let trim = mesh(T, brimG, metal(T, GOLD, { roughness: .35 }), 0, .012, 0, h); trim.scale.set(1.012, 1, 1.012); trim.visible = false;
+    let skull = new T.Group(); skull.position.set(0, .95, -.93); skull.rotation.x = -.15; h.add(skull);
+    let bone = std(T, '#f3ecd8', { roughness: .6 });
+    mesh(T, geo(T, 'skull2', () => { let g = new T.SphereGeometry(.15, 16, 12); g.scale(1, 1.05, .6); return g }), bone, 0, .03, 0, skull);
+    for (let s of [-1, 1]) { mesh(T, geo(T, 'socket', () => new T.SphereGeometry(.035, 8, 6)), std(T, '#17141c'), s * .055, .05, -.07, skull); let b = mesh(T, geo(T, 'bone2', () => new T.CapsuleGeometry(.025, .34, 4, 8)), bone, 0, -.06, .01, skull); b.rotation.z = Math.PI / 2 + s * .7 }
   },
   hat_viking(T, h) {
-    let steel = std(T, '#a9b4c2', { metalness: .55, roughness: .35 }), bronze = std(T, '#c08a3a', { metalness: .45, roughness: .4 }), ivory = std(T, '#f3ead2', { roughness: .6 });
-    mesh(T, geo(T, 'vikHelm', () => new T.SphereGeometry(1.1, 22, 12, 0, TAU, 0, Math.PI / 2)), steel, 0, -.5, 0, h);
-    mesh(T, geo(T, 'vikBand', () => new T.CylinderGeometry(1.12, 1.12, .2, 24)), bronze, 0, -.45, 0, h);
-    mesh(T, geo(T, 'vikRidge', () => new T.BoxGeometry(.16, .14, 2.0)), bronze, 0, .52, 0, h).scale.y = 1;
-    mesh(T, geo(T, 'vikNose', () => new T.BoxGeometry(.14, .55, .08)), bronze, 0, -.62, -1.08, h);
-    let horn = geo(T, 'horn', () => new T.ConeGeometry(.22, 1.0, 12));
-    for (let s of [-1, 1]) { let o = mesh(T, horn, ivory, s * 1.12, .05, 0, h); o.rotation.z = -s * 1.05 }
+    let steel = metal(T, '#9aa6b4', { roughness: .35, clearcoat: .3 }), bronze = metal(T, '#b9803a', { roughness: .4 }), ivory = mat(T, 'ivory', () => new T.MeshPhysicalMaterial({ color: '#efe4c8', roughness: .45, clearcoat: .4 }));
+    mesh(T, geo(T, 'vikHelm2', () => new T.SphereGeometry(1.08, 36, 18, 0, Math.PI * 2, 0, Math.PI * .56)), steel, 0, .02, 0, h);
+    mesh(T, lathe(T, 'vikRim', [[1.05, .0], [1.12, .0], [1.12, .2], [1.05, .22]], 48), bronze, 0, 0, 0, h);
+    let ridge = mesh(T, geo(T, 'vikRidge2', () => new T.TorusGeometry(1.09, .07, 8, 40, Math.PI)), bronze, 0, .05, 0, h); ridge.rotation.y = Math.PI / 2;
+    let rivet = geo(T, 'rivet', () => new T.SphereGeometry(.05, 8, 6));
+    for (let i = 0; i < 12; i++) { let a = i / 12 * Math.PI * 2; mesh(T, rivet, bronze, Math.sin(a) * 1.12, .11, Math.cos(a) * 1.12, h) }
+    let nose = mesh(T, geo(T, 'vikNose2', () => new T.BoxGeometry(.16, .62, .07)), bronze, 0, -.18, -1.06, h); nose.rotation.x = .12;
+    let hornG = geo(T, 'horn2', () => bent(new T.ConeGeometry(.24, 1.25, 20, 12).translate(0, .62, 0), .55, 0, 1.25));
+    for (let s of [-1, 1]) { let o = mesh(T, hornG, ivory, s * .95, .35, 0, h); o.rotation.z = -s * 1.15; o.scale.x = s; mesh(T, geo(T, 'hornRing', () => new T.TorusGeometry(.24, .045, 8, 20)), bronze, s * 1.0, .37, 0, h).rotation.set(0, Math.PI / 2, -s * 1.15 + Math.PI / 2) }
   },
   hat_halo(T, h) {
-    let r = new T.Group(); r.position.y = .75; h.add(r); r.userData.bob = 1;
-    mesh(T, geo(T, 'halo', () => new T.TorusGeometry(.66, .08, 10, 36)), glow(T, '#ffe680'), 0, 0, 0, r).rotation.x = Math.PI / 2;
-    let gl = new T.Mesh(geo(T, 'haloGlow', () => new T.PlaneGeometry(2.2, 2.2)), mat(T, 'haloGlowM', () => new T.MeshBasicMaterial({ map: radial(T, 'haloTex', [[0, '#fff6c8cc'], [.45, '#ffe68055'], [.7, '#ffe68000']]), transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false })));
+    let r = new T.Group(); r.position.y = 1.45; h.add(r); r.userData.bob = 1.45;
+    mesh(T, geo(T, 'halo2', () => new T.TorusGeometry(.72, .075, 14, 48)), glow(T, '#ffe680'), 0, 0, 0, r).rotation.x = Math.PI / 2;
+    let gl = new T.Mesh(geo(T, 'haloGlow', () => new T.PlaneGeometry(2.4, 2.4)), mat(T, 'haloGlowM', () => new T.MeshBasicMaterial({ map: radial(T, 'haloTex', [[0, '#fff6c800'], [.42, '#fff6c800'], [.55, '#ffe680aa'], [.75, '#ffe68000']]), transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false })));
     gl.rotation.x = -Math.PI / 2; gl.userData.outfit = true; r.add(gl);
   },
   hat_crown(T, h) {
-    let gold = std(T, '#ffc93a', { metalness: .55, roughness: .28, emissive: '#5a3a00', emissiveIntensity: .45 });
-    mesh(T, geo(T, 'crownBase', () => new T.CylinderGeometry(.74, .7, .42, 26, 1, true)), mat(T, 'crownGoldD', () => { let m = gold.clone(); m.side = T.DoubleSide; return m }), 0, .2, 0, h);
-    mesh(T, geo(T, 'crownVelvet', () => new T.SphereGeometry(.66, 18, 10, 0, TAU, 0, Math.PI / 2)), std(T, '#b0103a', { roughness: .9 }), 0, .2, 0, h).scale.y = .6;
-    let spike = geo(T, 'spike', () => new T.ConeGeometry(.15, .42, 10)), ball = geo(T, 'spikeBall', () => new T.SphereGeometry(.08, 8, 6));
-    for (let i = 0; i < 6; i++) { let a = i / 6 * TAU; mesh(T, spike, gold, Math.sin(a) * .7, .6, -Math.cos(a) * .7, h); mesh(T, ball, gold, Math.sin(a) * .7, .84, -Math.cos(a) * .7, h) }
-    let gem = geo(T, 'gem', () => new T.OctahedronGeometry(.1, 0));
-    for (let i = 0; i < 6; i++) { let a = (i + .5) / 6 * TAU; mesh(T, gem, glow(T, ['#ff2a55', '#3fb4ff', '#5aff8a'][i % 3]), Math.sin(a) * .75, .2, -Math.cos(a) * .75, h) }
-    mesh(T, geo(T, 'crownTop', () => new T.OctahedronGeometry(.13, 0)), glow(T, '#ff2a55'), 0, .62, 0, h);
+    let gold = metal(T, GOLD, { side: T.DoubleSide, roughness: .22 });
+    // Fascia con cinque punte (i vertici in alto si alzano a punta).
+    mesh(T, geo(T, 'crown2', () => { let g = new T.CylinderGeometry(.98, .92, .5, 80, 4, true); let p = g.attributes.position; for (let i = 0; i < p.count; i++) { let y = p.getY(i), t = (y + .25) / .5; if (t > .3) { let a = Math.atan2(p.getZ(i), p.getX(i)) + Math.PI / 2, f = (a / (Math.PI * 2 / 5)) % 1, peak = 1 - Math.abs(((f + 1) % 1) * 2 - 1); p.setY(i, y + Math.pow(peak, 1.6) * .55 * (t - .3) / .7) } } g.translate(0, .78, 0); g.computeVertexNormals(); return g }), gold, 0, 0, 0, h);
+    mesh(T, geo(T, 'crownVelvet2', () => new T.SphereGeometry(.9, 28, 14, 0, Math.PI * 2, 0, Math.PI * .5).scale(1, .55, 1).translate(0, .78, 0)), fabric(T, '#8e0f2e'), 0, 0, 0, h);
+    let ermine = mesh(T, geo(T, 'ermine', () => fluff(new T.TorusGeometry(.97, .1, 12, 56), .04, 9)), mat(T, 'ermineM', () => new T.MeshStandardMaterial({ color: '#fbfaf4', roughness: 1 })), 0, .56, 0, h); ermine.rotation.x = Math.PI / 2;
+    let ball = geo(T, 'pearl', () => new T.SphereGeometry(.075, 12, 10)), pearl = mat(T, 'pearlM', () => new T.MeshPhysicalMaterial({ color: '#fffaf0', roughness: .15, clearcoat: 1, iridescence: .6 }));
+    for (let i = 0; i < 5; i++) { let a = i / 5 * Math.PI * 2; mesh(T, ball, pearl, Math.sin(a) * .97, 1.6, -Math.cos(a) * .97, h) }
+    let gem = geo(T, 'gem2', () => new T.OctahedronGeometry(.11, 1)), gemM = i => mat(T, 'gemM' + i, () => new T.MeshPhysicalMaterial({ color: ['#d1103a', '#1f6fe0', '#14a85a'][i], roughness: .05, metalness: 0, transmission: .2, clearcoat: 1, emissive: ['#5a0010', '#001a5a', '#00401a'][i] }));
+    for (let i = 0; i < 5; i++) { let a = i / 5 * Math.PI * 2; let o = mesh(T, gem, gemM(i % 3), Math.sin(a) * .97, .86, -Math.cos(a) * .97, h); o.scale.set(1, 1.3, .6); o.rotation.y = -a }
+    let cross = new T.Group(); cross.position.y = 1.32; h.add(cross);
+    mesh(T, geo(T, 'orb', () => new T.SphereGeometry(.14, 16, 12)), gold, 0, 0, 0, cross);
+    mesh(T, geo(T, 'crossV', () => new T.BoxGeometry(.05, .24, .05)), gold, 0, .22, 0, cross); mesh(T, geo(T, 'crossH', () => new T.BoxGeometry(.16, .05, .05)), gold, 0, .25, 0, cross);
+    h.rotation.z = .06;
   }
 };
 
@@ -218,10 +236,10 @@ function makeTrail(T, id) {
 // API
 // ---------------------------------------------------------------------------------------------
 // k: { g (gruppo radice nella scena), head (gruppo o mesh della testa) }
-// o: { r: raggio della testa (0.34), top: quota del cappello sopra il centro della testa (r*1.12),
+// o: { r: raggio della testa (0.34), top: spostamento verticale del cappello in raggi (0),
 //      feet: dove agganciare l'aura (k.g), auraScale (1), h: altezza della vita per la scia (1),
 //      yaw: rotazione del cappello se il personaggio guarda verso +z (i cappelli guardano verso -z),
-//      hide: oggetti da nascondere quando c'è un cappello (berretti, caschi), noTrail, noAura, noHat }
+//      hide: oggetti da nascondere quando c'è un cappello (berretti, caschi, cappucci), noTrail, noAura, noHat }
 export function wearOutfit(T, k, outfit, o = {}) {
   if (!T || !k?.g || !outfit || typeof outfit !== 'object') return null;
   let hatIt = !o.noHat && outfitItem(outfit, 'hat'), auraIt = !o.noAura && outfitItem(outfit, 'aura'), trailIt = !o.noTrail && outfitItem(outfit, 'trail');
@@ -229,11 +247,11 @@ export function wearOutfit(T, k, outfit, o = {}) {
   let e = { g: k.g, anim: [], trail: null, seen: 0, born: performance.now(), h: o.h ?? 1 };
   try {
     if (hatIt && k.head && HATS[hatIt.id]) {
-      let r = o.r ?? .34, hat = new T.Group(); hat.name = 'outfitHat'; hat.position.set(0, o.top ?? r * 1.12, o.z ?? 0); hat.scale.setScalar(r * (o.hatScale ?? 1));
+      let r = o.r ?? .34, hat = new T.Group(); hat.name = 'outfitHat'; hat.position.set(0, (o.top ?? 0) * r, o.z ?? 0); hat.scale.setScalar(r * (o.hatScale ?? 1));
       if (o.yaw) hat.rotation.y = o.yaw;
       if (o.tilt) hat.rotation.x = o.tilt;
       HATS[hatIt.id](T, hat); k.head.add(hat); e.hat = hat;
-      for (let x of o.hide || []) if (x) x.visible = false;
+      e.hidden = (o.hide || []).filter(x => x && x.visible); for (let x of e.hidden) x.visible = false;
       hat.traverse(x => { if (x.userData.spin || x.userData.bob || x.userData.sway || x.userData.flop) e.anim.push(x) });
     }
     if (auraIt && AURAS[auraIt.id]) {
@@ -247,7 +265,7 @@ export function wearOutfit(T, k, outfit, o = {}) {
 }
 // Per i personaggi che si ricostruiscono: toglie cappello, aura e scia.
 export function removeOutfit(e) {
-  if (!e) return; e.hat?.parent?.remove(e.hat); e.aura?.parent?.remove(e.aura); e.trail?.mesh.parent?.remove(e.trail.mesh); live.delete(e);
+  if (!e) return; for (let x of e.hidden || []) x.visible = true; e.hat?.parent?.remove(e.hat); e.aura?.parent?.remove(e.aura); e.trail?.mesh.parent?.remove(e.trail.mesh); live.delete(e);
 }
 // Accesso comodo dai minigiochi: il costume del giocatore nella stanza.
 export function outfitOf(room, id) { let p = room?.players?.[id]; return p && !p.cpu ? p.outfit || null : null }
@@ -265,7 +283,7 @@ function tick(now) {
       let u = x.userData;
       if (u.spin) x.rotation.y += u.spin * dt;
       if (u.spinSelf) x.rotation.y += u.spinSelf * dt;
-      if (u.bob) x.position.y = .75 + Math.sin(t * 2.6) * .08;
+      if (u.bob) x.position.y = u.bob + Math.sin(t * 2.6) * .08;
       if (u.sway) x.rotation.x = Math.sin(t * 3.1) * .12;
       if (u.flop) x.rotation.x = .1 + Math.sin(t * 4 + u.flop) * .08;
       if (u.twinkle !== undefined) x.scale.setScalar(.7 + Math.abs(Math.sin(t * 3 + u.twinkle)) * .6);

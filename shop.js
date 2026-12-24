@@ -3,7 +3,7 @@
 // dei minigiochi: cappelli, scie e aure. Le cornici vanno attorno al ritratto del profilo.
 // Stato in localStorage 'sp-shop' {owned, eq, at}; il salvataggio cloud lo unisce all'account Google (social.js).
 import { SHOP_SLOTS, SHOP_ITEMS, SHOP_BY_ID, RARITY, COIN_RULES, coinsEarned, coinsSpent, cleanShop, publicOutfit } from './shop-items.js?v=1';
-import { wearOutfit, removeOutfit } from './outfit-3d.js?v=1';
+import { wearOutfit, removeOutfit } from './outfit-3d.js?v=2';
 
 const KEY = 'sp-shop';
 let D = null, state = { slot: 'hat', sel: null }, view = null;
@@ -149,7 +149,7 @@ function size() { if (!view) return; let w = view.cv.clientWidth || 300, h = vie
 function dressPreview() {
   if (!view) return;
   let o = previewOutfit(), key = JSON.stringify(o); if (key === view.key) return; view.key = key;
-  removeOutfit(view.outfit); view.outfit = wearOutfit(view.T, view.fig, o);
+  removeOutfit(view.outfit); view.outfit = wearOutfit(view.T, view.fig, o, { hide: [view.fig.cap, view.fig.brim] });
 }
 function stopPreview() {
   if (!view) return; cancelAnimationFrame(view.raf); view.ro?.disconnect(); removeOutfit(view.outfit);
@@ -166,7 +166,7 @@ function makeFigure(T, colorCss) {
   part(new T.CylinderGeometry(.36, .36, .1, 16), dm, 0, .76, 0);
   let head = new T.Group(); head.position.set(0, 1.66, 0); rig.add(head);
   part(new T.SphereGeometry(.34, 20, 16), skin, 0, 0, 0, head);
-  part(new T.SphereGeometry(.36, 20, 12, 0, Math.PI * 2, 0, Math.PI * .5), cm, 0, .05, .02, head).rotation.x = -.18;
+  let cap = part(new T.SphereGeometry(.36, 20, 12, 0, Math.PI * 2, 0, Math.PI * .5), cm, 0, .05, .02, head); cap.rotation.x = -.18;
   let brim = part(new T.CylinderGeometry(.3, .3, .05, 16, 1, false, 0, Math.PI), dm, 0, .07, -.22, head); brim.rotation.y = Math.PI / 2; brim.scale.z = 1.3;
   for (let s of [-1, 1]) { part(new T.SphereGeometry(.06, 10, 8), black, s * .12, -.02, -.3, head); part(new T.SphereGeometry(.022, 6, 6), white, s * .12 + .02, .01, -.355, head) }
   part(new T.TorusGeometry(.06, .015, 6, 12, Math.PI), black, 0, -.13, -.31, head).rotation.z = Math.PI;
@@ -174,5 +174,5 @@ function makeFigure(T, colorCss) {
   let armL = limb(-.45, 1.3, .34, cm, new T.SphereGeometry(.11, 10, 8), skin), armR = limb(.45, 1.3, .34, cm, new T.SphereGeometry(.11, 10, 8), skin);
   let legL = limb(-.17, .72, .32, dm, new T.BoxGeometry(.22, .14, .34), lm), legR = limb(.17, .72, .32, dm, new T.BoxGeometry(.22, .14, .34), lm);
   g.rotation.y = Math.PI; // guarda verso la telecamera
-  return { g, rig, head, armL, armR, legL, legR };
+  return { g, rig, head, armL, armR, legL, legR, cap, brim };
 }
