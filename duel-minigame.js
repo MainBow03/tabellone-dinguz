@@ -3,7 +3,7 @@
 // armi, poteri, round al meglio dei 3) stanno in duel-west.js. Qui c'è solo come si vede e come si comanda.
 import { bindPad } from './touch-pad.js?v=3';
 import { DW, GUNS, POWERS, GUN_LIST, POWER_LIST, OBST, SPAWN, dwYawOf, dwSees, dwRay } from './duel-west.js?v=2';
-import { wearOutfit, outfitOf } from './outfit-3d.js?v=5';
+import { wearOutfit, outfitOf } from './outfit-3d.js?v=6';
 
 const TAU = Math.PI * 2, S = 1 / 30, EYE = 1.55;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

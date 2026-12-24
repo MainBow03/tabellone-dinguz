@@ -4,7 +4,7 @@
 // Chi arriva per primo a 10 gemme conquista il suo posto e diventa spettatore; si continua finché
 // restano in due (con due soli giocatori basta il primo). Gli altri si classificano per gemme.
 import { bindPad } from './touch-pad.js?v=3';
-import { wearOutfit, outfitOf } from './outfit-3d.js?v=5';
+import { wearOutfit, outfitOf } from './outfit-3d.js?v=6';
 export const BRAWL_MS = 180000;
 export const BRAWL_DT = 50;
 const DT = BRAWL_DT, TICKS = BRAWL_MS / DT, GRACE = 4000, RECAP = 7500, PICK_MS = 30000;

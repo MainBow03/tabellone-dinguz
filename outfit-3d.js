@@ -2,9 +2,9 @@
 // wearOutfit(T, { g, head }, outfit, opzioni) aggiunge cappello, aura e scia a un personaggio già costruito.
 // Il modulo non importa three: usa la stessa istanza T del minigioco. Un solo ciclo di animazione
 // condiviso muove eliche, aure e particelle delle scie, e si ferma da solo quando la scena sparisce.
-import { outfitItem } from './shop-items.js?v=4';
+import { outfitItem } from './shop-items.js?v=5';
 import { buildHair } from './hair-3d.js?v=2';
-import { dress, undress } from './clothes-3d.js?v=1';
+import { dress, undress } from './clothes-3d.js?v=2';
 
 const TAU = Math.PI * 2;
 const caches = new WeakMap();

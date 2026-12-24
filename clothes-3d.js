@@ -150,6 +150,96 @@ const PAT = {
     if (n.y > .88 || n.y < -.86) col = mix(col, vec3(1.), .85);
     col *= .86 + .14 * abs(sin(n.x * 70. + abs(fract(n.y * 26.) - .5) * 5.));
   `,
+  // Maglietta basic: cotone, stellina sul petto, orlo
+  tee: `
+    vec3 col = uCol * (.95 + .05 * sin(n.x * 120.) * sin(n.y * 120.));
+    if (front > .0) col = mix(col, vec3(1.), star5(n.xy - vec2(-.38, .35), .15));
+    if (n.y < -.88) col = uDark * 1.3;
+  `,
+  // Camicia hawaiana: ibischi e foglie, colletto aperto con canottiera bianca sotto
+  hawaii: `
+    vec3 col = uCol;
+    vec2 cell = vec2((n.x + n.z) * 2.4, n.y * 2.4); vec2 id = floor(cell), f = fract(cell) - .5;
+    float h = fract(sin(dot(id, vec2(27.1, 61.7))) * 43758.5);
+    vec2 lf = f - vec2(.22, -.2); lf = mat2(.7, -.7, .7, .7) * lf;
+    col = mix(col, uAcc * .8, step(length(lf * vec2(1., 2.6)), .2));
+    vec2 g = f - (vec2(h, fract(h * 9.)) - .5) * .25; float a = atan(g.y, g.x), l = length(g);
+    col = mix(col, mix(vec3(1., .95, .9), uLight, .4), step(l, .2 * (.55 + .45 * abs(cos(a * 2.5)))));
+    col = mix(col, vec3(1., .82, .2), step(l, .05));
+    if (front > .0) {
+      if (abs(n.x) < .05) col = uDark;
+      if (n.y > .45 && abs(n.x) < (n.y - .45) * 1.1) col = vec3(.96);
+    }
+  `,
+  // Body da ballerina con brillantini
+  leotard: `
+    vec3 col = uCol * (.9 + .1 * sin(n.y * 40.));
+    vec2 c = vec2((n.x + n.z) * 9., n.y * 9.); vec2 id = floor(c); float h = fract(sin(dot(id, vec2(12.3, 45.6))) * 9871.3);
+    col = mix(col, vec3(1.), step(.86, h) * step(length(fract(c) - .5), .12));
+  `,
+  // Maglietta a righe da spiaggia
+  stripes: `
+    vec3 col = mix(uCol, vec3(1.), step(.5, fract(n.y * 3.5 + .25)));
+    col *= .95 + .05 * sin(n.x * 120.);
+  `,
+  // Zucca di Halloween: spicchi e faccia intagliata che brilla
+  pumpkin: `
+    float ang = atan(n.x, -n.z), rib = abs(sin(ang * 4.));
+    vec3 col = uCol * (.7 + .3 * pow(rib, .4));
+    if (front > .25) {
+      vec2 p = n.xy; float carve = 0.;
+      for (int i = 0; i < 2; i++) { vec2 q = p - vec2(i == 0 ? -.33 : .33, .22); carve += step(-.13, -q.y + .0) * step(q.y, .1) * step(abs(q.x), (q.y + .13) * .75) ; }
+      vec2 nq = p - vec2(0., -.02); carve += step(nq.y, .06) * step(-.06, nq.y) * step(abs(nq.x), (.06 - nq.y) * .6);
+      vec2 m = p - vec2(0., -.33); float teeth = step(.5, fract(m.x * 5.)) ;
+      carve += step(abs(m.x), .48 - abs(m.y) * .3) * step(-.12 + teeth * .07 * step(.0, m.y) , m.y) * step(m.y, .12 - teeth * .07 * step(m.y, .0));
+      col = mix(col, vec3(1.6, 1.15, .3), min(1., carve));
+    }
+  `,
+  // Tuta da scheletro: costole, sterno, bacino, colonna sulla schiena
+  skeleton: `
+    vec3 col = uDark * .55 + vec3(.03);
+    vec3 bone = vec3(.95, .94, .88);
+    float ax = abs(n.x);
+    if (front > .0) {
+      float yy = n.y + ax * .28;
+      if (ax < .06 && n.y > -.15 && n.y < .75) col = bone;
+      if (yy > -.1 && yy < .8 && ax > .08 && ax < .72 - abs(yy - .35) * .4 && fract(yy * 4.2) < .38) col = bone;
+      float pv = length(vec2(n.x * 1.1, n.y + .78));
+      if (n.y < -.45 && pv < .55 && pv > .25) col = bone;
+    } else {
+      if (ax < .07 && fract(n.y * 7.) < .62 && n.y > -.7) col = bone;
+      if (length(vec2(ax - .38, (n.y - .4) * 1.4)) < .2) col = bone;
+    }
+    col = mix(col, uCol, .12);
+  `,
+  // Panciotto da vampiro: giacca nera, gilet del colore del giocatore, jabot bianco
+  vamp: `
+    vec3 col = vec3(.06) * (.9 + .1 * sin((n.x + n.y) * 160.));
+    if (front > .0 && n.y > -.6) {
+      float ax = abs(n.x);
+      if (ax < (n.y + .6) * .42) col = uCol * (.85 + .15 * step(.5, fract(n.y * 14.)));
+      if (n.y > .2 && ax < (n.y - .2) * .45) col = vec3(.97) * (.9 + .1 * sin(n.y * 90.));
+      if (ax < .025 && n.y < .2 && fract(n.y * 5.) < .3) col = vec3(.9, .75, .3);
+    }
+  `,
+  // Tuta da coniglio pasquale: pelo morbido e pancia bianca
+  bunny: `
+    vec3 col = uCol * (.88 + .12 * sin(n.x * 70. + sin(n.y * 50.) * 2.) * sin(n.y * 60.));
+    if (front > .0 && length(vec2(n.x / .58, (n.y + .12) / .75)) < 1.) col = vec3(.97) * (.92 + .08 * sin(n.y * 80.) * sin(n.x * 80.));
+  `,
+  // Uovo di Pasqua decorato
+  egg: `
+    vec3 col = uLight;
+    float zz = abs(fract((n.x + n.z) * 3.) - .5);
+    if (abs(n.y - .38 - (zz - .25) * .25) < .07) col = uCol;
+    if (abs(n.y - .12) < .06) col = uAcc;
+    if (abs(n.y + .12) < .05) col = vec3(1.);
+    vec2 d = vec2(fract((n.x + n.z) * 4.) - .5, fract((n.y + .4) * 6.) - .5);
+    if (n.y < -.2 && n.y > -.62 && length(d) < .2) col = uCol;
+    if (n.y > .62) col = mix(uLight, vec3(1.), .5);
+    if (n.y < -.72) col = uCol * .9;
+    col *= .94 + .06 * smoothstep(-1., 1., n.y);
+  `,
   // Salopette di jeans su maglietta bianca: pettorina, cuciture arancioni, tasca
   overall: `
     vec3 jean = uCol * (.85 + .15 * sin((n.x + n.y) * 150.));
@@ -187,6 +277,9 @@ function shellMaterial(T, id, cols, opts = {}) {
   return m;
 }
 
+// Materiale col disegno per un pezzo costruito direttamente nel telaio (zucca, uovo): centro 0, raggi e.
+function frameMaterial(T, id, cols, e, opts) { return shellMaterial(T, id, { ...cols, c: new T.Vector3(), e, a: 0 }, opts) }
+
 // ---------- pezzi 3D ----------
 function stdMat(T, color, rough = .7, metal = 0) { return new T.MeshStandardMaterial({ color, roughness: rough, metalness: metal }) }
 function mk(T, geo, mat, parent, x = 0, y = 0, z = 0) { let o = new T.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = true; o.userData.outfit = true; parent.add(o); return o }
@@ -209,6 +302,34 @@ function skirt(T, f, mat, y0, len, flare) {
 }
 function canvasTex(T, w, h, draw) { let c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); let t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t }
 const css = c => '#' + c.getHexString();
+
+// Mantello: lungo dalle spalle, fuori il colore scelto, dentro più scuro (o un altro colore), bordo dorato.
+function capeCore(T, F, f, c, o) {
+  let top = f.ymax - c.H * .1, L = o.L ?? c.H * 2.6, wTop = f.side(top) * 1.05, zb = f.back(top), outer = o.outer || c.base, trim = o.trim === undefined ? '#e9b949' : o.trim;
+  let geo = new T.PlaneGeometry(1, 1, 14, 18), p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    let u = p.getX(i) + .5, v = .5 - p.getY(i), th = (u - .5) * Math.PI * .95, R = 1 + v * .75;
+    let x = Math.sin(th) * wTop * R, z = Math.cos(th) * (zb + .04) * (1 + v * .5) + v * c.D * .35, wav = Math.sin(u * Math.PI * 6) * .03 * v;
+    p.setXYZ(i, x + wav * .4, -v * L, z + wav);
+  }
+  geo.computeVertexNormals();
+  let tex = canvasTex(T, 64, 256, (x, w, h) => { x.fillStyle = css(outer); x.fillRect(0, 0, w, h); let gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#ffffff22'); gr.addColorStop(1, '#00000033'); x.fillStyle = gr; x.fillRect(0, 0, w, h); if (trim) { x.fillStyle = trim; x.fillRect(0, h - 18, w, 10); x.fillStyle = '#fff3c2'; x.fillRect(0, h - 22, w, 3) } });
+  tex.flipY = true;
+  let m = new T.MeshStandardMaterial({ map: tex, roughness: .55, side: T.DoubleSide }), inner = o.inner ? new T.Color(o.inner) : null;
+  m.onBeforeCompile = sh => { sh.uniforms.uInner = { value: inner || new T.Color(0, 0, 0) }; sh.fragmentShader = 'uniform vec3 uInner;\n' + sh.fragmentShader.replace('#include <map_fragment>', inner ? '#include <map_fragment>\nif (!gl_FrontFacing) diffuseColor.rgb = uInner * .8;' : '#include <map_fragment>\nif (!gl_FrontFacing) diffuseColor.rgb *= .35;') };
+  m.customProgramCacheKey = () => 'cape-inner-' + (inner ? 'c' : 'd');
+  let piv = new T.Group(); piv.position.set(0, top, 0); F.add(piv); piv.userData.cape = 1;
+  mk(T, geo, m, piv);
+  // colletto: basso e scuro, o alto e rigido da vampiro
+  let cm = new T.MeshStandardMaterial({ color: o.tall ? (inner || c.dark) : c.dark, roughness: .6, side: T.DoubleSide });
+  let coll = mk(T, new T.CylinderGeometry(o.tall ? 1.7 : 1, o.tall ? 1.05 : 1.15, c.H * (o.tall ? .62 : .3), 24, 1, true, Math.PI * 1.55, Math.PI * .9), cm, F, 0, top + c.H * (o.tall ? .26 : .08), 0);
+  coll.scale.set(wTop * (o.tall ? .95 : .62), 1, zb * (o.tall ? 1.15 : .8));
+  if (o.tall) { let back = mk(T, new T.CylinderGeometry(1.72, 1.07, c.H * .63, 24, 1, true, Math.PI * 1.55, Math.PI * .9), new T.MeshStandardMaterial({ color: outer, roughness: .6, side: T.DoubleSide }), F, 0, top + c.H * .26, .005); back.scale.set(wTop * .97, 1, zb * 1.17) }
+  let gm = new T.MeshStandardMaterial({ color: '#ffd24a', roughness: .25, metalness: .9 });
+  for (let s of [-1, 1]) mk(T, new T.SphereGeometry(.055, 12, 8), gm, F, s * wTop * .7, top - .02, f.front(top) * .55);
+  let ch = mk(T, new T.CylinderGeometry(.012, .012, wTop * 1.3, 6), gm, F, 0, top - .03, f.front(top) * .58); ch.rotation.z = Math.PI / 2;
+  return piv;
+}
 
 const EXTRA = {
   shirt(T, F, f, c) {
@@ -297,29 +418,87 @@ const EXTRA = {
       mk(T, new T.CylinderGeometry(.04, .04, .02, 12), gm, F, x, yb, f.front(yb) - .03).rotation.x = Math.PI / 2;
     }
   },
-  cape(T, F, f, c) {
-    let top = f.ymax - c.H * .1, L = c.H * 2.6, wTop = f.side(top) * 1.05, zb = f.back(top);
-    let geo = new T.PlaneGeometry(1, 1, 14, 18), p = geo.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      let u = p.getX(i) + .5, v = .5 - p.getY(i), th = (u - .5) * Math.PI * .95, R = 1 + v * .75;
-      let x = Math.sin(th) * wTop * R, z = Math.cos(th) * (zb + .04) * (1 + v * .5) + v * c.D * .35, wav = Math.sin(u * Math.PI * 6) * .03 * v;
-      p.setXYZ(i, x + wav * .4, -v * L, z + wav);
+  cape(T, F, f, c) { return capeCore(T, F, f, c, {}) },
+  tee(T, F, f, c) {
+    let top = f.ymax - c.H * .06; mk(T, ellipseRing(T, f.side(top) * .55, Math.max(-f.front(top), f.back(top)) * .55, .045), stdMat(T, c.dark, .8), F, 0, top, 0);
+  },
+  hawaii(T, F, f, c) {
+    EXTRA.shirt(T, F, f, { ...c, base: c.base }, null, true);
+    // collana di fiori
+    let top = f.ymax - c.H * .18, w = f.side(top) * .78, d = Math.max(-f.front(top), f.back(top)) * .95, cols = ['#ff5fa2', '#ffd23a', '#ffffff', '#ff8a3a'];
+    for (let i = 0; i < 16; i++) { let a = i / 16 * Math.PI * 2, x = Math.sin(a) * w, z = -Math.cos(a) * d, y = top - Math.max(0, Math.cos(a)) * c.H * .28; let fl = mk(T, new T.IcosahedronGeometry(.055, 1), stdMat(T, cols[i % 4], .6), F, x, y, z); fl.scale.set(1, .7, 1) }
+  },
+  tutu(T, F, f, c) {
+    let y = f.ymin + c.H * .55, w = f.side(y), d = Math.max(-f.front(y), f.back(y));
+    for (let k = 0; k < 3; k++) {
+      let g = new T.CylinderGeometry(1, 1.9 - k * .25, c.H * .16, 56, 2, true), p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) { let x = p.getX(i), z = p.getZ(i), yy = p.getY(i); if (yy < 0) { let a = Math.atan2(x, z), r = 1 + Math.sin(a * 18 + k) * .06; p.setX(i, x * r); p.setZ(i, z * r); p.setY(i, yy + Math.sin(a * 9 + k * 2) * .02) } }
+      g.computeVertexNormals(); g.scale(w * 1.02, 1, d * 1.02);
+      let m = new T.MeshStandardMaterial({ color: c.light.clone().lerp(c.base, k * .2), roughness: .9, transparent: true, opacity: .88, side: T.DoubleSide, depthWrite: true });
+      mk(T, g, m, F, 0, y - k * c.H * .06, 0);
     }
-    geo.computeVertexNormals();
-    let tex = canvasTex(T, 64, 256, (x, w, h) => { x.fillStyle = css(c.base); x.fillRect(0, 0, w, h); let gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#ffffff22'); gr.addColorStop(1, '#00000033'); x.fillStyle = gr; x.fillRect(0, 0, w, h); x.fillStyle = '#e9b949'; x.fillRect(0, h - 18, w, 10); x.fillStyle = '#fff3c2'; x.fillRect(0, h - 22, w, 3) });
-    tex.flipY = true;
-    let m = new T.MeshStandardMaterial({ map: tex, roughness: .55, side: T.DoubleSide, sheen: 1 });
-    m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nif (!gl_FrontFacing) diffuseColor.rgb *= .35;') };
-    m.customProgramCacheKey = () => 'cape-inner';
-    let piv = new T.Group(); piv.position.set(0, top, 0); F.add(piv); piv.userData.cape = 1;
-    let cape = mk(T, geo, m, piv);
-    // colletto rialzato e fermaglio d'oro
-    let coll = mk(T, new T.CylinderGeometry(1, 1.15, c.H * .3, 24, 1, true, Math.PI * .55, Math.PI * .9), new T.MeshStandardMaterial({ color: c.dark, roughness: .6, side: T.DoubleSide }), F, 0, top + c.H * .08, 0);
-    coll.scale.set(wTop * .62, 1, zb * .8);
-    let gm = new T.MeshStandardMaterial({ color: '#ffd24a', roughness: .25, metalness: .9 });
-    for (let s of [-1, 1]) mk(T, new T.SphereGeometry(.055, 12, 8), gm, F, s * wTop * .7, top - .02, f.front(top) * .55);
-    let ch = mk(T, new T.CylinderGeometry(.012, .012, wTop * 1.3, 6), gm, F, 0, top - .03, f.front(top) * .58); ch.rotation.z = Math.PI / 2;
+    let bm = stdMat(T, c.light, .6), yb = f.ymax - c.H * .3, zb = f.front(yb) - .02;
+    for (let s2 of [-1, 1]) { let w2 = mk(T, new T.ConeGeometry(.07, .14, 4), bm, F, s2 * .07, yb, zb); w2.rotation.z = s2 * Math.PI / 2; w2.scale.z = .45 }
+    mk(T, new T.SphereGeometry(.035, 8, 6), bm, F, 0, yb, zb);
+  },
+  duckring(T, F, f, c) {
+    let y = f.ymin + c.H * .55, w = f.side(y), d = Math.max(-f.front(y), f.back(y)), R = Math.max(w, d) * 1.28 + .1;
+    let g = new T.TorusGeometry(R, .19, 16, 48); g.rotateX(Math.PI / 2); g.scale(1, 1, (d * 1.28 + .1) / R);
+    let rm = new T.MeshStandardMaterial({ color: c.base, roughness: .25, metalness: 0 }); mk(T, g, rm, F, 0, y, 0);
+    // testa di paperella davanti
+    let zf = -(d * 1.28 + .1), hd = mk(T, new T.SphereGeometry(.17, 16, 12), rm, F, 0, y + .26, zf - .02);
+    mk(T, new T.SphereGeometry(.13, 14, 10), rm, F, 0, y + .1, zf).scale.set(1, .8, 1.1);
+    let bk = mk(T, new T.SphereGeometry(.08, 12, 8), stdMat(T, '#ff9a1f', .4), F, 0, y + .23, zf - .17); bk.scale.set(1.2, .45, 1.3);
+    for (let s2 of [-1, 1]) mk(T, new T.SphereGeometry(.03, 8, 6), stdMat(T, '#111', .2), F, s2 * .075, y + .32, zf - .13);
+  },
+  barrel(T, F, f, c) {
+    let y0 = f.ymin - c.H * .1, y1 = f.ymin + c.H * 1.45, w = Math.max(...[.2, .5, .8].map(q => f.side(f.ymin + c.H * 2 * q))), d = Math.max(-f.front(0), f.back(0)), R = Math.max(w, d) * 1.18;
+    let pts = []; for (let i = 0; i <= 12; i++) { let t = i / 12; pts.push(new T.Vector2(R * (.86 + .14 * Math.sin(Math.PI * t)), y0 + (y1 - y0) * t)) }
+    let g = new T.LatheGeometry(pts, 40);
+    let tex = canvasTex(T, 256, 64, (x, W2, H2) => { for (let i = 0; i < 16; i++) { x.fillStyle = ['#8a5a2b', '#9c6a35', '#7a4e24', '#a5733c'][i % 4]; x.fillRect(i * 16, 0, 16, H2); x.fillStyle = '#4a2c12'; x.fillRect(i * 16, 0, 1.5, H2) } for (let k = 0; k < 40; k++) { x.fillStyle = '#00000018'; x.fillRect(Math.random() * W2, Math.random() * H2, 8, 1) } });
+    tex.wrapS = T.RepeatWrapping;
+    mk(T, g, new T.MeshStandardMaterial({ map: tex, roughness: .8, side: T.DoubleSide }), F);
+    let hm = new T.MeshStandardMaterial({ color: c.base.clone().lerp(new T.Color('#888888'), .35), roughness: .35, metalness: .6 });
+    for (let t of [.1, .9, .5]) { let yy = y0 + (y1 - y0) * t, rr = R * (.86 + .14 * Math.sin(Math.PI * t)) + .012, tg = new T.TorusGeometry(rr, .025, 6, 40); tg.rotateX(Math.PI / 2); mk(T, tg, hm, F, 0, yy, 0) }
+    // bretelle
+    let sm = stdMat(T, c.base, .7), top = f.ymax;
+    for (let s2 of [-1, 1]) { let x = s2 * c.W * .38; let pts2 = [new T.Vector3(x, y1 - .02, -R * .92), new T.Vector3(x, top - c.H * .1, f.front(top - c.H * .1) * 1.05), new T.Vector3(x, top + .02, 0), new T.Vector3(x, top - c.H * .1, f.back(top - c.H * .1) * 1.05), new T.Vector3(x, y1 - .02, R * .92)]; mk(T, new T.TubeGeometry(new T.CatmullRomCurve3(pts2), 24, .028, 6), sm, F) }
+  },
+  pumpkin(T, F, f, c, mat, cols) {
+    let w = Math.max(...[.3, .5, .7].map(q => f.side(f.ymin + c.H * 2 * q))) * 1.32, d = Math.max(-f.front(0), f.back(0)) * 1.4, h = c.H * 1.02, cy = -c.H * .12;
+    let g = new T.SphereGeometry(1, 48, 28), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { let x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(x, -z), k = 1 + .07 * Math.abs(Math.sin(a * 4)) - .07, yy = y * (1 - .12 * (1 - Math.abs(y))); p.setXYZ(i, x * w * k, yy * h, z * d * k) }
+    // apertura per il collo
+    g.computeVertexNormals();
+    let e = new T.Vector3(w, h, d), m = frameMaterial(T, 'pumpkin', cols, e, { rough: .5 });
+    mk(T, g, m, F, 0, cy, 0);
+    // foglie verdi intorno al collo
+    let lm = stdMat(T, '#3f9a3a', .6), top = cy + h * .93;
+    for (let i = 0; i < 6; i++) { let a = i / 6 * Math.PI * 2 + .3, lf = mk(T, new T.SphereGeometry(.09, 10, 6), lm, F, Math.sin(a) * c.W * .55, top, -Math.cos(a) * c.D * .55); lf.scale.set(1.4, .35, .8); lf.rotation.y = -a }
+  },
+  vampire(T, F, f, c) {
+    let piv = capeCore(T, F, f, c, { L: c.H * 2.2, outer: new T.Color('#0d0b10'), inner: c.base, trim: null, tall: true });
+    let y = f.ymax - c.H * .18; mk(T, new T.OctahedronGeometry(.06, 0), new T.MeshStandardMaterial({ color: '#d1122f', roughness: .15, metalness: .3, emissive: '#400008' }), F, 0, y, f.front(y) - .03);
     return piv;
+  },
+  bunny(T, F, f, c) {
+    EXTRA.hoodie(T, F, f, c, null, true);
+    let top = f.ymax, zb = f.back(top - c.H * .2) * .55, pm = stdMat(T, '#ffb3c8', .7), em = stdMat(T, c.base, .85);
+    for (let s2 of [-1, 1]) {
+      let ear = mk(T, new T.CapsuleGeometry(.1, .62, 6, 12), em, F, s2 * c.W * .32, top + c.H * .7, zb + .02); ear.scale.z = .45; ear.rotation.set(-.25, 0, s2 * -.18);
+      let inr = mk(T, new T.CapsuleGeometry(.06, .5, 6, 10), pm, ear, 0, 0, -.06); inr.scale.z = .5;
+    }
+    let tail = mk(T, new T.IcosahedronGeometry(.15, 3), stdMat(T, '#ffffff', .95), F, 0, f.ymin + c.H * .3, f.back(f.ymin + c.H * .3) + .08);
+    let tp = tail.geometry.attributes.position; for (let i = 0; i < tp.count; i++) { let k = 1 + Math.sin(i * 12.9) * .12; tp.setXYZ(i, tp.getX(i) * k, tp.getY(i) * k, tp.getZ(i) * k) } tail.geometry.computeVertexNormals();
+  },
+  egg(T, F, f, c, mat, cols) {
+    let w = Math.max(...[.3, .5, .7].map(q => f.side(f.ymin + c.H * 2 * q))) * 1.3, d = Math.max(-f.front(0), f.back(0)) * 1.35, h = c.H * 1.18, cy = -c.H * .05;
+    let pts = []; for (let i = 0; i <= 24; i++) { let t = i / 24, a = Math.PI * t, r = Math.sin(a) * (1 - .14 * Math.cos(a)); pts.push(new T.Vector2(Math.max(.001, r), -Math.cos(a))) }
+    // in cima resta un buco per il collo
+    pts = pts.filter(q => q.y < .9);
+    let g = new T.LatheGeometry(pts, 48); g.scale(w, h, d); g.computeVertexNormals();
+    let m = frameMaterial(T, 'egg', cols, new T.Vector3(w, h, d), { rough: .35 });
+    m.side = T.DoubleSide; mk(T, g, m, F, 0, cy, 0);
   }
 };
 
@@ -333,9 +512,19 @@ const GARMENT = {
   body_kimono: { shell: 'kimono', rough: .6 },
   body_armor: { shell: 'armor', rough: .38, metal: .35 },
   body_xmas: { shell: 'xmas', rough: .95 },
-  body_overall: { shell: 'overall', rough: .85 }
+  body_overall: { shell: 'overall', rough: .85 },
+  body_tee: { shell: 'tee', rough: .85 },
+  body_hawaii: { shell: 'hawaii', rough: .7 },
+  body_tutu: { shell: 'leotard', rough: .5 },
+  body_duckring: { shell: 'stripes', rough: .8 },
+  body_barrel: { shell: null },
+  body_pumpkin: { shell: null },
+  body_skeleton: { shell: 'skeleton', rough: .8 },
+  body_vampire: { shell: 'vamp', rough: .5 },
+  body_bunny: { shell: 'bunny', rough: .95 },
+  body_egg: { shell: null }
 };
-const EXTRA_OF = { body_cape: 'cape', body_shirt: 'shirt', body_tank: 'tank', body_robe: 'robe', body_tux: 'tux', body_hoodie: 'hoodie', body_kimono: 'kimono', body_armor: 'armor', body_xmas: 'xmas', body_overall: 'overall' };
+const EXTRA_OF = { body_cape: 'cape', body_shirt: 'shirt', body_tank: 'tank', body_robe: 'robe', body_tux: 'tux', body_hoodie: 'hoodie', body_kimono: 'kimono', body_armor: 'armor', body_xmas: 'xmas', body_overall: 'overall', body_tee: 'tee', body_hawaii: 'hawaii', body_tutu: 'tutu', body_duckring: 'duckring', body_barrel: 'barrel', body_pumpkin: 'pumpkin', body_skeleton: null, body_vampire: 'vampire', body_bunny: 'bunny', body_egg: 'egg' };
 
 // Ultimi omini vestiti (per i controlli automatici).
 export const dressLog = [];
@@ -375,7 +564,7 @@ export function dress(T, k, id, o = {}) {
   }
   let anim = [];
   let extra = EXTRA[EXTRA_OF[id]];
-  if (extra) { let r = extra(T, F, f, { ...cols, W, H, D }, shellMat || stdMat(T, base)); if (r?.userData?.cape) anim.push(r) }
+  if (extra) { let r = extra(T, F, f, { ...cols, W, H, D }, shellMat || stdMat(T, base), { ...cols, c: undefined }); if (r?.userData?.cape) anim.push(r) }
   dressLog.push({ g: k.g, id, torso, W, H, D }); if (dressLog.length > 12) dressLog.shift();
   return { parts, hidden, anim };
 }

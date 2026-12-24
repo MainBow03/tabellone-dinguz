@@ -1,5 +1,12 @@
 # Registro aggiornamenti — Star Party
 
+## 24 dicembre 2026 — Altri 10 abiti: Halloween, Pasqua e goffi 🎃
+
+- Halloween: Zucca intagliata con la faccia che brilla, Tuta da scheletro e Mantello da vampiro col colletto alto.
+- Pasqua: Tuta da coniglietto con orecchie e codino e Uovo di Pasqua decorato.
+- Basic e goffi: Maglietta basic, Camicia hawaiana con la collana di fiori, Salvagente a paperella, Botte con le bretelle e Tutù da ballerina.
+- Anche questi prendono il colore che hai in partita.
+
 ## 24 dicembre 2026 — Abiti nel negozio 👕
 
 - Nuova sezione **Abiti** con 10 vestiti per l'omino 3D: Canotta da basket (col 7 sulla schiena), Camicia a quadri, Salopette di jeans, Felpa col cappuccio, Vestaglia di spugna, Maglione di Natale, Kimono con l'obi, Smoking col papillon, Armatura del cavaliere e Mantello da eroe che svolazza.
