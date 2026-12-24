@@ -6,6 +6,7 @@
 export const SHOP_SLOTS = [
   { id: 'hair', icon: '💇', name: 'Capelli', line: 'Acconciatura del tuo omino 3D: il colore lo scegli tu' },
   { id: 'hat', icon: '🎩', name: 'Cappelli', line: 'In testa al tuo omino 3D' },
+  { id: 'body', icon: '👕', name: 'Abiti', line: 'Vestiti del tuo omino 3D, sempre nel colore che hai in partita' },
   { id: 'trail', icon: '🌠', name: 'Scie', line: 'Ti seguono mentre corri' },
   { id: 'aura', icon: '✨', name: 'Aure', line: 'Effetto attorno ai piedi' },
   { id: 'frame', icon: '🖼️', name: 'Cornici', line: 'Attorno al ritratto del profilo' }
@@ -51,6 +52,16 @@ export const SHOP_ITEMS = [
   { id: 'aura_flame', slot: 'aura', icon: '☄️', name: 'Cerchio di fuoco', price: 550, rar: 3 },
   { id: 'aura_galaxy', slot: 'aura', icon: '🌌', name: 'Vortice galattico', price: 750, rar: 4 },
   // Cornici del profilo
+  { id: 'body_tank', slot: 'body', icon: '🏀', name: 'Canotta da basket', price: 140, rar: 1 },
+  { id: 'body_shirt', slot: 'body', icon: '👔', name: 'Camicia a quadri', price: 160, rar: 1 },
+  { id: 'body_overall', slot: 'body', icon: '👖', name: 'Salopette di jeans', price: 200, rar: 1 },
+  { id: 'body_hoodie', slot: 'body', icon: '🧥', name: 'Felpa col cappuccio', price: 240, rar: 2 },
+  { id: 'body_robe', slot: 'body', icon: '🛁', name: 'Vestaglia di spugna', price: 260, rar: 2 },
+  { id: 'body_xmas', slot: 'body', icon: '🎄', name: 'Maglione di Natale', price: 280, rar: 2, tag: 'Natale' },
+  { id: 'body_kimono', slot: 'body', icon: '🌸', name: 'Kimono', price: 380, rar: 3 },
+  { id: 'body_tux', slot: 'body', icon: '🤵', name: 'Smoking col papillon', price: 420, rar: 3 },
+  { id: 'body_armor', slot: 'body', icon: '🛡️', name: 'Armatura del cavaliere', price: 600, rar: 4 },
+  { id: 'body_cape', slot: 'body', icon: '🦸', name: 'Mantello da eroe', price: 650, rar: 4 },
   { id: 'frame_candy', slot: 'frame', icon: '🍬', name: 'Bastoncino di zucchero', price: 120, rar: 1, tag: 'Natale' },
   { id: 'frame_gold', slot: 'frame', icon: '🥇', name: 'Cornice d\u2019oro', price: 150, rar: 1 },
   { id: 'frame_ice', slot: 'frame', icon: '❄️', name: 'Cristalli di ghiaccio', price: 250, rar: 2 },

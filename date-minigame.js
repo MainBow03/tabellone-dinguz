@@ -14,7 +14,7 @@
 // cena con l'Ammiratore Mascherato (un partner guidato dal gioco, non in classifica).
 // La simulazione gira a passo fisso (50 ms), identica su ogni dispositivo (niente Math.random). I comandi viaggiano
 // come quelli di Ruba Corona (crownKey / crownInputs, azione crownInput, stream Realtime 'crown').
-import { wearOutfit, outfitOf } from './outfit-3d.js?v=4';
+import { wearOutfit, outfitOf } from './outfit-3d.js?v=5';
 
 export const DATE_DT = 50;
 const DT = DATE_DT;

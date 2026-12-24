@@ -3,7 +3,7 @@
 // identica gara in modo deterministico: posizioni, oggetti, colpi e CPU sono uguali per tutti.
 // Il circuito viene estratto a caso (dal seme del minigioco) tra tre piste diverse.
 import { bindPad } from './touch-pad.js?v=3';
-import { wearOutfit, outfitOf } from './outfit-3d.js?v=4';
+import { wearOutfit, outfitOf } from './outfit-3d.js?v=5';
 export const KART_MS = 240000;
 export const KART_DT = 50;
 export const KART_GRACE = 4000;
@@ -1272,7 +1272,7 @@ function makeKart(v, id) {
   }
   // Pilota
   let drv = new T.Group(); drv.position.set(0, .7, .35); body.add(drv);
-  part(new T.CylinderGeometry(.3, .38, .62, 12), cm, 0, .32, 0, drv);
+  let torsoK = part(new T.CylinderGeometry(.3, .38, .62, 12), cm, 0, .32, 0, drv);
   let head = new T.Group(); head.position.set(0, .9, -.02); drv.add(head);
   part(new T.SphereGeometry(.32, 18, 14), skin, 0, 0, 0, head);
   let helm = part(new T.SphereGeometry(.38, 20, 14, 0, Math.PI * 2, 0, Math.PI * .58), cm, 0, .04, .02, head);
@@ -1293,7 +1293,7 @@ function makeKart(v, id) {
   let stars = new T.Group(); stars.position.y = 2.6; g.add(stars);
   for (let i = 0; i < 3; i++) { let st = new T.Mesh(new T.OctahedronGeometry(.14, 0), new T.MeshBasicMaterial({ color: '#ffe14a', toneMapped: false })); st.position.set(Math.cos(i * 2.1) * .55, 0, Math.sin(i * 2.1) * .55); stars.add(st) }
   stars.visible = false;
-  wearOutfit(T, { g, head }, outfitOf(v.r, id), { r: .32, hide: [helm, visor], auraScale: 1.5, h: .6 });
+  wearOutfit(T, { g, head }, outfitOf(v.r, id), { r: .32, hide: [helm, visor], auraScale: 1.5, h: .6, torso: torsoK });
   v.scene.add(g);
   let p = v.r.players[id], ro = v.ctx.roster?.[p?.char] || {}, label = document.createElement('div');
   label.className = 'sk-label' + (id === v.ctx.uid ? ' me' : ''); label.style.setProperty('--ink', v.ctx.color(id));

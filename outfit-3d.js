@@ -2,8 +2,9 @@
 // wearOutfit(T, { g, head }, outfit, opzioni) aggiunge cappello, aura e scia a un personaggio già costruito.
 // Il modulo non importa three: usa la stessa istanza T del minigioco. Un solo ciclo di animazione
 // condiviso muove eliche, aure e particelle delle scie, e si ferma da solo quando la scena sparisce.
-import { outfitItem } from './shop-items.js?v=3';
+import { outfitItem } from './shop-items.js?v=4';
 import { buildHair } from './hair-3d.js?v=2';
+import { dress, undress } from './clothes-3d.js?v=1';
 
 const TAU = Math.PI * 2;
 const caches = new WeakMap();
@@ -243,8 +244,8 @@ function makeTrail(T, id) {
 //      hide: oggetti da nascondere quando c'è un cappello (berretti, caschi, cappucci), noTrail, noAura, noHat }
 export function wearOutfit(T, k, outfit, o = {}) {
   if (!T || !k?.g || !outfit || typeof outfit !== 'object') return null;
-  let hatIt = !o.noHat && outfitItem(outfit, 'hat'), hairIt = !o.noHat && outfitItem(outfit, 'hair'), auraIt = !o.noAura && outfitItem(outfit, 'aura'), trailIt = !o.noTrail && outfitItem(outfit, 'trail');
-  if (!hatIt && !hairIt && !auraIt && !trailIt) return null;
+  let hatIt = !o.noHat && outfitItem(outfit, 'hat'), hairIt = !o.noHat && outfitItem(outfit, 'hair'), auraIt = !o.noAura && outfitItem(outfit, 'aura'), trailIt = !o.noTrail && outfitItem(outfit, 'trail'), bodyIt = !o.noBody && outfitItem(outfit, 'body');
+  if (!hatIt && !hairIt && !auraIt && !trailIt && !bodyIt) return null;
   let e = { g: k.g, anim: [], trail: null, seen: 0, born: performance.now(), h: o.h ?? 1 };
   try {
     let r = o.r ?? .34;
@@ -265,13 +266,14 @@ export function wearOutfit(T, k, outfit, o = {}) {
       a.traverse(x => { if (x.userData.spin || x.userData.twinkle !== undefined || x.userData.flicker !== undefined || x.userData.spinSelf) e.anim.push(x) });
     }
     if (trailIt) e.trail = makeTrail(T, trailIt.id);
+    if (bodyIt && k.head) { try { e.body = dress(T, k, bodyIt.id, { r, yaw: o.yaw, torso: o.torso, torsoDeco: o.torsoDeco }); for (let x of e.body?.anim || []) e.anim.push(x); if (!e.body) console.warn('Costume: busto non trovato, abito saltato') } catch (err) { console.warn('Abito non applicato:', err) } }
   } catch (err) { console.warn('Costume non applicato:', err); }
   live.add(e); if (!raf) { lastT = performance.now(); raf = requestAnimationFrame(tick) }
   return e;
 }
 // Per i personaggi che si ricostruiscono: toglie cappello, aura e scia.
 export function removeOutfit(e) {
-  if (!e) return; for (let x of e.hidden || []) x.visible = true; e.hat?.parent?.remove(e.hat); e.hair?.parent?.remove(e.hair); e.aura?.parent?.remove(e.aura); e.trail?.mesh.parent?.remove(e.trail.mesh); live.delete(e);
+  if (!e) return; for (let x of e.hidden || []) x.visible = true; e.hat?.parent?.remove(e.hat); e.hair?.parent?.remove(e.hair); e.aura?.parent?.remove(e.aura); e.trail?.mesh.parent?.remove(e.trail.mesh); undress(e.body); live.delete(e);
 }
 // Accesso comodo dai minigiochi: il costume del giocatore nella stanza.
 export function outfitOf(room, id) { let p = room?.players?.[id]; return p && !p.cpu ? p.outfit || null : null }
@@ -291,6 +293,7 @@ function tick(now) {
       if (u.spinSelf) x.rotation.y += u.spinSelf * dt;
       if (u.bob) x.position.y = u.bob + Math.sin(t * 2.6) * .08;
       if (u.sway) x.rotation.x = Math.sin(t * 3.1) * .12;
+      if (u.cape) x.rotation.x = -(.07 + Math.sin(t * 2.3) * .05);
       if (u.flop) x.rotation.x = .1 + Math.sin(t * 4 + u.flop) * .08;
       if (u.twinkle !== undefined) x.scale.setScalar(.7 + Math.abs(Math.sin(t * 3 + u.twinkle)) * .6);
       if (u.flicker !== undefined) x.scale.set(1, .75 + Math.abs(Math.sin(t * 9 + u.flicker * 1.7)) * .7, 1);

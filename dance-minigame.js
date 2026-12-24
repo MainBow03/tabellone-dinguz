@@ -9,7 +9,7 @@
 // "Sinistra" e "destra" sono come allo specchio: il lato sinistro dello schermo.
 // La simulazione gira a passo fisso (50 ms) ed è identica su ogni dispositivo (niente Math.random). I comandi
 // viaggiano come quelli di Ruba Corona (crownKey / crownInputs, azione crownInput, stream Realtime 'crown').
-import { wearOutfit, outfitOf } from './outfit-3d.js?v=4';
+import { wearOutfit, outfitOf } from './outfit-3d.js?v=5';
 
 export const DANCE_DT = 50;
 const DT = DANCE_DT;

@@ -4,7 +4,7 @@
 // Chi arriva per primo a 10 gemme conquista il suo posto e diventa spettatore; si continua finché
 // restano in due (con due soli giocatori basta il primo). Gli altri si classificano per gemme.
 import { bindPad } from './touch-pad.js?v=3';
-import { wearOutfit, outfitOf } from './outfit-3d.js?v=4';
+import { wearOutfit, outfitOf } from './outfit-3d.js?v=5';
 export const BRAWL_MS = 180000;
 export const BRAWL_DT = 50;
 const DT = BRAWL_DT, TICKS = BRAWL_MS / DT, GRACE = 4000, RECAP = 7500, PICK_MS = 30000;
@@ -1850,7 +1850,7 @@ function makeChar(v, p) {
   let shadow = new T.Mesh(new T.CircleGeometry(.45, 20), new T.MeshBasicMaterial({ color: '#000', transparent: true, opacity: .3, depthWrite: false })); shadow.rotation.x = -HPI; shadow.position.y = .03; v.scene.add(shadow);
   for (let m of k.mats) { m.emissive = new T.Color('#000000') }
   let anim = []; k.g.traverse(o => { let u = o.userData; if (u.spin || u.pulse || u.spinY || u.orbit || u.float || u.wave || u.flap || u.flicker) anim.push(o) });
-  wearOutfit(T, k, outfitOf(v.r, id), { r: .38, yaw: Math.PI, hide: outfitOf(v.r, id)?.hat ? k.head.children.filter(o => o.position.y > .16 && !o.userData.outline) : [] });
+  wearOutfit(T, k, outfitOf(v.r, id), { r: .38, yaw: Math.PI, noBody: true, hide: outfitOf(v.r, id)?.hat ? k.head.children.filter(o => o.position.y > .16 && !o.userData.outline) : [] });
   v.scene.add(k.g);
   // Etichetta: ritratto Star Party, nome, vita, munizioni (solo le mie) e gemme.
   let mine = id === v.ctx.uid, ch = v.ctx.roster?.[v.r.players[id]?.char];
