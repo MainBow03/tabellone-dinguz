@@ -14,6 +14,7 @@
 // cena con l'Ammiratore Mascherato (un partner guidato dal gioco, non in classifica).
 // La simulazione gira a passo fisso (50 ms), identica su ogni dispositivo (niente Math.random). I comandi viaggiano
 // come quelli di Ruba Corona (crownKey / crownInputs, azione crownInput, stream Realtime 'crown').
+import { wearOutfit, outfitOf } from './outfit-3d.js?v=1';
 
 export const DATE_DT = 50;
 const DT = DATE_DT;
@@ -1169,6 +1170,7 @@ function bird(v, sc = 1) {
 function makeLover(v, p, s) {
   let id = p.id, npc = p.npc, colorCss = colorOf(v, id);
   let k = person(v, npc ? { color: '#3a2a5a', shirt: '#e8e0ff', hair: '#1a0a2a', style: 0, mask: true, bow: '#c2185b' } : { color: colorCss, style: p.i % 4, bow: p.i % 2 ? new v.T.Color(colorCss).multiplyScalar(.45) : null, flower: p.i % 2 ? false : ['#ff3a6a', '#ffd24a', '#ffffff', '#ff8ac0'][p.i % 4] });
+  if (!npc) wearOutfit(v.T, k, outfitOf(v.r, id), { r: .32, top: .34 });
   let tagEl = document.createElement('div'), mine = id === v.ctx.uid, ch = npc ? null : v.ctx.roster?.[v.r.players[id]?.char];
   tagEl.className = 'ad-tag' + (mine ? ' me' : ''); tagEl.style.setProperty('--ink', colorCss);
   let bub = document.createElement('span'); bub.className = 'ad-bub';

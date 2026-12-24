@@ -7,6 +7,7 @@
 // Math.random né trigonometria di sistema). I comandi viaggiano come quelli di Ruba Corona (crownKey /
 // crownInputs, azione crownInput, stream Realtime 'crown'), quindi le regole Firebase non cambiano.
 import { bindPad } from './touch-pad.js?v=3';
+import { wearOutfit, outfitOf } from './outfit-3d.js?v=1';
 
 export const OWL_MS = 330000;
 export const OWL_DT = 50;
@@ -1092,6 +1093,7 @@ function makeRunner(v, id) {
   let alarm = new T.Mesh(new T.RingGeometry(.6, .85, 32), new T.MeshBasicMaterial({ color: '#ff2a1a', transparent: true, opacity: 0, depthWrite: false, toneMapped: false })); alarm.rotation.x = -Math.PI / 2; alarm.position.y = .16; g.add(alarm);
   let ring = new T.Mesh(new T.RingGeometry(.5, .64, 32), new T.MeshBasicMaterial({ color, transparent: true, opacity: .8, depthWrite: false, toneMapped: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = .14; g.add(ring);
   let blob = new T.Mesh(new T.CircleGeometry(.6, 24), new T.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: .3, depthWrite: false })); blob.rotation.x = -Math.PI / 2; blob.position.y = .12; v.scene.add(blob);
+  wearOutfit(T, { g, head }, outfitOf(v.r, id));
   v.scene.add(g);
   let tagEl = document.createElement('div'), mine = id === v.ctx.uid, ch = v.ctx.roster?.[v.r.players[id]?.char];
   tagEl.className = 'ow-tag' + (mine ? ' me' : ''); tagEl.style.setProperty('--ink', v.ctx.color(id));

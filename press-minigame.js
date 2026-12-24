@@ -8,6 +8,7 @@
 // Math.random né trigonometria di sistema). I comandi viaggiano come quelli di Ruba Corona (crownKey /
 // crownInputs, azione crownInput, stream Realtime 'crown'), quindi le regole Firebase non cambiano.
 import { bindPad } from './touch-pad.js?v=3';
+import { wearOutfit, outfitOf } from './outfit-3d.js?v=1';
 
 export const PRESS_MS = 150000;
 export const PRESS_DT = 50;
@@ -734,6 +735,7 @@ function makeRunner(v, id) {
   let blob = new T.Mesh(new T.CircleGeometry(.7, 24), new T.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: .3, depthWrite: false })); blob.rotation.x = -Math.PI / 2; blob.position.y = .13; v.scene.add(blob);
   // "Frittella": il personaggio schiacciato dalla pressa.
   let pancake = new T.Mesh(new T.CylinderGeometry(.95, 1, .1, 24), new T.MeshStandardMaterial({ color, roughness: .5 })); pancake.visible = false; v.scene.add(pancake);
+  wearOutfit(T, { g, head }, outfitOf(v.r, id));
   v.scene.add(g);
   let tagEl = document.createElement('div'), mine = id === v.ctx.uid, ch = v.ctx.roster?.[v.r.players[id]?.char];
   tagEl.className = 'pz-tag' + (mine ? ' me' : ''); tagEl.style.setProperty('--ink', v.ctx.color(id));

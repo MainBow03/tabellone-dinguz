@@ -3,6 +3,7 @@
 // (tick + maschera di input) e simula la stessa identica gara in modo deterministico: posizioni,
 // ostacoli, cadute, spintoni e CPU sono uguali per tutti.
 import { bindPad } from './touch-pad.js?v=3';
+import { wearOutfit, outfitOf } from './outfit-3d.js?v=1';
 export const LOG_RACE_MS = 180000;
 export const LOGS_DT = 50;
 const DT = LOGS_DT, TICKS = LOG_RACE_MS / DT, SUB = 2, SDT = DT / 1000 / SUB;
@@ -1212,6 +1213,7 @@ function makeRunner(v, id) {
   let orb = new T.Mesh(new T.SphereGeometry(.32, 16, 12), new T.MeshBasicMaterial({ color: '#ff7ad0', toneMapped: false })); orb.position.set(0, 1.15, -.55); orb.visible = false; g.add(orb);
   let stretch = new T.Mesh(new T.CylinderGeometry(.09, .09, 1, 8), cm); stretch.visible = false; v.scene.add(stretch);
   let hand = new T.Mesh(new T.SphereGeometry(.2, 10, 8), skin); stretch.add(hand); hand.position.y = .5;
+  wearOutfit(T, { g, head }, outfitOf(v.r, id));
   v.scene.add(g);
   // Etichetta: ritratto del personaggio scelto sopra il nome.
   let tagEl = document.createElement('div'), mine = id === v.ctx.uid, ch = v.ctx.roster?.[v.r.players[id]?.char];

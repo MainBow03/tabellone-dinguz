@@ -8,6 +8,7 @@
 // La simulazione gira a passo fisso (50 ms) ed è identica su ogni dispositivo (solo + - * / floor, niente
 // Math.random). I comandi viaggiano come quelli di Ruba Corona (crownKey / crownInputs, azione crownInput,
 // stream Realtime 'crown'), quindi le regole Firebase non cambiano.
+import { wearOutfit, outfitOf } from './outfit-3d.js?v=1';
 
 export const WIRE_MS = 100000;
 export const WIRE_DT = 50;
@@ -670,6 +671,7 @@ function makeWalker(v, id, idx) {
   let umb = new T.Group(); umb.position.y = 2.6; umb.visible = false; rig.add(umb);
   let canopy = new T.Mesh(new T.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI * .42), new T.MeshStandardMaterial({ color, roughness: .5, side: T.DoubleSide })); canopy.scale.set(1, .6, 1); umb.add(canopy);
   let stick = new T.Mesh(new T.CylinderGeometry(.03, .03, 1.3, 6), dmm); stick.position.y = -.5; umb.add(stick);
+  wearOutfit(T, { g, head }, outfitOf(v.r, id), { r: .32 });
   v.scene.add(g);
   let tagEl = document.createElement('div'), mine = id === v.ctx.uid, ch = v.ctx.roster?.[v.r.players[id]?.char];
   tagEl.className = 'wf-tag' + (mine ? ' me' : ''); tagEl.style.setProperty('--ink', v.ctx.color(id));

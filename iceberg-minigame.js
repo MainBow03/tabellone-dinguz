@@ -3,6 +3,7 @@
 // con i comandi (tastiera e pad touch condiviso) e la grafica nello stile di Tronchi Rotanti.
 // Niente oggetti: si scivola, si spingono gli avversari giù dai pilastri e si resiste al vento.
 import { bindPad } from './touch-pad.js?v=3';
+import { wearOutfit, outfitOf } from './outfit-3d.js?v=1';
 
 const MOBILE = typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches;
 const BREAK = 200, WARN = 60;              // tick tra un crollo e l'altro, tick di preavviso (crepe)
@@ -443,6 +444,7 @@ function makeRunner(v, id) {
   let gust = new T.Mesh(new T.ConeGeometry(.55, 1.8, 16, 1, true), new T.MeshBasicMaterial({ color: '#ffd9a8', transparent: true, opacity: 0, depthWrite: false, toneMapped: false, side: T.DoubleSide, blending: T.AdditiveBlending }));
   gust.rotation.x = -Math.PI / 2; gust.position.set(0, 1, .95); g.add(gust);
   let ring = new T.Mesh(new T.RingGeometry(.5, .64, 32), new T.MeshBasicMaterial({ color, transparent: true, opacity: .8, depthWrite: false, toneMapped: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = .03; g.add(ring);
+  wearOutfit(T, { g, head }, outfitOf(v.r, id), { top: .44 });
   v.scene.add(g);
   let tagEl = document.createElement('div'), mine = id === v.ctx.uid, ch = v.ctx.roster?.[v.r.players[id]?.char];
   tagEl.className = 'ib-tag' + (mine ? ' me' : ''); tagEl.style.setProperty('--ink', v.ctx.color(id));

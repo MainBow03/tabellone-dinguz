@@ -2,6 +2,7 @@
 // Firestore: profiles/{uid} (privato: progressi completi), leaderboard/{uid} (pubblico:
 // nickname, personaggio e numeri), friendCodes/{codice} (codice amico -> uid).
 // Le email non vengono mai scritte né mostrate: in classifica c'è solo il nickname del gioco.
+import {mergeShop} from './shop-items.js?v=1';
 const FB='https://www.gstatic.com/firebasejs/11.10.0/';
 const LINK_KEY='sp-google';          // {uid,name,at}: account Google collegato su questo browser
 const BASE_KEY='sp-cloud-base';      // {uid,totals}: totali dell'ultima sincronizzazione
@@ -81,7 +82,7 @@ function mergeProfiles(cloud,local,base){
 function favChar(t){let f=Object.entries(t.chars||{}).filter(([id,v])=>v?.played&&D.roster[+id]).sort((a,b)=>b[1].played-a[1].played||b[1].wins-a[1].wins)[0];return f?+f[0]:0}
 function publicRow(p,code){
   let trophies=D.trophies(p),L=D.homeLevel(p.totals,trophies);
-  return {name:String(D.getName()||'Giocatore').slice(0,20),char:favChar(p.totals),lv:L.lv,xp:L.xp,wins:p.totals.wins||0,mini:p.totals.mini||0,podiums:p.totals.podiums||0,trophies,code};
+  return {name:String(D.getName()||'Giocatore').slice(0,20),char:favChar(p.totals),lv:L.lv,xp:L.xp,wins:p.totals.wins||0,mini:p.totals.mini||0,podiums:p.totals.podiums||0,trophies,code,frame:String(D.shopRead?.().eq.frame||'')};
 }
 function friendCode(){const al='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';return Array.from(crypto.getRandomValues(new Uint8Array(6)),x=>al[x%al.length]).join('')}
 async function ensureFriendCode(fb,uid,current){
@@ -117,8 +118,15 @@ export function socialSync(quiet=true){
       merged.friendCode=await ensureFriendCode(fb,uid,null);
       await fb.f.updateDoc(ref,{friendCode:merged.friendCode,updated:fb.f.serverTimestamp()});
     }
-    let row=publicRow(D.careerRead(),merged.friendCode);
-    await fb.f.setDoc(fb.f.doc(fb.db,'leaderboard',uid),{...row,updated:fb.f.serverTimestamp()});
+    // Negozio: acquisti e costumi indossati in un documento a parte (se le regole non lo permettono ancora, il resto si salva lo stesso).
+    try{
+      let sref=fb.f.doc(fb.db,'shops',uid),snap=await fb.f.getDoc(sref),ms=mergeShop(snap.exists()?snap.data():null,D.shopRead());
+      D.shopWrite(ms,false);
+      await fb.f.setDoc(sref,{owned:ms.owned,eq:ms.eq,at:ms.at,updated:fb.f.serverTimestamp()});
+    }catch(e){console.warn('Negozio cloud:',e.code||e.message)}
+    let row=publicRow(D.careerRead(),merged.friendCode),lref=fb.f.doc(fb.db,'leaderboard',uid);
+    try{await fb.f.setDoc(lref,{...row,updated:fb.f.serverTimestamp()})}
+    catch(e){if(e.code!=='permission-denied')throw e;let {frame,...old}=row;await fb.f.setDoc(lref,{...old,updated:fb.f.serverTimestamp()})}
     state.friendIds=merged.friends;state.code=merged.friendCode;state.board=null;
     write(LINK_KEY,{uid,name:user.displayName||'',at:Date.now(),code:merged.friendCode});
     socialPresence();
@@ -246,7 +254,7 @@ function ago(ts){let ms=ts?.toMillis?.();if(!ms)return '';let m=Math.round((Date
 function rowHTML(r,i,me,metric,friends){
   let mt=METRICS.find(x=>x.id===metric)||METRICS[0],ch=D.roster[r.char]||D.roster[0];
   let val=metric==='xp'?'Lv '+r.lv:(r[metric]||0);
-  return `<li class="soc-row${r.uid===me?' soc-me':''}${friends?.includes(r.uid)?' soc-friend':''}${i<3?' soc-top'+(i+1):''}" style="--character:${ch.color}"><b class="soc-pos">${i<3?['🥇','🥈','🥉'][i]:i+1}</b>${D.avatar({char:r.char||0},'soc-ava')}<span class="soc-name"><strong>${esc(r.name||'Giocatore')}${r.uid===me?' <em>tu</em>':friends?.includes(r.uid)?' <em class="soc-f">amico</em>':''}</strong><small>Lv ${r.lv||1} · ${r.wins||0} ${r.wins===1?'vittoria':'vittorie'} · ${r.trophies||0} ${r.trophies===1?'trofeo':'trofei'}</small></span><span class="soc-val"><strong>${val}</strong><small>${metric==='xp'?(r.xp||0)+' XP':mt.unit}</small></span></li>`;
+  return `<li class="soc-row${r.uid===me?' soc-me':''}${friends?.includes(r.uid)?' soc-friend':''}${i<3?' soc-top'+(i+1):''}" style="--character:${ch.color}"><b class="soc-pos">${i<3?['🥇','🥈','🥉'][i]:i+1}</b>${D.avatar({char:r.char||0,outfit:{frame:r.frame}},'soc-ava')}<span class="soc-name"><strong>${esc(r.name||'Giocatore')}${r.uid===me?' <em>tu</em>':friends?.includes(r.uid)?' <em class="soc-f">amico</em>':''}</strong><small>Lv ${r.lv||1} · ${r.wins||0} ${r.wins===1?'vittoria':'vittorie'} · ${r.trophies||0} ${r.trophies===1?'trofeo':'trofei'}</small></span><span class="soc-val"><strong>${val}</strong><small>${metric==='xp'?(r.xp||0)+' XP':mt.unit}</small></span></li>`;
 }
 function shell(body){
   let linked=socialLinked(),t=state.tab;
@@ -306,7 +314,7 @@ function friendsHTML(me){
   let code=state.code||socialLinked()?.code||'—';
   return `<div class="soc-code"><div><small>IL TUO CODICE AMICO</small><strong>${esc(code)}</strong><p class="muted small">Mandalo ai tuoi amici: lo inseriscono qui sotto e ti vedono nella loro lista.</p></div><button class="secondary" data-action="socialCopyCode" data-code="${esc(code)}">📋 Copia</button></div>
 <div class="soc-add"><input id="socFriendCode" maxlength="6" placeholder="Codice amico" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Codice amico"><button class="primary" data-action="socialAddFriend">➕ Aggiungi</button></div>
-${rows.length?`<ol class="soc-list">${rows.map((r,i)=>r.missing?`<li class="soc-row"><b class="soc-pos">?</b><span class="soc-name"><strong>Giocatore non trovato</strong><small>Non ha ancora sincronizzato</small></span><button class="secondary soc-x" data-action="socialRemoveFriend" data-uid="${esc(r.uid)}" title="Rimuovi">✕</button></li>`:`<li class="soc-row soc-friend" style="--character:${(D.roster[r.char]||D.roster[0]).color}"><b class="soc-pos"><i class="soc-dot st-${friendState(r).cls}"></i></b>${D.avatar({char:r.char||0},'soc-ava')}<span class="soc-name"><strong>${esc(r.name||'Giocatore')}</strong><small>Lv ${r.lv||1} · ${r.wins||0} ${r.wins===1?'vittoria':'vittorie'} · ${r.mini||0} minigiochi · ${r.trophies||0} ${r.trophies===1?'trofeo':'trofei'}</small><small class="soc-st st-${friendState(r).cls}">${friendState(r).text}</small></span>${friendState(r).btn}<button class="secondary soc-x" data-action="socialRemoveFriend" data-uid="${esc(r.uid)}" title="Rimuovi ${esc(r.name||'')}">✕</button></li>`).join('')}</ol>`:'<div class="soc-empty"><strong>Nessun amico ancora.</strong><p class="muted small">Aggiungi un amico con il suo codice per confrontare livello, vittorie e trofei.</p></div>'}
+${rows.length?`<ol class="soc-list">${rows.map((r,i)=>r.missing?`<li class="soc-row"><b class="soc-pos">?</b><span class="soc-name"><strong>Giocatore non trovato</strong><small>Non ha ancora sincronizzato</small></span><button class="secondary soc-x" data-action="socialRemoveFriend" data-uid="${esc(r.uid)}" title="Rimuovi">✕</button></li>`:`<li class="soc-row soc-friend" style="--character:${(D.roster[r.char]||D.roster[0]).color}"><b class="soc-pos"><i class="soc-dot st-${friendState(r).cls}"></i></b>${D.avatar({char:r.char||0,outfit:{frame:r.frame}},'soc-ava')}<span class="soc-name"><strong>${esc(r.name||'Giocatore')}</strong><small>Lv ${r.lv||1} · ${r.wins||0} ${r.wins===1?'vittoria':'vittorie'} · ${r.mini||0} minigiochi · ${r.trophies||0} ${r.trophies===1?'trofeo':'trofei'}</small><small class="soc-st st-${friendState(r).cls}">${friendState(r).text}</small></span>${friendState(r).btn}<button class="secondary soc-x" data-action="socialRemoveFriend" data-uid="${esc(r.uid)}" title="Rimuovi ${esc(r.name||'')}">✕</button></li>`).join('')}</ol>`:'<div class="soc-empty"><strong>Nessun amico ancora.</strong><p class="muted small">Aggiungi un amico con il suo codice per confrontare livello, vittorie e trofei.</p></div>'}
 <p class="muted small">Vedi se un amico è online solo se anche lui ti ha aggiunto. Se è in una lobby online ti unisci con un tocco; se la partita è già iniziata puoi guardarla da spettatore. La lista si aggiorna da sola ogni 30 secondi.</p>`;
 }
 function accountHTML(fb){

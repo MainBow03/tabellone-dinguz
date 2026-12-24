@@ -1,0 +1,97 @@
+// Star Party · Negozio: catalogo dei costumi e conto delle monete.
+// Solo estetica, niente soldi veri. Le monete si guadagnano giocando e si calcolano dai totali
+// della carriera (che il salvataggio cloud unisce già tra i dispositivi): monete = guadagnate − spese.
+// Così non serve un contatore a parte che potrebbe contare due volte le stesse partite.
+
+export const SHOP_SLOTS = [
+  { id: 'hat', icon: '🎩', name: 'Cappelli', line: 'In testa al tuo omino 3D' },
+  { id: 'trail', icon: '🌠', name: 'Scie', line: 'Ti seguono mentre corri' },
+  { id: 'aura', icon: '✨', name: 'Aure', line: 'Effetto attorno ai piedi' },
+  { id: 'frame', icon: '🖼️', name: 'Cornici', line: 'Attorno al ritratto del profilo' }
+];
+
+// rar: 1 comune, 2 raro, 3 epico, 4 leggendario
+export const SHOP_ITEMS = [
+  // Cappelli
+  { id: 'hat_party', slot: 'hat', icon: '🥳', name: 'Cappellino da festa', price: 100, rar: 1 },
+  { id: 'hat_santa', slot: 'hat', icon: '🎅', name: 'Berretto di Natale', price: 120, rar: 1, tag: 'Natale' },
+  { id: 'hat_chef', slot: 'hat', icon: '👨‍🍳', name: 'Cappello da chef', price: 180, rar: 1 },
+  { id: 'hat_propeller', slot: 'hat', icon: '🚁', name: 'Berretto a elica', price: 200, rar: 2 },
+  { id: 'hat_antlers', slot: 'hat', icon: '🦌', name: 'Corna di renna', price: 220, rar: 2, tag: 'Natale' },
+  { id: 'hat_bunny', slot: 'hat', icon: '🐰', name: 'Orecchie da coniglio', price: 250, rar: 2 },
+  { id: 'hat_top', slot: 'hat', icon: '🎩', name: 'Cilindro elegante', price: 300, rar: 2 },
+  { id: 'hat_witch', slot: 'hat', icon: '🧙', name: 'Cappello da strega', price: 350, rar: 3 },
+  { id: 'hat_pirate', slot: 'hat', icon: '🏴‍☠️', name: 'Tricorno pirata', price: 400, rar: 3 },
+  { id: 'hat_viking', slot: 'hat', icon: '⚔️', name: 'Elmo vichingo', price: 450, rar: 3 },
+  { id: 'hat_halo', slot: 'hat', icon: '😇', name: 'Aureola', price: 500, rar: 3 },
+  { id: 'hat_crown', slot: 'hat', icon: '👑', name: 'Corona reale', price: 800, rar: 4 },
+  // Scie
+  { id: 'trail_snow', slot: 'trail', icon: '❄️', name: 'Fiocchi di neve', price: 200, rar: 1, tag: 'Natale' },
+  { id: 'trail_bubbles', slot: 'trail', icon: '🫧', name: 'Bolle di sapone', price: 200, rar: 1 },
+  { id: 'trail_stars', slot: 'trail', icon: '⭐', name: 'Polvere di stelle', price: 280, rar: 2 },
+  { id: 'trail_hearts', slot: 'trail', icon: '💖', name: 'Cuoricini', price: 320, rar: 2 },
+  { id: 'trail_fire', slot: 'trail', icon: '🔥', name: 'Fiamme', price: 450, rar: 3 },
+  { id: 'trail_rainbow', slot: 'trail', icon: '🌈', name: 'Arcobaleno', price: 650, rar: 4 },
+  // Aure
+  { id: 'aura_gold', slot: 'aura', icon: '🌟', name: 'Anello d\u2019oro', price: 300, rar: 2 },
+  { id: 'aura_frost', slot: 'aura', icon: '🧊', name: 'Alone di ghiaccio', price: 350, rar: 2 },
+  { id: 'aura_orbit', slot: 'aura', icon: '💫', name: 'Stelle orbitanti', price: 450, rar: 3 },
+  { id: 'aura_flame', slot: 'aura', icon: '☄️', name: 'Cerchio di fuoco', price: 550, rar: 3 },
+  { id: 'aura_galaxy', slot: 'aura', icon: '🌌', name: 'Vortice galattico', price: 750, rar: 4 },
+  // Cornici del profilo
+  { id: 'frame_candy', slot: 'frame', icon: '🍬', name: 'Bastoncino di zucchero', price: 120, rar: 1, tag: 'Natale' },
+  { id: 'frame_gold', slot: 'frame', icon: '🥇', name: 'Cornice d\u2019oro', price: 150, rar: 1 },
+  { id: 'frame_ice', slot: 'frame', icon: '❄️', name: 'Cristalli di ghiaccio', price: 250, rar: 2 },
+  { id: 'frame_neon', slot: 'frame', icon: '💡', name: 'Neon', price: 250, rar: 2 },
+  { id: 'frame_fire', slot: 'frame', icon: '🔥', name: 'Fuoco', price: 350, rar: 3 },
+  { id: 'frame_rainbow', slot: 'frame', icon: '🌈', name: 'Arcobaleno', price: 450, rar: 3 },
+  { id: 'frame_galaxy', slot: 'frame', icon: '🌌', name: 'Galassia', price: 650, rar: 4 }
+];
+export const SHOP_BY_ID = Object.fromEntries(SHOP_ITEMS.map(x => [x.id, x]));
+export const RARITY = [null, { name: 'Comune', color: '#9fb3c8' }, { name: 'Raro', color: '#4fb6ff' }, { name: 'Epico', color: '#c06cff' }, { name: 'Leggendario', color: '#ffc93a' }];
+
+// Come si guadagnano le monete (mostrato nel negozio).
+export const COIN_RULES = [
+  { icon: '🎁', text: 'Regalo di benvenuto', coins: 150 },
+  { icon: '🎮', text: 'Ogni minigioco completato', coins: 5 },
+  { icon: '🎖️', text: 'Ogni podio', coins: 5 },
+  { icon: '🥇', text: 'Ogni minigioco vinto', coins: 10 },
+  { icon: '🎯', text: 'Ogni missione completata', coins: 20 },
+  { icon: '🏁', text: 'Ogni partita di una modalità conclusa', coins: 25 }
+];
+const MODE_KEYS = ['party', 'stepup', 'points', 'survival', 'energy', 'island', 'tourney'];
+const num = v => Math.max(0, Math.floor(Number(v) || 0));
+
+export function coinsEarned(t) {
+  t = t || {};
+  let modes = MODE_KEYS.reduce((s, k) => s + num(t[k]), 0);
+  return 150 + num(t.mini) * 5 + num(t.podiums) * 5 + num(t.wins) * 10 + num(t.missionsDone) * 20 + modes * 25;
+}
+export function coinsSpent(shop) { return Object.keys(shop?.owned || {}).reduce((s, id) => s + (SHOP_BY_ID[id]?.price || 0), 0) }
+export function coinsLeft(totals, shop) { return Math.max(0, coinsEarned(totals) - coinsSpent(shop)) }
+
+// Stato del negozio: { owned: {id: timestamp}, eq: {hat, trail, aura, frame} }
+export function cleanShop(s) {
+  s = s && typeof s === 'object' ? s : {};
+  let owned = {}, eq = {};
+  for (let [id, at] of Object.entries(s.owned || {})) if (SHOP_BY_ID[id]) owned[id] = Number(at) || 1;
+  for (let sl of SHOP_SLOTS) { let id = s.eq?.[sl.id]; if (id && owned[id] && SHOP_BY_ID[id].slot === sl.id) eq[sl.id] = id }
+  return { owned, eq, at: Number(s.at) || 0 };
+}
+// Unione tra cloud e dispositivo: gli acquisti si sommano, i costumi indossati sono quelli scelti per ultimi.
+export function mergeShop(cloud, local) {
+  let c = cleanShop(cloud), l = cleanShop(local), owned = { ...c.owned };
+  for (let [id, at] of Object.entries(l.owned)) owned[id] = owned[id] ? Math.min(owned[id], at) : at;
+  let newer = l.at >= c.at ? l : c;
+  return cleanShop({ owned, eq: newer.eq, at: Math.max(c.at, l.at) });
+}
+// Costume visibile agli altri (va nei dati del giocatore nella stanza): solo id validi.
+export function publicOutfit(shop) {
+  let s = cleanShop(shop), out = {};
+  for (let sl of SHOP_SLOTS) if (s.eq[sl.id]) out[sl.id] = s.eq[sl.id];
+  return out;
+}
+export function outfitItem(outfit, slot) {
+  let id = outfit && typeof outfit === 'object' ? outfit[slot] : null, it = id && SHOP_BY_ID[id];
+  return it && it.slot === slot ? it : null;
+}

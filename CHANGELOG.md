@@ -1,5 +1,14 @@
 # Registro aggiornamenti — Star Party
 
+## 24 dicembre 2026 — Negozio dei costumi 🛍️
+
+- Nuovo **Negozio** nel menu: con le monete guadagnate giocando compri cappelli, scie, aure e cornici del profilo. Solo estetica, niente soldi veri.
+- Monete: 150 di benvenuto, poi 5 per ogni minigioco, 5 per ogni podio, 10 per ogni vittoria, 20 per ogni missione e 25 per ogni partita di una modalità conclusa. Dopo ogni minigioco un avviso dice quante ne hai prese.
+- 12 cappelli (tra cui berretto di Natale, corna di renna, corona, elmo vichingo, aureola), 6 scie, 5 aure e 7 cornici, con anteprima 3D prima di comprare.
+- I costumi si vedono sugli omini 3D di 15 minigiochi: Tronchi Rotanti, Uno due tre stella, Pogo Rush, La Pressa, Ladri di galline, L'ultimo iceberg, Equilibrio sul filo, Quiz delle Sedie, Appuntamento al buio, Ippodromo, Star Kart, Mosse di danza, Duelli western, Arena delle Gemme e L'Ultimo nell'Ombra. I personaggi in PNG restano come sono.
+- Gli altri giocatori vedono il tuo costume anche online. Le cornici si vedono nella lobby, nel profilo e in classifica.
+- Acquisti e costumi indossati si salvano nell'account Google insieme agli altri progressi.
+
 ## 23 dicembre 2026 — Mosse di danza: si copia a memoria
 
 - Le icone di Disco Star restano in fila per tutto il suo ballo, ma spariscono quando tocca a voi rifare le mosse (così era troppo facile). Resta la vostra fila, e nel replay tornano tutte e due.
