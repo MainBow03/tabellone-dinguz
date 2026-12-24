@@ -60,7 +60,6 @@ const CHALLENGES=[
   {id:'bumper',game:'bumper',icon:'🎈',text:'Scoppia 8 palloncini in Palloncini-scontro',target:8,key:'bumperPops'},
   {id:'duel',game:'duel',icon:'⚔️',text:'Vinci 2 duelli singoli in Duelli fortunati',target:2,key:'duelMatchWins'},
   {id:'ice',game:'ice',icon:'🐧',text:'Dai 3 spinte ne L’ultimo iceberg',target:3,key:'icePushes'},
-  {id:'museum',game:'museum',icon:'💎',text:'Raccogli 15 gemme al Museo a mezzanotte',target:15,key:'museumGems'},
   {id:'shadow',game:'shadow',icon:'🌑',text:'Resta 60 secondi nell’ombra in L’Ultimo nell’Ombra',target:60,key:'shadowSeconds'},
   {id:'bombs',game:'bombs',icon:'😅',text:'Fai 5 schivate al pelo in Lancia-bombe a tradimento',target:5,key:'bombsDodges'},
   {id:'clock',game:'clock',icon:'🕰️',text:'Arriva alla fine de L’orologio matto ancora in gara',target:1,key:'clockSurvive'}
