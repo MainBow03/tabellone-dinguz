@@ -3,7 +3,7 @@
 // con colori per vertice (radici più scure, punte più chiare): una sola chiamata di disegno per parte.
 // La geometria è divisa in "sopra" (si nasconde sotto un cappello) e "sotto" (frangia, lati, code: restano).
 // Misure in raggi della testa: origine al centro della testa, davanti = -z, su = +y.
-import { HAIR_COLORS } from './shop-items.js?v=2';
+import { HAIR_COLORS } from './shop-items.js?v=3';
 
 const cache = new WeakMap();
 const HAT_LINE = .5;   // sopra questa quota il cappello copre i capelli
@@ -86,6 +86,32 @@ function fluffy(T, r, detail, amt, seed) {
   g.computeVertexNormals(); return g;
 }
 
+// Capelli che scendono: una sola superficie dalla nuca alle punte, aperta solo sul viso.
+// Vicino al viso il bordo si appoggia alla testa, così non si vede mai dentro.
+function drape(T, b, { R = 1.08, len = .9, open = .8, front = .55, flare = .06, curl = 0, wave = .015, seed = 5 }) {
+  const NA = 96, NU = 44, pos = [], idx = [];
+  const ss = (a, c, x) => { let t = Math.min(1, Math.max(0, (x - a) / (c - a))); return t * t * (3 - 2 * t) };
+  for (let j = 0; j <= NU; j++) for (let i = 0; i <= NA; i++) {
+    let az = -Math.PI + i / NA * Math.PI * 2, u = j / NU, y, r;
+    if (u <= .5) { let th = u * Math.PI; y = Math.cos(th) * R; r = Math.sin(th) * R }
+    else { let t = (u - .5) / .5; y = -t * len; r = R + flare * t * t - curl * Math.pow(t, 6) }
+    // il bordo intorno al viso scende verso la testa
+    let fa = Math.abs(az), edge = ss(open + .45, open, fa) * ss(front + .25, front - .05, y);
+    if (edge > 0 && y > -1) { let head = Math.sqrt(Math.max(0, 1 - y * y)) * 1.02; r = r + (head - r) * edge }
+    r *= 1 + Math.sin(az * 34 + y * 1.5) * wave * Math.min(1, u * 3) + noise(Math.cos(az) * 2, y, Math.sin(az) * 2, seed) * .012;
+    pos.push(Math.sin(az) * r, y, -Math.cos(az) * r);
+  }
+  for (let j = 0; j < NU; j++) for (let i = 0; i < NA; i++) {
+    let a = j * (NA + 1) + i, c = a + NA + 1;
+    // niente triangoli davanti al viso
+    let az = -Math.PI + (i + .5) / NA * Math.PI * 2, y = pos[(a) * 3 + 1];
+    if (Math.abs(az) < open && y < front) continue;
+    idx.push(a, c, a + 1, a + 1, c, c + 1);
+  }
+  let g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  b.add(g, new T.Matrix4(), (x, y) => .58 + .42 * Math.min(1, Math.max(0, (y + len) / (len + 1))));
+}
+
 // ---------- acconciature ----------
 const STYLES = {
   // Ciuffo alto all'indietro, lati corti
@@ -98,10 +124,7 @@ const STYLES = {
   },
   // Caschetto liscio con frangia dritta
   hair_bob(T, b) {
-    shell(T, b, hairline(.55, -.1, -.6), 1.08, 1, 0);
-    let g = new T.CylinderGeometry(1.16, 1.22, 1.05, 72, 6, true, Math.PI * 1.22, Math.PI * 1.56), p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) { let x = p.getX(i), y = p.getY(i), z = p.getZ(i), az = Math.atan2(x, z), k = 1 + Math.sin(az * 30) * .015 + (y < -.4 ? (-.4 - y) * -.25 : 0); p.setX(i, x * k); p.setZ(i, z * k) }
-    g.computeVertexNormals(); b.add(g, M4(T, 0, -.12, .04), (x, y) => .6 + .4 * (y + .5));
+    drape(T, b, { R: 1.1, len: .62, open: .78, front: .6, flare: .1, curl: .18 });
     let fr = lockGeo(T, .62, .2, .45, -.06);
     for (let i = 0; i < 11; i++) { let x = (i - 5) * .13; lockAt(T, b, fr, [x, .95 - Math.abs(x) * .25, -.62 + Math.abs(x) * .15], Math.PI + .25, 0, x * .25, 1) }
   },
@@ -128,9 +151,22 @@ const STYLES = {
   },
   // Afro morbido
   hair_afro(T, b) {
-    let g = fluffy(T, 1.42, 4, .09, 2);
-    b.add(g, M4(T, 0, .38, .14), (x, y) => .6 + .4 * Math.min(1, (y + 1.2) / 2.4), (x, y, z) => !(z < -.62 && y < .6) && y > -1.05);
-    shell(T, b, hairline(.48, .05, -.5), 1.05);
+    // Una sola massa chiusa: davanti il bordo si piega e si appoggia alla testa tutto intorno al viso,
+    // così non resta nessuna apertura da cui vedere l'interno o i capelli sotto.
+    let g = fluffy(T, 1.42, 4, .09, 2), p = g.attributes.position, v = new T.Vector3(), face = new T.Vector3(0, -.32, -1).normalize();
+    const ss = (a, b2, x) => { let t = Math.min(1, Math.max(0, (x - a) / (b2 - a))); return t * t * (3 - 2 * t) };
+    for (let i = 0; i < p.count; i++) {
+      v.set(p.getX(i), p.getY(i) + .38, p.getZ(i) + .14);
+      let len = v.length(), d = v.clone().divideScalar(len || 1), c = d.dot(face);
+      // intorno al viso: la massa scende fino alla testa; dentro il cerchio del viso i punti si raccolgono
+      // tutti sul bordo (triangoli a superficie zero), così il bordo è un cerchio liscio e non c'è nessun buco
+      const C0 = .5, HUG = 1.045;
+      if (c > C0) { let perp = d.clone().addScaledVector(face, -c); let pl = perp.length(); if (pl < 1e-4) perp.set(1, 0, 0); else perp.divideScalar(pl); d.copy(face).multiplyScalar(C0).addScaledVector(perp, Math.sqrt(1 - C0 * C0)); v.copy(d).multiplyScalar(HUG) }
+      else { let t = ss(.22, C0, c); v.copy(d).multiplyScalar(len + (HUG - len) * t) }
+      p.setXYZ(i, v.x, v.y, v.z);
+    }
+    g.computeVertexNormals();
+    b.add(g, new T.Matrix4(), (x, y) => .6 + .4 * Math.min(1, (y + .85) / 2.4), (x, y, z) => y > -.95);
   },
   // Cresta punk, lati rasati
   hair_mohawk(T, b) {
@@ -148,10 +184,7 @@ const STYLES = {
   },
   // Lunghi e lisci fino alle spalle
   hair_long(T, b) {
-    shell(T, b, hairline(.55, -.1, -.6), 1.07, 1, 1);
-    let g = new T.CylinderGeometry(1.12, 1.32, 2.1, 80, 10, true, Math.PI * 1.28, Math.PI * 1.44), p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) { let x = p.getX(i), y = p.getY(i), z = p.getZ(i), az = Math.atan2(x, z), k = 1 + Math.sin(az * 34 + y * 2) * .02 + noise(x, y, z, 4) * .015; p.setX(i, x * k); p.setZ(i, z * k + (y < 0 ? y * y * .06 : 0)) }
-    g.computeVertexNormals(); b.add(g, M4(T, 0, -.55, .1), (x, y) => .58 + .42 * Math.min(1, (y + 1.05) / 2.1));
+    drape(T, b, { R: 1.08, len: 2.0, open: .72, front: .6, flare: .22, wave: .025 });
     let fr = lockGeo(T, 1.2, .22, .5, -.12, 12);
     for (let s of [-1, 1]) for (let i = 0; i < 3; i++) lockAt(T, b, fr, [s * (.25 + i * .2), .95 - i * .15, -.58 + i * .16], Math.PI + .15, 0, s * (.25 + i * .12), 1 - i * .08);
   },
@@ -167,11 +200,11 @@ const STYLES = {
   },
   // Ricci fitti
   hair_curly(T, b) {
-    shell(T, b, hairline(.5, 0, -.5), 1.04, .8);
-    let c = new T.TorusKnotGeometry(.11, .045, 24, 5, 2, 3), hl = hairline(.5, 0, -.45);
+    shell(T, b, hairline(.5, -.05, -.72), 1.04, .8);
+    let c = new T.TorusKnotGeometry(.11, .045, 24, 5, 2, 3), hl = hairline(.5, -.05, -.68);
     let k = 0;
-    for (let i = 0; i < 110; i++) {
-      let y = 1 - (i + .5) / 110 * 2, rr = Math.sqrt(1 - y * y), a = i * 2.39996, x = Math.cos(a) * rr, z = Math.sin(a) * rr;
+    for (let i = 0; i < 150; i++) {
+      let y = 1 - (i + .5) / 150 * 2, rr = Math.sqrt(1 - y * y), a = i * 2.39996, x = Math.cos(a) * rr, z = Math.sin(a) * rr;
       if (y < hl(Math.atan2(x, -z)) - .05) continue;
       b.add(c, M4(T, x * 1.12, y * 1.12, z * 1.12, a, i, i * .7, 1 + (i % 3) * .12), () => .65 + .35 * ((i * 7) % 5) / 5); k++;
     }

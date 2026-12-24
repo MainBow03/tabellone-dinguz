@@ -3,7 +3,7 @@
 // salti, colpi, oggetti e CPU sono uguali per tutti. Il circuito viene estratto a caso.
 // Comandi semplici: il pogo avanza da solo, si sterza e si tiene premuto SALTA per caricare la molla.
 import { bindPad } from './touch-pad.js?v=3';
-import { wearOutfit, outfitOf } from './outfit-3d.js?v=3';
+import { wearOutfit, outfitOf } from './outfit-3d.js?v=4';
 export const POGO_MS = 150000;
 export const POGO_DT = 50;
 export const POGO_GRACE = 4000;
