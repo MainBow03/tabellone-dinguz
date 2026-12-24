@@ -622,18 +622,6 @@ function injectCSS(){if(document.getElementById('board3dCSS'))return;let st=docu
 .b3d-layout #scores .score-row .star-text,.b3d-layout #scores .score-row .coin-text{padding:3px 8px;border-radius:999px;font-weight:900;font-size:.78rem;white-space:nowrap}
 .b3d-layout #scores .score-row .star-text{background:rgba(255,214,90,.18);color:#ffe27a}
 .b3d-layout #scores .score-row .coin-text{background:rgba(255,170,90,.14);color:#ffcf9a}
-.board3d .party-emote-toggle{border:1px solid rgba(255,255,255,.4)!important;border-radius:999px!important;background:linear-gradient(120deg,rgba(124,77,255,.92),rgba(236,64,160,.92) 60%,rgba(255,170,70,.92))!important;box-shadow:0 8px 22px #0007,inset 0 1px 0 rgba(255,255,255,.5)!important;padding:8px 16px!important;min-height:40px;backdrop-filter:blur(8px);letter-spacing:.02em}
-.board3d .party-emote-toggle:hover:not(:disabled){transform:translateY(-2px) scale(1.03)}
-.board3d .party-emote-menu{background:linear-gradient(160deg,rgba(26,30,64,.94),rgba(52,26,72,.94))!important;border:1px solid rgba(255,200,255,.35)!important;border-radius:22px!important;box-shadow:0 18px 40px #000a!important;backdrop-filter:blur(12px);padding:12px!important;animation:b3dMenu .22s ease-out}
-@keyframes b3dMenu{from{opacity:0;transform:translateY(-6px) scale(.97)}}
-.board3d .party-emote-title{color:#ffe7a6!important;letter-spacing:.14em!important}
-.board3d .party-emote-grid button{border-radius:16px!important;background:radial-gradient(circle at 50% 35%,rgba(255,255,255,.18),rgba(255,255,255,.04))!important;border:1px solid rgba(255,255,255,.18)!important;transition:transform .15s,box-shadow .15s,background .15s}
-.board3d .party-emote-grid button:hover:not(:disabled){transform:translateY(-3px) scale(1.06);box-shadow:0 8px 18px #0007,0 0 0 2px #ffd77a;background:radial-gradient(circle at 50% 35%,rgba(255,240,180,.35),rgba(255,255,255,.06))!important}
-.board3d .party-emote-bubble{scale:var(--b3d-inv,1);transform-origin:0 100%;width:112px!important;height:112px!important;padding:6px!important;background:radial-gradient(circle at 35% 25%,#ffffff,#fff6e6)!important;border:4px solid var(--player)!important;border-radius:50%!important;box-shadow:0 10px 26px #0008,0 0 0 6px color-mix(in srgb,var(--player) 30%,transparent),0 0 30px color-mix(in srgb,var(--player) 60%,transparent);filter:none!important;animation:b3dBubble 2.8s both!important}
-.board3d .party-emote-bubble::after{left:50%!important;bottom:-11px!important;margin-left:-7px}
-.board3d .party-emote-bubble::before{content:'';position:absolute;inset:-14px;border-radius:50%;border:3px solid var(--player);opacity:0;animation:b3dRing 1s ease-out .05s}
-@keyframes b3dBubble{0%{opacity:0;transform:translateY(16px) scale(.3) rotate(-14deg)}10%{opacity:1;transform:translateY(-6px) scale(1.15) rotate(5deg)}18%{transform:translateY(0) scale(1) rotate(0)}50%{transform:translateY(-6px)}80%{opacity:1;transform:translateY(-4px)}100%{opacity:0;transform:translateY(-26px) scale(.8)}}
-@keyframes b3dRing{0%{opacity:.9;transform:scale(.6)}100%{opacity:0;transform:scale(1.4)}}
 `;document.head.append(st)}
 
 function cityGround(o,x,z,h,d,tmp){

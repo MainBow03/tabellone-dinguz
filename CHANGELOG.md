@@ -11,6 +11,16 @@
 - Nuova sezione **Capelli**: 10 capigliature (ciuffo, caschetto, coda, codini, chignon, capelli lunghi, ricci, a punta, afro, cresta) con 9 colori gratis da cambiare quando vuoi. Sotto un cappello resta visibile solo la parte che spunta, niente capelli che attraversano il cappello.
 - I cappelli ora sostituiscono il berretto o l'elmo del minigioco invece di finirci sopra, e sono pieni: niente più berretto di Natale trasparente o cappello da festa che passa attraverso la testa.
 
+## 24 dicembre 2026 — Reazioni del Party rifatte da zero 😄
+
+- **Ruota delle reazioni:** al posto del vecchio menu c'è un bottone tondo in alto a sinistra; toccandolo le 10 reazioni si aprono a ventaglio sull'angolo del tabellone e si richiude da solo dopo l'invio (o toccando fuori, senza lanciare il dado per sbaglio). Su PC i tasti 1…0 mandano subito la reazione.
+- **3 cariche invece di 10 secondi di attesa:** puoi mandarne fino a 3 di fila, poi si ricaricano (anello e pallini sul bottone).
+- **Adesivo grande sopra la pedina giusta**, con il nome di chi reagisce, raggi colorati, particelle diverse per ogni reazione (coriandoli, monete che piovono, cuori, Zzz, gocce di sudore, dadi, banane, "HA HA"…) e la pedina che salta, trema, gira o dondola.
+- **Suono per ogni reazione** (applausi, risata, monete, corona, bacio…).
+- **Diario delle reazioni** sotto al bottone: vedi sempre chi ha reagito anche se la sua pedina è fuori inquadratura; se più giocatori mandano la stessa reazione si somma ("GG! ×3").
+- **Adesivi disegnati da zero:** una mascotte nuova, Stellino (una stellina paffuta), in 10 pose diverse, più grandi e nitidi.
+- **Le CPU reagiscono da sole** quando qualcuno vince o perde stelle o tante monete (MIA!, NOOO!, AHAHA!, RICCO!, AIUTOO!…). Tutti vedono le stesse reazioni delle CPU.
+
 ## 23 dicembre 2026 — Mosse di danza: si copia a memoria
 
 - Le icone di Disco Star restano in fila per tutto il suo ballo, ma spariscono quando tocca a voi rifare le mosse (così era troppo facile). Resta la vostra fila, e nel replay tornano tutte e due.
