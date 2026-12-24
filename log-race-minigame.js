@@ -3,7 +3,7 @@
 // (tick + maschera di input) e simula la stessa identica gara in modo deterministico: posizioni,
 // ostacoli, cadute, spintoni e CPU sono uguali per tutti.
 import { bindPad } from './touch-pad.js?v=3';
-import { wearOutfit, outfitOf } from './outfit-3d.js?v=4';
+import { wearOutfit, outfitOf } from './outfit-3d.js?v=5';
 export const LOG_RACE_MS = 180000;
 export const LOGS_DT = 50;
 const DT = LOGS_DT, TICKS = LOG_RACE_MS / DT, SUB = 2, SDT = DT / 1000 / SUB;

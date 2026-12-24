@@ -1,5 +1,11 @@
 # Registro aggiornamenti — Star Party
 
+## 24 dicembre 2026 — Abiti nel negozio 👕
+
+- Nuova sezione **Abiti** con 10 vestiti per l'omino 3D: Canotta da basket (col 7 sulla schiena), Camicia a quadri, Salopette di jeans, Felpa col cappuccio, Vestaglia di spugna, Maglione di Natale, Kimono con l'obi, Smoking col papillon, Armatura del cavaliere e Mantello da eroe che svolazza.
+- Gli abiti prendono sempre il colore che hai in partita e si adattano da soli al corpo dell'omino di ogni minigioco (anche seduto sulla sedia del quiz o al volante del kart).
+- Nell'Arena delle Gemme gli eroi tengono il loro costume e all'Ippodromo il fantino tiene la sua casacca.
+
 ## 24 dicembre 2026 — Tolti due minigiochi 🧹
 
 - Rimossi Museo a mezzanotte e Cristalli del destino: non compaiono più nella scelta dei minigiochi, nelle categorie, nelle modalità, nelle missioni e negli achievement.

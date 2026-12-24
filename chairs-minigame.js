@@ -8,7 +8,7 @@
 // Turni come Star Card: azioni Firestore chairsPick / chairsTarget (concorrente di turno) e chairsAdvance
 // (host: intro, riflettore, CPU, tempo scaduto, fine). Nessuna regola Firebase nuova.
 // Grafica 3D (studio televisivo con le sedie su pistoni) e tabellone interattivo in HTML.
-import { wearOutfit, outfitOf } from './outfit-3d.js?v=4';
+import { wearOutfit, outfitOf } from './outfit-3d.js?v=5';
 
 export const CHAIRS_MS = 900000;
 export const CHAIRS_TOP = 12;
@@ -594,7 +594,7 @@ function makeChair(v, id, p) {
   let body = new T.Group(); body.rotation.y = Math.PI; seat.add(body);
   let rig = new T.Group(); body.add(rig); rig.position.set(0, -.42, .08);
   let cm = new T.MeshStandardMaterial({ color, roughness: .42 }), dmm = new T.MeshStandardMaterial({ color: dark, roughness: .6 }), lm = new T.MeshStandardMaterial({ color: light, roughness: .5 }), skin = new T.MeshStandardMaterial({ color: '#ffd6b3', roughness: .55 }), black = new T.MeshStandardMaterial({ color: '#141824', roughness: .3 }), white = new T.MeshBasicMaterial({ color: '#ffffff' });
-  part(new T.CapsuleGeometry(.34, .46, 6, 14), cm, 0, 1.02, 0, rig);
+  let torsoC = part(new T.CapsuleGeometry(.34, .46, 6, 14), cm, 0, 1.02, 0, rig);
   let belly = part(new T.SphereGeometry(.27, 14, 10), lm, 0, .95, -.14, rig); belly.scale.set(1, 1.15, .7);
   let head = new T.Group(); head.position.set(0, 1.66, 0); rig.add(head);
   part(new T.SphereGeometry(.34, 20, 16), skin, 0, 0, 0, head);
@@ -613,7 +613,7 @@ function makeChair(v, id, p) {
   part(new T.BoxGeometry(.7, CHAIRS_TOP * U + .4, .08), new T.MeshStandardMaterial({ color: '#120a22', metalness: .4, roughness: .5 }), 0, BASE + CHAIRS_TOP * U / 2 + .25, -1.55, g);
   let star = new T.Mesh(starGeo(T), new T.MeshStandardMaterial({ color: '#ffd23a', emissive: '#ffb000', emissiveIntensity: .25, metalness: .6, roughness: .3 })); star.position.set(0, BASE + CHAIRS_TOP * U + .75, -1.45); g.add(star);
   let halo = new T.Mesh(new T.PlaneGeometry(3, 3), new T.MeshBasicMaterial({ map: v.tx.glow, color: '#ffd23a', transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false })); halo.position.set(0, BASE + CHAIRS_TOP * U + .75, -1.35); g.add(halo);
-  wearOutfit(T, { g, head }, outfitOf(v.r, id), { hide: [cap, brim] });
+  wearOutfit(T, { g, head }, outfitOf(v.r, id), { hide: [cap, brim], torso: torsoC, torsoDeco: [belly] });
   // Etichetta HTML.
   let tag = document.createElement('div'), mine = id === v.ctx.uid; tag.className = 'chq-tag' + (mine ? ' me' : ''); tag.style.setProperty('--ink', v.ctx.color(id));
   tag.innerHTML = pic(v, id) + `<div class="chq-name"><span>${esc(mine ? 'TU' : pname(v, id).slice(0, 12))}</span><i>0</i></div><b class="chq-d"></b>`;

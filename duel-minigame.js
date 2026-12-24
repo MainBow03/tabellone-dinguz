@@ -3,7 +3,7 @@
 // armi, poteri, round al meglio dei 3) stanno in duel-west.js. Qui c'è solo come si vede e come si comanda.
 import { bindPad } from './touch-pad.js?v=3';
 import { DW, GUNS, POWERS, GUN_LIST, POWER_LIST, OBST, SPAWN, dwYawOf, dwSees, dwRay } from './duel-west.js?v=2';
-import { wearOutfit, outfitOf } from './outfit-3d.js?v=4';
+import { wearOutfit, outfitOf } from './outfit-3d.js?v=5';
 
 const TAU = Math.PI * 2, S = 1 / 30, EYE = 1.55;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -823,10 +823,11 @@ function makeCowboy(v, id) {
   v.flashMats ||= []; v.flashMats.push(shirt);
   const part = (geo, mat, x, y, z, parent = rig) => { let o = new T.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = true; parent.add(o); return o };
   let torso = part(new T.CapsuleGeometry(.27, .42, 6, 14), shirt, 0, 1.15, 0); torso.scale.z = .8;
-  for (let s of [-1, 1]) { let p = part(new T.BoxGeometry(.2, .5, .06), vest, s * .15, 1.18, .2); p.rotation.z = s * .08 }
-  part(new T.BoxGeometry(.5, .5, .1), vest, 0, 1.18, -.2);
-  part(new T.CylinderGeometry(.29, .29, .08, 16), new T.MeshStandardMaterial({ color: '#2a1608' }), 0, .84, 0);
-  part(new T.BoxGeometry(.12, .08, .04), new T.MeshStandardMaterial({ color: '#ffcf5a', metalness: .8, roughness: .3 }), 0, .84, .26);
+  let vestParts = [];
+  for (let s of [-1, 1]) { let p = part(new T.BoxGeometry(.2, .5, .06), vest, s * .15, 1.18, .2); p.rotation.z = s * .08; vestParts.push(p) }
+  vestParts.push(part(new T.BoxGeometry(.5, .5, .1), vest, 0, 1.18, -.2));
+  vestParts.push(part(new T.CylinderGeometry(.29, .29, .08, 16), new T.MeshStandardMaterial({ color: '#2a1608' }), 0, .84, 0));
+  vestParts.push(part(new T.BoxGeometry(.12, .08, .04), new T.MeshStandardMaterial({ color: '#ffcf5a', metalness: .8, roughness: .3 }), 0, .84, .26));
   let holster = part(new T.BoxGeometry(.08, .2, .1), vest, .3, .72, .04);
   let head = new T.Group(); head.position.set(0, 1.68, 0); rig.add(head);
   part(new T.SphereGeometry(.22, 20, 16), skin, 0, 0, 0, head);
@@ -852,7 +853,7 @@ function makeCowboy(v, id) {
   for (let L of [legL, legR]) { part(new T.CylinderGeometry(.125, .115, .46, 10, 1, true, -Math.PI * .1, Math.PI * 1.2), chapM, 0, -.28, 0, L); part(new T.BoxGeometry(.19, .05, .1), boot, 0, -.73, -.08, L) }
   let ring = new T.Mesh(new T.RingGeometry(.46, .58, 32), new T.MeshBasicMaterial({ color, transparent: true, opacity: .75, depthWrite: false, toneMapped: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = .03; g.add(ring);
   let blob = new T.Mesh(new T.CircleGeometry(.5, 20), new T.MeshBasicMaterial({ color: '#000', transparent: true, opacity: .25, depthWrite: false })); blob.rotation.x = -Math.PI / 2; blob.position.y = .02; g.add(blob);
-  if (wearOutfit(T, { g, head }, outfitOf(v.r, id), { r: .22, yaw: Math.PI, noHat: !outfitOf(v.r, id)?.hat })?.hat) hat.visible = false;
+  if (wearOutfit(T, { g, head }, outfitOf(v.r, id), { r: .22, yaw: Math.PI, noHat: !outfitOf(v.r, id)?.hat, torso, torsoDeco: vestParts })?.hat) hat.visible = false;
   v.scene.add(g);
   // Cartellino col nome e la faccia del personaggio.
   let tag = document.createElement('div'); tag.className = 'dw-tag'; tag.style.setProperty('--ink', v.ctx.color(id));
