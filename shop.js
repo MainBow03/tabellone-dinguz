@@ -2,11 +2,11 @@
 // Si comprano con le monete guadagnate giocando (vedi shop-items.js) e si vedono sugli omini 3D
 // dei minigiochi: cappelli, scie e aure. Le cornici vanno attorno al ritratto del profilo.
 // Stato in localStorage 'sp-shop' {owned, eq, at}; il salvataggio cloud lo unisce all'account Google (social.js).
-import { SHOP_SLOTS, SHOP_ITEMS, SHOP_BY_ID, RARITY, COIN_RULES, coinsEarned, coinsSpent, cleanShop, publicOutfit } from './shop-items.js?v=1';
-import { wearOutfit, removeOutfit } from './outfit-3d.js?v=2';
+import { SHOP_SLOTS, SHOP_ITEMS, SHOP_BY_ID, RARITY, COIN_RULES, HAIR_COLORS, coinsEarned, coinsSpent, cleanShop, publicOutfit } from './shop-items.js?v=2';
+import { wearOutfit, removeOutfit } from './outfit-3d.js?v=3';
 
 const KEY = 'sp-shop';
-let D = null, state = { slot: 'hat', sel: null }, view = null;
+let D = null, state = { slot: 'hair', sel: null }, view = null;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = n => Math.max(0, Math.floor(n)).toLocaleString('it-IT');
 
@@ -30,7 +30,7 @@ function changed() { D.changed?.() }
 function itemsOf(slot) { return SHOP_ITEMS.filter(x => x.slot === slot) }
 function selected() { let it = SHOP_BY_ID[state.sel]; return it && it.slot === state.slot ? it : null }
 function previewOutfit() {
-  let s = shopRead(), o = { ...s.eq }, it = selected();
+  let s = shopRead(), o = { ...s.eq, hc: s.hc }, it = selected();
   if (it) o[it.slot] = it.id;
   return o;
 }
@@ -41,18 +41,21 @@ function cardHTML(it, s, coins) {
   let foot = on ? '<b class="shop-st on">✔ Indossato</b>' : own ? '<b class="shop-st own">Posseduto</b>' : `<b class="shop-st price${coins < it.price ? ' poor' : ''}">🪙 ${fmt(it.price)}</b>`;
   return `<button type="button" class="shop-card shop-r${it.rar}${state.sel === it.id ? ' sel' : ''}${on ? ' on' : ''}" data-action="shopPick" data-item="${it.id}" style="--rar:${rar.color}"><span class="shop-ico">${it.icon}</span><strong>${esc(it.name)}</strong><small>${rar.name}${it.tag ? ' · ' + esc(it.tag) : ''}</small>${foot}</button>`;
 }
+function swatchesHTML(s) {
+  return `<div class="shop-sw"><small>Colore dei capelli (gratis)</small><div>${HAIR_COLORS.map((c, i) => `<button type="button" class="shop-swb${s.hc === i ? ' on' : ''}" data-action="shopColor" data-c="${i}" title="${esc(c.name)}" aria-label="${esc(c.name)}" style="--c:${c.hex}"></button>`).join('')}</div></div>`;
+}
 function detailHTML(s, coins) {
   let it = selected(), sl = SHOP_SLOTS.find(x => x.id === state.slot);
   if (!it) {
     let cur = SHOP_BY_ID[s.eq[state.slot]];
-    return `<div class="shop-det"><span class="shop-kick">${sl.icon} ${esc(sl.name)}</span><h3>${cur ? 'Indossi: ' + esc(cur.name) : 'Scegli un oggetto'}</h3><p class="muted small">${esc(sl.line)}. Tocca un oggetto per provarlo prima di comprarlo.</p>${cur ? `<button class="secondary" data-action="shopOff" data-slot="${sl.id}">Togli ${cur.icon}</button>` : ''}</div>`;
+    return `<div class="shop-det"><span class="shop-kick">${sl.icon} ${esc(sl.name)}</span>${sl.id === 'hair' ? swatchesHTML(s) : ''}<h3>${cur ? 'Indossi: ' + esc(cur.name) : 'Scegli un oggetto'}</h3><p class="muted small">${esc(sl.line)}. Tocca un oggetto per provarlo prima di comprarlo.</p>${cur ? `<button class="secondary" data-action="shopOff" data-slot="${sl.id}">Togli ${cur.icon}</button>` : ''}</div>`;
   }
   let own = !!s.owned[it.id], on = s.eq[it.slot] === it.id, rar = RARITY[it.rar], btn;
   if (on) btn = `<button class="secondary" data-action="shopOff" data-slot="${it.slot}">Togli</button>`;
   else if (own) btn = `<button class="primary" data-action="shopWear" data-item="${it.id}">Indossa</button>`;
   else if (coins >= it.price) btn = `<button class="primary shop-buy" data-action="shopBuy" data-item="${it.id}">Compra per 🪙 ${fmt(it.price)}</button>`;
   else btn = `<button class="secondary" disabled>Ti mancano 🪙 ${fmt(it.price - coins)}</button>`;
-  return `<div class="shop-det"><span class="shop-kick" style="color:${rar.color}">${rar.name}${it.tag ? ' · ' + esc(it.tag) : ''}</span><h3>${it.icon} ${esc(it.name)}</h3><p class="muted small">${esc(sl.line)}.${it.slot === 'frame' ? ' Si vede nella lobby, nella classifica e nel tuo profilo.' : ''}</p>${btn}</div>`;
+  return `<div class="shop-det"><span class="shop-kick" style="color:${rar.color}">${rar.name}${it.tag ? ' · ' + esc(it.tag) : ''}</span><h3>${it.icon} ${esc(it.name)}</h3>${it.slot === 'hair' ? swatchesHTML(s) : ''}<p class="muted small">${esc(sl.line)}.${it.slot === 'frame' ? ' Si vede nella lobby, nella classifica e nel tuo profilo.' : ''}</p>${btn}</div>`;
 }
 function stageHTML() {
   let it = selected(), frame = state.slot === 'frame';
@@ -101,6 +104,7 @@ export function shopClick(action, b) {
     burst(); return refresh();
   }
   if (action === 'shopWear') { let it = SHOP_BY_ID[b.dataset.item]; if (!it || !s.owned[it.id]) return; s.eq[it.slot] = it.id; shopWrite(s); changed(); D.toast(it.icon + ' Ora indossi ' + it.name + '.'); return refresh() }
+  if (action === 'shopColor') { let c = Number(b.dataset.c); if (!HAIR_COLORS[c]) return; s.hc = c; shopWrite(s); changed(); return refresh() }
   if (action === 'shopOff') { delete s.eq[b.dataset.slot]; shopWrite(s); changed(); state.sel = null; return refresh() }
 }
 function burst() {
@@ -139,7 +143,7 @@ async function startPreview() {
     let sw = run ? Math.sin(t * 11) : Math.sin(t * 2) * .12;
     f.armL.rotation.x = sw * .9; f.armR.rotation.x = -sw * .9; f.legL.rotation.x = run ? -sw * .8 : 0; f.legR.rotation.x = run ? sw * .8 : 0;
     f.rig.position.y = run ? Math.abs(Math.sin(t * 11)) * .08 : Math.sin(t * 2) * .02;
-    let close = state.slot === 'hat';
+    let close = state.slot === 'hat' || state.slot === 'hair';
     camera.position.set(0, close ? 2.5 : run ? 3.6 : 2.2, close ? 4.6 : run ? 7.2 : 5.6); camera.lookAt(0, close ? 1.45 : run ? .7 : 1.0, 0);
     renderer.render(scene, camera); view.raf = requestAnimationFrame(loop);
   };

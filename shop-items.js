@@ -4,6 +4,7 @@
 // Così non serve un contatore a parte che potrebbe contare due volte le stesse partite.
 
 export const SHOP_SLOTS = [
+  { id: 'hair', icon: '💇', name: 'Capelli', line: 'Acconciatura del tuo omino 3D: il colore lo scegli tu' },
   { id: 'hat', icon: '🎩', name: 'Cappelli', line: 'In testa al tuo omino 3D' },
   { id: 'trail', icon: '🌠', name: 'Scie', line: 'Ti seguono mentre corri' },
   { id: 'aura', icon: '✨', name: 'Aure', line: 'Effetto attorno ai piedi' },
@@ -12,6 +13,17 @@ export const SHOP_SLOTS = [
 
 // rar: 1 comune, 2 raro, 3 epico, 4 leggendario
 export const SHOP_ITEMS = [
+  // Capigliature
+  { id: 'hair_quiff', slot: 'hair', icon: '🕺', name: 'Ciuffo rockabilly', price: 150, rar: 1 },
+  { id: 'hair_bob', slot: 'hair', icon: '💁', name: 'Caschetto', price: 150, rar: 1 },
+  { id: 'hair_ponytail', slot: 'hair', icon: '🎀', name: 'Coda di cavallo', price: 200, rar: 2 },
+  { id: 'hair_pigtails', slot: 'hair', icon: '👧', name: 'Codini', price: 200, rar: 2 },
+  { id: 'hair_bun', slot: 'hair', icon: '🍙', name: 'Chignon', price: 220, rar: 2 },
+  { id: 'hair_long', slot: 'hair', icon: '🧜', name: 'Capelli lunghi', price: 260, rar: 2 },
+  { id: 'hair_curly', slot: 'hair', icon: '🌀', name: 'Ricci', price: 300, rar: 3 },
+  { id: 'hair_spiky', slot: 'hair', icon: '⚡', name: 'Punte da anime', price: 350, rar: 3 },
+  { id: 'hair_afro', slot: 'hair', icon: '🌳', name: 'Afro', price: 350, rar: 3 },
+  { id: 'hair_mohawk', slot: 'hair', icon: '🦔', name: 'Cresta punk', price: 400, rar: 3 },
   // Cappelli
   { id: 'hat_party', slot: 'hat', icon: '🥳', name: 'Cappellino da festa', price: 100, rar: 1 },
   { id: 'hat_santa', slot: 'hat', icon: '🎅', name: 'Berretto di Natale', price: 120, rar: 1, tag: 'Natale' },
@@ -47,6 +59,10 @@ export const SHOP_ITEMS = [
   { id: 'frame_rainbow', slot: 'frame', icon: '🌈', name: 'Arcobaleno', price: 450, rar: 3 },
   { id: 'frame_galaxy', slot: 'frame', icon: '🌌', name: 'Galassia', price: 650, rar: 4 }
 ];
+export const HAIR_COLORS = [
+  { name: 'Castano', hex: '#5a3622' }, { name: 'Nero', hex: '#1d1714' }, { name: 'Biondo', hex: '#d8ad58' }, { name: 'Rosso', hex: '#a8401f' },
+  { name: 'Argento', hex: '#d9dbe2' }, { name: 'Rosa', hex: '#ff79b4' }, { name: 'Blu', hex: '#3a76e0' }, { name: 'Verde', hex: '#2fae74' }, { name: 'Viola', hex: '#8a4ae0' }
+];
 export const SHOP_BY_ID = Object.fromEntries(SHOP_ITEMS.map(x => [x.id, x]));
 export const RARITY = [null, { name: 'Comune', color: '#9fb3c8' }, { name: 'Raro', color: '#4fb6ff' }, { name: 'Epico', color: '#c06cff' }, { name: 'Leggendario', color: '#ffc93a' }];
 
@@ -76,19 +92,21 @@ export function cleanShop(s) {
   let owned = {}, eq = {};
   for (let [id, at] of Object.entries(s.owned || {})) if (SHOP_BY_ID[id]) owned[id] = Number(at) || 1;
   for (let sl of SHOP_SLOTS) { let id = s.eq?.[sl.id]; if (id && owned[id] && SHOP_BY_ID[id].slot === sl.id) eq[sl.id] = id }
-  return { owned, eq, at: Number(s.at) || 0 };
+  let hc = Math.floor(Number(s.hc) || 0); if (!(hc >= 0 && hc < HAIR_COLORS.length)) hc = 0;
+  return { owned, eq, hc, at: Number(s.at) || 0 };
 }
 // Unione tra cloud e dispositivo: gli acquisti si sommano, i costumi indossati sono quelli scelti per ultimi.
 export function mergeShop(cloud, local) {
   let c = cleanShop(cloud), l = cleanShop(local), owned = { ...c.owned };
   for (let [id, at] of Object.entries(l.owned)) owned[id] = owned[id] ? Math.min(owned[id], at) : at;
   let newer = l.at >= c.at ? l : c;
-  return cleanShop({ owned, eq: newer.eq, at: Math.max(c.at, l.at) });
+  return cleanShop({ owned, eq: newer.eq, hc: newer.hc, at: Math.max(c.at, l.at) });
 }
 // Costume visibile agli altri (va nei dati del giocatore nella stanza): solo id validi.
 export function publicOutfit(shop) {
   let s = cleanShop(shop), out = {};
   for (let sl of SHOP_SLOTS) if (s.eq[sl.id]) out[sl.id] = s.eq[sl.id];
+  if (out.hair) out.hc = s.hc;
   return out;
 }
 export function outfitItem(outfit, slot) {

@@ -8,6 +8,8 @@
 - I costumi si vedono sugli omini 3D di 15 minigiochi: Tronchi Rotanti, Uno due tre stella, Pogo Rush, La Pressa, Ladri di galline, L'ultimo iceberg, Equilibrio sul filo, Quiz delle Sedie, Appuntamento al buio, Ippodromo, Star Kart, Mosse di danza, Duelli western, Arena delle Gemme e L'Ultimo nell'Ombra. I personaggi in PNG restano come sono.
 - Gli altri giocatori vedono il tuo costume anche online. Le cornici si vedono nella lobby, nel profilo e in classifica.
 - Acquisti e costumi indossati si salvano nell'account Google insieme agli altri progressi.
+- Nuova sezione **Capelli**: 10 capigliature (ciuffo, caschetto, coda, codini, chignon, capelli lunghi, ricci, a punta, afro, cresta) con 9 colori gratis da cambiare quando vuoi. Sotto un cappello resta visibile solo la parte che spunta, niente capelli che attraversano il cappello.
+- I cappelli ora sostituiscono il berretto o l'elmo del minigioco invece di finirci sopra, e sono pieni: niente più berretto di Natale trasparente o cappello da festa che passa attraverso la testa.
 
 ## 23 dicembre 2026 — Mosse di danza: si copia a memoria
 

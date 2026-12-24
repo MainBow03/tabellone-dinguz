@@ -2,7 +2,7 @@
 // Firestore: profiles/{uid} (privato: progressi completi), leaderboard/{uid} (pubblico:
 // nickname, personaggio e numeri), friendCodes/{codice} (codice amico -> uid).
 // Le email non vengono mai scritte né mostrate: in classifica c'è solo il nickname del gioco.
-import {mergeShop} from './shop-items.js?v=1';
+import {mergeShop} from './shop-items.js?v=2';
 const FB='https://www.gstatic.com/firebasejs/11.10.0/';
 const LINK_KEY='sp-google';          // {uid,name,at}: account Google collegato su questo browser
 const BASE_KEY='sp-cloud-base';      // {uid,totals}: totali dell'ultima sincronizzazione
@@ -122,7 +122,7 @@ export function socialSync(quiet=true){
     try{
       let sref=fb.f.doc(fb.db,'shops',uid),snap=await fb.f.getDoc(sref),ms=mergeShop(snap.exists()?snap.data():null,D.shopRead());
       D.shopWrite(ms,false);
-      await fb.f.setDoc(sref,{owned:ms.owned,eq:ms.eq,at:ms.at,updated:fb.f.serverTimestamp()});
+      await fb.f.setDoc(sref,{owned:ms.owned,eq:ms.eq,hc:ms.hc,at:ms.at,updated:fb.f.serverTimestamp()});
     }catch(e){console.warn('Negozio cloud:',e.code||e.message)}
     let row=publicRow(D.careerRead(),merged.friendCode),lref=fb.f.doc(fb.db,'leaderboard',uid);
     try{await fb.f.setDoc(lref,{...row,updated:fb.f.serverTimestamp()})}

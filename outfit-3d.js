@@ -2,7 +2,8 @@
 // wearOutfit(T, { g, head }, outfit, opzioni) aggiunge cappello, aura e scia a un personaggio già costruito.
 // Il modulo non importa three: usa la stessa istanza T del minigioco. Un solo ciclo di animazione
 // condiviso muove eliche, aure e particelle delle scie, e si ferma da solo quando la scena sparisce.
-import { outfitItem } from './shop-items.js?v=1';
+import { outfitItem } from './shop-items.js?v=2';
+import { buildHair } from './hair-3d.js?v=1';
 
 const TAU = Math.PI * 2;
 const caches = new WeakMap();
@@ -51,22 +52,22 @@ function stripes(T, key, a, b, n = 10) { return canvasTex(T, key, 256, (x, s) =>
 const HATS = {
   hat_party(T, h) {
     let tex = stripes(T, 'partyStripes', '#ff4f9a', '#ffe14a', 6);
-    let cone = mesh(T, lathe(T, 'partyCone', [[0, 2.0], [.09, 1.94], [.45, 1.15], [.8, .45], [.84, .4], [0, .4]], 40), mat(T, 'partyM', () => new T.MeshPhysicalMaterial({ map: tex, roughness: .35, clearcoat: .8, clearcoatRoughness: .15 })), 0, 0, 0, h);
-    let pom = mesh(T, geo(T, 'partyPom', () => fluff(new T.IcosahedronGeometry(.2, 4), .05, 3)), fabric(T, '#ffffff'), 0, 2.03, 0, h);
-    let tinsel = mesh(T, geo(T, 'partyTin', () => fluff(new T.TorusGeometry(.62, .07, 10, 48), .03, 5)), metal(T, '#5ad1ff', { roughness: .2 }), 0, .43, 0, h); tinsel.rotation.x = Math.PI / 2; tinsel.scale.setScalar(1.33);
+    let cone = mesh(T, lathe(T, 'partyCone', [[0, 2.05], [.09, 1.99], [.5, 1.2], [.93, .5], [.96, .45], [0, .45]], 40), mat(T, 'partyM', () => new T.MeshPhysicalMaterial({ map: tex, roughness: .35, clearcoat: .8, clearcoatRoughness: .15 })), 0, 0, 0, h);
+    let pom = mesh(T, geo(T, 'partyPom', () => fluff(new T.SphereGeometry(.2, 32, 24), .05, 3)), fabric(T, '#ffffff'), 0, 2.08, 0, h);
+    let tinsel = mesh(T, geo(T, 'partyTin', () => fluff(new T.TorusGeometry(.62, .07, 10, 48), .03, 5)), metal(T, '#5ad1ff', { roughness: .2 }), 0, .48, 0, h); tinsel.rotation.x = Math.PI / 2; tinsel.scale.setScalar(1.53);
     let str = mesh(T, geo(T, 'partyStr', () => new T.TorusGeometry(.98, .012, 4, 32, Math.PI * .9)), std(T, '#f4f4f4'), 0, -.05, 0, h); str.rotation.y = Math.PI / 2; str.rotation.z = -Math.PI * .95;
     h.rotation.z = .12; cone.userData.noShadowSelf = true; pom.castShadow = true;
   },
   hat_santa(T, h) {
     let red = fabric(T, '#c8102e'), fur = mat(T, 'furM', () => new T.MeshStandardMaterial({ color: '#fbfbf6', roughness: 1 }));
-    mesh(T, geo(T, 'santaBody', () => bent(new T.LatheGeometry(V2(T, [[0, 1.95], [.12, 1.85], [.42, 1.3], [.78, .8], [.92, .5], [.9, .45]]), 40, 0, Math.PI * 2), -1.05, 1.0, 1.95)), red, 0, 0, 0, h);
-    let band = mesh(T, geo(T, 'santaFur', () => fluff(new T.TorusGeometry(.93, .17, 14, 56), .07, 2)), fur, 0, .47, 0, h); band.rotation.x = Math.PI / 2;
-    mesh(T, geo(T, 'santaPom2', () => fluff(new T.IcosahedronGeometry(.24, 4), .07, 7)), fur, -1.02, 1.72, 0, h);
+    mesh(T, geo(T, 'santaBody', () => bent(new T.LatheGeometry(V2(T, [[0, 1.95], [.12, 1.85], [.44, 1.3], [.82, .8], [.97, .5], [.96, .42], [0, .42]]), 40, 0, Math.PI * 2), -1.05, 1.0, 1.95)), red, 0, 0, 0, h);
+    let band = mesh(T, geo(T, 'santaFur', () => fluff(new T.TorusGeometry(.98, .17, 14, 56), .07, 2)), fur, 0, .47, 0, h); band.rotation.x = Math.PI / 2;
+    mesh(T, geo(T, 'santaPom2', () => fluff(new T.SphereGeometry(.24, 32, 24), .07, 7)), fur, -1.02, 1.72, 0, h);
     h.rotation.z = -.06;
   },
   hat_chef(T, h) {
     let w = mat(T, 'chefM', () => new T.MeshPhysicalMaterial({ color: '#ffffff', roughness: .9, sheen: .6, sheenColor: new T.Color('#eef4ff') }));
-    mesh(T, lathe(T, 'chefBand', [[.94, .38], [.96, .42], [.97, 1.0], [.95, 1.02], [.9, 1.0]], 48), w, 0, 0, 0, h);
+    mesh(T, lathe(T, 'chefBand', [[.98, .36], [1.0, .4], [1.0, 1.0], [.97, 1.02], [.9, 1.0]], 48), w, 0, 0, 0, h);
     mesh(T, geo(T, 'chefTop', () => { let g = new T.LatheGeometry(V2(T, [[.9, 1.0], [1.12, 1.25], [1.25, 1.6], [1.12, 1.9], [.6, 2.05], [0, 2.08]]), 64); let p = g.attributes.position; for (let i = 0; i < p.count; i++) { let x = p.getX(i), z = p.getZ(i), y = p.getY(i), a = Math.atan2(z, x), k = 1 + Math.sin(a * 9) * .05 * Math.min(1, (y - 1) * 2); p.setX(i, x * k); p.setZ(i, z * k) } g.computeVertexNormals(); return g }), w, 0, 0, 0, h);
     h.rotation.z = .05;
   },
@@ -242,17 +243,22 @@ function makeTrail(T, id) {
 //      hide: oggetti da nascondere quando c'è un cappello (berretti, caschi, cappucci), noTrail, noAura, noHat }
 export function wearOutfit(T, k, outfit, o = {}) {
   if (!T || !k?.g || !outfit || typeof outfit !== 'object') return null;
-  let hatIt = !o.noHat && outfitItem(outfit, 'hat'), auraIt = !o.noAura && outfitItem(outfit, 'aura'), trailIt = !o.noTrail && outfitItem(outfit, 'trail');
-  if (!hatIt && !auraIt && !trailIt) return null;
+  let hatIt = !o.noHat && outfitItem(outfit, 'hat'), hairIt = !o.noHat && outfitItem(outfit, 'hair'), auraIt = !o.noAura && outfitItem(outfit, 'aura'), trailIt = !o.noTrail && outfitItem(outfit, 'trail');
+  if (!hatIt && !hairIt && !auraIt && !trailIt) return null;
   let e = { g: k.g, anim: [], trail: null, seen: 0, born: performance.now(), h: o.h ?? 1 };
   try {
+    let r = o.r ?? .34;
+    const headGroup = name => { let x = new T.Group(); x.name = name; x.position.set(0, (o.top ?? 0) * r, o.z ?? 0); x.scale.setScalar(r * (o.hatScale ?? 1.05)); if (o.yaw) x.rotation.y = o.yaw; if (o.tilt) x.rotation.x = o.tilt; k.head.add(x); return x };
+    if ((hatIt || hairIt) && k.head) { e.hidden = (o.hide || []).filter(x => x && x.visible); for (let x of e.hidden) x.visible = false }
+    if (hairIt && k.head) {
+      let hr = buildHair(T, hairIt.id, outfit.hc);
+      if (hr) { let hg = headGroup('outfitHair'); if (hr.low) hg.add(hr.low); if (hr.top && !hatIt) hg.add(hr.top); e.hair = hg }
+    }
     if (hatIt && k.head && HATS[hatIt.id]) {
-      let r = o.r ?? .34, hat = new T.Group(); hat.name = 'outfitHat'; hat.position.set(0, (o.top ?? 0) * r, o.z ?? 0); hat.scale.setScalar(r * (o.hatScale ?? 1));
-      if (o.yaw) hat.rotation.y = o.yaw;
-      if (o.tilt) hat.rotation.x = o.tilt;
-      HATS[hatIt.id](T, hat); k.head.add(hat); e.hat = hat;
-      e.hidden = (o.hide || []).filter(x => x && x.visible); for (let x of e.hidden) x.visible = false;
-      hat.traverse(x => { if (x.userData.spin || x.userData.bob || x.userData.sway || x.userData.flop) e.anim.push(x) });
+      let hat = headGroup('outfitHat'); e.hat = hat;
+      HATS[hatIt.id](T, hat);
+      // Cappelli pieni: le superfici tornite si vedono da entrambi i lati (niente buchi trasparenti).
+      hat.traverse(x => { if (x.isMesh && x.material && !x.material.transparent) x.material.side = T.DoubleSide; if (x.userData.spin || x.userData.bob || x.userData.sway || x.userData.flop) e.anim.push(x) });
     }
     if (auraIt && AURAS[auraIt.id]) {
       let a = new T.Group(); a.name = 'outfitAura'; a.scale.setScalar(o.auraScale ?? 1); a.position.y = o.auraY ?? .02; AURAS[auraIt.id](T, a); (o.feet || k.g).add(a); e.aura = a;
@@ -265,7 +271,7 @@ export function wearOutfit(T, k, outfit, o = {}) {
 }
 // Per i personaggi che si ricostruiscono: toglie cappello, aura e scia.
 export function removeOutfit(e) {
-  if (!e) return; for (let x of e.hidden || []) x.visible = true; e.hat?.parent?.remove(e.hat); e.aura?.parent?.remove(e.aura); e.trail?.mesh.parent?.remove(e.trail.mesh); live.delete(e);
+  if (!e) return; for (let x of e.hidden || []) x.visible = true; e.hat?.parent?.remove(e.hat); e.hair?.parent?.remove(e.hair); e.aura?.parent?.remove(e.aura); e.trail?.mesh.parent?.remove(e.trail.mesh); live.delete(e);
 }
 // Accesso comodo dai minigiochi: il costume del giocatore nella stanza.
 export function outfitOf(room, id) { let p = room?.players?.[id]; return p && !p.cpu ? p.outfit || null : null }
