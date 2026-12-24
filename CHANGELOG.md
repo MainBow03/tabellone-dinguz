@@ -7,6 +7,7 @@
 - **Adesivo grande sopra la pedina giusta**, con il nome di chi reagisce, raggi colorati, particelle diverse per ogni reazione (coriandoli, monete che piovono, cuori, Zzz, gocce di sudore, dadi, banane, "HA HA"…) e la pedina che salta, trema, gira o dondola.
 - **Suono per ogni reazione** (applausi, risata, monete, corona, bacio…).
 - **Diario delle reazioni** sotto al bottone: vedi sempre chi ha reagito anche se la sua pedina è fuori inquadratura; se più giocatori mandano la stessa reazione si somma ("GG! ×3").
+- **Adesivi disegnati da zero:** una mascotte nuova, Stellino (una stellina paffuta), in 10 pose diverse, più grandi e nitidi.
 - **Le CPU reagiscono da sole** quando qualcuno vince o perde stelle o tante monete (MIA!, NOOO!, AHAHA!, RICCO!, AIUTOO!…). Tutti vedono le stesse reazioni delle CPU.
 
 ## 23 dicembre 2026 — Mosse di danza: si copia a memoria
