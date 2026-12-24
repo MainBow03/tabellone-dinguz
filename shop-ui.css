@@ -1,0 +1,79 @@
+/* Star Party · Negozio dei costumi e cornici del profilo */
+.shop-wrap .shop-emblem{background:radial-gradient(circle at 40% 30%,#ffe27a,#c9861a)}
+.shop-coins{display:flex;align-items:center;gap:14px;margin:4px 0 16px;padding:12px 18px;border-radius:18px;background:linear-gradient(90deg,#3a2a7a,#24184f);border:2px solid #ffd76e88;box-shadow:0 4px 0 #120c2c}
+.shop-coin-ico{font-size:2.1rem;filter:drop-shadow(0 0 10px #ffd76e88);animation:shopCoin 2.4s ease-in-out infinite}
+@keyframes shopCoin{50%{transform:rotateY(180deg) scale(1.08)}}
+.shop-coins strong{display:block;font-size:1.7rem;line-height:1;color:#ffe27a;font-family:var(--disp,inherit)}
+.shop-coins small{color:#cfc6ff}
+.shop-owned{margin-left:auto;padding:5px 12px;border-radius:99px;background:#ffffff14;font-size:.85rem;color:#dcd5ff;white-space:nowrap}
+.shop-main{display:grid;grid-template-columns:minmax(260px,5fr) 7fr;gap:16px;align-items:start;margin-bottom:16px}
+.shop-stage{position:sticky;top:10px;display:flex;flex-direction:column;border-radius:22px;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#4a3aa8,#1a1240 70%);border:2px solid #ffffff22;box-shadow:inset 0 0 40px #0006}
+.shop-cv{display:block;width:100%;height:330px;transition:opacity .3s}
+.shop-cv.dim{opacity:.18}
+.shop-no3d{display:grid;place-items:center;color:#cfc6ff}
+[data-shop-stage]{position:absolute;left:0;right:0;top:0;height:330px;pointer-events:none;display:grid;place-items:center}
+.shop-frame-prev.hidden{display:none}
+.shop-frame-prev .avatar.shop-ava{width:150px;height:150px;border-radius:32px;box-shadow:0 10px 30px #0008}
+.shop-hint{position:absolute;top:10px;left:12px;padding:3px 10px;border-radius:99px;background:#0006;color:#fff;font-size:.75rem;letter-spacing:.04em;text-transform:uppercase}
+.shop-det{padding:14px 16px 16px;background:#120c2ccc;border-top:1px solid #ffffff1a}
+.shop-det h3{margin:2px 0 4px;font-size:1.25rem}
+.shop-det p{margin:0 0 10px}
+.shop-det button{width:100%}
+.shop-kick{font-size:.75rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#cfc6ff}
+.shop-buy{background:linear-gradient(180deg,#ffe27a,#f0a81c)!important;color:#3a2205!important;border-color:#fff8!important}
+.shop-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.shop-tab{display:flex;align-items:center;gap:6px;padding:9px 14px;border-radius:99px;border:2px solid #ffffff33;background:#ffffff10;color:#fff;font-weight:700;cursor:pointer}
+.shop-tab span{font-size:1.15rem}
+.shop-tab.on{background:linear-gradient(180deg,#b56cff,#6e2fb8);border-color:#fff}
+.shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px}
+.shop-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:12px 8px 10px;border-radius:18px;border:2px solid color-mix(in srgb,var(--rar) 55%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--rar) 22%,#1c1446),#140e33);color:#fff;cursor:pointer;text-align:center;transition:transform .15s,box-shadow .15s}
+.shop-card:hover{transform:translateY(-2px)}
+.shop-card.sel{box-shadow:0 0 0 3px #fff,0 0 22px color-mix(in srgb,var(--rar) 70%,transparent)}
+.shop-card.on::before{content:'✔';position:absolute;top:6px;right:8px;width:20px;height:20px;border-radius:50%;background:#3ad17a;font-size:.7rem;line-height:20px}
+.shop-ico{font-size:2.2rem;line-height:1.15;filter:drop-shadow(0 3px 0 #0005)}
+.shop-card strong{font-size:.86rem;line-height:1.15}
+.shop-card small{font-size:.7rem;color:var(--rar);font-weight:700}
+.shop-st{margin-top:4px;padding:3px 10px;border-radius:99px;font-size:.78rem;background:#ffffff1a}
+.shop-st.price{background:#ffd76e22;color:#ffe27a}
+.shop-st.price.poor{color:#ffb0b0;background:#ff4d4d22}
+.shop-st.on{background:#3ad17a33;color:#8dffb8}
+.shop-st.own{color:#cfe3ff}
+.shop-card.shop-r4{background:linear-gradient(160deg,#5a3a08,#241446 60%)}
+.shop-rules{margin-top:14px;padding:10px 14px;border-radius:16px;background:#ffffff0d}
+.shop-rules summary{cursor:pointer;font-weight:700}
+.shop-rules ul{list-style:none;margin:10px 0;padding:0;display:grid;gap:6px}
+.shop-rules li{display:flex;justify-content:space-between;gap:10px}
+.shop-rules li b{color:#ffe27a}
+.shop-burst{position:absolute;left:50%;top:150px;pointer-events:none}
+.shop-burst i{position:absolute;font-style:normal;font-size:1.4rem;animation:shopBurst 1s ease-out forwards;transform:rotate(var(--a)) translateY(0)}
+@keyframes shopBurst{to{transform:rotate(var(--a)) translateY(calc(-1 * var(--d)));opacity:0}}
+.sph-pill.p-shop{--p:#ffb13a;--pd:#a8601a}
+.sph-pill.p-shop b{background:#3a2205;color:#ffe27a;width:auto}
+@media (max-width:760px){
+  .shop-main{grid-template-columns:1fr}
+  .shop-stage{position:relative;top:0}
+  .shop-cv,[data-shop-stage]{height:250px}
+  .shop-grid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+  .shop-ico{font-size:1.9rem}
+  .shop-coins{padding:10px 14px}
+}
+
+/* ---------- Cornici del profilo (sull'.avatar) ---------- */
+.avatar.spf{overflow:hidden}
+.avatar.spf::after{content:'';position:absolute;inset:0;border-radius:inherit;padding:max(3px,7%);pointer-events:none;z-index:3;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
+.avatar.spf-gold::after{background:linear-gradient(135deg,#fff3b0,#ffc93a 30%,#a8701a 55%,#ffe27a 75%,#c9861a)}
+.avatar.spf-candy::after{background:repeating-linear-gradient(45deg,#fff 0 8px,#e3262f 8px 16px)}
+.avatar.spf-ice::after{background:linear-gradient(135deg,#ffffff,#9fe8ff 35%,#3aa8ff 60%,#e8fbff)}
+.avatar.spf-neon::after{background:linear-gradient(90deg,#ff3df5,#3dfcff);filter:drop-shadow(0 0 4px #ff3df5);animation:spfNeon 1.6s ease-in-out infinite}
+@keyframes spfNeon{50%{filter:drop-shadow(0 0 1px #3dfcff) brightness(1.35)}}
+.avatar.spf-fire::after{background:linear-gradient(0deg,#ff2a00,#ff8a1a 45%,#ffe14a);background-size:100% 200%;animation:spfFire .9s ease-in-out infinite alternate}
+@keyframes spfFire{to{background-position:0 100%;filter:brightness(1.25)}}
+.avatar.spf-rainbow::after{background:conic-gradient(from var(--spf-a,0deg),#ff4d4d,#ffd23a,#5ad16a,#3fb4ff,#c06cff,#ff4d4d);animation:spfSpin 3s linear infinite}
+.avatar.spf-galaxy::after{background:conic-gradient(from var(--spf-a,0deg),#1a0a4a,#c88bff,#3a2aa8,#7fe6ff,#1a0a4a,#ff8ad8,#1a0a4a);animation:spfSpin 5s linear infinite}
+@property --spf-a{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes spfSpin{to{--spf-a:360deg}}
+.shop-sw{margin:6px 0 10px}
+.shop-sw small{display:block;color:#cfc6ff;margin-bottom:6px}
+.shop-sw div{display:flex;flex-wrap:wrap;gap:7px}
+.shop-swb{width:30px;height:30px;padding:0;border-radius:50%;border:3px solid #ffffff40;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--c) 55%,#fff),var(--c) 60%,color-mix(in srgb,var(--c) 70%,#000));box-shadow:none;min-width:0}
+.shop-swb.on{border-color:#fff;box-shadow:0 0 0 2px var(--c),0 0 12px var(--c)}

@@ -14,6 +14,7 @@
 // cena con l'Ammiratore Mascherato (un partner guidato dal gioco, non in classifica).
 // La simulazione gira a passo fisso (50 ms), identica su ogni dispositivo (niente Math.random). I comandi viaggiano
 // come quelli di Ruba Corona (crownKey / crownInputs, azione crownInput, stream Realtime 'crown').
+import { wearOutfit, outfitOf } from './outfit-3d.js?v=3';
 
 export const DATE_DT = 50;
 const DT = DATE_DT;
@@ -1153,7 +1154,7 @@ function person(v, o) {
   if (o.violin) { violin = new T.Group(); violin.position.set(-.22, 1.32, -.32); violin.rotation.set(.2, .4, .9); rig.add(violin); let vb = new T.Mesh(new T.SphereGeometry(.13, 12, 10), new T.MeshStandardMaterial({ color: '#a8501a', roughness: .35 })); vb.scale.set(.7, 1.2, .3); violin.add(vb); let nk = new T.Mesh(new T.BoxGeometry(.03, .28, .03), black); nk.position.y = .24; violin.add(nk); bow = new T.Mesh(new T.CylinderGeometry(.008, .008, .5, 4), new T.MeshStandardMaterial({ color: '#e8d8b0' })); bow.position.set(0, -.45, -.1); bow.rotation.z = 1.4; armR.add(bow) }
   let perch = bird(v, .7); perch.position.set(0, .38, 0); head.add(perch); perch.visible = false;
   g.userData.dyn = true; v.scene.add(g);
-  return { g, rig, head, armL, armR, legL, legR, eyes, hearts, blush, bm, mouth, lips, stain, sweat, letter, tray, violin, bow, perch, skinM, skin0: skinM.color.clone(), x: 0, z: 0, ry: 0, sit: 0, walk: 0 };
+  return { g, rig, head, hair: cap, armL, armR, legL, legR, eyes, hearts, blush, bm, mouth, lips, stain, sweat, letter, tray, violin, bow, perch, skinM, skin0: skinM.color.clone(), x: 0, z: 0, ry: 0, sit: 0, walk: 0 };
 }
 function bird(v, sc = 1) {
   let T = v.T, b = new T.Group();
@@ -1169,6 +1170,7 @@ function bird(v, sc = 1) {
 function makeLover(v, p, s) {
   let id = p.id, npc = p.npc, colorCss = colorOf(v, id);
   let k = person(v, npc ? { color: '#3a2a5a', shirt: '#e8e0ff', hair: '#1a0a2a', style: 0, mask: true, bow: '#c2185b' } : { color: colorCss, style: p.i % 4, bow: p.i % 2 ? new v.T.Color(colorCss).multiplyScalar(.45) : null, flower: p.i % 2 ? false : ['#ff3a6a', '#ffd24a', '#ffffff', '#ff8ac0'][p.i % 4] });
+  if (!npc) wearOutfit(v.T, k, outfitOf(v.r, id), { r: .32, hide: [k.hair] });
   let tagEl = document.createElement('div'), mine = id === v.ctx.uid, ch = npc ? null : v.ctx.roster?.[v.r.players[id]?.char];
   tagEl.className = 'ad-tag' + (mine ? ' me' : ''); tagEl.style.setProperty('--ink', colorCss);
   let bub = document.createElement('span'); bub.className = 'ad-bub';

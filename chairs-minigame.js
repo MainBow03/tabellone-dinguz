@@ -8,6 +8,7 @@
 // Turni come Star Card: azioni Firestore chairsPick / chairsTarget (concorrente di turno) e chairsAdvance
 // (host: intro, riflettore, CPU, tempo scaduto, fine). Nessuna regola Firebase nuova.
 // Grafica 3D (studio televisivo con le sedie su pistoni) e tabellone interattivo in HTML.
+import { wearOutfit, outfitOf } from './outfit-3d.js?v=3';
 
 export const CHAIRS_MS = 900000;
 export const CHAIRS_TOP = 12;
@@ -612,6 +613,7 @@ function makeChair(v, id, p) {
   part(new T.BoxGeometry(.7, CHAIRS_TOP * U + .4, .08), new T.MeshStandardMaterial({ color: '#120a22', metalness: .4, roughness: .5 }), 0, BASE + CHAIRS_TOP * U / 2 + .25, -1.55, g);
   let star = new T.Mesh(starGeo(T), new T.MeshStandardMaterial({ color: '#ffd23a', emissive: '#ffb000', emissiveIntensity: .25, metalness: .6, roughness: .3 })); star.position.set(0, BASE + CHAIRS_TOP * U + .75, -1.45); g.add(star);
   let halo = new T.Mesh(new T.PlaneGeometry(3, 3), new T.MeshBasicMaterial({ map: v.tx.glow, color: '#ffd23a', transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false })); halo.position.set(0, BASE + CHAIRS_TOP * U + .75, -1.35); g.add(halo);
+  wearOutfit(T, { g, head }, outfitOf(v.r, id), { hide: [cap, brim] });
   // Etichetta HTML.
   let tag = document.createElement('div'), mine = id === v.ctx.uid; tag.className = 'chq-tag' + (mine ? ' me' : ''); tag.style.setProperty('--ink', v.ctx.color(id));
   tag.innerHTML = pic(v, id) + `<div class="chq-name"><span>${esc(mine ? 'TU' : pname(v, id).slice(0, 12))}</span><i>0</i></div><b class="chq-d"></b>`;

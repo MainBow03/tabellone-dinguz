@@ -75,7 +75,7 @@ export function homeMenuHTML(ctx){
   let info=ctx.info,ids=Object.keys(info),nMini=ids.length,cur=rememberedMode(),t=ctx.career.totals;
   let L=homeLevel(t,ctx.career.unlocked),pct=Math.round(L.into/L.need*100);
   let fav=Object.entries(t.chars||{}).filter(([id,v])=>v&&v.played&&ctx.roster[+id]).sort((a,b)=>b[1].played-a[1].played||b[1].wins-a[1].wins)[0];
-  let ava=fav?ctx.avatar({char:+fav[0]},'sph-ava-img'):'<span class="sph-ava-empty">✦</span>';
+  let ava=fav?ctx.avatar({char:+fav[0],outfit:ctx.outfit},'sph-ava-img'):'<span class="sph-ava-empty">✦</span>';
   let daily=dailyMini(ids),di=info[daily]||{};
   let off=!ctx.online?'disabled title="Firebase non configurato"':'';
   let tabs=HOME_MODES.map((m,i)=>`<button type="button" class="sph-tab" role="tab" data-home-mode="${m.id}" aria-selected="${m.id===cur}" style="--acc:${m.acc};--deep:${m.deep}"><span class="sph-tab-ico" aria-hidden="true">${m.icon}</span><span class="sph-tab-txt"><strong>${h(m.name)}</strong><small>${h(m.line)}</small></span><kbd aria-hidden="true">${i+1}</kbd></button>`).join('');
@@ -113,6 +113,7 @@ ${ctx.resume?`<div class="sph-resume">${ctx.resume}</div>`:''}
 <section class="sph-code" id="sphCode" aria-label="Entra con un codice"><span class="sph-code-ico" aria-hidden="true">🔑</span><label for="code"><strong>Hai un codice stanza?</strong><small>Entra nella festa di un amico</small></label><div class="join sph-join"><input id="code" maxlength="6" placeholder="ABC123" aria-label="Codice stanza" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="sph-join-btn" data-action="join">Unisciti ➜</button></div></section>
 <section class="sph-groups" id="sphPlay" aria-label="Scegli come giocare">${groups}</section>
 <nav class="sph-pills" aria-label="Il tuo universo">
+  <button type="button" class="sph-pill p-shop" data-action="shopOpen"><span aria-hidden="true">🛍️</span>Negozio<b>🪙 ${(ctx.coins||0).toLocaleString('it-IT')}</b></button>
   <button type="button" class="sph-pill p-mis" data-action="careerMissions"><span aria-hidden="true">🎯</span>Missioni${misLeft?`<b>${misLeft}</b>`:''}</button>
   <button type="button" class="sph-pill p-stat" data-action="careerStats"><span aria-hidden="true">📊</span>Statistiche</button>
   <button type="button" class="sph-pill p-ach" data-action="careerAchievements"><span aria-hidden="true">🏅</span>Trofei</button>

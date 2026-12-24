@@ -3,6 +3,7 @@
 // identica gara in modo deterministico: posizioni, oggetti, colpi e CPU sono uguali per tutti.
 // Il circuito viene estratto a caso (dal seme del minigioco) tra tre piste diverse.
 import { bindPad } from './touch-pad.js?v=3';
+import { wearOutfit, outfitOf } from './outfit-3d.js?v=3';
 export const KART_MS = 240000;
 export const KART_DT = 50;
 export const KART_GRACE = 4000;
@@ -1292,6 +1293,7 @@ function makeKart(v, id) {
   let stars = new T.Group(); stars.position.y = 2.6; g.add(stars);
   for (let i = 0; i < 3; i++) { let st = new T.Mesh(new T.OctahedronGeometry(.14, 0), new T.MeshBasicMaterial({ color: '#ffe14a', toneMapped: false })); st.position.set(Math.cos(i * 2.1) * .55, 0, Math.sin(i * 2.1) * .55); stars.add(st) }
   stars.visible = false;
+  wearOutfit(T, { g, head }, outfitOf(v.r, id), { r: .32, hide: [helm, visor], auraScale: 1.5, h: .6 });
   v.scene.add(g);
   let p = v.r.players[id], ro = v.ctx.roster?.[p?.char] || {}, label = document.createElement('div');
   label.className = 'sk-label' + (id === v.ctx.uid ? ' me' : ''); label.style.setProperty('--ink', v.ctx.color(id));

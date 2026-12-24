@@ -3,6 +3,7 @@
 // con i comandi (tastiera e pad touch condiviso) e la grafica nello stile di Tronchi Rotanti.
 // Niente oggetti: si scivola, si spingono gli avversari giù dai pilastri e si resiste al vento.
 import { bindPad } from './touch-pad.js?v=3';
+import { wearOutfit, outfitOf } from './outfit-3d.js?v=3';
 
 const MOBILE = typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches;
 const BREAK = 200, WARN = 60;              // tick tra un crollo e l'altro, tick di preavviso (crepe)
@@ -431,7 +432,7 @@ function makeRunner(v, id) {
   part(new T.SphereGeometry(.34, 20, 16), skin, 0, 0, 0, head);
   let cap = part(new T.SphereGeometry(.36, 20, 12, 0, Math.PI * 2, 0, Math.PI * .5), cm, 0, .04, 0, head);
   let band = part(new T.CylinderGeometry(.37, .37, .1, 20), wool, 0, .06, 0, head);
-  part(new T.SphereGeometry(.12, 12, 10), wool, 0, .42, 0, head);
+  let pom = part(new T.SphereGeometry(.12, 12, 10), wool, 0, .42, 0, head);
   for (let s of [-1, 1]) { part(new T.SphereGeometry(.06, 10, 8), black, s * .12, -.04, -.3, head); part(new T.SphereGeometry(.022, 6, 6), white, s * .12 + .02, -.01, -.355, head); let ch = part(new T.SphereGeometry(.05, 8, 6), new T.MeshBasicMaterial({ color: '#ff9b9b', transparent: true, opacity: .7 }), s * .21, -.13, -.25, head); ch.scale.z = .4 }
   let mouth = part(new T.TorusGeometry(.06, .015, 6, 12, Math.PI), black, 0, -.15, -.31, head); mouth.rotation.z = Math.PI;
   const limb = (x, y, len, mat, end, endMat) => { let piv = new T.Group(); piv.position.set(x, y, 0); rig.add(piv); part(new T.CapsuleGeometry(.1, len, 4, 8), mat, 0, -len / 2 - .05, 0, piv); part(end, endMat, 0, -len - .14, end.parameters?.depth ? -.06 : 0, piv); return piv };
@@ -443,6 +444,7 @@ function makeRunner(v, id) {
   let gust = new T.Mesh(new T.ConeGeometry(.55, 1.8, 16, 1, true), new T.MeshBasicMaterial({ color: '#ffd9a8', transparent: true, opacity: 0, depthWrite: false, toneMapped: false, side: T.DoubleSide, blending: T.AdditiveBlending }));
   gust.rotation.x = -Math.PI / 2; gust.position.set(0, 1, .95); g.add(gust);
   let ring = new T.Mesh(new T.RingGeometry(.5, .64, 32), new T.MeshBasicMaterial({ color, transparent: true, opacity: .8, depthWrite: false, toneMapped: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = .03; g.add(ring);
+  wearOutfit(T, { g, head }, outfitOf(v.r, id), { hide: [cap, band, pom] });
   v.scene.add(g);
   let tagEl = document.createElement('div'), mine = id === v.ctx.uid, ch = v.ctx.roster?.[v.r.players[id]?.char];
   tagEl.className = 'ib-tag' + (mine ? ' me' : ''); tagEl.style.setProperty('--ink', v.ctx.color(id));

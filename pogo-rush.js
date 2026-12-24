@@ -3,6 +3,7 @@
 // salti, colpi, oggetti e CPU sono uguali per tutti. Il circuito viene estratto a caso.
 // Comandi semplici: il pogo avanza da solo, si sterza e si tiene premuto SALTA per caricare la molla.
 import { bindPad } from './touch-pad.js?v=3';
+import { wearOutfit, outfitOf } from './outfit-3d.js?v=3';
 export const POGO_MS = 150000;
 export const POGO_DT = 50;
 export const POGO_GRACE = 4000;
@@ -1078,8 +1079,8 @@ function makeRunner(v, id) {
   for (let s of [-1, 1]) { let arm = part(new T.CapsuleGeometry(.075, .36, 4, 8), cm, s * .32, 1.12, -.12, rider); arm.rotation.x = .9; arm.rotation.z = s * -.3 }
   let head = new T.Group(); head.position.set(0, 1.5, 0); rider.add(head);
   part(new T.SphereGeometry(.28, 18, 14), skin, 0, 0, 0, head);
-  part(new T.SphereGeometry(.31, 18, 12, 0, Math.PI * 2, 0, Math.PI * .5), cm, 0, .04, .02, head);
-  part(new T.BoxGeometry(.36, .05, .2), lm, 0, .06, -.26, head);
+  let cap = part(new T.SphereGeometry(.31, 18, 12, 0, Math.PI * 2, 0, Math.PI * .5), cm, 0, .04, .02, head);
+  let brim = part(new T.BoxGeometry(.36, .05, .2), lm, 0, .06, -.26, head);
   for (let s of [-1, 1]) { part(new T.SphereGeometry(.05, 8, 6), new T.MeshBasicMaterial({ color: '#1a1a22' }), s * .1, -.02, -.25, head) }
   // Effetti: scudo, aura stella, stelline del capogiro, anello a terra
   let shield = new T.Mesh(new T.SphereGeometry(1.35, 24, 16), new T.MeshBasicMaterial({ color: '#7de3ff', transparent: true, opacity: .28, toneMapped: false, depthWrite: false, blending: T.AdditiveBlending })); shield.position.y = 1.4; shield.visible = false; g.add(shield);
@@ -1089,6 +1090,7 @@ function makeRunner(v, id) {
   let stars = new T.Group(); stars.position.y = 2.75; g.add(stars);
   for (let i = 0; i < 3; i++) { let st = new T.Mesh(new T.OctahedronGeometry(.13, 0), new T.MeshBasicMaterial({ color: '#ffe14a', toneMapped: false })); st.position.set(Math.cos(i * 2.1) * .5, 0, Math.sin(i * 2.1) * .5); stars.add(st) }
   stars.visible = false;
+  wearOutfit(T, { g, head }, outfitOf(v.r, id), { r: .28, h: 1.6, hide: [cap, brim] });
   v.scene.add(g);
   // Etichetta con il ritratto del personaggio
   let p = v.r.players[id], ch = v.ctx.roster?.[p?.char], label = document.createElement('div'), mine = id === v.ctx.uid;
