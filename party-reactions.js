@@ -84,17 +84,17 @@ const FX={
 };
 function particles(fx,seed){let f=FX[fx];if(!f)return '';let out='';for(let i=0;i<f.n;i++){let h=hash(seed+':'+i),ang=(i/f.n)*Math.PI*2+(h%100)/100,dist=55+h%45,dx=Math.round(Math.cos(ang)*dist),dy=Math.round(Math.sin(ang)*dist*.8)-20,col=['#ffd34d','#ff5fa8','#59d8ff','#7dff8a','#b78cff'][h%5],t=f.parts[i%f.parts.length];out+=`<i class="prx-p prx-${f.cls}" style="--dx:${dx}px;--dy:${dy}px;--r:${(h%720)-360}deg;--d:${(h>>4)%260}ms;--c:${col};--x:${(h>>8)%90-45}px">${t}</i>`}return out}
 
-function bubble(el,v,e,age,color,name){
+function bubble(el,v,e,age,color,name,anim){
  let key=v.id+':'+v.at,old=el.querySelector(':scope>.prx-bubble');
  if(old?.dataset.key===key)return false;old?.remove();
  let b=document.createElement('div');b.className='prx-bubble prx-'+e.id;b.dataset.key=key;b.style.setProperty('--player',color);b.style.setProperty('--age','-'+Math.max(0,age)+'ms');
  b.innerHTML=`<div class="prx-pop"><div class="prx-burst"></div>${particles(e.fx,key)}<div class="prx-card">${art(e.id)}</div><div class="prx-name">${name}</div></div>`;
  el.append(b);
- let disc=el.querySelector('.pawn-disc');if(disc&&age<400){disc.classList.remove(...[...disc.classList].filter(c=>c.startsWith('prx-anim-')));void disc.offsetWidth;disc.classList.add('prx-anim-'+e.anim);clearTimeout(disc._prx);disc._prx=setTimeout(()=>disc.classList.remove('prx-anim-'+e.anim),1100)}
+ let disc=el.querySelector('.pawn-disc');if(disc&&anim){disc.classList.remove(...[...disc.classList].filter(c=>c.startsWith('prx-anim-')));void disc.offsetWidth;disc.classList.add('prx-anim-'+e.anim);clearTimeout(disc._prx);disc._prx=setTimeout(()=>disc.classList.remove('prx-anim-'+e.anim),1100)}
  return true;
 }
 
-let feedKeys=new Set(),seen=new Map();
+let feedKeys=new Set(),seen=new Map(),fresh=new Set();
 function feed(id,v,e,color,name,mine){
  let box=document.getElementById('prxFeed');if(!box)return;let key=id+':'+v.at;if(feedKeys.has(key))return;feedKeys.add(key);if(feedKeys.size>80)feedKeys=new Set([...feedKeys].slice(-40));
  let last=box.lastElementChild;
@@ -119,10 +119,10 @@ export function prxUpdate(ctx){
  // adesivi sopra le pedine + diario
  let pawns=document.getElementById('pawns');
  let all={};for(let id of r.order||[]){let q=r.players[id];if(!q)continue;let v=q.cpu?cpuShown[id]:q.emote;if(v&&prxInfo(v.id))all[id]=v}
- let t=performance.now();for(let [id,v] of Object.entries(all)){let k=v.id+':'+v.at;if(!seen.has(k)){let a=now-v.at;if(a<-1000)continue;seen.set(k,t-Math.max(0,Math.min(a,PRX_SHOW)))}}if(seen.size>60)for(let k of [...seen.keys()].slice(0,30))seen.delete(k);
+ let t=performance.now();for(let [id,v] of Object.entries(all)){let k=v.id+':'+v.at;if(!seen.has(k)){let a=now-v.at;if(a<-1000)continue;seen.set(k,t-Math.max(0,Math.min(a,PRX_SHOW)));if(a<3000)fresh.add(k)}}if(seen.size>60)for(let k of [...seen.keys()].slice(0,30))seen.delete(k);
  const ageOf=v=>{let s=seen.get(v.id+':'+v.at);return s==null?-1:t-s};
  for(let el of pawns?.children||[]){let id=el.dataset.id,v=all[id],age=v?ageOf(v):0;if(!v||age<0||age>=PRX_SHOW||age< -1000){if(!v||age>=PRX_SHOW)el.querySelector(':scope>.prx-bubble')?.remove();continue}
-  let e=prxInfo(v.id),color=ctx.color(id),name=ctx.name(id);if(bubble(el,v,e,age,color,name)&&age<600){ctx.sfx?.(e.sfx);feed(id,v,e,color,name,id===ctx.myId)}}
+  let e=prxInfo(v.id),color=ctx.color(id),name=ctx.name(id);let k=v.id+':'+v.at,f=fresh.has(k);bubble(el,v,e,age,color,name,f);if(f){fresh.delete(k);ctx.sfx?.(e.sfx);feed(id,v,e,color,name,id===ctx.myId)}}
  // chi non ha pedina visibile finisce comunque nel diario
- for(let [id,v] of Object.entries(all)){let age=ageOf(v);if(age>=0&&age<700&&!pawns?.querySelector(`[data-id="${CSS.escape(id)}"]`)){let e=prxInfo(v.id);feed(id,v,e,ctx.color(id),ctx.name(id),id===ctx.myId)}}
+ for(let [id,v] of Object.entries(all)){let k=v.id+':'+v.at;if(fresh.has(k)&&!pawns?.querySelector(`[data-id="${CSS.escape(id)}"]`)){fresh.delete(k);let e=prxInfo(v.id);feed(id,v,e,ctx.color(id),ctx.name(id),id===ctx.myId)}}
 }
