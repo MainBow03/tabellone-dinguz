@@ -8,7 +8,7 @@
 // Turni come Star Card: azioni Firestore chairsPick / chairsTarget (concorrente di turno) e chairsAdvance
 // (host: intro, riflettore, CPU, tempo scaduto, fine). Nessuna regola Firebase nuova.
 // Grafica 3D (studio televisivo con le sedie su pistoni) e tabellone interattivo in HTML.
-import { wearOutfit, outfitOf } from './outfit-3d.js?v=3';
+import { wearOutfit, outfitOf } from './outfit-3d.js?v=4';
 
 export const CHAIRS_MS = 900000;
 export const CHAIRS_TOP = 12;

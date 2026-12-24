@@ -10,7 +10,7 @@
 // La simulazione gira a passo fisso (50 ms) ed è identica su ogni dispositivo (niente Math.random). I comandi
 // viaggiano come in Equilibrio sul filo (crownKey / crownInputs, azione crownInput, stream Realtime 'crown'):
 // regole Firebase invariate. Maschera = tenuto (bit 0) | contatore delle pressioni mod 8 (bit 1-3).
-import { wearOutfit, outfitOf } from './outfit-3d.js?v=3';
+import { wearOutfit, outfitOf } from './outfit-3d.js?v=4';
 
 export const HORSES_MS = 110000;
 export const HORSES_DT = 50;

@@ -1,5 +1,11 @@
 # Registro aggiornamenti — Star Party
 
+## 24 dicembre 2026 — 20 cornici nuove e capelli sistemati 🖼️
+
+- 20 cornici nuove nel negozio: Pixel 8-bit, Legno intagliato, Zampette, Ghirlanda col fiocco, Fumetto POW!, Lucine di Natale, Fondale con bolle, Circuito, Ciliegio in fiore, Cuore che batte, Palla di neve, Roccia lavica, Tempesta, Infestata, Codice verde, Trono reale, Glitch VHS, Ologramma, Diamante e Buco nero. Molte sono animate.
+- La targhetta del livello sul ritratto del profilo resta sempre sopra la cornice.
+- L'afro ora è chiuso intorno al viso: non si vede più l'interno né i capelli sotto. Rifatti anche caschetto e capelli lunghi (una sola chioma piena, niente pannelli staccati) e i ricci coprono anche la nuca.
+
 ## 24 dicembre 2026 — Negozio dei costumi 🛍️
 
 - Nuovo **Negozio** nel menu: con le monete guadagnate giocando compri cappelli, scie, aure e cornici del profilo. Solo estetica, niente soldi veri.

@@ -57,7 +57,27 @@ export const SHOP_ITEMS = [
   { id: 'frame_neon', slot: 'frame', icon: '💡', name: 'Neon', price: 250, rar: 2 },
   { id: 'frame_fire', slot: 'frame', icon: '🔥', name: 'Fuoco', price: 350, rar: 3 },
   { id: 'frame_rainbow', slot: 'frame', icon: '🌈', name: 'Arcobaleno', price: 450, rar: 3 },
-  { id: 'frame_galaxy', slot: 'frame', icon: '🌌', name: 'Galassia', price: 650, rar: 4 }
+  { id: 'frame_galaxy', slot: 'frame', icon: '🌌', name: 'Galassia', price: 650, rar: 4 },
+  { id: 'frame_pixel', slot: 'frame', icon: '👾', name: 'Pixel 8-bit', price: 130, rar: 1 },
+  { id: 'frame_wood', slot: 'frame', icon: '🪵', name: 'Legno intagliato', price: 130, rar: 1 },
+  { id: 'frame_paws', slot: 'frame', icon: '🐾', name: 'Zampette', price: 160, rar: 1 },
+  { id: 'frame_wreath', slot: 'frame', icon: '🎀', name: 'Ghirlanda col fiocco', price: 180, rar: 1, tag: 'Natale' },
+  { id: 'frame_comic', slot: 'frame', icon: '💥', name: 'Fumetto POW!', price: 230, rar: 2 },
+  { id: 'frame_lights', slot: 'frame', icon: '🎄', name: 'Lucine di Natale', price: 240, rar: 2, tag: 'Natale' },
+  { id: 'frame_ocean', slot: 'frame', icon: '🫧', name: 'Fondale con bolle', price: 260, rar: 2 },
+  { id: 'frame_circuit', slot: 'frame', icon: '🔌', name: 'Circuito', price: 260, rar: 2 },
+  { id: 'frame_sakura', slot: 'frame', icon: '🌸', name: 'Ciliegio in fiore', price: 280, rar: 2 },
+  { id: 'frame_hearts', slot: 'frame', icon: '💖', name: 'Cuore che batte', price: 300, rar: 2 },
+  { id: 'frame_snowglobe', slot: 'frame', icon: '🔮', name: 'Palla di neve', price: 380, rar: 3, tag: 'Natale' },
+  { id: 'frame_lava', slot: 'frame', icon: '🌋', name: 'Roccia lavica', price: 380, rar: 3 },
+  { id: 'frame_storm', slot: 'frame', icon: '⚡', name: 'Tempesta', price: 400, rar: 3 },
+  { id: 'frame_ghost', slot: 'frame', icon: '👻', name: 'Infestata', price: 420, rar: 3 },
+  { id: 'frame_matrix', slot: 'frame', icon: '💾', name: 'Codice verde', price: 450, rar: 3 },
+  { id: 'frame_crown', slot: 'frame', icon: '👑', name: 'Trono reale', price: 480, rar: 3 },
+  { id: 'frame_vhs', slot: 'frame', icon: '📼', name: 'Glitch VHS', price: 600, rar: 4 },
+  { id: 'frame_hologram', slot: 'frame', icon: '🪩', name: 'Ologramma', price: 700, rar: 4 },
+  { id: 'frame_diamond', slot: 'frame', icon: '💎', name: 'Diamante', price: 750, rar: 4 },
+  { id: 'frame_blackhole', slot: 'frame', icon: '🕳️', name: 'Buco nero', price: 850, rar: 4 }
 ];
 export const HAIR_COLORS = [
   { name: 'Castano', hex: '#5a3622' }, { name: 'Nero', hex: '#1d1714' }, { name: 'Biondo', hex: '#d8ad58' }, { name: 'Rosso', hex: '#a8401f' },

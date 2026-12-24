@@ -8,7 +8,7 @@
 // La simulazione gira a passo fisso (50 ms) ed è identica su ogni dispositivo (solo + - * / floor, niente
 // Math.random). I comandi viaggiano come quelli di Ruba Corona (crownKey / crownInputs, azione crownInput,
 // stream Realtime 'crown'), quindi le regole Firebase non cambiano.
-import { wearOutfit, outfitOf } from './outfit-3d.js?v=3';
+import { wearOutfit, outfitOf } from './outfit-3d.js?v=4';
 
 export const WIRE_MS = 100000;
 export const WIRE_DT = 50;
