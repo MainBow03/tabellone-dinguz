@@ -49,7 +49,7 @@ service cloud.firestore {
       allow list: if false;
       allow create, update: if google() && request.auth.uid == playerId
         && request.resource.data.keys().hasOnly(['owned','eq','hc','at','updated'])
-        && request.resource.data.owned is map && request.resource.data.owned.size() <= 100
+        && request.resource.data.owned is map && request.resource.data.owned.size() <= 200
         && request.resource.data.eq is map && request.resource.data.eq.size() <= 6
         && request.resource.data.at is number
         && request.resource.data.updated == request.time;

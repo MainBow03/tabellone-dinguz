@@ -1,5 +1,12 @@
 # Registro aggiornamenti — Star Party
 
+## 25 dicembre 2026 — 4 abiti, 3 scie e 2 aure nuove 🐝
+
+- Abiti nuovi: Divisa da marinaio, Costume da ape con le ali che sbattono, Giubbotto da rocker e Tuta da astronauta con zaino dell'ossigeno. Prendono il colore del giocatore come gli altri.
+- Scie nuove: Coriandoli, Pipistrelli (Halloween) e Gemme preziose.
+- Aure nuove: Cuori volanti e Cerchio magico con le rune.
+- Con i capelli lunghi o la coda lo zaino dell'astronauta non si mette, così i capelli non ci passano dentro.
+
 ## 25 dicembre 2026 — Cosmetici nuovi e abbinamenti sistemati 🎁
 
 - 5 cappelli nuovi: Berretto di lana col pompon, Tocco da laureato, Cappello da cowboy, Corona di fiori e Guscio d'uovo.

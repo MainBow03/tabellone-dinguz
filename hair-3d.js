@@ -3,7 +3,7 @@
 // con colori per vertice (radici più scure, punte più chiare): una sola chiamata di disegno per parte.
 // La geometria è divisa in "sopra" (si nasconde sotto un cappello) e "sotto" (frangia, lati, code: restano).
 // Misure in raggi della testa: origine al centro della testa, davanti = -z, su = +y.
-import { HAIR_COLORS } from './shop-items.js?v=6';
+import { HAIR_COLORS } from './shop-items.js?v=7';
 
 const cache = new WeakMap();
 const HAT_LINE = .5;   // sopra questa quota il cappello copre i capelli

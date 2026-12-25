@@ -8,7 +8,7 @@
 // Math.random né trigonometria di sistema). I comandi viaggiano come quelli di Ruba Corona (crownKey /
 // crownInputs, azione crownInput, stream Realtime 'crown'), quindi le regole Firebase non cambiano.
 import { bindPad } from './touch-pad.js?v=3';
-import { wearOutfit, outfitOf } from './outfit-3d.js?v=7';
+import { wearOutfit, outfitOf } from './outfit-3d.js?v=8';
 
 export const PRESS_MS = 150000;
 export const PRESS_DT = 50;
