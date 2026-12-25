@@ -255,6 +255,48 @@ const PAT = {
       col = mix(col, vec3(1., .62, .2), pk * st);
     }
     if (!top && abs(n.y + .05) < .02) col = mix(col, vec3(1., .62, .2), st);
+  `,
+  // Tuta da astronauta: bianca imbottita, fasce del colore del giocatore, toppa e zip
+  space: `
+    vec3 col = vec3(.93, .94, .96) * (.93 + .07 * smoothstep(.0, .25, abs(fract(n.y * 3.5) - .5)));
+    float ax = abs(n.x);
+    if (abs(n.y + .5) < .08) col = uCol;
+    if (n.y > .5 && ax > .62) col = uCol;
+    if (front > .0) {
+      if (ax < .018 && n.y < .1) col = vec3(.55);
+      float pd = length((n.xy - vec2(.5, .45)) * vec2(1., 1.2));
+      if (pd < .15) col = uAcc; if (abs(pd - .15) < .02) col = vec3(1.);
+    }
+  `,
+  // Divisa da marinaio: bianca, scollo a V con maglia a righe, colletto quadrato dietro
+  sailor: `
+    vec3 col = vec3(.96) * (.95 + .05 * sin(n.x * 140.));
+    float ax = abs(n.x);
+    if (n.y < -.72) col = uCol;
+    if (front > .0) {
+      float v = (n.y - .1) * .8, e = ax - v;
+      if (e < .0) col = mix(vec3(.97), uCol, step(.5, fract(n.y * 9.)));
+      else if (e < .14 && n.y > .1) { col = uCol; if (abs(e - .08) < .015) col = vec3(1.); }
+    } else if (n.y > .05 && ax < .7) {
+      col = uCol; float b = min(.7 - ax, n.y - .05); if (abs(b - .07) < .016) col = vec3(1.);
+    }
+  `,
+  // Costume da ape: righe del colore del giocatore e nere, pelo morbido
+  bee: `
+    float fz = .88 + .12 * sin(n.x * 80. + sin(n.y * 60.) * 2.) * sin(n.y * 70. + n.z * 40.);
+    float band = smoothstep(.46, .54, fract(n.y * 1.6 + .15));
+    vec3 col = mix(uCol * 1.05, vec3(.05, .04, .03), band) * fz;
+  `,
+  // Giubbotto da rocker: pelle scura con riflessi, maglietta colorata sotto, stella sulla schiena
+  leather: `
+    vec3 col = (uDark * .35 + vec3(.035)) * (.9 + .1 * sin((n.x * 1.3 + n.y) * 50.));
+    float ax = abs(n.x);
+    if (front > .0) {
+      float lap = .2 + max(.0, n.y - .3) * .5;
+      if (ax < lap && n.y > -.55) col = uCol * (.95 + .05 * sin(n.y * 200.));
+      if (abs(ax - lap) < .02 && n.y > -.55) col = vec3(.7, .72, .76);
+    } else if (star5((n.xy - vec2(.0, .2)) * vec2(1., 1.05), .5) > .5) col = uCol;
+    if (n.y < -.75) col = uDark * .5 + vec3(.03);
   `
 };
 
@@ -499,6 +541,61 @@ const EXTRA = {
     let g = new T.LatheGeometry(pts, 48); g.scale(w, h, d); g.computeVertexNormals();
     let m = frameMaterial(T, 'egg', cols, new T.Vector3(w, h, d), { rough: .35 });
     m.side = T.DoubleSide; mk(T, g, m, F, 0, cy, 0);
+  },
+  space(T, F, f, c) {
+    let wm = stdMat(T, '#eef0f4', .6), gm = new T.MeshStandardMaterial({ color: '#a9b0bc', roughness: .3, metalness: .8 });
+    // anello del casco intorno al collo
+    let top = f.ymax - c.H * .04;
+    mk(T, ellipseRing(T, f.side(top) * .55, Math.max(-f.front(top), f.back(top)) * .55, .07), gm, F, 0, top, 0);
+    // pannello di controllo sul petto
+    let y = f.ymin + c.H * 1.25, z = f.front(y) - .03, pn = mk(T, new T.BoxGeometry(c.W * .62, c.H * .42, .08), wm, F, 0, y, z);
+    pn.rotation.x = -.08;
+    let cols = ['#ff4a4a', '#ffd23a', '#4aff8a'];
+    for (let i = 0; i < 3; i++) { let b = mk(T, new T.CylinderGeometry(.03, .03, .03, 10), new T.MeshStandardMaterial({ color: cols[i], emissive: cols[i], emissiveIntensity: .7 }), F, (i - 1) * c.W * .16, y + c.H * .06, z - .045); b.rotation.x = Math.PI / 2 }
+    mk(T, new T.BoxGeometry(c.W * .4, c.H * .08, .02), new T.MeshStandardMaterial({ color: '#2a3a5a', emissive: '#3a8aff', emissiveIntensity: .5 }), F, 0, y - c.H * .1, z - .045);
+    // zaino con l'ossigeno
+    let yb = f.ymin + c.H * 1.15, zb = f.back(yb), bp = mk(T, new T.BoxGeometry(c.W * 1.15, c.H * 1.15, c.D * .45), wm, F, 0, yb, zb + c.D * .2); bp.userData.collar = true;
+    for (let s of [-1, 1]) { mk(T, new T.CylinderGeometry(c.W * .14, c.W * .14, c.H * 1.0, 14), new T.MeshStandardMaterial({ color: c.base, roughness: .4, metalness: .3 }), F, s * c.W * .3, yb, zb + c.D * .5).userData.collar = true }
+    // tubo dallo zaino al pannello, sopra la spalla destra
+    let pts = [new T.Vector3(c.W * .3, yb + c.H * .55, zb + c.D * .3), new T.Vector3(c.W * .38, f.ymax + .02, 0), new T.Vector3(c.W * .26, y + c.H * .2, z)];
+    mk(T, new T.TubeGeometry(new T.CatmullRomCurve3(pts), 20, .03, 8), gm, F).userData.collar = true;
+  },
+  sailor(T, F, f, c) {
+    // fazzoletto rosso annodato sul davanti
+    let rm = stdMat(T, '#d8262f', .6), y = f.ymin + c.H * 1.3, z = f.front(y) - .03;
+    let kn = mk(T, new T.SphereGeometry(.07, 12, 8), rm, F, 0, y, z); kn.scale.set(1.2, .9, .7);
+    for (let s of [-1, 1]) { let t = mk(T, new T.ConeGeometry(.07, .26, 4), rm, F, s * .06, y - .15, z + .01); t.rotation.z = Math.PI + s * .3; t.scale.z = .3 }
+  },
+  bee(T, F, f, c) {
+    // pungiglione
+    let y = f.ymin + c.H * .45, st = mk(T, new T.ConeGeometry(.07, .22, 10), stdMat(T, '#151210', .5), F, 0, y, f.back(y) + .08); st.rotation.x = Math.PI / 2;
+    // ali che sbattono
+    let wm = new T.MeshStandardMaterial({ color: '#f4fbff', emissive: '#6a8aa0', roughness: .1, transparent: true, opacity: .6, side: T.DoubleSide, depthWrite: false });
+    let yw = f.ymin + c.H * 1.45, zw = f.back(yw);
+    for (let s of [-1, 1]) {
+      let piv = new T.Group(); piv.position.set(s * c.W * .12, yw, zw + .02); piv.userData.flap = s; piv.userData.outfit = true; F.add(piv);
+      for (let k = 0; k < 2; k++) {
+        let w = mk(T, new T.SphereGeometry(1, 20, 10), wm, piv, s * c.W * (.75 - k * .2), k ? -c.H * .3 : c.H * .28, .02);
+        w.scale.set(c.W * (.8 - k * .3), c.H * (.36 - k * .12), .015); w.rotation.z = s * (k ? -.45 : .5); w.castShadow = false;
+        let rim = mk(T, ellipseRing(T, 1, 1, .02, 32), stdMat(T, '#3a3a3a', .5), w); rim.rotation.x = Math.PI / 2; rim.castShadow = false;
+      }
+    }
+  },
+  rocker(T, F, f, c) {
+    let mm = new T.MeshStandardMaterial({ color: '#cfd3da', roughness: .25, metalness: .9 });
+    // borchie sulle spalle
+    let top = f.ymax - c.H * .16;
+    for (let s of [-1, 1]) for (let i = 0; i < 3; i++) {
+      let x = s * f.side(top) * (.45 + i * .18), yy = top - i * .02, b = mk(T, new T.ConeGeometry(.03, .05, 8), mm, F, x, yy + .02, 0);
+      b.rotation.z = -s * .4;
+    }
+    // cintura del giubbotto con fibbia
+    let y = f.ymin + c.H * .18, w = f.side(y) * 1.05, d = Math.max(-f.front(y), f.back(y)) * 1.05;
+    mk(T, ellipseRing(T, w, d, .045), stdMat(T, '#101012', .35), F, 0, y, 0);
+    mk(T, new T.BoxGeometry(.11, .08, .03), mm, F, w * .4, y, f.front(y) * 1.05 - .02);
+    // colletto rovesciato
+    let tc = f.ymax - c.H * .1;
+    for (let s of [-1, 1]) { let fl = mk(T, new T.BoxGeometry(.16, .12, .025), stdMat(T, '#141416', .35), F, s * f.side(tc) * .42, tc, f.front(tc) * .62); fl.rotation.set(-.5, s * .5, s * .35) }
   }
 };
 
@@ -522,9 +619,13 @@ const GARMENT = {
   body_skeleton: { shell: 'skeleton', rough: .8 },
   body_vampire: { shell: 'vamp', rough: .5 },
   body_bunny: { shell: 'bunny', rough: .95 },
-  body_egg: { shell: null }
+  body_egg: { shell: null },
+  body_space: { shell: 'space', rough: .7 },
+  body_sailor: { shell: 'sailor', rough: .8 },
+  body_bee: { shell: 'bee', rough: .95 },
+  body_rocker: { shell: 'leather', rough: .32 }
 };
-const EXTRA_OF = { body_cape: 'cape', body_shirt: 'shirt', body_tank: 'tank', body_robe: 'robe', body_tux: 'tux', body_hoodie: 'hoodie', body_kimono: 'kimono', body_armor: 'armor', body_xmas: 'xmas', body_overall: 'overall', body_tee: 'tee', body_hawaii: 'hawaii', body_tutu: 'tutu', body_duckring: 'duckring', body_barrel: 'barrel', body_pumpkin: 'pumpkin', body_skeleton: null, body_vampire: 'vampire', body_bunny: 'bunny', body_egg: 'egg' };
+const EXTRA_OF = { body_cape: 'cape', body_shirt: 'shirt', body_tank: 'tank', body_robe: 'robe', body_tux: 'tux', body_hoodie: 'hoodie', body_kimono: 'kimono', body_armor: 'armor', body_xmas: 'xmas', body_overall: 'overall', body_tee: 'tee', body_hawaii: 'hawaii', body_tutu: 'tutu', body_duckring: 'duckring', body_barrel: 'barrel', body_pumpkin: 'pumpkin', body_skeleton: null, body_vampire: 'vampire', body_bunny: 'bunny', body_egg: 'egg', body_space: 'space', body_sailor: 'sailor', body_bee: 'bee', body_rocker: 'rocker' };
 
 // Ultimi omini vestiti (per i controlli automatici).
 export const dressLog = [];
@@ -565,12 +666,13 @@ export function dress(T, k, id, o = {}) {
   let anim = [];
   let extra = EXTRA[EXTRA_OF[id]];
   if (extra) { let r = extra(T, F, f, { ...cols, W, H, D }, shellMat || stdMat(T, base), { ...cols, c: undefined }); if (r?.userData?.cape) anim.push(r) }
+  F.traverse(x => { if (x.userData.flap) anim.push(x) });
   // Abbinamenti: niente pezzi che si compenetrano con cappelli e capelli
   const LONG = ['hair_long', 'hair_afro', 'hair_ponytail', 'hair_pigtails', 'hair_bob', 'hair_braid', 'hair_curly'];
   F.traverse(x => {
     if (x.userData.hood && LONG.includes(o.hair)) x.visible = false;           // cappuccio sotto i capelli lunghi
     if (x.userData.ears && (o.hat || o.hair === 'hair_afro')) x.visible = false; // orecchie da coniglio con un cappello
-    if (x.userData.collar && LONG.includes(o.hair)) x.visible = false;          // colletto alto contro coda e capelli lunghi
+    if (x.userData.collar && LONG.includes(o.hair)) x.visible = false;          // colletto alto e zaino dell'astronauta contro coda e capelli lunghi
   });
   dressLog.push({ g: k.g, id, torso, W, H, D }); if (dressLog.length > 12) dressLog.shift();
   return { parts, hidden, anim };

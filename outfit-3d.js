@@ -2,9 +2,9 @@
 // wearOutfit(T, { g, head }, outfit, opzioni) aggiunge cappello, aura e scia a un personaggio già costruito.
 // Il modulo non importa three: usa la stessa istanza T del minigioco. Un solo ciclo di animazione
 // condiviso muove eliche, aure e particelle delle scie, e si ferma da solo quando la scena sparisce.
-import { outfitItem } from './shop-items.js?v=6';
+import { outfitItem } from './shop-items.js?v=7';
 import { buildHair } from './hair-3d.js?v=3';
-import { dress, undress } from './clothes-3d.js?v=3';
+import { dress, undress } from './clothes-3d.js?v=4';
 
 const TAU = Math.PI * 2;
 const caches = new WeakMap();
@@ -273,6 +273,31 @@ const AURAS = {
     let bub = geo(T, 'toxBub', () => new T.SphereGeometry(.09, 12, 8)), bm = glow(T, '#8dff4a', { transparent: true, opacity: .75 });
     for (let i = 0; i < 12; i++) { let ang = i * 2.4, r = .35 + (i % 4) * .15, o = mesh(T, bub, bm, Math.cos(ang) * r, 0, Math.sin(ang) * r, a); o.castShadow = false; o.userData.rise = { y0: .05, h: 1.1, s: .55 + (i % 3) * .15, p: i / 12, sc: .7 + (i % 3) * .35 } }
   },
+  // Cuoricini che salgono intorno
+  aura_love(T, a) {
+    a.add(disc(T, 'love', [[0, '#ffc2dc99'], [.6, '#ff5a9a44'], [1, '#ff5a9a00']], 2.2));
+    let ring = new T.Group(); a.add(ring); ring.userData.spin = .6;
+    let hg = geo(T, 'loveHeart', () => { let g = new T.ExtrudeGeometry(heartShape(T), { depth: .1, bevelEnabled: true, bevelSize: .03, bevelThickness: .03, bevelSegments: 2 }); g.scale(.22, .22, .22); g.rotateZ(Math.PI); g.center(); return g });
+    for (let i = 0; i < 9; i++) { let ang = i / 9 * TAU, o = mesh(T, hg, std(T, i % 3 ? '#ff4f8f' : '#ff9ac4', { emissive: '#7a1038', roughness: .35 }), Math.cos(ang) * .78, 0, Math.sin(ang) * .78, ring); o.castShadow = false; o.userData.rise = { y0: .08, h: 1.4, s: .4, p: (i * 4 % 9) / 9, sc: .8 + (i % 3) * .2 }; o.userData.spinSelf = 1.5 }
+  },
+  // Cerchio magico con rune che gira e scintille viola
+  aura_magic(T, a) {
+    let tex = canvasTex(T, 'magicCircle', 512, (x, s) => {
+      let c = s / 2; x.translate(c, c); x.strokeStyle = '#d9b3ff'; x.fillStyle = '#d9b3ff'; x.shadowColor = '#a05aff'; x.shadowBlur = 12;
+      for (let [r, w] of [[.96, 6], [.86, 3], [.62, 4], [.54, 2]]) { x.lineWidth = w; x.beginPath(); x.arc(0, 0, c * r, 0, TAU); x.stroke() }
+      x.lineWidth = 3; x.beginPath(); for (let i = 0; i <= 6; i++) { let ang = i * TAU * 2 / 6 - Math.PI / 2, rr = c * .6; i ? x.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr) : x.moveTo(Math.cos(ang) * rr, Math.sin(ang) * rr) } x.stroke();
+      x.beginPath(); for (let i = 0; i <= 6; i++) { let ang = (i * 2 + 1) * TAU / 6 - Math.PI / 2, rr = c * .6; i ? x.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr) : x.moveTo(Math.cos(ang) * rr, Math.sin(ang) * rr) } x.stroke();
+      x.font = 'bold ' + Math.round(c * .09) + 'px serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      let runes = 'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒ';
+      for (let i = 0; i < 18; i++) { let ang = i / 18 * TAU; x.save(); x.rotate(ang); x.fillText(runes[i], 0, -c * .91); x.restore() }
+    });
+    let d = new T.Mesh(geo(T, 'disc', () => new T.PlaneGeometry(1, 1)), mat(T, 'magicM', () => new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false })));
+    d.rotation.x = -Math.PI / 2; d.scale.set(2.1, 2.1, 1); d.position.y = .03; d.renderOrder = 2; d.userData.outfit = true;
+    let spin = new T.Group(); spin.userData.spin = .5; spin.add(d); a.add(spin);
+    a.add(disc(T, 'magic', [[0, '#b77bff66'], [.7, '#7a3aff22'], [1, '#7a3aff00']], 2.4));
+    let sp = geo(T, 'magicSpark', () => new T.OctahedronGeometry(.05, 0));
+    for (let i = 0; i < 10; i++) { let ang = i * 2.39, r = .45 + (i % 3) * .17, o = mesh(T, sp, glow(T, i % 2 ? '#e6ccff' : '#b77bff'), Math.cos(ang) * r, 0, Math.sin(ang) * r, a); o.castShadow = false; o.userData.rise = { y0: .05, h: 1.3, s: .5 + (i % 4) * .1, p: i / 10, sc: 1 } }
+  },
   // Anello elettrico che scatta
   aura_storm(T, a) {
     a.add(disc(T, 'storm', [[0, '#bfe9ffaa'], [.5, '#5aa8ff55'], [1, '#3a5aff00']], 2.3));
@@ -296,6 +321,9 @@ const TRAILS = {
   trail_leaves: { n: 26, life: 1.5, step: .36, up: -.15, size: 1, geo: T => { let s = new T.Shape(); s.moveTo(0, -.5); s.bezierCurveTo(.45, -.2, .4, .35, 0, .55); s.bezierCurveTo(-.4, .35, -.45, -.2, 0, -.5); let g = new T.ShapeGeometry(s); g.scale(.28, .28, .28); return g }, mat: T => new T.MeshBasicMaterial({ color: '#ffffff', side: T.DoubleSide, toneMapped: false }), palette: ['#e8681a', '#c8401a', '#f2b632', '#9a3a12', '#d88a1a'], spin: 3, drift: .6 },
   trail_notes: { n: 20, life: 1.2, step: .45, up: .8, size: 1, geo: T => { let s = new T.Shape(); s.absellipse(0, 0, .16, .12, 0, TAU, false, .3); let g1 = new T.ExtrudeGeometry(s, { depth: .04, bevelEnabled: false }); let g2 = new T.BoxGeometry(.035, .5, .04).translate(.14, .24, .02); let g3 = new T.BoxGeometry(.18, .05, .04).translate(.22, .47, .02).rotateZ(0); let m = new T.BufferGeometry(); let parts = [g1.toNonIndexed(), g2.toNonIndexed(), g3.toNonIndexed()]; let pos = []; for (let p of parts) pos.push(...p.attributes.position.array); m.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); m.center(); m.scale(.7, .7, .7); return m }, mat: T => new T.MeshBasicMaterial({ color: '#ffffff', side: T.DoubleSide, toneMapped: false }), palette: ['#ff6fa8', '#7fe6ff', '#ffe14a', '#b98bff'], spin: 1.2, face: true, drift: .4 },
   trail_coins: { n: 22, life: 1, step: .4, up: 1.1, size: 1, geo: T => new T.CylinderGeometry(.13, .13, .03, 16).rotateX(Math.PI / 2), mat: T => new T.MeshStandardMaterial({ color: '#ffcf3a', metalness: .9, roughness: .25, emissive: '#6a4a00' }), spin: 7, face: true, drift: .3 },
+  trail_bats: { n: 18, life: 1.3, step: .48, up: .7, size: 1, geo: T => { let r = [[0, .1], [.12, .2], [.3, .26], [.58, .34], [.52, .16], [.42, .12], [.36, -.02], [.24, .04], [.14, -.04], [0, -.16]], s = new T.Shape(); s.moveTo(0, .1); for (let p of r) s.lineTo(p[0], p[1]); for (let p of r.slice().reverse()) s.lineTo(-p[0], p[1]); let g = new T.ShapeGeometry(s); g.scale(.55, .55, .55); g.center(); return g }, mat: T => new T.MeshBasicMaterial({ color: '#ffffff', side: T.DoubleSide, toneMapped: false }), palette: ['#1d1426', '#3a2257', '#2a1a1a', '#5a2a8a'], face: true, drift: .7, spin: .6 },
+  trail_confetti: { n: 36, life: 1.2, step: .2, up: .5, size: 1, geo: T => new T.BoxGeometry(.13, .07, .01), mat: T => new T.MeshBasicMaterial({ color: '#ffffff', side: T.DoubleSide, toneMapped: false }), palette: ['#ff4f6a', '#ffd23a', '#4ad8ff', '#7cff6a', '#c86bff', '#ff8a3a'], spin: 9, drift: .9 },
+  trail_gems: { n: 20, life: 1, step: .42, up: .6, size: 1, geo: T => { let g = new T.OctahedronGeometry(.12, 0); g.scale(.8, 1.3, .8); return g }, mat: T => new T.MeshStandardMaterial({ color: '#ffffff', metalness: .3, roughness: .05, emissive: '#223344', flatShading: true }), palette: ['#4ae0ff', '#ff4ab0', '#a06bff', '#4aff9a'], spin: 5 },
   trail_bubbles: { n: 24, life: 1.3, step: .38, up: .8, size: .9, geo: T => new T.SphereGeometry(.12, 12, 8), mat: T => new T.MeshBasicMaterial({ color: '#9fe8ff', transparent: true, opacity: .5, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }), grow: true, drift: .3 }
 };
 function makeTrail(T, id) {
@@ -373,6 +401,7 @@ function tick(now) {
       if (u.sway) x.rotation.x = Math.sin(t * 3.1) * .12;
       if (u.rise) { let ph = (t * u.rise.s + u.rise.p) % 1; x.position.y = u.rise.y0 + ph * u.rise.h; x.scale.setScalar(u.rise.sc * Math.min(1, (1 - ph) * 4) * Math.min(1, ph * 6 + .2)) }
       if (u.cape) x.rotation.x = -(.07 + Math.sin(t * 2.3) * .05);
+      if (u.flap) x.rotation.y = -u.flap * (.35 + Math.sin(t * 22) * .4);
       if (u.flop) x.rotation.x = .1 + Math.sin(t * 4 + u.flop) * .08;
       if (u.twinkle !== undefined) x.scale.setScalar(.7 + Math.abs(Math.sin(t * 3 + u.twinkle)) * .6);
       if (u.flicker !== undefined) x.scale.set(1, .75 + Math.abs(Math.sin(t * 9 + u.flicker * 1.7)) * .7, 1);
