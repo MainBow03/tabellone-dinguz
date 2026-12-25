@@ -2,7 +2,7 @@
 // Parquet e tappeto arcobaleno, il letto con la strada che passa sotto (polvere, calzino perso e il mostriciattolo),
 // il Castello di Cubi, la pista arancione con il giro della morte, il trenino di legno, l'orsacchiotto gigante,
 // la finestra con i raggi di sole e la polvere che luccica, e giocattoli sparsi ovunque.
-import {ribbonGeo,worldVaryings} from './city-xl-3d.js?v=6';
+import {ribbonGeo,worldVaryings} from './city-xl-3d.js?v=7';
 
 const sstep=(a,b,x)=>{let t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
 const TOY=['#ff4f6d','#ffb02e','#ffd84a','#3fcf8e','#3ea8f5','#9b6cf0','#ff7ab8','#ffffff'];

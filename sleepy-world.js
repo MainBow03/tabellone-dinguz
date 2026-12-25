@@ -1,5 +1,5 @@
 // Star Party — Alberi Zzzz: bosco notturno 3D (alberi giganti addormentati, funghi luminosi, lucciole).
-import {waterMaterial} from './city-xl-3d.js?v=6';
+import {waterMaterial} from './city-xl-3d.js?v=7';
 
 const sstep=(a,b,x)=>{let t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
 

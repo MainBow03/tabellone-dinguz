@@ -5,18 +5,18 @@
 import {detailTerrain,foliage,islandWind,puffTexture} from './island-terrain.js';
 import {createIslandPost} from './island-post.js';
 import * as CityL from './city-xl-layout.js?v=4';
-import {buildCity} from './city-xl-city.js?v=5';
+import {buildCity} from './city-xl-city.js?v=6';
 import * as SleepyL from './sleepy-layout.js?v=2';
-import {buildSleepy,SLEEPY_LOOK,sleepyGround} from './sleepy-world.js?v=3';
+import {buildSleepy,SLEEPY_LOOK,sleepyGround} from './sleepy-world.js?v=4';
 import * as AquaL from './aquarium-layout.js?v=1';
-import {buildAquarium,AQUA_LOOK,aquaGround} from './aquarium-world.js?v=2';
+import {buildAquarium,AQUA_LOOK,aquaGround} from './aquarium-world.js?v=3';
 import * as KidsL from './kidsroom-layout.js?v=1';
-import {buildKidsroom,KIDS_LOOK,kidsGround} from './kidsroom-world.js?v=1';
+import {buildKidsroom,KIDS_LOOK,kidsGround} from './kidsroom-world.js?v=2';
 
 const THREE_URL='https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
 export const MAP_W=1800,MAP_H=900,UNIT=10;
-const TILE_COLORS={start:'#f7e7a0',blue:'#3c8fdd',red:'#e2585c',bonus:'#4fbf8c',event:'#f2b84b',bank:'#4fbfa8',portal:'#9a85dd',fork:'#2b9a96',fountain:'#4fb8e0',gift:'#ef8aa5',toll:'#dd8b7b',tornado:'#9384d6',swap:'#5fb0dc',shop:'#f6a957',taxi:'#efc94c',balloon:'#d58ad0',limo:'#8f80d4',unlucky:'#8d3f72',lucky:'#56be7a',boardDuel:'#ea7e55',clone:'#3fd6b5',stellarGift:'#ffd36a',stellarGate:'#c58bff',tide:'#2fb7d6',shell:'#e58ac0',crab:'#e0663f',toyCar:'#ff7a3d',teddy:'#c98b5a',brick:'#e04848'};
-const SPECIAL=new Set(['start','shop','fork','lucky','unlucky','boardDuel','clone','stellarGift','stellarGate','balloon','limo','taxi','tornado','portal','fountain','swap','tide','shell','toyCar','teddy']);
+const TILE_COLORS={start:'#f7e7a0',blue:'#3c8fdd',red:'#e2585c',bonus:'#4fbf8c',event:'#f2b84b',bank:'#4fbfa8',portal:'#9a85dd',fork:'#2b9a96',fountain:'#4fb8e0',gift:'#ef8aa5',toll:'#dd8b7b',tornado:'#9384d6',swap:'#5fb0dc',shop:'#f6a957',taxi:'#efc94c',balloon:'#d58ad0',limo:'#8f80d4',unlucky:'#8d3f72',lucky:'#56be7a',boardDuel:'#ea7e55',clone:'#3fd6b5',stellarGift:'#ffd36a',stellarGate:'#c58bff',tide:'#2fb7d6',shell:'#e58ac0',crab:'#e0663f',toyCar:'#ff7a3d',teddy:'#c98b5a',brick:'#e04848',jackpot:'#c552c8',toyWheel:'#e889b9',goldRed:'#f2c14b'};
+const SPECIAL=new Set(['start','shop','fork','lucky','unlucky','boardDuel','clone','stellarGift','stellarGate','balloon','limo','taxi','tornado','portal','fountain','swap','tide','shell','toyCar','teddy','jackpot','toyWheel','goldRed']);
 const TYPES=new Set(Object.keys(TILE_COLORS));
 const mobileView=()=>matchMedia('(pointer:coarse)').matches||innerWidth<820;
 const sstep=(a,b,x)=>{let t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
