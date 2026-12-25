@@ -1,5 +1,12 @@
 # Registro aggiornamenti — Star Party
 
+## 25 dicembre 2026 — Cosmetici nuovi e abbinamenti sistemati 🎁
+
+- 5 cappelli nuovi: Berretto di lana col pompon, Tocco da laureato, Cappello da cowboy, Corona di fiori e Guscio d'uovo.
+- 2 capigliature nuove: Rasati corti e Treccia lunga.
+- 3 scie nuove: Foglie d'autunno, Note musicali e Pioggia di monete. 3 aure nuove: Petali di ciliegio, Bolle tossiche e Anello elettrico.
+- Abbinamenti controllati uno per uno: le orecchie del coniglietto spariscono se metti un cappello, il cappuccio della felpa e il colletto da vampiro non passano più dentro i capelli lunghi, e con aureola, corona di fiori, corna di renna e orecchie da coniglio i capelli restano visibili invece di sparire.
+
 ## 24 dicembre 2026 — Altri 10 abiti: Halloween, Pasqua e goffi 🎃
 
 - Halloween: Zucca intagliata con la faccia che brilla, Tuta da scheletro e Mantello da vampiro col colletto alto.

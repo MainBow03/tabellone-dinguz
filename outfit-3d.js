@@ -2,9 +2,9 @@
 // wearOutfit(T, { g, head }, outfit, opzioni) aggiunge cappello, aura e scia a un personaggio già costruito.
 // Il modulo non importa three: usa la stessa istanza T del minigioco. Un solo ciclo di animazione
 // condiviso muove eliche, aure e particelle delle scie, e si ferma da solo quando la scena sparisce.
-import { outfitItem } from './shop-items.js?v=5';
-import { buildHair } from './hair-3d.js?v=2';
-import { dress, undress } from './clothes-3d.js?v=2';
+import { outfitItem } from './shop-items.js?v=6';
+import { buildHair } from './hair-3d.js?v=3';
+import { dress, undress } from './clothes-3d.js?v=3';
 
 const TAU = Math.PI * 2;
 const caches = new WeakMap();
@@ -49,6 +49,9 @@ function fabric(T, color, o = {}) { return mat(T, 'f' + color + JSON.stringify(o
 function metal(T, color, o = {}) { return mat(T, 'm' + color + JSON.stringify(o), () => new T.MeshPhysicalMaterial({ color, metalness: .75, roughness: .28, clearcoat: .6, clearcoatRoughness: .2, emissive: new T.Color(color).multiplyScalar(.22), ...o })) }
 const GOLD = '#f2b632';
 function stripes(T, key, a, b, n = 10) { return canvasTex(T, key, 256, (x, s) => { x.fillStyle = a; x.fillRect(0, 0, s, s); x.fillStyle = b; for (let i = -n; i < n * 2; i++) { x.beginPath(); let w = s / n; x.moveTo(i * w, s); x.lineTo(i * w + w / 2, s); x.lineTo(i * w + w / 2 + s * .6, 0); x.lineTo(i * w + s * .6, 0); x.fill() } }) }
+
+// Cappelli che non coprono la testa: sotto si vedono tutti i capelli.
+const OPEN_HATS = new Set(['hat_halo', 'hat_flowers', 'hat_antlers', 'hat_bunny']);
 
 const HATS = {
   hat_party(T, h) {
@@ -158,6 +161,50 @@ const HATS = {
     mesh(T, geo(T, 'orb', () => new T.SphereGeometry(.14, 16, 12)), gold, 0, 0, 0, cross);
     mesh(T, geo(T, 'crossV', () => new T.BoxGeometry(.05, .24, .05)), gold, 0, .22, 0, cross); mesh(T, geo(T, 'crossH', () => new T.BoxGeometry(.16, .05, .05)), gold, 0, .25, 0, cross);
     h.rotation.z = .06;
+  },
+  hat_beanie(T, h) {
+    let knit = canvasTex(T, 'knit', 128, (x, s) => { x.fillStyle = '#d8323f'; x.fillRect(0, 0, s, s); for (let i = 0; i < 16; i++) { x.fillStyle = i % 2 ? '#b8222e' : '#e8505c'; x.fillRect(i * 8, 0, 4, s) } x.fillStyle = '#ffffff'; x.fillRect(0, 56, s, 16) });
+    let wool = mat(T, 'beanieM', () => new T.MeshPhysicalMaterial({ map: knit, roughness: .95, sheen: 1, sheenRoughness: .5, sheenColor: new T.Color('#ffb0b8') }));
+    mesh(T, lathe(T, 'beanieDome', [[0, 1.3], [.35, 1.27], [.72, 1.12], [.98, .78], [1.07, .4], [1.08, .2]], 48), wool, 0, 0, 0, h);
+    let cuff = mat(T, 'beanieCuff', () => new T.MeshPhysicalMaterial({ color: '#c42a36', roughness: 1, sheen: 1, sheenColor: new T.Color('#ff9aa4') }));
+    mesh(T, geo(T, 'beanieCuffG', () => fluff(new T.CylinderGeometry(1.13, 1.12, .42, 56, 4, true), .015, 3)), cuff, 0, .27, 0, h).material.side = T.DoubleSide;
+    mesh(T, geo(T, 'beaniePom', () => fluff(new T.IcosahedronGeometry(.3, 3), .06, 5)), mat(T, 'pomW', () => new T.MeshStandardMaterial({ color: '#fdfdfd', roughness: 1 })), 0, 1.42, 0, h);
+  },
+  hat_cowboy(T, h) {
+    let leather = mat(T, 'cowM', () => new T.MeshPhysicalMaterial({ color: '#8a5a2e', roughness: .7, sheen: .6, sheenColor: new T.Color('#d8a26a') }));
+    mesh(T, geo(T, 'cowBrim', () => { let g = new T.LatheGeometry(V2(T, [[.9, .5], [1.4, .46], [1.85, .52], [1.9, .58], [1.4, .53], [.9, .58]]), 64); let p = g.attributes.position; for (let i = 0; i < p.count; i++) { let x = p.getX(i), z = p.getZ(i), r = Math.hypot(x, z), side = Math.abs(x) / (r || 1); p.setY(i, p.getY(i) + Math.pow(side, 3) * Math.max(0, r - 1) * .55 - Math.pow(Math.abs(z) / (r || 1), 4) * Math.max(0, r - 1) * .08) } g.computeVertexNormals(); return g }), leather, 0, 0, 0, h).material.side = T.DoubleSide;
+    mesh(T, geo(T, 'cowCrown', () => { let g = new T.LatheGeometry(V2(T, [[0, 1.45], [.5, 1.5], [.82, 1.4], [.9, 1.0], [.92, .55]]), 48); let p = g.attributes.position; for (let i = 0; i < p.count; i++) { let x = p.getX(i), y = p.getY(i); if (y > 1.2) p.setY(i, y - Math.exp(-x * x * 18) * .22) } g.computeVertexNormals(); return g }), leather, 0, 0, 0, h);
+    mesh(T, lathe(T, 'cowBand', [[.92, .56], [.94, .58], [.93, .76], [.91, .78]], 48), fabric(T, '#2a1a10'), 0, 0, 0, h);
+    h.rotation.x = .08;
+  },
+  hat_flowers(T, h) {
+    let leaf = fabric(T, '#3f9a3a'), cols = ['#ff6fa8', '#ffd23a', '#ffffff', '#b98bff', '#ff8a3a'];
+    mesh(T, geo(T, 'flowRing', () => new T.TorusGeometry(1.0, .06, 8, 48)), leaf, 0, .55, 0, h).rotation.x = Math.PI / 2;
+    let pet = geo(T, 'flowPetal', () => { let g = new T.SphereGeometry(.11, 10, 8); g.scale(1, .35, .6); g.translate(.1, 0, 0); return g }), mid = geo(T, 'flowMid', () => new T.SphereGeometry(.07, 10, 8));
+    for (let i = 0; i < 9; i++) {
+      let a = i / 9 * TAU, fg = new T.Group(); fg.position.set(Math.sin(a) * 1.02, .6 + (i % 2) * .05, -Math.cos(a) * 1.02); fg.rotation.set(-.5 * Math.cos(a), -a, .5 * Math.sin(a)); h.add(fg);
+      for (let k = 0; k < 5; k++) mesh(T, pet, fabric(T, cols[i % 5]), 0, 0, 0, fg).rotation.y = k / 5 * TAU;
+      mesh(T, mid, fabric(T, i % 5 === 1 ? '#ff8a3a' : '#ffd23a'), 0, .03, 0, fg);
+      let lf = mesh(T, geo(T, 'flowLeaf', () => { let g = new T.SphereGeometry(.1, 8, 6); g.scale(1.6, .25, .7); return g }), leaf, Math.sin(a + .17) * 1.05, .52, -Math.cos(a + .17) * 1.05, h); lf.rotation.y = -a;
+    }
+  },
+  hat_eggshell(T, h) {
+    let shell = mat(T, 'eggShellM', () => new T.MeshPhysicalMaterial({ color: '#fbf4e4', roughness: .45, clearcoat: .4, side: T.DoubleSide }));
+    mesh(T, geo(T, 'eggShellG', () => { let pts = []; for (let i = 0; i <= 20; i++) { let t = i / 20, a = t * Math.PI * .5; pts.push(new T.Vector2(Math.sin(a) * 1.12 + .001, Math.cos(a) * 1.35 + .35)) } let g = new T.LatheGeometry(pts.reverse(), 64, 0, TAU); let p = g.attributes.position;
+      // bordo spezzato a zig-zag
+      for (let i = 0; i < p.count; i++) { let x = p.getX(i), z = p.getZ(i), y = p.getY(i), a = Math.atan2(x, z); if (y < .55) p.setY(i, Math.max(y, .42 + Math.abs(((a * 7 / Math.PI) % 2 + 2) % 2 - 1) * .22)) } g.computeVertexNormals(); return g }), shell, 0, 0, 0, h);
+    let crack = mat(T, 'eggCrack', () => new T.MeshBasicMaterial({ color: '#c9b48a' }));
+    for (let i = 0; i < 3; i++) { let a = i * 2.1 + .4, c = mesh(T, geo(T, 'crackG', () => new T.BoxGeometry(.03, .35, .02)), crack, Math.sin(a) * 1.07, 1.0, Math.cos(a) * 1.07, h); c.rotation.set(0, a, .5) }
+    h.rotation.z = -.12;
+  },
+  hat_grad(T, h) {
+    let blk = mat(T, 'gradM', () => new T.MeshPhysicalMaterial({ color: '#16161c', roughness: .6, sheen: .6, sheenColor: new T.Color('#55556a') }));
+    mesh(T, lathe(T, 'gradCap', [[0, .95], [.95, .95], [1.04, .7], [1.06, .4], [1.02, .35]], 48), blk, 0, 0, 0, h);
+    let board = mesh(T, geo(T, 'gradBoard', () => new T.BoxGeometry(2.3, .08, 2.3)), blk, 0, 1.0, 0, h); board.rotation.y = Math.PI / 4;
+    mesh(T, geo(T, 'gradBtn', () => new T.CylinderGeometry(.08, .08, .05, 12)), metal(T, GOLD), 0, 1.06, 0, h);
+    let tas = new T.Group(); tas.position.set(0, 1.06, 0); h.add(tas); tas.userData.sway = 1;
+    let cord = mesh(T, geo(T, 'gradCord', () => new T.CylinderGeometry(.02, .02, 1.0, 6).translate(.5, 0, 0).rotateZ(0)), metal(T, GOLD), 0, 0, 0, tas); cord.rotation.y = .5;
+    let hang = mesh(T, geo(T, 'gradHang', () => new T.CylinderGeometry(.06, .1, .5, 10).translate(0, -.25, 0)), metal(T, GOLD), Math.cos(.5) * 1.0, 0, -Math.sin(.5) * 1.0, tas);
   }
 };
 
@@ -212,6 +259,28 @@ const AURAS = {
     let spin = new T.Group(); spin.userData.spin = -.8; spin.add(d); a.add(spin);
     let st = geo(T, 'galStar', () => new T.OctahedronGeometry(.06, 0));
     for (let i = 0; i < 6; i++) { let o = mesh(T, st, glow(T, '#ffffff'), Math.cos(i) * (.4 + i * .12), .4 + (i % 3) * .35, Math.sin(i) * (.4 + i * .12), spin); o.castShadow = false; o.userData.twinkle = i }
+  },
+  // Petali di ciliegio che salgono girando
+  aura_sakura(T, a) {
+    a.add(disc(T, 'sakura', [[0, '#ffd6e688'], [.6, '#ff8fb844'], [1, '#ff8fb800']], 2.2));
+    let ring = new T.Group(); a.add(ring); ring.userData.spin = .7;
+    let pet = geo(T, 'sakPet', () => { let g = new T.SphereGeometry(.09, 10, 6); g.scale(1, .2, .7); return g });
+    for (let i = 0; i < 14; i++) { let ang = i / 14 * TAU, o = mesh(T, pet, fabric(T, i % 3 ? '#ffb3cf' : '#ffffff'), Math.cos(ang) * (.7 + (i % 3) * .12), 0, Math.sin(ang) * (.7 + (i % 3) * .12), ring); o.castShadow = false; o.rotation.set(i, i * 2, 0); o.userData.rise = { y0: .05, h: 1.6, s: .35, p: i / 14, sc: 1 }; o.userData.spinSelf = 2 }
+  },
+  // Bolle tossiche verdi che salgono e scoppiano
+  aura_toxic(T, a) {
+    a.add(disc(T, 'toxic', [[0, '#9dff5aaa'], [.55, '#3fd12a55'], [1, '#1f8a1a00']], 2.2));
+    let bub = geo(T, 'toxBub', () => new T.SphereGeometry(.09, 12, 8)), bm = glow(T, '#8dff4a', { transparent: true, opacity: .75 });
+    for (let i = 0; i < 12; i++) { let ang = i * 2.4, r = .35 + (i % 4) * .15, o = mesh(T, bub, bm, Math.cos(ang) * r, 0, Math.sin(ang) * r, a); o.castShadow = false; o.userData.rise = { y0: .05, h: 1.1, s: .55 + (i % 3) * .15, p: i / 12, sc: .7 + (i % 3) * .35 } }
+  },
+  // Anello elettrico che scatta
+  aura_storm(T, a) {
+    a.add(disc(T, 'storm', [[0, '#bfe9ffaa'], [.5, '#5aa8ff55'], [1, '#3a5aff00']], 2.3));
+    let ring = new T.Group(); a.add(ring); ring.userData.spin = 3.2;
+    let pts = []; for (let i = 0; i <= 36; i++) { let ang = i / 36 * TAU, r = .82 + (i % 2 ? .1 : -.06); pts.push(new T.Vector3(Math.cos(ang) * r, .12 + (i % 3) * .05, Math.sin(ang) * r)) }
+    let zig = mesh(T, geo(T, 'stormZig', () => new T.TubeGeometry(new T.CatmullRomCurve3(pts, true, 'catmullrom', 0), 120, .025, 5, true)), glow(T, '#dff4ff'), 0, 0, 0, ring); zig.castShadow = false; zig.userData.flicker = 1;
+    let bolt = geo(T, 'stormBolt', () => new T.OctahedronGeometry(.08, 0));
+    for (let i = 0; i < 4; i++) { let ang = i / 4 * TAU, o = mesh(T, bolt, glow(T, '#ffe14a'), Math.cos(ang) * .82, .2, Math.sin(ang) * .82, ring); o.castShadow = false; o.userData.twinkle = i * 1.7 }
   }
 };
 
@@ -224,13 +293,16 @@ const TRAILS = {
   trail_rainbow: { n: 40, life: .85, step: .16, up: 0, size: 1, geo: T => new T.SphereGeometry(.12, 8, 6), mat: T => new T.MeshBasicMaterial({ color: '#ffffff', toneMapped: false }), rainbow: true },
   trail_fire: { n: 34, life: .55, step: .2, up: 1.8, size: 1.1, geo: T => new T.IcosahedronGeometry(.13, 0), mat: T => new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .9, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }), fire: true, spin: 4 },
   trail_snow: { n: 30, life: 1.4, step: .28, up: -.25, size: .8, geo: T => new T.OctahedronGeometry(.09, 0), mat: T => new T.MeshBasicMaterial({ color: '#f4fbff', toneMapped: false }), spin: 3, drift: .5 },
+  trail_leaves: { n: 26, life: 1.5, step: .36, up: -.15, size: 1, geo: T => { let s = new T.Shape(); s.moveTo(0, -.5); s.bezierCurveTo(.45, -.2, .4, .35, 0, .55); s.bezierCurveTo(-.4, .35, -.45, -.2, 0, -.5); let g = new T.ShapeGeometry(s); g.scale(.28, .28, .28); return g }, mat: T => new T.MeshBasicMaterial({ color: '#ffffff', side: T.DoubleSide, toneMapped: false }), palette: ['#e8681a', '#c8401a', '#f2b632', '#9a3a12', '#d88a1a'], spin: 3, drift: .6 },
+  trail_notes: { n: 20, life: 1.2, step: .45, up: .8, size: 1, geo: T => { let s = new T.Shape(); s.absellipse(0, 0, .16, .12, 0, TAU, false, .3); let g1 = new T.ExtrudeGeometry(s, { depth: .04, bevelEnabled: false }); let g2 = new T.BoxGeometry(.035, .5, .04).translate(.14, .24, .02); let g3 = new T.BoxGeometry(.18, .05, .04).translate(.22, .47, .02).rotateZ(0); let m = new T.BufferGeometry(); let parts = [g1.toNonIndexed(), g2.toNonIndexed(), g3.toNonIndexed()]; let pos = []; for (let p of parts) pos.push(...p.attributes.position.array); m.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); m.center(); m.scale(.7, .7, .7); return m }, mat: T => new T.MeshBasicMaterial({ color: '#ffffff', side: T.DoubleSide, toneMapped: false }), palette: ['#ff6fa8', '#7fe6ff', '#ffe14a', '#b98bff'], spin: 1.2, face: true, drift: .4 },
+  trail_coins: { n: 22, life: 1, step: .4, up: 1.1, size: 1, geo: T => new T.CylinderGeometry(.13, .13, .03, 16).rotateX(Math.PI / 2), mat: T => new T.MeshStandardMaterial({ color: '#ffcf3a', metalness: .9, roughness: .25, emissive: '#6a4a00' }), spin: 7, face: true, drift: .3 },
   trail_bubbles: { n: 24, life: 1.3, step: .38, up: .8, size: .9, geo: T => new T.SphereGeometry(.12, 12, 8), mat: T => new T.MeshBasicMaterial({ color: '#9fe8ff', transparent: true, opacity: .5, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }), grow: true, drift: .3 }
 };
 function makeTrail(T, id) {
   let def = TRAILS[id]; if (!def) return null;
   let m = new T.InstancedMesh(geo(T, 'trailGeo' + id, () => def.geo(T)), mat(T, 'trailMat' + id, () => def.mat(T)), def.n);
   m.frustumCulled = false; m.count = 0; m.userData.outfit = true; m.renderOrder = 3;
-  if (def.rainbow || def.fire) { let c = new T.Color('#ffffff'); for (let i = 0; i < def.n; i++) m.setColorAt(i, c) }
+  if (def.rainbow || def.fire || def.palette) { let c = new T.Color('#ffffff'); for (let i = 0; i < def.n; i++) m.setColorAt(i, c) }
   return { def, mesh: m, parts: [], last: null, acc: 0, dummy: new T.Object3D(), col: new T.Color(), tmp: new T.Vector3(), ws: new T.Vector3(), hue: Math.random() };
 }
 
@@ -253,20 +325,26 @@ export function wearOutfit(T, k, outfit, o = {}) {
     if ((hatIt || hairIt) && k.head) { e.hidden = (o.hide || []).filter(x => x && x.visible); for (let x of e.hidden) x.visible = false }
     if (hairIt && k.head) {
       let hr = buildHair(T, hairIt.id, outfit.hc);
-      if (hr) { let hg = headGroup('outfitHair'); if (hr.low) hg.add(hr.low); if (hr.top && !hatIt) hg.add(hr.top); e.hair = hg }
+      if (hr) { let hg = headGroup('outfitHair'); if (hr.low) hg.add(hr.low); if (hr.top && (!hatIt || OPEN_HATS.has(hatIt.id))) hg.add(hr.top); e.hair = hg }
     }
     if (hatIt && k.head && HATS[hatIt.id]) {
       let hat = headGroup('outfitHat'); e.hat = hat;
+      // i cappelli aperti (cerchietti, coroncine) lasciano vedere i capelli: si allargano un filo per poggiarci sopra
+      if (hairIt && OPEN_HATS.has(hatIt.id)) {
+        if (hatIt.id !== 'hat_halo') hat.scale.multiplyScalar(hairIt.id === 'hair_afro' ? 1.38 : 1.07);
+        else if (['hair_spiky', 'hair_mohawk', 'hair_afro', 'hair_bun', 'hair_quiff'].includes(hairIt.id)) hat.position.y += r * .7;
+        if (hairIt.id === 'hair_afro') hat.position.y += r * .15;
+      }
       HATS[hatIt.id](T, hat);
       // Cappelli pieni: le superfici tornite si vedono da entrambi i lati (niente buchi trasparenti).
       hat.traverse(x => { if (x.isMesh && x.material && !x.material.transparent) x.material.side = T.DoubleSide; if (x.userData.spin || x.userData.bob || x.userData.sway || x.userData.flop) e.anim.push(x) });
     }
     if (auraIt && AURAS[auraIt.id]) {
       let a = new T.Group(); a.name = 'outfitAura'; a.scale.setScalar(o.auraScale ?? 1); a.position.y = o.auraY ?? .02; AURAS[auraIt.id](T, a); (o.feet || k.g).add(a); e.aura = a;
-      a.traverse(x => { if (x.userData.spin || x.userData.twinkle !== undefined || x.userData.flicker !== undefined || x.userData.spinSelf) e.anim.push(x) });
+      a.traverse(x => { if (x.userData.spin || x.userData.twinkle !== undefined || x.userData.flicker !== undefined || x.userData.spinSelf || x.userData.rise) e.anim.push(x) });
     }
     if (trailIt) e.trail = makeTrail(T, trailIt.id);
-    if (bodyIt && k.head) { try { e.body = dress(T, k, bodyIt.id, { r, yaw: o.yaw, torso: o.torso, torsoDeco: o.torsoDeco }); for (let x of e.body?.anim || []) e.anim.push(x); if (!e.body) console.warn('Costume: busto non trovato, abito saltato') } catch (err) { console.warn('Abito non applicato:', err) } }
+    if (bodyIt && k.head) { try { e.body = dress(T, k, bodyIt.id, { r, yaw: o.yaw, torso: o.torso, torsoDeco: o.torsoDeco, hat: hatIt?.id, hair: hairIt?.id }); for (let x of e.body?.anim || []) e.anim.push(x); if (!e.body) console.warn('Costume: busto non trovato, abito saltato') } catch (err) { console.warn('Abito non applicato:', err) } }
   } catch (err) { console.warn('Costume non applicato:', err); }
   live.add(e); if (!raf) { lastT = performance.now(); raf = requestAnimationFrame(tick) }
   return e;
@@ -293,6 +371,7 @@ function tick(now) {
       if (u.spinSelf) x.rotation.y += u.spinSelf * dt;
       if (u.bob) x.position.y = u.bob + Math.sin(t * 2.6) * .08;
       if (u.sway) x.rotation.x = Math.sin(t * 3.1) * .12;
+      if (u.rise) { let ph = (t * u.rise.s + u.rise.p) % 1; x.position.y = u.rise.y0 + ph * u.rise.h; x.scale.setScalar(u.rise.sc * Math.min(1, (1 - ph) * 4) * Math.min(1, ph * 6 + .2)) }
       if (u.cape) x.rotation.x = -(.07 + Math.sin(t * 2.3) * .05);
       if (u.flop) x.rotation.x = .1 + Math.sin(t * 4 + u.flop) * .08;
       if (u.twinkle !== undefined) x.scale.setScalar(.7 + Math.abs(Math.sin(t * 3 + u.twinkle)) * .6);
@@ -331,6 +410,7 @@ function trailTick(e, root, dt, t) {
     m.setMatrixAt(n, dm.matrix);
     if (d.rainbow) m.setColorAt(n, tr.col.setHSL(q.hue, .9, .6));
     else if (d.fire) m.setColorAt(n, tr.col.setRGB(1, .35 + f * .6, f * f * .4));
+    else if (d.palette) m.setColorAt(n, tr.col.set(d.palette[Math.floor(q.hue * 97) % d.palette.length]));
     n++;
   }
   m.count = n; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
