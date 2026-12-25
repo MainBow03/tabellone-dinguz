@@ -323,8 +323,8 @@ function capeCore(T, F, f, c, o) {
   // colletto: basso e scuro, o alto e rigido da vampiro
   let cm = new T.MeshStandardMaterial({ color: o.tall ? (inner || c.dark) : c.dark, roughness: .6, side: T.DoubleSide });
   let coll = mk(T, new T.CylinderGeometry(o.tall ? 1.7 : 1, o.tall ? 1.05 : 1.15, c.H * (o.tall ? .62 : .3), 24, 1, true, Math.PI * 1.55, Math.PI * .9), cm, F, 0, top + c.H * (o.tall ? .26 : .08), 0);
-  coll.scale.set(wTop * (o.tall ? .95 : .62), 1, zb * (o.tall ? 1.15 : .8));
-  if (o.tall) { let back = mk(T, new T.CylinderGeometry(1.72, 1.07, c.H * .63, 24, 1, true, Math.PI * 1.55, Math.PI * .9), new T.MeshStandardMaterial({ color: outer, roughness: .6, side: T.DoubleSide }), F, 0, top + c.H * .26, .005); back.scale.set(wTop * .97, 1, zb * 1.17) }
+  coll.scale.set(wTop * (o.tall ? .95 : .62), 1, zb * (o.tall ? 1.15 : .8)); if (o.tall) coll.userData.collar = true;
+  if (o.tall) { let back = mk(T, new T.CylinderGeometry(1.72, 1.07, c.H * .63, 24, 1, true, Math.PI * 1.55, Math.PI * .9), new T.MeshStandardMaterial({ color: outer, roughness: .6, side: T.DoubleSide }), F, 0, top + c.H * .26, .005); back.scale.set(wTop * .97, 1, zb * 1.17); back.userData.collar = true }
   let gm = new T.MeshStandardMaterial({ color: '#ffd24a', roughness: .25, metalness: .9 });
   for (let s of [-1, 1]) mk(T, new T.SphereGeometry(.055, 12, 8), gm, F, s * wTop * .7, top - .02, f.front(top) * .55);
   let ch = mk(T, new T.CylinderGeometry(.012, .012, wTop * 1.3, 6), gm, F, 0, top - .03, f.front(top) * .58); ch.rotation.z = Math.PI / 2;
@@ -375,7 +375,7 @@ const EXTRA = {
   hoodie(T, F, f, c) {
     let top = f.ymax, hm = stdMat(T, c.base, .82);
     let hood = mk(T, new T.SphereGeometry(1, 24, 14, 0, Math.PI * 2, 0, Math.PI * .55), hm, F, 0, top - c.H * .05, f.back(top - c.H * .2) * .55);
-    hood.scale.set(c.W * .95, c.H * .42, c.D * .75); hood.rotation.x = 1.98; hood.material.side = T.DoubleSide;
+    hood.scale.set(c.W * .95, c.H * .42, c.D * .75); hood.rotation.x = 1.98; hood.material.side = T.DoubleSide; hood.userData.hood = true;
     let dm = stdMat(T, '#f3f3f3', .6), am = stdMat(T, '#d8d8d8', .3, .6);
     for (let s of [-1, 1]) {
       let y = top - c.H * .35, z = f.front(y) - .02, str = mk(T, new T.CylinderGeometry(.012, .012, c.H * .5, 6), dm, F, s * c.W * .2, y - c.H * .12, z); str.rotation.z = s * .05;
@@ -485,7 +485,7 @@ const EXTRA = {
     EXTRA.hoodie(T, F, f, c, null, true);
     let top = f.ymax, zb = f.back(top - c.H * .2) * .55, pm = stdMat(T, '#ffb3c8', .7), em = stdMat(T, c.base, .85);
     for (let s2 of [-1, 1]) {
-      let ear = mk(T, new T.CapsuleGeometry(.1, .62, 6, 12), em, F, s2 * c.W * .32, top + c.H * .7, zb + .02); ear.scale.z = .45; ear.rotation.set(-.25, 0, s2 * -.18);
+      let ear = mk(T, new T.CapsuleGeometry(.1, .62, 6, 12), em, F, s2 * c.W * .32, top + c.H * .7, zb + .02); ear.scale.z = .45; ear.rotation.set(-.25, 0, s2 * -.18); ear.userData.ears = true;
       let inr = mk(T, new T.CapsuleGeometry(.06, .5, 6, 10), pm, ear, 0, 0, -.06); inr.scale.z = .5;
     }
     let tail = mk(T, new T.IcosahedronGeometry(.15, 3), stdMat(T, '#ffffff', .95), F, 0, f.ymin + c.H * .3, f.back(f.ymin + c.H * .3) + .08);
@@ -565,6 +565,13 @@ export function dress(T, k, id, o = {}) {
   let anim = [];
   let extra = EXTRA[EXTRA_OF[id]];
   if (extra) { let r = extra(T, F, f, { ...cols, W, H, D }, shellMat || stdMat(T, base), { ...cols, c: undefined }); if (r?.userData?.cape) anim.push(r) }
+  // Abbinamenti: niente pezzi che si compenetrano con cappelli e capelli
+  const LONG = ['hair_long', 'hair_afro', 'hair_ponytail', 'hair_pigtails', 'hair_bob', 'hair_braid', 'hair_curly'];
+  F.traverse(x => {
+    if (x.userData.hood && LONG.includes(o.hair)) x.visible = false;           // cappuccio sotto i capelli lunghi
+    if (x.userData.ears && (o.hat || o.hair === 'hair_afro')) x.visible = false; // orecchie da coniglio con un cappello
+    if (x.userData.collar && LONG.includes(o.hair)) x.visible = false;          // colletto alto contro coda e capelli lunghi
+  });
   dressLog.push({ g: k.g, id, torso, W, H, D }); if (dressLog.length > 12) dressLog.shift();
   return { parts, hidden, anim };
 }

@@ -3,7 +3,7 @@
 // con colori per vertice (radici più scure, punte più chiare): una sola chiamata di disegno per parte.
 // La geometria è divisa in "sopra" (si nasconde sotto un cappello) e "sotto" (frangia, lati, code: restano).
 // Misure in raggi della testa: origine al centro della testa, davanti = -z, su = +y.
-import { HAIR_COLORS } from './shop-items.js?v=5';
+import { HAIR_COLORS } from './shop-items.js?v=6';
 
 const cache = new WeakMap();
 const HAT_LINE = .5;   // sopra questa quota il cappello copre i capelli
@@ -169,6 +169,22 @@ const STYLES = {
     b.add(g, new T.Matrix4(), (x, y) => .6 + .4 * Math.min(1, (y + .85) / 2.4), (x, y, z) => y > -.95);
   },
   // Cresta punk, lati rasati
+  // Treccia lunga sulla schiena, riga in mezzo
+  hair_braid(T, b) {
+    shell(T, b, hairline(.5, -.05, -.55), 1.06, 1, 1);
+    let seg = new T.SphereGeometry(.2, 16, 12);
+    for (let i = 0; i < 9; i++) {
+      let y = -.35 - i * .2, z = 1.0 + Math.min(i, 3) * .03 - Math.max(0, i - 3) * .02, s2 = 1 - i * .055;
+      b.add(seg, M4(T, (i % 2 ? .06 : -.06) * s2, y, z, 0, 0, (i % 2 ? .5 : -.5), s2), (x, yy, zz) => .7 + .3 * Math.sin(i));
+    }
+    let band = new T.TorusGeometry(.1, .04, 8, 16); b.add(band, M4(T, 0, -.35 - 9 * .2 + .05, .82, Math.PI / 2, 0, 0), () => .3);
+    let tip = lockGeo(T, .35, .14, .8, 0, 8); lockAt(T, b, tip, [0, -.35 - 9 * .2, .82], Math.PI, 0, 0, 1, .3);
+    let top = lockGeo(T, 1.2, .3, .6, .2, 12); lockAt(T, b, top, [0, .2, 1.0], Math.PI - .2, 0, 0, .7, .2);
+  },
+  // Rasati cortissimi: solo una calotta corta e sfumata
+  hair_buzz(T, b) {
+    shell(T, b, hairline(.62, .05, -.45), 1.015, .5);
+  },
   hair_mohawk(T, b) {
     shell(T, b, hairline(.45, -.05, -.5), 1.025, .55);
     let sp = lockGeo(T, 1.0, .22, .5, -.1, 10);

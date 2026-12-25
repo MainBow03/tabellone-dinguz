@@ -2,8 +2,8 @@
 // Si comprano con le monete guadagnate giocando (vedi shop-items.js) e si vedono sugli omini 3D
 // dei minigiochi: cappelli, scie e aure. Le cornici vanno attorno al ritratto del profilo.
 // Stato in localStorage 'sp-shop' {owned, eq, at}; il salvataggio cloud lo unisce all'account Google (social.js).
-import { SHOP_SLOTS, SHOP_ITEMS, SHOP_BY_ID, RARITY, COIN_RULES, HAIR_COLORS, coinsEarned, coinsSpent, cleanShop, publicOutfit } from './shop-items.js?v=5';
-import { wearOutfit, removeOutfit } from './outfit-3d.js?v=6';
+import { SHOP_SLOTS, SHOP_ITEMS, SHOP_BY_ID, RARITY, COIN_RULES, HAIR_COLORS, coinsEarned, coinsSpent, cleanShop, publicOutfit } from './shop-items.js?v=6';
+import { wearOutfit, removeOutfit } from './outfit-3d.js?v=7';
 
 const KEY = 'sp-shop';
 let D = null, state = { slot: 'hair', sel: null }, view = null;
