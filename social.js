@@ -2,7 +2,7 @@
 // Firestore: profiles/{uid} (privato: progressi completi), leaderboard/{uid} (pubblico:
 // nickname, personaggio e numeri), friendCodes/{codice} (codice amico -> uid).
 // Le email non vengono mai scritte né mostrate: in classifica c'è solo il nickname del gioco.
-import {mergeShop} from './shop-items.js?v=4';
+import {mergeShop} from './shop-items.js?v=5';
 const FB='https://www.gstatic.com/firebasejs/11.10.0/';
 const LINK_KEY='sp-google';          // {uid,name,at}: account Google collegato su questo browser
 const BASE_KEY='sp-cloud-base';      // {uid,totals}: totali dell'ultima sincronizzazione

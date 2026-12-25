@@ -3,7 +3,7 @@
 // identica gara in modo deterministico: posizioni, oggetti, colpi e CPU sono uguali per tutti.
 // Il circuito viene estratto a caso (dal seme del minigioco) tra tre piste diverse.
 import { bindPad } from './touch-pad.js?v=3';
-import { wearOutfit, outfitOf } from './outfit-3d.js?v=5';
+import { wearOutfit, outfitOf } from './outfit-3d.js?v=6';
 export const KART_MS = 240000;
 export const KART_DT = 50;
 export const KART_GRACE = 4000;
