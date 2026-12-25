@@ -1,7 +1,7 @@
 // Star Party — Acquario Gigante: fondale marino 3D.
 // Tunnel degli Squali di vetro con gli squali che girano sopra le pedine, banchi di pesci,
 // barriera corallina, foresta di alghe, relitto del galeone, grotta delle meduse, balena e mante.
-import {ribbonGeo} from './city-xl-3d.js?v=6';
+import {ribbonGeo} from './city-xl-3d.js?v=7';
 
 const sstep=(a,b,x)=>{let t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
 
